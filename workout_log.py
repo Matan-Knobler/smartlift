@@ -1,8 +1,9 @@
-exercise = "Bench Press"
-weight_kg = 62.5
-reps = 8
+workout_set = {
+    "exercise": "Bench Press",
+    "weight_kg": 62.5,
+    "reps": 8,
+}
 
-print(exercise)
-print(weight_kg)
-print(reps)
-print(type(weight_kg))
+print(workout_set)
+print(workout_set["exercise"])
+print(workout_set["reps"])
