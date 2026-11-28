@@ -22,7 +22,7 @@ def get_sets():
         return sets
 
 
-@app.post("/sets")
+@app.post("/sets", status_code=201)
 def create_set(new_set: WorkoutSetCreate):
     db_set = WorkoutSet.model_validate(new_set)
     with Session(engine) as session:
