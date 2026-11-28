@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from sqlmodel import SQLModel, create_engine
 
-DATABASE_URL = "sqlite:///smartlift.db"
+DB_PATH = Path(__file__).parent / "smartlift.db"
+DATABASE_URL = f"sqlite:///{DB_PATH.as_posix()}"
 
 engine = create_engine(DATABASE_URL)
 
