@@ -1,9 +1,13 @@
 from fastapi import FastAPI
+from sqlmodel import Session, select
 
-from schemas import WorkoutSet
-from workout_log import workout
+from database import create_db_and_tables, engine
+from models import WorkoutSet
+from schemas import WorkoutSetCreate
 
 app = FastAPI()
+
+create_db_and_tables()
 
 
 @app.get("/")
@@ -13,10 +17,16 @@ def read_root():
 
 @app.get("/sets")
 def get_sets():
-    return workout
+    with Session(engine) as session:
+        sets = session.exec(select(WorkoutSet)).all()
+        return sets
 
 
 @app.post("/sets")
-def create_set(new_set: WorkoutSet):
-    workout.append(new_set.model_dump())
-    return new_set
+def create_set(new_set: WorkoutSetCreate):
+    db_set = WorkoutSet.model_validate(new_set)
+    with Session(engine) as session:
+        session.add(db_set)
+        session.commit()
+        session.refresh(db_set)
+        return db_set
