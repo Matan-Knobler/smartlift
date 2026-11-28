@@ -13,3 +13,6 @@ node_modules/
 
 # Frontend build output
 dist/
+
+# SQLite database files
+*.db
