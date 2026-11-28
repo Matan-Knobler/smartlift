@@ -1,0 +1,98 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel.pool import StaticPool
+
+from database import get_session
+from main import app
+
+
+@pytest.fixture
+def client():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+
+    def get_test_session():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = get_test_session
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+VALID_SET = {"exercise": "Squat", "weight_kg": 80, "reps": 5}
+
+
+def test_read_root(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json() == {"message": "SmartLift API is running"}
+
+
+def test_get_sets_empty(client):
+    response = client.get("/sets")
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_create_set(client):
+    response = client.post("/sets", json=VALID_SET)
+    assert response.status_code == 201
+    assert response.json()["exercise"] == "Squat"
+    assert response.json()["id"] == 1
+
+
+def test_created_set_appears_in_list(client):
+    client.post("/sets", json=VALID_SET)
+    response = client.get("/sets")
+    assert len(response.json()) == 1
+
+
+def test_weight_rounds_to_quarter(client):
+    response = client.post("/sets", json={**VALID_SET, "weight_kg": 62.4})
+    assert response.json()["weight_kg"] == 62.5
+
+
+def test_small_weight_rounds_up(client):
+    response = client.post("/sets", json={**VALID_SET, "weight_kg": 0.1})
+    assert response.json()["weight_kg"] == 0.25
+
+
+def test_reject_string_number(client):
+    response = client.post("/sets", json={**VALID_SET, "reps": "5"})
+    assert response.status_code == 422
+
+
+def test_reject_unknown_field(client):
+    response = client.post("/sets", json={**VALID_SET, "id": 1})
+    assert response.status_code == 422
+
+
+def test_reject_nan_weight(client):
+    body = '{"exercise": "Squat", "weight_kg": NaN, "reps": 5}'
+    response = client.post(
+        "/sets", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
+
+
+def test_delete_set(client):
+    client.post("/sets", json=VALID_SET)
+    response = client.delete("/sets/1")
+    assert response.status_code == 204
+    assert client.get("/sets").json() == []
+
+
+def test_delete_missing_set(client):
+    response = client.delete("/sets/999")
+    assert response.status_code == 404
+
+
+def test_delete_huge_id(client):
+    response = client.delete("/sets/99999999999999999999")
+    assert response.status_code == 422
