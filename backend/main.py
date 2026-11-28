@@ -50,7 +50,11 @@ def create_set(new_set: WorkoutSetCreate, session: Session = Depends(get_session
     return db_set
 
 
-@app.delete("/sets/{set_id}", status_code=204)
+@app.delete(
+    "/sets/{set_id}",
+    status_code=204,
+    responses={404: {"description": "Set not found"}},
+)
 def delete_set(
     set_id: int = Path(ge=1, le=MAX_SQLITE_ID),
     session: Session = Depends(get_session),
