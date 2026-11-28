@@ -7,3 +7,9 @@
 # Python cache files
 __pycache__/
 *.pyc
+
+# Node.js / React dependencies
+node_modules/
+
+# Frontend build output
+dist/
