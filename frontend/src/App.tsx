@@ -53,6 +53,19 @@ function App() {
       .catch(() => setError("Could not add the set. Check the values."))
   }
 
+  function handleDelete(id: number) {
+    fetch(`http://localhost:8000/sets/${id}`, { method: "DELETE" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error()
+        }
+        // 204 No Content: the body is empty, so there is no .json() to read
+        setSets(sets.filter((set) => set.id !== id))
+        setError(null)
+      })
+      .catch(() => setError("Could not delete the set."))
+  }
+
   return (
     <div>
       <h1>SmartLift</h1>
@@ -76,12 +89,11 @@ function App() {
         placeholder="Reps"
       />
       <button onClick={handleAdd}>Add</button>
-      {/* TODO: temporary, shows the input state live. Remove when the form is done */}
-      <p>You typed: {exercise}, {weight} kg, {reps} reps</p>
       <ul>
         {sets.map((set) => (
           <li key={set.id}>
             {set.exercise}: {set.weight_kg} kg, {set.reps} reps
+            <button onClick={() => handleDelete(set.id)}>Delete</button>
           </li>
         ))}
       </ul>
