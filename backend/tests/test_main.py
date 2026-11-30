@@ -9,6 +9,9 @@ from main import app
 
 @pytest.fixture
 def client():
+    """A test client backed by a fresh in-memory database, so every test starts empty."""
+    # An in-memory database lives inside one connection, so share that single
+    # connection across threads and requests instead of opening new ones
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -25,6 +28,7 @@ def client():
     app.dependency_overrides.clear()
 
 
+# Tests copy this and change one field, e.g. {**VALID_SET, "reps": "5"}
 VALID_SET = {"exercise": "Squat", "weight_kg": 80, "reps": 5}
 
 
@@ -74,6 +78,7 @@ def test_reject_unknown_field(client):
 
 
 def test_reject_nan_weight(client):
+    # Sent as raw text, because NaN is not standard JSON
     body = '{"exercise": "Squat", "weight_kg": NaN, "reps": 5}'
     response = client.post(
         "/sets", content=body, headers={"Content-Type": "application/json"}

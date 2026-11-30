@@ -11,11 +11,13 @@ from database import create_db_and_tables, get_session
 from models import WorkoutSet
 from schemas import WorkoutSetCreate
 
+# Largest integer SQLite can store
 MAX_SQLITE_ID = 9_223_372_036_854_775_807
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Runs on startup, not on import, so importing main in tests doesn't touch the real database."""
     create_db_and_tables()
     yield
 
@@ -32,6 +34,7 @@ app.add_middleware(
 
 @app.exception_handler(RequestValidationError)
 def validation_error_handler(request: Request, exc: RequestValidationError):
+    """Return the standard 422 errors without the input, which may not be valid JSON."""
     errors = [
         {key: value for key, value in error.items() if key != "input"}
         for error in exc.errors()
@@ -54,6 +57,7 @@ def create_set(new_set: WorkoutSetCreate, session: Session = Depends(get_session
     db_set = WorkoutSet.model_validate(new_set)
     session.add(db_set)
     session.commit()
+    # Reload from the database to get the id it assigned
     session.refresh(db_set)
     return db_set
 
