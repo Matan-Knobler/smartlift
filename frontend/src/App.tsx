@@ -9,6 +9,7 @@ type WorkoutSet = {
 
 function App() {
   const [sets, setSets] = useState<WorkoutSet[]>([])
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [exercise, setExercise] = useState("")
   // Number inputs are kept as text: an empty box ("") must stay different from 0
@@ -22,6 +23,7 @@ function App() {
       .then((response) => response.json())
       .then((data) => setSets(data))
       .catch(() => setError("Could not load sets. Is the server running?"))
+      .finally(() => setLoading(false))
   }, [])
 
   function handleAdd() {
@@ -89,6 +91,8 @@ function App() {
         placeholder="Reps"
       />
       <button onClick={handleAdd}>Add</button>
+      {loading && <p>Loading...</p>}
+      {!loading && !error && sets.length === 0 && <p>No sets yet. Add your first one.</p>}
       <ul>
         {sets.map((set) => (
           <li key={set.id}>
