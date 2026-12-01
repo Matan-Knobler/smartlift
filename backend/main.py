@@ -10,8 +10,9 @@ from fastapi.responses import JSONResponse
 from sqlmodel import Session, select
 
 from database import create_db_and_tables, get_session
-from models import WorkoutSet
-from schemas import WorkoutSetCreate
+from models import User, WorkoutSet
+from schemas import UserCreate, UserPublic, WorkoutSetCreate
+from security import hash_password
 
 # Reads backend/.env into the environment, so os.getenv can find its values
 load_dotenv()
@@ -77,3 +78,25 @@ def delete_set(
         raise HTTPException(status_code=404, detail="Set not found")
     session.delete(set_to_delete)
     session.commit()
+
+# response_model filters the reply to UserPublic's fields, so the hash can never leak
+@app.post(
+    "/users",
+    status_code=201,
+    response_model=UserPublic,
+    responses={409: {"description": "Email already registered"}},
+)
+def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
+    # Checked here for a clear 409. The unique column still guards against two sign-ups at once
+    existing = session.exec(select(User).where(User.email == new_user.email)).first()
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Email already registered")
+    user = User(
+        email=new_user.email,
+        hashed_password=hash_password(new_user.password),
+        role=new_user.role,
+    )
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user

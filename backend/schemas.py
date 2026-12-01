@@ -1,4 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class WorkoutSetCreate(BaseModel):
@@ -27,3 +29,29 @@ class WorkoutSetCreate(BaseModel):
         if 0 < value < 0.25:
             return 0.25
         return round(value * 4) / 4
+
+
+class UserCreate(BaseModel):
+    """What a client sends to sign up. The password arrives as typed and is hashed before saving."""
+
+    # No whitespace stripping here: a space is a valid character in a password
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    email: EmailStr = Field(max_length=254)
+    # The maximum stops a huge string from slowing down the deliberately slow hashing
+    password: str = Field(min_length=8, max_length=128)
+    role: Literal["trainee", "coach"]
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, value: str) -> str:
+        """Matan@Gmail.com and matan@gmail.com are the same person, so they must be one account."""
+        return value.lower()
+
+
+class UserPublic(BaseModel):
+    """What the API returns about a user. Never the password hash."""
+
+    id: int
+    email: str
+    role: str
