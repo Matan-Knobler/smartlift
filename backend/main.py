@@ -5,13 +5,14 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session, select
 
 from config import FRONTEND_URL
 from database import create_db_and_tables, get_session
 from models import User, WorkoutSet
 from schemas import LoginRequest, Token, UserCreate, UserPublic, WorkoutSetCreate
-from security import create_access_token, hash_password, verify_password
+from security import create_access_token, hash_password, read_user_id, verify_password
 
 # Largest integer SQLite can store
 MAX_SQLITE_ID = 9_223_372_036_854_775_807
@@ -30,6 +31,30 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type"],
 )
+
+# Reads "Authorization: Bearer <token>". auto_error is off so every failure returns the same 401
+bearer_scheme = HTTPBearer(auto_error=False)
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    session: Session = Depends(get_session),
+) -> User:
+    """The logged-in user. Any endpoint that depends on this refuses requests without a valid token."""
+    not_logged_in = HTTPException(
+        status_code=401,
+        detail="Not logged in",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if credentials is None:
+        raise not_logged_in
+    user_id = read_user_id(credentials.credentials)
+    if user_id is None:
+        raise not_logged_in
+    # The token can outlive the account, so the user must still exist
+    user = session.get(User, user_id)
+    if user is None:
+        raise not_logged_in
+    return user
 
 @app.exception_handler(RequestValidationError)
 def validation_error_handler(request: Request, exc: RequestValidationError):
@@ -106,3 +131,11 @@ def login(credentials: LoginRequest, session: Session = Depends(get_session)):
     if user is None or not verify_password(credentials.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Wrong email or password")
     return Token(access_token=create_access_token(user.id))
+
+@app.get(
+    "/me",
+    response_model=UserPublic,
+    responses={401: {"description": "Not logged in"}},
+)
+def read_me(user: User = Depends(get_current_user)):
+    return user
