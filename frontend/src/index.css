@@ -15,6 +15,11 @@
   line-height: 1.5;
 }
 
+/* Always keep room for the scrollbar, so the page doesn't shift when the list grows */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Width includes padding and border, so sizes add up the way you expect */
 * {
   box-sizing: border-box;
@@ -37,6 +42,21 @@ body {
 h1 {
   margin: 0;
   font-size: 28px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.language-button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .subtitle {
@@ -135,7 +155,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 8px 12px 16px;
+  /* Start and end instead of left and right, so the spacing flips with the language */
+  padding-block: 12px;
+  padding-inline: 16px 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -163,7 +185,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 4px 4px 16px;
+  padding-block: 4px;
+  padding-inline: 16px 4px;
   background: var(--surface-raised);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);

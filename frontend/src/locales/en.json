@@ -1,0 +1,17 @@
+{
+  "subtitle": "My workout sets",
+  "exercisePlaceholder": "Exercise",
+  "weightPlaceholder": "Weight (kg)",
+  "repsPlaceholder": "Reps",
+  "addButton": "Add set",
+  "loading": "Loading...",
+  "empty": "No sets yet. Add your first one.",
+  "setDetails_one": "{{weight}} kg × {{count}} rep",
+  "setDetails_other": "{{weight}} kg × {{count}} reps",
+  "deleteButton": "Delete",
+  "deletedMessage": "{{exercise}} deleted",
+  "undo": "Undo",
+  "loadError": "Could not load sets. Is the server running?",
+  "addError": "Could not add the set. Check the values.",
+  "deleteError": "Could not delete the set."
+}
