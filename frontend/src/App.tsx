@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type WorkoutSet = {
   id: number
@@ -11,6 +11,10 @@ function App() {
   const [sets, setSets] = useState<WorkoutSet[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // The set waiting to be deleted. Kept for a few seconds so the delete can be undone
+  const [pendingDelete, setPendingDelete] = useState<WorkoutSet | null>(null)
+  // A ref, not state: the timer id is never shown, so changing it shouldn't redraw the screen
+  const deleteTimer = useRef<number | null>(null)
   const [exercise, setExercise] = useState("")
   // Number inputs are kept as text: an empty box ("") must stay different from 0
   const [weight, setWeight] = useState("")
@@ -45,8 +49,8 @@ function App() {
         return response.json()
       })
       .then((createdSet) => {
-        // A new array (not changing the old one), so React notices and re-renders
-        setSets([...sets, createdSet])
+        // Update from the current list, not from `sets`, which may be an old snapshot
+        setSets((current) => [...current, createdSet])
         setExercise("")
         setWeight("")
         setReps("")
@@ -62,10 +66,29 @@ function App() {
           throw new Error()
         }
         // 204 No Content: the body is empty, so there is no .json() to read
-        setSets(sets.filter((set) => set.id !== id))
+        setSets((current) => current.filter((set) => set.id !== id))
         setError(null)
       })
       .catch(() => setError("Could not delete the set."))
+  }
+
+  function startDelete(set: WorkoutSet) {
+    setPendingDelete(set)
+    // Wait before deleting for real, so there is time to undo.
+    // The id is saved so handleUndo can cancel the timer
+    deleteTimer.current = setTimeout(() => {
+      handleDelete(set.id)
+      setPendingDelete(null)
+      deleteTimer.current = null
+    }, 5000)
+  }
+
+  function handleUndo() {
+    if (deleteTimer.current !== null) {
+      clearTimeout(deleteTimer.current)
+      deleteTimer.current = null
+    }
+    setPendingDelete(null)
   }
 
   return (
@@ -91,15 +114,25 @@ function App() {
         placeholder="Reps"
       />
       <button onClick={handleAdd}>Add</button>
+      {/* Shown only while a delete is waiting, so it can still be undone */}
+      {pendingDelete && (
+        <p>
+          {pendingDelete.exercise} deleted
+          <button onClick={handleUndo}>Undo</button>
+        </p>
+      )}
       {loading && <p>Loading...</p>}
       {!loading && !error && sets.length === 0 && <p>No sets yet. Add your first one.</p>}
       <ul>
-        {sets.map((set) => (
-          <li key={set.id}>
-            {set.exercise}: {set.weight_kg} kg, {set.reps} reps
-            <button onClick={() => handleDelete(set.id)}>Delete</button>
-          </li>
-        ))}
+        {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
+        {sets
+          .filter((set) => set.id !== pendingDelete?.id)
+          .map((set) => (
+            <li key={set.id}>
+              {set.exercise}: {set.weight_kg} kg, {set.reps} reps
+              <button onClick={() => startDelete(set)}>Delete</button>
+            </li>
+          ))}
       </ul>
     </div>
   )
