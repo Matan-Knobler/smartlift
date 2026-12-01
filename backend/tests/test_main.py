@@ -1,10 +1,15 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
+from config import SECRET_KEY
 from database import get_session
 from main import app
+from security import ALGORITHM, create_access_token
 
 
 @pytest.fixture
@@ -31,6 +36,15 @@ def client():
 # Tests copy this and change one field, e.g. {**VALID_SET, "reps": "5"}
 VALID_SET = {"exercise": "Squat", "weight_kg": 80, "reps": 5}
 VALID_USER = {"email": "Matan@Example.com", "password": "mypassword1", "role": "trainee"}
+
+
+def login_headers(client):
+    """Sign up, log in, and return the header that proves who we are."""
+    client.post("/users", json=VALID_USER)
+    response = client.post(
+        "/login", json={"email": "matan@example.com", "password": "mypassword1"}
+    )
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def test_read_root(client):
@@ -172,3 +186,38 @@ def test_login_unknown_email(client):
     assert unknown_email.status_code == 401
     # Identical answers, so the endpoint can't reveal which emails have accounts
     assert unknown_email.json() == wrong_password.json()
+
+
+def test_me_returns_logged_in_user(client):
+    response = client.get("/me", headers=login_headers(client))
+    assert response.status_code == 200
+    assert response.json()["email"] == "matan@example.com"
+
+
+def test_me_without_token(client):
+    response = client.get("/me")
+    assert response.status_code == 401
+
+
+def test_me_with_token_signed_by_another_key(client):
+    login_headers(client)
+    expires_at = datetime.now(timezone.utc) + timedelta(days=1)
+    # A well-formed token for user 1, signed by someone who doesn't know our key
+    forged = jwt.encode({"sub": "1", "exp": expires_at}, "not-our-key" * 4, algorithm=ALGORITHM)
+    response = client.get("/me", headers={"Authorization": f"Bearer {forged}"})
+    assert response.status_code == 401
+
+
+def test_me_with_expired_token(client):
+    login_headers(client)
+    expired_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    expired = jwt.encode({"sub": "1", "exp": expired_at}, SECRET_KEY, algorithm=ALGORITHM)
+    response = client.get("/me", headers={"Authorization": f"Bearer {expired}"})
+    assert response.status_code == 401
+
+
+def test_me_for_user_that_does_not_exist(client):
+    # A real, signed token, but for an account that isn't there
+    token = create_access_token(999)
+    response = client.get("/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 401

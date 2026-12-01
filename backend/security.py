@@ -26,3 +26,17 @@ def create_access_token(user_id: int) -> str:
     # sub (who) and exp (until when) are standard JWT fields, and the library checks exp on its own
     payload = {"sub": str(user_id), "exp": expires_at}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+def read_user_id(token: str) -> int | None:
+    """The user id inside a token, or None if the token is forged, changed, expired or broken."""
+    try:
+        # Only our own algorithm is accepted, so a token claiming "no signature" is refused
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+            options={"require": ["sub", "exp"]},
+        )
+    except jwt.InvalidTokenError:
+        return None
+    return int(payload["sub"])
