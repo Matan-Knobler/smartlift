@@ -98,49 +98,58 @@ function App() {
   }
 
   return (
-    <div>
+    <main>
       <h1>SmartLift</h1>
-      <p>My workout sets</p>
-      {error && <p>{error}</p>}
-      <input
-        value={exercise}
-        onChange={(event) => setExercise(event.target.value)}
-        placeholder="Exercise"
-      />
-      <input
-        type="number"
-        value={weight}
-        onChange={(event) => setWeight(event.target.value)}
-        placeholder="Weight (kg)"
-      />
-      <input
-        type="number"
-        value={reps}
-        onChange={(event) => setReps(event.target.value)}
-        placeholder="Reps"
-      />
-      <button onClick={handleAdd}>Add</button>
-      {/* Shown only while a delete is waiting, so it can still be undone */}
-      {pendingDelete && (
-        <p>
-          {pendingDelete.exercise} deleted
-          <button onClick={handleUndo}>Undo</button>
-        </p>
+      <p className="subtitle">My workout sets</p>
+      {error && <p className="error">{error}</p>}
+      <div className="add-form">
+        <input
+          value={exercise}
+          onChange={(event) => setExercise(event.target.value)}
+          placeholder="Exercise"
+        />
+        <div className="add-form-row">
+          <input
+            type="number"
+            value={weight}
+            onChange={(event) => setWeight(event.target.value)}
+            placeholder="Weight (kg)"
+          />
+          <input
+            type="number"
+            value={reps}
+            onChange={(event) => setReps(event.target.value)}
+            placeholder="Reps"
+          />
+        </div>
+        <button className="primary-button" onClick={handleAdd}>Add set</button>
+      </div>
+      {loading && <p className="status">Loading...</p>}
+      {!loading && !error && sets.length === 0 && (
+        <p className="status">No sets yet. Add your first one.</p>
       )}
-      {loading && <p>Loading...</p>}
-      {!loading && !error && sets.length === 0 && <p>No sets yet. Add your first one.</p>}
-      <ul>
+      <ul className="set-list">
         {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
         {sets
           .filter((set) => set.id !== pendingDelete?.id)
           .map((set) => (
-            <li key={set.id}>
-              {set.exercise}: {set.weight_kg} kg, {set.reps} reps
-              <button onClick={() => startDelete(set)}>Delete</button>
+            <li key={set.id} className="set-card">
+              <div>
+                <div className="set-exercise">{set.exercise}</div>
+                <div className="set-details">{set.weight_kg} kg × {set.reps} reps</div>
+              </div>
+              <button className="delete-button" onClick={() => startDelete(set)}>Delete</button>
             </li>
           ))}
       </ul>
-    </div>
+      {/* Shown only while a delete is waiting, so it can still be undone */}
+      {pendingDelete && (
+        <div className="toast">
+          <span>{pendingDelete.exercise} deleted</span>
+          <button className="undo-button" onClick={handleUndo}>Undo</button>
+        </div>
+      )}
+    </main>
   )
 }
 
