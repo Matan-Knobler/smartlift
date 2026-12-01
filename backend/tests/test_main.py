@@ -30,6 +30,7 @@ def client():
 
 # Tests copy this and change one field, e.g. {**VALID_SET, "reps": "5"}
 VALID_SET = {"exercise": "Squat", "weight_kg": 80, "reps": 5}
+VALID_USER = {"email": "Matan@Example.com", "password": "mypassword1", "role": "trainee"}
 
 
 def test_read_root(client):
@@ -100,4 +101,35 @@ def test_delete_missing_set(client):
 
 def test_delete_huge_id(client):
     response = client.delete("/sets/99999999999999999999")
+    assert response.status_code == 422
+
+
+def test_create_user(client):
+    response = client.post("/users", json=VALID_USER)
+    assert response.status_code == 201
+    assert response.json()["email"] == "matan@example.com"
+    # Exactly these fields: no password and no hash in the reply
+    assert set(response.json()) == {"id", "email", "role"}
+
+
+def test_reject_duplicate_email(client):
+    client.post("/users", json=VALID_USER)
+    # Different letter case, same person
+    response = client.post("/users", json={**VALID_USER, "email": "MATAN@example.com"})
+    assert response.status_code == 409
+
+
+def test_reject_short_password(client):
+    response = client.post("/users", json={**VALID_USER, "password": "short"})
+    assert response.status_code == 422
+
+
+def test_reject_invalid_email(client):
+    response = client.post("/users", json={**VALID_USER, "email": "not-an-email"})
+    assert response.status_code == 422
+
+
+def test_reject_unknown_role(client):
+    # Nobody may sign themselves up with powers that don't exist
+    response = client.post("/users", json={**VALID_USER, "role": "admin"})
     assert response.status_code == 422
