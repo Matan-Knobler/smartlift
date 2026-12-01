@@ -73,6 +73,12 @@ function App() {
   }
 
   function startDelete(set: WorkoutSet) {
+    // Only one delete waits at a time, so a new delete finishes the previous one right away
+    if (deleteTimer.current !== null && pendingDelete !== null) {
+      clearTimeout(deleteTimer.current)
+      deleteTimer.current = null
+      handleDelete(pendingDelete.id)
+    }
     setPendingDelete(set)
     // Wait before deleting for real, so there is time to undo.
     // The id is saved so handleUndo can cancel the timer
