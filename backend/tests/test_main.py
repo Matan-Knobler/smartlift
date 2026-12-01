@@ -133,3 +133,42 @@ def test_reject_unknown_role(client):
     # Nobody may sign themselves up with powers that don't exist
     response = client.post("/users", json={**VALID_USER, "role": "admin"})
     assert response.status_code == 422
+
+
+def test_login_returns_token(client):
+    client.post("/users", json=VALID_USER)
+    response = client.post(
+        "/login", json={"email": "matan@example.com", "password": "mypassword1"}
+    )
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["access_token"]
+
+
+def test_login_email_ignores_case(client):
+    client.post("/users", json=VALID_USER)
+    response = client.post(
+        "/login", json={"email": "MATAN@example.com", "password": "mypassword1"}
+    )
+    assert response.status_code == 200
+
+
+def test_login_wrong_password(client):
+    client.post("/users", json=VALID_USER)
+    response = client.post(
+        "/login", json={"email": "matan@example.com", "password": "wrongpass1"}
+    )
+    assert response.status_code == 401
+
+
+def test_login_unknown_email(client):
+    client.post("/users", json=VALID_USER)
+    wrong_password = client.post(
+        "/login", json={"email": "matan@example.com", "password": "wrongpass1"}
+    )
+    unknown_email = client.post(
+        "/login", json={"email": "nobody@example.com", "password": "mypassword1"}
+    )
+    assert unknown_email.status_code == 401
+    # Identical answers, so the endpoint can't reveal which emails have accounts
+    assert unknown_email.json() == wrong_password.json()

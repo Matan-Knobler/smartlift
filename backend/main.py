@@ -1,7 +1,5 @@
-import os
 from contextlib import asynccontextmanager
 
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Path, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -9,16 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlmodel import Session, select
 
+from config import FRONTEND_URL
 from database import create_db_and_tables, get_session
 from models import User, WorkoutSet
-from schemas import UserCreate, UserPublic, WorkoutSetCreate
-from security import hash_password
-
-# Reads backend/.env into the environment, so os.getenv can find its values
-load_dotenv()
-
-# Not a secret, so a default is fine: tests and a fresh checkout work without a .env
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+from schemas import LoginRequest, Token, UserCreate, UserPublic, WorkoutSetCreate
+from security import create_access_token, hash_password, verify_password
 
 # Largest integer SQLite can store
 MAX_SQLITE_ID = 9_223_372_036_854_775_807
@@ -100,3 +93,16 @@ def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
     session.commit()
     session.refresh(user)
     return user
+
+@app.post(
+    "/login",
+    response_model=Token,
+    responses={401: {"description": "Wrong email or password"}},
+)
+def login(credentials: LoginRequest, session: Session = Depends(get_session)):
+    user = session.exec(select(User).where(User.email == credentials.email)).first()
+    # The same answer for an unknown email and a wrong password,
+    # so nobody can use this endpoint to find out who has an account
+    if user is None or not verify_password(credentials.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Wrong email or password")
+    return Token(access_token=create_access_token(user.id))
