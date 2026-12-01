@@ -1,0 +1,18 @@
+{
+    "subtitle": "הסטים שלי",
+    "exercisePlaceholder": "תרגיל",
+    "weightPlaceholder": "משקל (ק״ג)",
+    "repsPlaceholder": "חזרות",
+    "addButton": "הוסף סט",
+    "loading": "טוען...",
+    "empty": "עוד אין סטים. הוסף את הראשון.",
+    "setDetails_one": "{{weight}} ק״ג × חזרה אחת",
+    "setDetails_two": "{{weight}} ק״ג × {{count}} חזרות",
+    "setDetails_other": "{{weight}} ק״ג × {{count}} חזרות",
+    "deleteButton": "מחק",
+    "deletedMessage": "{{exercise}} נמחק",
+    "undo": "בטל",
+    "loadError": "לא הצלחנו לטעון את הסטים. השרת פועל?",
+    "addError": "לא הצלחנו להוסיף את הסט. בדוק את הערכים.",
+    "deleteError": "לא הצלחנו למחוק את הסט."
+}
