@@ -1,5 +1,7 @@
+import os
 from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Path, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -11,9 +13,14 @@ from database import create_db_and_tables, get_session
 from models import WorkoutSet
 from schemas import WorkoutSetCreate
 
+# Reads backend/.env into the environment, so os.getenv can find its values
+load_dotenv()
+
+# Not a secret, so a default is fine: tests and a fresh checkout work without a .env
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
 # Largest integer SQLite can store
 MAX_SQLITE_ID = 9_223_372_036_854_775_807
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -21,16 +28,14 @@ async def lifespan(app: FastAPI):
     create_db_and_tables()
     yield
 
-
 app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[FRONTEND_URL],
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type"],
 )
-
 
 @app.exception_handler(RequestValidationError)
 def validation_error_handler(request: Request, exc: RequestValidationError):
@@ -41,16 +46,13 @@ def validation_error_handler(request: Request, exc: RequestValidationError):
     ]
     return JSONResponse(status_code=422, content=jsonable_encoder({"detail": errors}))
 
-
 @app.get("/")
 def read_root():
     return {"message": "SmartLift API is running"}
 
-
 @app.get("/sets")
 def get_sets(session: Session = Depends(get_session)):
     return session.exec(select(WorkoutSet)).all()
-
 
 @app.post("/sets", status_code=201)
 def create_set(new_set: WorkoutSetCreate, session: Session = Depends(get_session)):
@@ -60,7 +62,6 @@ def create_set(new_set: WorkoutSetCreate, session: Session = Depends(get_session
     # Reload from the database to get the id it assigned
     session.refresh(db_set)
     return db_set
-
 
 @app.delete(
     "/sets/{set_id}",
