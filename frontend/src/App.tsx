@@ -7,6 +7,9 @@ type WorkoutSet = {
   reps: number
 }
 
+// Comes from frontend/.env, so the same code works locally and when deployed
+const API_URL = import.meta.env.VITE_API_URL
+
 function App() {
   const [sets, setSets] = useState<WorkoutSet[]>([])
   const [loading, setLoading] = useState(true)
@@ -23,7 +26,7 @@ function App() {
   // Load the sets once, when the screen first appears.
   // The empty [] means "don't run again on re-render", which avoids an endless request loop
   useEffect(() => {
-    fetch("http://localhost:8000/sets")
+    fetch(`${API_URL}/sets`)
       .then((response) => response.json())
       .then((data) => setSets(data))
       .catch(() => setError("Could not load sets. Is the server running?"))
@@ -36,7 +39,7 @@ function App() {
       weight_kg: Number(weight),
       reps: Number(reps),
     }
-    fetch("http://localhost:8000/sets", {
+    fetch(`${API_URL}/sets`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newSet),
@@ -60,7 +63,7 @@ function App() {
   }
 
   function handleDelete(id: number) {
-    fetch(`http://localhost:8000/sets/${id}`, { method: "DELETE" })
+    fetch(`${API_URL}/sets/${id}`, { method: "DELETE" })
       .then((response) => {
         if (!response.ok) {
           throw new Error()
