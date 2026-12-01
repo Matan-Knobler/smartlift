@@ -55,3 +55,26 @@ class UserPublic(BaseModel):
     id: int
     email: str
     role: str
+
+
+class LoginRequest(BaseModel):
+    """What a client sends to log in."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    email: EmailStr = Field(max_length=254)
+    password: str = Field(max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, value: str) -> str:
+        """Saved lowercase at sign-up, so it must be looked up lowercase too."""
+        return value.lower()
+
+
+class Token(BaseModel):
+    """What a successful login returns."""
+
+    access_token: str
+    # "bearer": whoever holds this token is allowed in, so it must be kept private
+    token_type: str = "bearer"
