@@ -12,7 +12,7 @@ type WorkoutSet = {
 const API_URL = import.meta.env.VITE_API_URL
 
 function App() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [sets, setSets] = useState<WorkoutSet[]>([])
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
@@ -25,6 +25,8 @@ function App() {
   // Number inputs are kept as text: an empty box ("") must stay different from 0
   const [weight, setWeight] = useState("")
   const [reps, setReps] = useState("")
+
+  const nextLanguage = i18n.language === "he" ? "en" : "he"
 
   // Load the sets once, when the screen first appears.
   // The empty [] means "don't run again on re-render", which avoids an endless request loop
@@ -105,7 +107,13 @@ function App() {
 
   return (
     <main>
-      <h1>SmartLift</h1>
+      <header className="header">
+        <h1>SmartLift</h1>
+        {/* Each language is named in itself, so people who can't read the current one still find it */}
+        <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
+          {nextLanguage === "he" ? "עברית" : "English"}
+        </button>
+      </header>
       <p className="subtitle">{t("subtitle")}</p>
       {error && <p className="error">{t(error)}</p>}
       <div className="add-form">
