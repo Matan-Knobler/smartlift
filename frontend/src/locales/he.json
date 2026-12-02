@@ -20,5 +20,13 @@
     "passwordPlaceholder": "סיסמה",
     "loginButton": "התחבר",
     "loginError": "אימייל או סיסמה שגויים",
-    "logoutButton": "התנתק"
+    "logoutButton": "התנתק",
+    "signUpTitle": "הרשמה",
+    "signUpButton": "יצירת חשבון",
+    "roleTrainee": "מתאמן",
+    "roleCoach": "מאמן",
+    "signUpError": "לא הצלחנו לרשום אותך. בדוק את האימייל, והשתמש בסיסמה של 8 תווים לפחות.",
+    "emailTaken": "כבר יש חשבון עם האימייל הזה",
+    "toSignUp": "אין לך חשבון? הירשם",
+    "toLogin": "כבר יש לך חשבון? התחבר"
 }
