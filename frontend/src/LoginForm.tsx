@@ -1,0 +1,67 @@
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { apiFetch } from './api'
+
+export type User = {
+  id: number
+  email: string
+  role: string
+}
+
+type LoginFormProps = {
+  // Called with the user once the server accepts the login and sets the cookie
+  onLogin: (user: User) => void
+}
+
+function LoginForm({ onLogin }: LoginFormProps) {
+  const { t } = useTranslation()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [failed, setFailed] = useState(false)
+
+  function handleSubmit(event: FormEvent) {
+    // A form reloads the page on submit by default, which would wipe the app's state
+    event.preventDefault()
+    apiFetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password }),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error()
+        }
+        return response.json()
+      })
+      .then((user) => onLogin(user))
+      .catch(() => setFailed(true))
+  }
+
+  return (
+    // A real form, so Enter submits and password managers recognise it
+    <form className="login-form" onSubmit={handleSubmit}>
+      <h2>{t("loginTitle")}</h2>
+      {failed && <p className="error">{t("loginError")}</p>}
+      {/* Email and password are always typed left to right, even in Hebrew */}
+      <input
+        type="email"
+        dir="ltr"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        placeholder={t("emailPlaceholder")}
+      />
+      <input
+        type="password"
+        dir="ltr"
+        autoComplete="current-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        placeholder={t("passwordPlaceholder")}
+      />
+      <button type="submit" className="primary-button">{t("loginButton")}</button>
+    </form>
+  )
+}
+
+export default LoginForm

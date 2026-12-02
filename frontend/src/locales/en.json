@@ -13,5 +13,11 @@
   "undo": "Undo",
   "loadError": "Could not load sets. Is the server running?",
   "addError": "Could not add the set. Check the values.",
-  "deleteError": "Could not delete the set."
+  "deleteError": "Could not delete the set.",
+  "loginTitle": "Log in",
+  "emailPlaceholder": "Email",
+  "passwordPlaceholder": "Password",
+  "loginButton": "Log in",
+  "loginError": "Wrong email or password",
+  "logoutButton": "Log out"
 }

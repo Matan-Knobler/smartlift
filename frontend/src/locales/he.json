@@ -14,5 +14,11 @@
     "undo": "בטל",
     "loadError": "לא הצלחנו לטעון את הסטים. השרת פועל?",
     "addError": "לא הצלחנו להוסיף את הסט. בדוק את הערכים.",
-    "deleteError": "לא הצלחנו למחוק את הסט."
+    "deleteError": "לא הצלחנו למחוק את הסט.",
+    "loginTitle": "התחברות",
+    "emailPlaceholder": "אימייל",
+    "passwordPlaceholder": "סיסמה",
+    "loginButton": "התחבר",
+    "loginError": "אימייל או סיסמה שגויים",
+    "logoutButton": "התנתק"
 }

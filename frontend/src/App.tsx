@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { apiFetch } from './api'
+import LoginForm, { type User } from './LoginForm'
 
 type WorkoutSet = {
   id: number
@@ -8,11 +10,13 @@ type WorkoutSet = {
   reps: number
 }
 
-// Comes from frontend/.env, so the same code works locally and when deployed
-const API_URL = import.meta.env.VITE_API_URL
-
 function App() {
   const { t, i18n } = useTranslation()
+  // null means nobody is logged in, so the login form is shown
+  const [user, setUser] = useState<User | null>(null)
+  // True until the server answers whether the cookie is still valid, so the
+  // login form doesn't flash for someone who is already logged in
+  const [checkingLogin, setCheckingLogin] = useState(true)
   const [sets, setSets] = useState<WorkoutSet[]>([])
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
@@ -28,15 +32,40 @@ function App() {
 
   const nextLanguage = i18n.language === "he" ? "en" : "he"
 
-  // Load the sets once, when the screen first appears.
-  // The empty [] means "don't run again on re-render", which avoids an endless request loop
+  // Ask the server once whether the browser still holds a valid login cookie
   useEffect(() => {
-    fetch(`${API_URL}/sets`)
+    apiFetch("/me")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => setUser(data))
+      .catch(() => setError("loadError"))
+      .finally(() => setCheckingLogin(false))
+  }, [])
+
+  // Load the sets whenever someone logs in. [user] means "run again when user changes"
+  useEffect(() => {
+    if (user === null) {
+      return
+    }
+    setLoading(true)
+    apiFetch("/sets")
       .then((response) => response.json())
       .then((data) => setSets(data))
       .catch(() => setError("loadError"))
       .finally(() => setLoading(false))
-  }, [])
+  }, [user])
+
+  function handleLogin(loggedInUser: User) {
+    setUser(loggedInUser)
+    setError(null)
+  }
+
+  function handleLogout() {
+    // Whatever the server answers, the screen should look logged out
+    apiFetch("/logout", { method: "POST" }).finally(() => {
+      setUser(null)
+      setSets([])
+    })
+  }
 
   function handleAdd() {
     const newSet = {
@@ -44,7 +73,7 @@ function App() {
       weight_kg: Number(weight),
       reps: Number(reps),
     }
-    fetch(`${API_URL}/sets`, {
+    apiFetch("/sets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newSet),
@@ -68,7 +97,7 @@ function App() {
   }
 
   function handleDelete(id: number) {
-    fetch(`${API_URL}/sets/${id}`, { method: "DELETE" })
+    apiFetch(`/sets/${id}`, { method: "DELETE" })
       .then((response) => {
         if (!response.ok) {
           throw new Error()
@@ -109,57 +138,70 @@ function App() {
     <main>
       <header className="header">
         <h1>SmartLift</h1>
-        {/* Each language is named in itself, so people who can't read the current one still find it */}
-        <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
-          {nextLanguage === "he" ? "עברית" : "English"}
-        </button>
-      </header>
-      <p className="subtitle">{t("subtitle")}</p>
-      {error && <p className="error">{t(error)}</p>}
-      <div className="add-form">
-        <input
-          value={exercise}
-          onChange={(event) => setExercise(event.target.value)}
-          placeholder={t("exercisePlaceholder")}
-        />
-        <div className="add-form-row">
-          <input
-            type="number"
-            value={weight}
-            onChange={(event) => setWeight(event.target.value)}
-            placeholder={t("weightPlaceholder")}
-          />
-          <input
-            type="number"
-            value={reps}
-            onChange={(event) => setReps(event.target.value)}
-            placeholder={t("repsPlaceholder")}
-          />
+        <div className="header-actions">
+          {/* Each language is named in itself, so people who can't read the current one still find it */}
+          <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
+            {nextLanguage === "he" ? "עברית" : "English"}
+          </button>
+          {user && (
+            <button className="language-button" onClick={handleLogout}>
+              {t("logoutButton")}
+            </button>
+          )}
         </div>
-        <button className="primary-button" onClick={handleAdd}>{t("addButton")}</button>
-      </div>
-      {loading && <p className="status">{t("loading")}</p>}
-      {!loading && !error && sets.length === 0 && (
-        <p className="status">{t("empty")}</p>
+      </header>
+      {error && <p className="error">{t(error)}</p>}
+      {checkingLogin && <p className="status">{t("loading")}</p>}
+      {!checkingLogin && user === null && <LoginForm onLogin={handleLogin} />}
+      {user && (
+        <>
+          <p className="subtitle">{t("subtitle")}</p>
+          <div className="add-form">
+            <input
+              value={exercise}
+              onChange={(event) => setExercise(event.target.value)}
+              placeholder={t("exercisePlaceholder")}
+            />
+            <div className="add-form-row">
+              <input
+                type="number"
+                value={weight}
+                onChange={(event) => setWeight(event.target.value)}
+                placeholder={t("weightPlaceholder")}
+              />
+              <input
+                type="number"
+                value={reps}
+                onChange={(event) => setReps(event.target.value)}
+                placeholder={t("repsPlaceholder")}
+              />
+            </div>
+            <button className="primary-button" onClick={handleAdd}>{t("addButton")}</button>
+          </div>
+          {loading && <p className="status">{t("loading")}</p>}
+          {!loading && !error && sets.length === 0 && (
+            <p className="status">{t("empty")}</p>
+          )}
+          <ul className="set-list">
+            {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
+            {sets
+              .filter((set) => set.id !== pendingDelete?.id)
+              .map((set) => (
+                <li key={set.id} className="set-card">
+                  <div>
+                    <div className="set-exercise">{set.exercise}</div>
+                    <div className="set-details">
+                      {t("setDetails", { weight: set.weight_kg, count: set.reps })}
+                    </div>
+                  </div>
+                  <button className="delete-button" onClick={() => startDelete(set)}>
+                    {t("deleteButton")}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </>
       )}
-      <ul className="set-list">
-        {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
-        {sets
-          .filter((set) => set.id !== pendingDelete?.id)
-          .map((set) => (
-            <li key={set.id} className="set-card">
-              <div>
-                <div className="set-exercise">{set.exercise}</div>
-                <div className="set-details">
-                  {t("setDetails", { weight: set.weight_kg, count: set.reps })}
-                </div>
-              </div>
-              <button className="delete-button" onClick={() => startDelete(set)}>
-                {t("deleteButton")}
-              </button>
-            </li>
-          ))}
-      </ul>
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">
