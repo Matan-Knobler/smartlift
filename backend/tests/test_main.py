@@ -8,7 +8,7 @@ from sqlmodel.pool import StaticPool
 
 from config import SECRET_KEY
 from database import get_session
-from main import app
+from main import COOKIE_NAME, app
 from security import ALGORITHM, create_access_token
 
 
@@ -38,11 +38,10 @@ VALID_SET = {"exercise": "Squat", "weight_kg": 80, "reps": 5}
 VALID_USER = {"email": "Matan@Example.com", "password": "mypassword1", "role": "trainee"}
 
 
-def login_headers(client, email="matan@example.com"):
-    """Sign up, log in, and return the header that proves who we are."""
+def log_in(client, email="matan@example.com"):
+    """Sign up and log in. The client keeps the cookie, like a browser, so later requests are logged in."""
     client.post("/users", json={**VALID_USER, "email": email})
-    response = client.post("/login", json={"email": email, "password": "mypassword1"})
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+    client.post("/login", json={"email": email, "password": "mypassword1"})
 
 
 def test_read_root(client):
@@ -52,77 +51,79 @@ def test_read_root(client):
 
 
 def test_get_sets_empty(client):
-    response = client.get("/sets", headers=login_headers(client))
+    log_in(client)
+    response = client.get("/sets")
     assert response.status_code == 200
     assert response.json() == []
 
 
 def test_create_set(client):
-    response = client.post("/sets", json=VALID_SET, headers=login_headers(client))
+    log_in(client)
+    response = client.post("/sets", json=VALID_SET)
     assert response.status_code == 201
     assert response.json()["exercise"] == "Squat"
     assert response.json()["id"] == 1
 
 
 def test_created_set_appears_in_list(client):
-    headers = login_headers(client)
-    client.post("/sets", json=VALID_SET, headers=headers)
-    response = client.get("/sets", headers=headers)
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    response = client.get("/sets")
     assert len(response.json()) == 1
 
 
 def test_weight_rounds_to_quarter(client):
-    response = client.post(
-        "/sets", json={**VALID_SET, "weight_kg": 62.4}, headers=login_headers(client)
-    )
+    log_in(client)
+    response = client.post("/sets", json={**VALID_SET, "weight_kg": 62.4})
     assert response.json()["weight_kg"] == 62.5
 
 
 def test_small_weight_rounds_up(client):
-    response = client.post(
-        "/sets", json={**VALID_SET, "weight_kg": 0.1}, headers=login_headers(client)
-    )
+    log_in(client)
+    response = client.post("/sets", json={**VALID_SET, "weight_kg": 0.1})
     assert response.json()["weight_kg"] == 0.25
 
 
 def test_reject_string_number(client):
-    response = client.post(
-        "/sets", json={**VALID_SET, "reps": "5"}, headers=login_headers(client)
-    )
+    log_in(client)
+    response = client.post("/sets", json={**VALID_SET, "reps": "5"})
     assert response.status_code == 422
 
 
 def test_reject_unknown_field(client):
+    log_in(client)
     # Includes trying to choose the owner: user_id must come from the token
-    response = client.post(
-        "/sets", json={**VALID_SET, "user_id": 2}, headers=login_headers(client)
-    )
+    response = client.post("/sets", json={**VALID_SET, "user_id": 2})
     assert response.status_code == 422
 
 
 def test_reject_nan_weight(client):
+    log_in(client)
     # Sent as raw text, because NaN is not standard JSON
     body = '{"exercise": "Squat", "weight_kg": NaN, "reps": 5}'
-    headers = {**login_headers(client), "Content-Type": "application/json"}
-    response = client.post("/sets", content=body, headers=headers)
+    response = client.post(
+        "/sets", content=body, headers={"Content-Type": "application/json"}
+    )
     assert response.status_code == 422
 
 
 def test_delete_set(client):
-    headers = login_headers(client)
-    client.post("/sets", json=VALID_SET, headers=headers)
-    response = client.delete("/sets/1", headers=headers)
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    response = client.delete("/sets/1")
     assert response.status_code == 204
-    assert client.get("/sets", headers=headers).json() == []
+    assert client.get("/sets").json() == []
 
 
 def test_delete_missing_set(client):
-    response = client.delete("/sets/999", headers=login_headers(client))
+    log_in(client)
+    response = client.delete("/sets/999")
     assert response.status_code == 404
 
 
 def test_delete_huge_id(client):
-    response = client.delete("/sets/99999999999999999999", headers=login_headers(client))
+    log_in(client)
+    response = client.delete("/sets/99999999999999999999")
     assert response.status_code == 422
 
 
@@ -135,21 +136,23 @@ def test_sets_require_login(client):
 
 
 def test_users_only_see_their_own_sets(client):
-    matan = login_headers(client)
-    dana = login_headers(client, "dana@example.com")
-    client.post("/sets", json=VALID_SET, headers=matan)
-    response = client.get("/sets", headers=dana)
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    # Logging in as Dana replaces Matan's cookie
+    log_in(client, "dana@example.com")
+    response = client.get("/sets")
     assert response.json() == []
 
 
 def test_cannot_delete_someone_elses_set(client):
-    matan = login_headers(client)
-    dana = login_headers(client, "dana@example.com")
-    client.post("/sets", json=VALID_SET, headers=matan)
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    log_in(client, "dana@example.com")
     # The same 404 as a missing set, so Dana can't even tell it exists
-    response = client.delete("/sets/1", headers=dana)
+    response = client.delete("/sets/1")
     assert response.status_code == 404
-    assert len(client.get("/sets", headers=matan).json()) == 1
+    log_in(client)
+    assert len(client.get("/sets").json()) == 1
 
 
 def test_create_user(client):
@@ -183,14 +186,18 @@ def test_reject_unknown_role(client):
     assert response.status_code == 422
 
 
-def test_login_returns_token(client):
+def test_login_sets_httponly_cookie(client):
     client.post("/users", json=VALID_USER)
     response = client.post(
         "/login", json={"email": "matan@example.com", "password": "mypassword1"}
     )
     assert response.status_code == 200
-    assert response.json()["token_type"] == "bearer"
-    assert response.json()["access_token"]
+    assert response.json()["email"] == "matan@example.com"
+    # The token is only in the cookie, never in the body where page scripts could read it
+    assert "access_token" not in response.json()
+    cookie = response.headers["set-cookie"]
+    assert "HttpOnly" in cookie
+    assert "samesite=lax" in cookie.lower()
 
 
 def test_login_email_ignores_case(client):
@@ -222,36 +229,48 @@ def test_login_unknown_email(client):
     assert unknown_email.json() == wrong_password.json()
 
 
+def test_logout_ends_the_session(client):
+    log_in(client)
+    response = client.post("/logout")
+    assert response.status_code == 204
+    assert client.get("/me").status_code == 401
+
+
 def test_me_returns_logged_in_user(client):
-    response = client.get("/me", headers=login_headers(client))
+    log_in(client)
+    response = client.get("/me")
     assert response.status_code == 200
     assert response.json()["email"] == "matan@example.com"
 
 
-def test_me_without_token(client):
+def test_me_without_cookie(client):
     response = client.get("/me")
     assert response.status_code == 401
 
 
 def test_me_with_token_signed_by_another_key(client):
-    login_headers(client)
+    # The account exists but nobody is logged in, so only the forged cookie is sent
+    client.post("/users", json=VALID_USER)
     expires_at = datetime.now(timezone.utc) + timedelta(days=1)
     # A well-formed token for user 1, signed by someone who doesn't know our key
     forged = jwt.encode({"sub": "1", "exp": expires_at}, "not-our-key" * 4, algorithm=ALGORITHM)
-    response = client.get("/me", headers={"Authorization": f"Bearer {forged}"})
+    client.cookies.set(COOKIE_NAME, forged)
+    response = client.get("/me")
     assert response.status_code == 401
 
 
 def test_me_with_expired_token(client):
-    login_headers(client)
+    # The account exists but nobody is logged in, so only the forged cookie is sent
+    client.post("/users", json=VALID_USER)
     expired_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     expired = jwt.encode({"sub": "1", "exp": expired_at}, SECRET_KEY, algorithm=ALGORITHM)
-    response = client.get("/me", headers={"Authorization": f"Bearer {expired}"})
+    client.cookies.set(COOKIE_NAME, expired)
+    response = client.get("/me")
     assert response.status_code == 401
 
 
 def test_me_for_user_that_does_not_exist(client):
     # A real, signed token, but for an account that isn't there
-    token = create_access_token(999)
-    response = client.get("/me", headers={"Authorization": f"Bearer {token}"})
+    client.cookies.set(COOKIE_NAME, create_access_token(999))
+    response = client.get("/me")
     assert response.status_code == 401
