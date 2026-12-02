@@ -8,6 +8,8 @@ class WorkoutSet(SQLModel, table=True):
     exercise: str
     weight_kg: float
     reps: int
+    # The owner. Taken from the login token, never from what the client sends
+    user_id: int = Field(foreign_key="user.id", index=True)
 
 class User(SQLModel, table=True):
     """A user as stored in the database. The password is kept only as a hash, never as typed."""
