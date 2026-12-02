@@ -38,12 +38,10 @@ VALID_SET = {"exercise": "Squat", "weight_kg": 80, "reps": 5}
 VALID_USER = {"email": "Matan@Example.com", "password": "mypassword1", "role": "trainee"}
 
 
-def login_headers(client):
+def login_headers(client, email="matan@example.com"):
     """Sign up, log in, and return the header that proves who we are."""
-    client.post("/users", json=VALID_USER)
-    response = client.post(
-        "/login", json={"email": "matan@example.com", "password": "mypassword1"}
-    )
+    client.post("/users", json={**VALID_USER, "email": email})
+    response = client.post("/login", json={"email": email, "password": "mypassword1"})
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
@@ -54,68 +52,104 @@ def test_read_root(client):
 
 
 def test_get_sets_empty(client):
-    response = client.get("/sets")
+    response = client.get("/sets", headers=login_headers(client))
     assert response.status_code == 200
     assert response.json() == []
 
 
 def test_create_set(client):
-    response = client.post("/sets", json=VALID_SET)
+    response = client.post("/sets", json=VALID_SET, headers=login_headers(client))
     assert response.status_code == 201
     assert response.json()["exercise"] == "Squat"
     assert response.json()["id"] == 1
 
 
 def test_created_set_appears_in_list(client):
-    client.post("/sets", json=VALID_SET)
-    response = client.get("/sets")
+    headers = login_headers(client)
+    client.post("/sets", json=VALID_SET, headers=headers)
+    response = client.get("/sets", headers=headers)
     assert len(response.json()) == 1
 
 
 def test_weight_rounds_to_quarter(client):
-    response = client.post("/sets", json={**VALID_SET, "weight_kg": 62.4})
+    response = client.post(
+        "/sets", json={**VALID_SET, "weight_kg": 62.4}, headers=login_headers(client)
+    )
     assert response.json()["weight_kg"] == 62.5
 
 
 def test_small_weight_rounds_up(client):
-    response = client.post("/sets", json={**VALID_SET, "weight_kg": 0.1})
+    response = client.post(
+        "/sets", json={**VALID_SET, "weight_kg": 0.1}, headers=login_headers(client)
+    )
     assert response.json()["weight_kg"] == 0.25
 
 
 def test_reject_string_number(client):
-    response = client.post("/sets", json={**VALID_SET, "reps": "5"})
+    response = client.post(
+        "/sets", json={**VALID_SET, "reps": "5"}, headers=login_headers(client)
+    )
     assert response.status_code == 422
 
 
 def test_reject_unknown_field(client):
-    response = client.post("/sets", json={**VALID_SET, "id": 1})
+    # Includes trying to choose the owner: user_id must come from the token
+    response = client.post(
+        "/sets", json={**VALID_SET, "user_id": 2}, headers=login_headers(client)
+    )
     assert response.status_code == 422
 
 
 def test_reject_nan_weight(client):
     # Sent as raw text, because NaN is not standard JSON
     body = '{"exercise": "Squat", "weight_kg": NaN, "reps": 5}'
-    response = client.post(
-        "/sets", content=body, headers={"Content-Type": "application/json"}
-    )
+    headers = {**login_headers(client), "Content-Type": "application/json"}
+    response = client.post("/sets", content=body, headers=headers)
     assert response.status_code == 422
 
 
 def test_delete_set(client):
-    client.post("/sets", json=VALID_SET)
-    response = client.delete("/sets/1")
+    headers = login_headers(client)
+    client.post("/sets", json=VALID_SET, headers=headers)
+    response = client.delete("/sets/1", headers=headers)
     assert response.status_code == 204
-    assert client.get("/sets").json() == []
+    assert client.get("/sets", headers=headers).json() == []
 
 
 def test_delete_missing_set(client):
-    response = client.delete("/sets/999")
+    response = client.delete("/sets/999", headers=login_headers(client))
     assert response.status_code == 404
 
 
 def test_delete_huge_id(client):
-    response = client.delete("/sets/99999999999999999999")
+    response = client.delete("/sets/99999999999999999999", headers=login_headers(client))
     assert response.status_code == 422
+
+
+# Each user only reaches their own sets
+
+
+def test_sets_require_login(client):
+    response = client.get("/sets")
+    assert response.status_code == 401
+
+
+def test_users_only_see_their_own_sets(client):
+    matan = login_headers(client)
+    dana = login_headers(client, "dana@example.com")
+    client.post("/sets", json=VALID_SET, headers=matan)
+    response = client.get("/sets", headers=dana)
+    assert response.json() == []
+
+
+def test_cannot_delete_someone_elses_set(client):
+    matan = login_headers(client)
+    dana = login_headers(client, "dana@example.com")
+    client.post("/sets", json=VALID_SET, headers=matan)
+    # The same 404 as a missing set, so Dana can't even tell it exists
+    response = client.delete("/sets/1", headers=dana)
+    assert response.status_code == 404
+    assert len(client.get("/sets", headers=matan).json()) == 1
 
 
 def test_create_user(client):

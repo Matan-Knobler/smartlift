@@ -29,7 +29,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL],
     allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type"],
+    # Authorization carries the login token
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # Reads "Authorization: Bearer <token>". auto_error is off so every failure returns the same 401
@@ -70,12 +71,20 @@ def read_root():
     return {"message": "SmartLift API is running"}
 
 @app.get("/sets")
-def get_sets(session: Session = Depends(get_session)):
-    return session.exec(select(WorkoutSet)).all()
+def get_sets(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    return session.exec(select(WorkoutSet).where(WorkoutSet.user_id == user.id)).all()
 
 @app.post("/sets", status_code=201)
-def create_set(new_set: WorkoutSetCreate, session: Session = Depends(get_session)):
-    db_set = WorkoutSet.model_validate(new_set)
+def create_set(
+    new_set: WorkoutSetCreate,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    # The owner comes from the token, never from the request body
+    db_set = WorkoutSet.model_validate(new_set, update={"user_id": user.id})
     session.add(db_set)
     session.commit()
     # Reload from the database to get the id it assigned
@@ -89,10 +98,12 @@ def create_set(new_set: WorkoutSetCreate, session: Session = Depends(get_session
 )
 def delete_set(
     set_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     set_to_delete = session.get(WorkoutSet, set_id)
-    if set_to_delete is None:
+    # Someone else's set gets the same 404 as a missing one, so ids can't be probed
+    if set_to_delete is None or set_to_delete.user_id != user.id:
         raise HTTPException(status_code=404, detail="Set not found")
     session.delete(set_to_delete)
     session.commit()
