@@ -1,21 +1,29 @@
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Request
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session, select
 
-from config import FRONTEND_URL
+from config import COOKIE_SECURE, FRONTEND_URL
 from database import create_db_and_tables, get_session
 from models import User, WorkoutSet
-from schemas import LoginRequest, Token, UserCreate, UserPublic, WorkoutSetCreate
-from security import create_access_token, hash_password, read_user_id, verify_password
+from schemas import LoginRequest, UserCreate, UserPublic, WorkoutSetCreate
+from security import (
+    TOKEN_LIFETIME,
+    create_access_token,
+    hash_password,
+    read_user_id,
+    verify_password,
+)
 
 # Largest integer SQLite can store
 MAX_SQLITE_ID = 9_223_372_036_854_775_807
+
+# The login token travels in this cookie, which the browser sends by itself on every request
+COOKIE_NAME = "access_token"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,26 +37,20 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL],
     allow_methods=["GET", "POST", "DELETE"],
-    # Authorization carries the login token
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type"],
+    # Lets the browser send the login cookie from the frontend's address
+    allow_credentials=True,
 )
 
-# Reads "Authorization: Bearer <token>". auto_error is off so every failure returns the same 401
-bearer_scheme = HTTPBearer(auto_error=False)
-
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    access_token: str | None = Cookie(default=None),
     session: Session = Depends(get_session),
 ) -> User:
-    """The logged-in user. Any endpoint that depends on this refuses requests without a valid token."""
-    not_logged_in = HTTPException(
-        status_code=401,
-        detail="Not logged in",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    if credentials is None:
+    """The logged-in user. Any endpoint that depends on this refuses requests without a valid cookie."""
+    not_logged_in = HTTPException(status_code=401, detail="Not logged in")
+    if access_token is None:
         raise not_logged_in
-    user_id = read_user_id(credentials.credentials)
+    user_id = read_user_id(access_token)
     if user_id is None:
         raise not_logged_in
     # The token can outlive the account, so the user must still exist
@@ -132,16 +134,40 @@ def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
 
 @app.post(
     "/login",
-    response_model=Token,
+    response_model=UserPublic,
     responses={401: {"description": "Wrong email or password"}},
 )
-def login(credentials: LoginRequest, session: Session = Depends(get_session)):
+def login(
+    credentials: LoginRequest,
+    response: Response,
+    session: Session = Depends(get_session),
+):
     user = session.exec(select(User).where(User.email == credentials.email)).first()
     # The same answer for an unknown email and a wrong password,
     # so nobody can use this endpoint to find out who has an account
     if user is None or not verify_password(credentials.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Wrong email or password")
-    return Token(access_token=create_access_token(user.id))
+    # httponly: page scripts can't read it, so injected code can't steal the token
+    # samesite=lax: other sites can't make the browser send it along with their requests
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=create_access_token(user.id),
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+        max_age=int(TOKEN_LIFETIME.total_seconds()),
+    )
+    return user
+
+@app.post("/logout", status_code=204)
+def logout(response: Response):
+    # Same settings as when it was set, or the browser keeps the old cookie
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+    )
 
 @app.get(
     "/me",

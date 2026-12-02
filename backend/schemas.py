@@ -71,10 +71,3 @@ class LoginRequest(BaseModel):
         """Saved lowercase at sign-up, so it must be looked up lowercase too."""
         return value.lower()
 
-
-class Token(BaseModel):
-    """What a successful login returns."""
-
-    access_token: str
-    # "bearer": whoever holds this token is allowed in, so it must be kept private
-    token_type: str = "bearer"
