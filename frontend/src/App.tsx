@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
 import LoginForm, { type User } from './LoginForm'
+import SignUpForm from './SignUpForm'
 
 type WorkoutSet = {
   id: number
@@ -12,11 +13,13 @@ type WorkoutSet = {
 
 function App() {
   const { t, i18n } = useTranslation()
-  // null means nobody is logged in, so the login form is shown
+  // null means nobody is logged in, so a login or sign-up form is shown
   const [user, setUser] = useState<User | null>(null)
   // True until the server answers whether the cookie is still valid, so the
   // login form doesn't flash for someone who is already logged in
   const [checkingLogin, setCheckingLogin] = useState(true)
+  // Which form a logged-out visitor sees
+  const [showSignUp, setShowSignUp] = useState(false)
   const [sets, setSets] = useState<WorkoutSet[]>([])
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
@@ -152,7 +155,15 @@ function App() {
       </header>
       {error && <p className="error">{t(error)}</p>}
       {checkingLogin && <p className="status">{t("loading")}</p>}
-      {!checkingLogin && user === null && <LoginForm onLogin={handleLogin} />}
+      {!checkingLogin && user === null && (
+        <>
+          {/* Both forms report the same way, so App doesn't care which one was used */}
+          {showSignUp ? <SignUpForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
+          <button className="link-button" onClick={() => setShowSignUp(!showSignUp)}>
+            {showSignUp ? t("toLogin") : t("toSignUp")}
+          </button>
+        </>
+      )}
       {user && (
         <>
           <p className="subtitle">{t("subtitle")}</p>

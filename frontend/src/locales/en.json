@@ -19,5 +19,13 @@
   "passwordPlaceholder": "Password",
   "loginButton": "Log in",
   "loginError": "Wrong email or password",
-  "logoutButton": "Log out"
+  "logoutButton": "Log out",
+  "signUpTitle": "Sign up",
+  "signUpButton": "Create account",
+  "roleTrainee": "Trainee",
+  "roleCoach": "Coach",
+  "signUpError": "Could not sign up. Check the email, and use at least 8 characters for the password.",
+  "emailTaken": "This email already has an account",
+  "toSignUp": "No account yet? Sign up",
+  "toLogin": "Already have an account? Log in"
 }

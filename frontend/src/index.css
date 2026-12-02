@@ -108,7 +108,8 @@ h1 {
   gap: 8px;
 }
 
-input {
+input,
+select {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
@@ -207,4 +208,11 @@ button {
   background: var(--surface-raised);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Looks like a link: a quiet way to switch between login and sign-up */
+.link-button {
+  margin-top: 8px;
+  color: var(--accent);
+  background: none;
 }
