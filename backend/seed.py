@@ -20,11 +20,15 @@ def load_library() -> list[Exercise]:
                 name=entry["name"],
                 # Every exercise has at least one; the first is the main one
                 primary_muscle=entry["primaryMuscles"][0],
+                # Often empty, e.g. for isolation moves
+                secondary_muscles=entry["secondaryMuscles"],
                 category=entry["category"],
+                level=entry["level"],
                 equipment=entry["equipment"],
                 # A few exercises have no images at all
                 image_start=images[0] if len(images) > 0 else None,
                 image_end=images[1] if len(images) > 1 else None,
+                instructions=entry["instructions"],
             )
         )
     return exercises

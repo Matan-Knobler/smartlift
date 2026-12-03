@@ -10,7 +10,14 @@ from sqlmodel import Session, select
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import create_db_and_tables, engine, get_session
 from models import Exercise, User, WorkoutSet
-from schemas import LoginRequest, UserCreate, UserPublic, WorkoutSetCreate
+from schemas import (
+    ExerciseDetail,
+    ExerciseSummary,
+    LoginRequest,
+    UserCreate,
+    UserPublic,
+    WorkoutSetCreate,
+)
 from security import (
     TOKEN_LIFETIME,
     create_access_token,
@@ -183,10 +190,26 @@ def logout(response: Response):
 def read_me(user: User = Depends(get_current_user)):
     return user
 
-@app.get("/exercises")
+# The list leaves out the long fields, so opening the picker stays fast on a phone
+@app.get("/exercises", response_model=list[ExerciseSummary])
 def get_exercises(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     # Sorted, so the list reads the same every time
     return session.exec(select(Exercise).order_by(Exercise.name)).all()
+
+@app.get(
+    "/exercises/{exercise_id}",
+    response_model=ExerciseDetail,
+    responses={404: {"description": "Exercise not found"}},
+)
+def get_exercise(
+    exercise_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    exercise = session.get(Exercise, exercise_id)
+    if exercise is None:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    return exercise
