@@ -25,6 +25,7 @@ def test_library_fields_are_read():
     session = seeded_session()
     squat = session.exec(select(Exercise).where(Exercise.name == "Barbell Squat")).one()
     assert squat.primary_muscle == "quadriceps"
+    assert squat.category == "strength"
     assert squat.equipment == "barbell"
     assert squat.image_start == "Barbell_Squat/0.jpg"
     assert squat.image_end == "Barbell_Squat/1.jpg"
