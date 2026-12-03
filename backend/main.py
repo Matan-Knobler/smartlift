@@ -88,6 +88,9 @@ def create_set(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
+    # SQLite doesn't enforce foreign keys by default, so a missing exercise is caught here
+    if session.get(Exercise, new_set.exercise_id) is None:
+        raise HTTPException(status_code=422, detail="Unknown exercise")
     # The owner comes from the token, never from the request body
     db_set = WorkoutSet.model_validate(new_set, update={"user_id": user.id})
     session.add(db_set)

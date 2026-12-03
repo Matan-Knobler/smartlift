@@ -5,7 +5,8 @@ class WorkoutSet(SQLModel, table=True):
 
     # Assigned by the database on save, so it starts as None
     id: int | None = Field(default=None, primary_key=True)
-    exercise: str
+    # Points to the library, so the same exercise is always the same row, whatever it's called
+    exercise_id: int = Field(foreign_key="exercise.id", index=True)
     weight_kg: float
     reps: int
     # The owner. Taken from the login token, never from what the client sends
@@ -21,7 +22,7 @@ class User(SQLModel, table=True):
     role: str
 
 class Exercise(SQLModel, table=True):
-    """An exercise from the library. Sets will point here instead of storing a typed name."""
+    """An exercise from the library. Sets point here instead of storing a typed name."""
 
     id: int | None = Field(default=None, primary_key=True)
     # English name from the source library, unique so the same exercise can't appear twice
