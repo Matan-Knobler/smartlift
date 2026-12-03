@@ -1,3 +1,4 @@
+from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
 class WorkoutSet(SQLModel, table=True):
@@ -30,11 +31,18 @@ class Exercise(SQLModel, table=True):
     # Empty until translated, and then the English name is shown instead
     name_he: str | None = None
     primary_muscle: str = Field(index=True)
+    # Lists can't go in a plain SQLite column, so they are stored as JSON text.
+    # default_factory gives every exercise its own empty list instead of one shared list
+    secondary_muscles: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     # The library's type, e.g. "strength" or "stretching". Stretches and cardio get their own areas
     category: str = Field(index=True)
+    # beginner, intermediate or expert
+    level: str
     # Empty for stretches and moves that need nothing
     equipment: str | None = None
     # Paths inside the library's image folder, e.g. "Barbell_Squat/0.jpg".
     # Start and end of the movement, shown one after the other like a short animation
     image_start: str | None = None
     image_end: str | None = None
+    # How to do it, one step per item. English for now
+    instructions: list[str] = Field(default_factory=list, sa_column=Column(JSON))

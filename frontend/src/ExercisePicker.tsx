@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { IMAGE_BASE } from './api'
+import BodyIcon, { type BodyPart } from './BodyIcon'
+import ExerciseDetails from './ExerciseDetails'
 
 export type Exercise = {
   id: number
@@ -19,22 +22,40 @@ type Area = {
   key: string
   muscles?: string[]
   categories?: string[]
+  // Muscle areas get a body picture. Stretching and cardio don't, so they show as smaller buttons
+  figure?: { view: "front" | "back"; highlight: BodyPart[] }
+  // The biggest area gets a full-width card
+  wide?: boolean
 }
-
-// The library's pictures are served from its GitHub repository
-const IMAGE_BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
 
 // Not strength work, so these get their own areas instead of showing up under a muscle
 const OWN_AREA_CATEGORIES = ["stretching", "cardio", "plyometrics"]
 
 const AREAS: Area[] = [
-  { key: "chest", muscles: ["chest"] },
-  { key: "back", muscles: ["lats", "middle back", "lower back", "traps"] },
-  { key: "shoulders", muscles: ["shoulders", "neck"] },
-  { key: "frontArm", muscles: ["biceps", "forearms"] },
-  { key: "rearArm", muscles: ["triceps"] },
-  { key: "legs", muscles: ["quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors"] },
-  { key: "core", muscles: ["abdominals"] },
+  {
+    key: "legs",
+    muscles: ["quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors"],
+    figure: { view: "front", highlight: ["legs", "hips"] },
+    wide: true,
+  },
+  { key: "chest", muscles: ["chest"], figure: { view: "front", highlight: ["chest"] } },
+  {
+    key: "back",
+    muscles: ["lats", "middle back", "lower back", "traps"],
+    figure: { view: "back", highlight: ["back"] },
+  },
+  {
+    key: "shoulders",
+    muscles: ["shoulders", "neck"],
+    figure: { view: "front", highlight: ["shoulders"] },
+  },
+  { key: "core", muscles: ["abdominals"], figure: { view: "front", highlight: ["abs"] } },
+  {
+    key: "frontArm",
+    muscles: ["biceps", "forearms"],
+    figure: { view: "front", highlight: ["biceps", "forearms"] },
+  },
+  { key: "rearArm", muscles: ["triceps"], figure: { view: "back", highlight: ["triceps"] } },
   { key: "stretching", categories: ["stretching"] },
   { key: "cardio", categories: ["cardio", "plyometrics"] },
 ]
@@ -77,12 +98,29 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
   const [query, setQuery] = useState("")
+  // null means all equipment
+  const [equipment, setEquipment] = useState<string | null>(null)
+  // The exercise whose details screen is open. null means the list is showing
+  const [viewing, setViewing] = useState<Exercise | null>(null)
 
   const showAreas = area === null && query === ""
   const search = query.trim().toLowerCase()
 
-  const shown = exercises
-    .filter((exercise) => area === null || inArea(exercise, area))
+  const inChosenArea = exercises.filter((exercise) => area === null || inArea(exercise, area))
+
+  function countWith(item: string) {
+    return inChosenArea.filter((exercise) => exercise.equipment === item).length
+  }
+
+  // Only equipment that this area really uses, each once
+  const equipmentOptions = [
+    ...new Set(inChosenArea.map((exercise) => exercise.equipment).filter((item) => item !== null)),
+  ]
+    // Most used first. "Other" says the least, so it always goes last
+    .sort((a, b) => Number(a === "other") - Number(b === "other") || countWith(b) - countWith(a))
+
+  const shown = inChosenArea
+    .filter((exercise) => equipment === null || exercise.equipment === equipment)
     // Both names, since most exercises only have the English one
     .filter(
       (exercise) =>
@@ -98,7 +136,12 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     } else {
       setArea(null)
       setQuery("")
+      setEquipment(null)
     }
+  }
+
+  function countIn(item: Area) {
+    return exercises.filter((exercise) => inArea(exercise, item)).length
   }
 
   return (
@@ -106,37 +149,95 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     <div className="picker">
       <div className="picker-top">
         <div className="picker-header">
-          <h2>{area ? t(`area_${area.key}`) : t("chooseExercise")}</h2>
-          <button className="picker-back" onClick={handleBack}>
-            {showAreas ? t("close") : t("allAreas")}
+          <button
+            className="round-button"
+            onClick={handleBack}
+            aria-label={showAreas ? t("close") : t("allAreas")}
+          >
+            {showAreas ? (
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            ) : (
+              // An arrow pointing back. CSS flips it in English, where back is to the left
+              <svg aria-hidden="true" className="back-arrow" width="20" height="20" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            )}
           </button>
+        </div>
+        <div className="picker-title">
+          <h1>{area ? t(`area_${area.key}`) : t("pickerTitle")}</h1>
+          <p>{area ? t("exerciseCount", { count: countIn(area) }) : t("pickerSubtitle")}</p>
         </div>
         <input
           type="search"
+          className="search-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           // Says where the search looks, so typing on the areas screen isn't a surprise
           placeholder={area ? t("searchIn", { area: t(`area_${area.key}`) }) : t("searchAll")}
+          aria-label={area ? t("searchIn", { area: t(`area_${area.key}`) }) : t("searchAll")}
         />
       </div>
       <div className="picker-content">
-        {showAreas ? (
-          <div className="area-grid">
-            {AREAS.map((item) => (
-              <button key={item.key} className="area-button" onClick={() => setArea(item)}>
-                <span className="area-name">{t(`area_${item.key}`)}</span>
-                <span className="area-count">
-                  {t("exerciseCount", { count: exercises.filter((e) => inArea(e, item)).length })}
-                </span>
+        {area && (
+          <div className="chips">
+            <button
+              className={equipment === null ? "chip chip-active" : "chip"}
+              onClick={() => setEquipment(null)}
+            >
+              {t("allEquipment")}
+            </button>
+            {equipmentOptions.map((item) => (
+              <button
+                key={item}
+                className={equipment === item ? "chip chip-active" : "chip"}
+                onClick={() => setEquipment(item)}
+              >
+                {t(`equipment_${item}`)}
               </button>
             ))}
           </div>
+        )}
+        {showAreas ? (
+          <>
+            <div className="area-grid">
+              {AREAS.filter((item) => item.figure).map((item) => (
+                <button
+                  key={item.key}
+                  className={item.wide ? "area-card area-card-wide" : "area-card"}
+                  onClick={() => setArea(item)}
+                >
+                  <span className="area-text">
+                    <span className="area-name">{t(`area_${item.key}`)}</span>
+                    <span className="area-count">{t("exerciseCount", { count: countIn(item) })}</span>
+                  </span>
+                  <BodyIcon
+                    view={item.figure!.view}
+                    highlight={item.figure!.highlight}
+                    size={item.wide ? 48 : 40}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="area-pills">
+              {AREAS.filter((item) => !item.figure).map((item) => (
+                <button key={item.key} className="area-pill" onClick={() => setArea(item)}>
+                  {t(`area_${item.key}`)}
+                  <span className="area-count">{countIn(item)}</span>
+                </button>
+              ))}
+            </div>
+          </>
         ) : (
           <ul className="picker-list">
             {shown.length === 0 && <p className="status">{t("noResults")}</p>}
             {shown.map((exercise) => (
               <li key={exercise.id}>
-                <button className="picker-option" onClick={() => onSelect(exercise)}>
+                <button className="picker-option" onClick={() => setViewing(exercise)}>
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
                     <span className="set-exercise">{nameOf(exercise)}</span>
@@ -151,6 +252,14 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           </ul>
         )}
       </div>
+      {viewing && (
+        <ExerciseDetails
+          exercise={viewing}
+          nameOf={nameOf}
+          onAdd={() => onSelect(viewing)}
+          onBack={() => setViewing(null)}
+        />
+      )}
     </div>
   )
 }

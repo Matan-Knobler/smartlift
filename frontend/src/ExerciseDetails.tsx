@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { apiFetch, IMAGE_BASE } from './api'
+import type { Exercise } from './ExercisePicker'
+import MuscleMap from './MuscleMap'
+
+// What GET /exercises/{id} returns: everything the list has, plus the long fields
+type ExerciseDetail = Exercise & {
+  secondary_muscles: string[]
+  level: string
+  instructions: string[]
+}
+
+type ExerciseDetailsProps = {
+  exercise: Exercise
+  nameOf: (exercise: Exercise) => string
+  onAdd: () => void
+  onBack: () => void
+}
+
+function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsProps) {
+  const { t } = useTranslation()
+  // null until the server answers. Name and pictures come from the list, so they show at once
+  const [details, setDetails] = useState<ExerciseDetail | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    apiFetch(`/exercises/${exercise.id}`)
+      .then((response) => {
+        // fetch only fails when there's no answer at all, so a 404 has to be turned into an error
+        if (!response.ok) {
+          throw new Error()
+        }
+        return response.json()
+      })
+      .then((data) => setDetails(data))
+      .catch(() => setFailed(true))
+  }, [exercise.id])
+
+  return (
+    // Opens on top of the list, so going back keeps the area, filter and scroll as they were
+    <div className="details">
+      <div className="details-photos">
+        {exercise.image_start && <img src={IMAGE_BASE + exercise.image_start} alt="" />}
+        {exercise.image_end && <img src={IMAGE_BASE + exercise.image_end} alt="" />}
+        <button className="round-button details-back" onClick={onBack} aria-label={t("back")}>
+          <svg aria-hidden="true" className="back-arrow" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="details-body">
+        <h1>{nameOf(exercise)}</h1>
+        <p className="details-meta">
+          {t(`muscle_${exercise.primary_muscle}`)}
+          {exercise.equipment && ` · ${t(`equipment_${exercise.equipment}`)}`}
+          {details && ` · ${t(`level_${details.level}`)}`}
+        </p>
+
+        {failed && <p className="error">{t("detailsError")}</p>}
+
+        {details && (
+          <>
+            <section className="details-card">
+              <MuscleMap primary={details.primary_muscle} secondary={details.secondary_muscles} />
+              <div className="legend">
+                <span className="legend-item">
+                  <span className="legend-dot" />
+                  {t("primaryMuscle")}: {t(`muscle_${details.primary_muscle}`)}
+                </span>
+                {details.secondary_muscles.length > 0 && (
+                  <span className="legend-item">
+                    <span className="legend-dot legend-dot-faded" />
+                    {t("secondaryMuscles")}:{" "}
+                    {details.secondary_muscles.map((muscle) => t(`muscle_${muscle}`)).join(", ")}
+                  </span>
+                )}
+              </div>
+            </section>
+
+            {details.instructions.length > 0 && (
+              <section>
+                <h2>{t("howTo")}</h2>
+                {/* The library's instructions are English only for now */}
+                <ol className="steps" dir="ltr" lang="en">
+                  {details.instructions.map((step, index) => (
+                    <li key={index}>{step}</li>
+                  ))}
+                </ol>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Stays at the bottom of the screen while the instructions scroll */}
+      <div className="details-action">
+        <button className="primary-button" onClick={onAdd}>
+          {t("addToWorkout")}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default ExerciseDetails

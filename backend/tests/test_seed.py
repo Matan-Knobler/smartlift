@@ -25,10 +25,14 @@ def test_library_fields_are_read():
     session = seeded_session()
     squat = session.exec(select(Exercise).where(Exercise.name == "Barbell Squat")).one()
     assert squat.primary_muscle == "quadriceps"
+    # Read back from the database as a real list, not as JSON text
+    assert squat.secondary_muscles == ["calves", "glutes", "hamstrings", "lower back"]
     assert squat.category == "strength"
+    assert squat.level == "beginner"
     assert squat.equipment == "barbell"
     assert squat.image_start == "Barbell_Squat/0.jpg"
     assert squat.image_end == "Barbell_Squat/1.jpg"
+    assert len(squat.instructions) == 6
 
 
 def test_exercise_without_images_is_kept():
