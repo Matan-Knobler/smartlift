@@ -115,7 +115,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("searchPlaceholder")}
+          // Says where the search looks, so typing on the areas screen isn't a surprise
+          placeholder={area ? t("searchIn", { area: t(`area_${area.key}`) }) : t("searchAll")}
         />
       </div>
       <div className="picker-content">
