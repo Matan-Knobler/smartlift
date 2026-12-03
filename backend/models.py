@@ -30,4 +30,11 @@ class Exercise(SQLModel, table=True):
     # Empty until translated, and then the English name is shown instead
     name_he: str | None = None
     primary_muscle: str = Field(index=True)
-    equipment: str
+    # The library's type, e.g. "strength" or "stretching". Stretches and cardio get their own areas
+    category: str = Field(index=True)
+    # Empty for stretches and moves that need nothing
+    equipment: str | None = None
+    # Paths inside the library's image folder, e.g. "Barbell_Squat/0.jpg".
+    # Start and end of the movement, shown one after the other like a short animation
+    image_start: str | None = None
+    image_end: str | None = None

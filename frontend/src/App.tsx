@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
+import ExercisePicker, { type Exercise } from './ExercisePicker'
 import LoginForm, { type User } from './LoginForm'
 import SignUpForm from './SignUpForm'
 
@@ -9,13 +10,6 @@ type WorkoutSet = {
   exercise_id: number
   weight_kg: number
   reps: number
-}
-
-type Exercise = {
-  id: number
-  name: string
-  // null until it's translated
-  name_he: string | null
 }
 
 function App() {
@@ -38,6 +32,7 @@ function App() {
   const deleteTimer = useRef<number | null>(null)
   // Kept as text like the number inputs: "" means nothing chosen yet
   const [exerciseId, setExerciseId] = useState("")
+  const [pickerOpen, setPickerOpen] = useState(false)
   // Number inputs are kept as text: an empty box ("") must stay different from 0
   const [weight, setWeight] = useState("")
   const [reps, setReps] = useState("")
@@ -72,12 +67,18 @@ function App() {
   }, [user])
 
   // Hebrew when we have it, otherwise the English name from the library
+  function displayName(exercise: Exercise) {
+    return i18n.language === "he" && exercise.name_he ? exercise.name_he : exercise.name
+  }
+
   function exerciseName(id: number) {
     const found = exercises.find((exercise) => exercise.id === id)
-    if (found === undefined) {
-      return ""
-    }
-    return i18n.language === "he" && found.name_he ? found.name_he : found.name
+    return found === undefined ? "" : displayName(found)
+  }
+
+  function handlePick(exercise: Exercise) {
+    setExerciseId(String(exercise.id))
+    setPickerOpen(false)
   }
 
   function handleLogin(loggedInUser: User) {
@@ -191,15 +192,10 @@ function App() {
         <>
           <p className="subtitle">{t("subtitle")}</p>
           <div className="add-form">
-            <select value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
-              {/* Disabled, so it can be shown but never chosen */}
-              <option value="" disabled>{t("chooseExercise")}</option>
-              {exercises.map((exercise) => (
-                <option key={exercise.id} value={exercise.id}>
-                  {exerciseName(exercise.id)}
-                </option>
-              ))}
-            </select>
+            {/* Looks like a field, but opens the full exercise list */}
+            <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
+              {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
+            </button>
             <div className="add-form-row">
               <input
                 type="number"
@@ -246,6 +242,14 @@ function App() {
           <span>{t("deletedMessage", { exercise: exerciseName(pendingDelete.exercise_id) })}</span>
           <button className="undo-button" onClick={handleUndo}>{t("undo")}</button>
         </div>
+      )}
+      {pickerOpen && (
+        <ExercisePicker
+          exercises={exercises}
+          nameOf={displayName}
+          onSelect={handlePick}
+          onClose={() => setPickerOpen(false)}
+        />
       )}
     </main>
   )

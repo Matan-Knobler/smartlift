@@ -1,21 +1,37 @@
+import json
+from pathlib import Path
+
 from sqlmodel import Session, select
 
 from models import Exercise
 
-# A few exercises to build and test with. The full library will replace these when it's imported
-STARTER_EXERCISES = [
-    {"name": "Barbell Squat", "name_he": "סקוואט עם מוט", "primary_muscle": "quadriceps", "equipment": "barbell"},
-    {"name": "Barbell Bench Press", "name_he": "לחיצת חזה עם מוט", "primary_muscle": "chest", "equipment": "barbell"},
-    {"name": "Barbell Deadlift", "name_he": "דדליפט", "primary_muscle": "hamstrings", "equipment": "barbell"},
-    {"name": "Pull-up", "name_he": "מתח", "primary_muscle": "lats", "equipment": "body only"},
-    {"name": "Overhead Press", "name_he": "לחיצת כתפיים", "primary_muscle": "shoulders", "equipment": "barbell"},
-    {"name": "Dumbbell Biceps Curl", "name_he": None, "primary_muscle": "biceps", "equipment": "dumbbell"},
-]
+# Free Exercise DB (public domain), saved in the repo so the server never depends on the internet
+LIBRARY_PATH = Path(__file__).parent / "data" / "exercises.json"
+
+def load_library() -> list[Exercise]:
+    """Read the library file and keep only the fields the app uses."""
+    with open(LIBRARY_PATH, encoding="utf-8") as file:
+        entries = json.load(file)
+    exercises = []
+    for entry in entries:
+        images = entry["images"]
+        exercises.append(
+            Exercise(
+                name=entry["name"],
+                # Every exercise has at least one; the first is the main one
+                primary_muscle=entry["primaryMuscles"][0],
+                category=entry["category"],
+                equipment=entry["equipment"],
+                # A few exercises have no images at all
+                image_start=images[0] if len(images) > 0 else None,
+                image_end=images[1] if len(images) > 1 else None,
+            )
+        )
+    return exercises
 
 def seed_exercises(session: Session) -> None:
     """Fill the exercise table on first start. Skipped when it already has rows, so restarts don't add duplicates."""
     if session.exec(select(Exercise)).first() is not None:
         return
-    for exercise in STARTER_EXERCISES:
-        session.add(Exercise(**exercise))
+    session.add_all(load_library())
     session.commit()
