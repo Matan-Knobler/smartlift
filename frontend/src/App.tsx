@@ -6,9 +6,16 @@ import SignUpForm from './SignUpForm'
 
 type WorkoutSet = {
   id: number
-  exercise: string
+  exercise_id: number
   weight_kg: number
   reps: number
+}
+
+type Exercise = {
+  id: number
+  name: string
+  // null until it's translated
+  name_he: string | null
 }
 
 function App() {
@@ -21,6 +28,7 @@ function App() {
   // Which form a logged-out visitor sees
   const [showSignUp, setShowSignUp] = useState(false)
   const [sets, setSets] = useState<WorkoutSet[]>([])
+  const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
   const [error, setError] = useState<string | null>(null)
@@ -28,7 +36,8 @@ function App() {
   const [pendingDelete, setPendingDelete] = useState<WorkoutSet | null>(null)
   // A ref, not state: the timer id is never shown, so changing it shouldn't redraw the screen
   const deleteTimer = useRef<number | null>(null)
-  const [exercise, setExercise] = useState("")
+  // Kept as text like the number inputs: "" means nothing chosen yet
+  const [exerciseId, setExerciseId] = useState("")
   // Number inputs are kept as text: an empty box ("") must stay different from 0
   const [weight, setWeight] = useState("")
   const [reps, setReps] = useState("")
@@ -44,7 +53,8 @@ function App() {
       .finally(() => setCheckingLogin(false))
   }, [])
 
-  // Load the sets whenever someone logs in. [user] means "run again when user changes"
+  // Load the sets and the exercise list whenever someone logs in.
+  // [user] means "run again when user changes"
   useEffect(() => {
     if (user === null) {
       return
@@ -55,7 +65,20 @@ function App() {
       .then((data) => setSets(data))
       .catch(() => setError("loadError"))
       .finally(() => setLoading(false))
+    apiFetch("/exercises")
+      .then((response) => response.json())
+      .then((data) => setExercises(data))
+      .catch(() => setError("loadError"))
   }, [user])
+
+  // Hebrew when we have it, otherwise the English name from the library
+  function exerciseName(id: number) {
+    const found = exercises.find((exercise) => exercise.id === id)
+    if (found === undefined) {
+      return ""
+    }
+    return i18n.language === "he" && found.name_he ? found.name_he : found.name
+  }
 
   function handleLogin(loggedInUser: User) {
     setUser(loggedInUser)
@@ -72,7 +95,7 @@ function App() {
 
   function handleAdd() {
     const newSet = {
-      exercise: exercise,
+      exercise_id: Number(exerciseId),
       weight_kg: Number(weight),
       reps: Number(reps),
     }
@@ -91,7 +114,7 @@ function App() {
       .then((createdSet) => {
         // Update from the current list, not from `sets`, which may be an old snapshot
         setSets((current) => [...current, createdSet])
-        setExercise("")
+        // The exercise stays chosen: the next set is usually the same exercise
         setWeight("")
         setReps("")
         setError(null)
@@ -168,11 +191,15 @@ function App() {
         <>
           <p className="subtitle">{t("subtitle")}</p>
           <div className="add-form">
-            <input
-              value={exercise}
-              onChange={(event) => setExercise(event.target.value)}
-              placeholder={t("exercisePlaceholder")}
-            />
+            <select value={exerciseId} onChange={(event) => setExerciseId(event.target.value)}>
+              {/* Disabled, so it can be shown but never chosen */}
+              <option value="" disabled>{t("chooseExercise")}</option>
+              {exercises.map((exercise) => (
+                <option key={exercise.id} value={exercise.id}>
+                  {exerciseName(exercise.id)}
+                </option>
+              ))}
+            </select>
             <div className="add-form-row">
               <input
                 type="number"
@@ -200,7 +227,7 @@ function App() {
               .map((set) => (
                 <li key={set.id} className="set-card">
                   <div>
-                    <div className="set-exercise">{set.exercise}</div>
+                    <div className="set-exercise">{exerciseName(set.exercise_id)}</div>
                     <div className="set-details">
                       {t("setDetails", { weight: set.weight_kg, count: set.reps })}
                     </div>
@@ -216,7 +243,7 @@ function App() {
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">
-          <span>{t("deletedMessage", { exercise: pendingDelete.exercise })}</span>
+          <span>{t("deletedMessage", { exercise: exerciseName(pendingDelete.exercise_id) })}</span>
           <button className="undo-button" onClick={handleUndo}>{t("undo")}</button>
         </div>
       )}
