@@ -473,3 +473,88 @@ button {
   background: var(--accent);
   border-color: var(--accent);
 }
+
+/* Weight and reps: a big number with - and + under it */
+.stepper-row {
+  display: flex;
+  gap: 10px;
+}
+
+.stepper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+.stepper-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stepper-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+}
+
+.stepper-input {
+  width: 100%;
+  max-width: 110px;
+  min-height: 0;
+  padding: 0;
+  font-size: 40px;
+  font-weight: 900;
+  text-align: center;
+  background: transparent;
+  border: none;
+  /* Hides the browser's tiny arrows; our buttons replace them */
+  appearance: textfield;
+}
+
+.stepper-input::-webkit-outer-spin-button,
+.stepper-input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.stepper-unit {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.stepper-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+/* Big round targets that are easy to hit between sets */
+.stepper-button {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  font-size: 26px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.stepper-button:active {
+  background: var(--surface-raised);
+}
+
+/* The main action of the screen, so it's the biggest button on it */
+.add-form .primary-button {
+  min-height: 56px;
+  font-size: 18px;
+  font-weight: 800;
+  border-radius: 28px;
+}

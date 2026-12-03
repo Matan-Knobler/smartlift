@@ -4,6 +4,7 @@ import { apiFetch } from './api'
 import ExercisePicker, { type Exercise } from './ExercisePicker'
 import LoginForm, { type User } from './LoginForm'
 import SignUpForm from './SignUpForm'
+import Stepper from './Stepper'
 
 type WorkoutSet = {
   id: number
@@ -115,9 +116,7 @@ function App() {
       .then((createdSet) => {
         // Update from the current list, not from `sets`, which may be an old snapshot
         setSets((current) => [...current, createdSet])
-        // The exercise stays chosen: the next set is usually the same exercise
-        setWeight("")
-        setReps("")
+        // Everything stays as it was: the next set is usually the same exercise and weight
         setError(null)
       })
       .catch(() => setError("addError"))
@@ -196,19 +195,16 @@ function App() {
             <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
               {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
             </button>
-            <div className="add-form-row">
-              <input
-                type="number"
+            <div className="stepper-row">
+              <Stepper
+                label={t("weightLabel")}
+                unit={t("kg")}
                 value={weight}
-                onChange={(event) => setWeight(event.target.value)}
-                placeholder={t("weightPlaceholder")}
+                onChange={setWeight}
+                step={2.5}
+                max={600}
               />
-              <input
-                type="number"
-                value={reps}
-                onChange={(event) => setReps(event.target.value)}
-                placeholder={t("repsPlaceholder")}
-              />
+              <Stepper label={t("repsLabel")} value={reps} onChange={setReps} step={1} max={300} />
             </div>
             <button className="primary-button" onClick={handleAdd}>{t("addButton")}</button>
           </div>
