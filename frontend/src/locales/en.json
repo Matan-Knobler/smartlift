@@ -1,6 +1,7 @@
 {
   "subtitle": "My workout sets",
   "chooseExercise": "Choose an exercise",
+  "back": "Back",
   "weightPlaceholder": "Weight (kg)",
   "repsPlaceholder": "Reps",
   "addButton": "Add set",
