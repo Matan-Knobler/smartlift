@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { IMAGE_BASE } from './api'
 import BodyIcon, { type BodyPart } from './BodyIcon'
+import ExerciseDetails from './ExerciseDetails'
 
 export type Exercise = {
   id: number
@@ -25,9 +27,6 @@ type Area = {
   // The biggest area gets a full-width card
   wide?: boolean
 }
-
-// The library's pictures are served from its GitHub repository
-const IMAGE_BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
 
 // Not strength work, so these get their own areas instead of showing up under a muscle
 const OWN_AREA_CATEGORIES = ["stretching", "cardio", "plyometrics"]
@@ -101,6 +100,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
   const [query, setQuery] = useState("")
   // null means all equipment
   const [equipment, setEquipment] = useState<string | null>(null)
+  // The exercise whose details screen is open. null means the list is showing
+  const [viewing, setViewing] = useState<Exercise | null>(null)
 
   const showAreas = area === null && query === ""
   const search = query.trim().toLowerCase()
@@ -236,7 +237,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
             {shown.length === 0 && <p className="status">{t("noResults")}</p>}
             {shown.map((exercise) => (
               <li key={exercise.id}>
-                <button className="picker-option" onClick={() => onSelect(exercise)}>
+                <button className="picker-option" onClick={() => setViewing(exercise)}>
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
                     <span className="set-exercise">{nameOf(exercise)}</span>
@@ -251,6 +252,14 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           </ul>
         )}
       </div>
+      {viewing && (
+        <ExerciseDetails
+          exercise={viewing}
+          nameOf={nameOf}
+          onAdd={() => onSelect(viewing)}
+          onBack={() => setViewing(null)}
+        />
+      )}
     </div>
   )
 }
