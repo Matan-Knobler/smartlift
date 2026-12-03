@@ -274,3 +274,8 @@ def test_me_for_user_that_does_not_exist(client):
     client.cookies.set(COOKIE_NAME, create_access_token(999))
     response = client.get("/me")
     assert response.status_code == 401
+
+
+def test_exercises_require_login(client):
+    response = client.get("/exercises")
+    assert response.status_code == 401

@@ -8,8 +8,8 @@ from fastapi.responses import JSONResponse
 from sqlmodel import Session, select
 
 from config import COOKIE_SECURE, FRONTEND_URL
-from database import create_db_and_tables, get_session
-from models import User, WorkoutSet
+from database import create_db_and_tables, engine, get_session
+from models import Exercise, User, WorkoutSet
 from schemas import LoginRequest, UserCreate, UserPublic, WorkoutSetCreate
 from security import (
     TOKEN_LIFETIME,
@@ -18,6 +18,7 @@ from security import (
     read_user_id,
     verify_password,
 )
+from seed import seed_exercises
 
 # Largest integer SQLite can store
 MAX_SQLITE_ID = 9_223_372_036_854_775_807
@@ -29,6 +30,8 @@ COOKIE_NAME = "access_token"
 async def lifespan(app: FastAPI):
     """Runs on startup, not on import, so importing main in tests doesn't touch the real database."""
     create_db_and_tables()
+    with Session(engine) as session:
+        seed_exercises(session)
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -176,3 +179,11 @@ def logout(response: Response):
 )
 def read_me(user: User = Depends(get_current_user)):
     return user
+
+@app.get("/exercises")
+def get_exercises(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    # Sorted, so the list reads the same every time
+    return session.exec(select(Exercise).order_by(Exercise.name)).all()
