@@ -13,6 +13,21 @@ type WorkoutSet = {
   reps: number
 }
 
+// Puts the sets of each exercise together, in the order each exercise was first done.
+// Returns [exerciseId, sets] pairs, so the screen can draw one card per exercise
+function groupByExercise(list: WorkoutSet[]) {
+  const groups = new Map<number, WorkoutSet[]>()
+  for (const set of list) {
+    const group = groups.get(set.exercise_id)
+    if (group === undefined) {
+      groups.set(set.exercise_id, [set])
+    } else {
+      group.push(set)
+    }
+  }
+  return [...groups.entries()]
+}
+
 function App() {
   const { t, i18n } = useTranslation()
   // null means nobody is logged in, so a login or sign-up form is shown
@@ -212,24 +227,27 @@ function App() {
           {!loading && !error && sets.length === 0 && (
             <p className="status">{t("empty")}</p>
           )}
-          <ul className="set-list">
+          <div className="set-groups">
             {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
-            {sets
-              .filter((set) => set.id !== pendingDelete?.id)
-              .map((set) => (
-                <li key={set.id} className="set-card">
-                  <div>
-                    <div className="set-exercise">{exerciseName(set.exercise_id)}</div>
-                    <div className="set-details">
-                      {t("setDetails", { weight: set.weight_kg, count: set.reps })}
-                    </div>
-                  </div>
-                  <button className="delete-button" onClick={() => startDelete(set)}>
-                    {t("deleteButton")}
-                  </button>
-                </li>
-              ))}
-          </ul>
+            {groupByExercise(sets.filter((set) => set.id !== pendingDelete?.id)).map(([id, group]) => (
+              <section key={id} className="set-group">
+                <h2 className="set-group-title">{exerciseName(id)}</h2>
+                <ul className="set-list">
+                  {group.map((set, index) => (
+                    <li key={set.id} className="set-row">
+                      <span>
+                        <span className="set-number">{t("setNumber", { number: index + 1 })} · </span>
+                        {t("setDetails", { weight: set.weight_kg, count: set.reps })}
+                      </span>
+                      <button className="delete-button" onClick={() => startDelete(set)}>
+                        {t("deleteButton")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         </>
       )}
       {/* Shown only while a delete is waiting, so it can still be undone */}

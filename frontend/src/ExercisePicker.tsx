@@ -240,8 +240,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                 <button className="picker-option" onClick={() => setViewing(exercise)}>
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
-                    <span className="set-exercise">{nameOf(exercise)}</span>
-                    <span className="set-details">
+                    <span className="picker-option-name">{nameOf(exercise)}</span>
+                    <span className="picker-option-meta">
                       {t(`muscle_${exercise.primary_muscle}`)}
                       {exercise.equipment && ` · ${t(`equipment_${exercise.equipment}`)}`}
                     </span>
