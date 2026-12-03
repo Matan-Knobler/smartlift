@@ -10,11 +10,12 @@ from config import SECRET_KEY
 from database import get_session
 from main import COOKIE_NAME, app
 from security import ALGORITHM, create_access_token
+from seed import seed_exercises
 
 
 @pytest.fixture
 def client():
-    """A test client backed by a fresh in-memory database, so every test starts empty."""
+    """A test client backed by a fresh in-memory database that holds only the starter exercises."""
     # An in-memory database lives inside one connection, so share that single
     # connection across threads and requests instead of opening new ones
     engine = create_engine(
@@ -23,6 +24,9 @@ def client():
         poolclass=StaticPool,
     )
     SQLModel.metadata.create_all(engine)
+    # The same starter exercises as the real server, so sets have something to point to
+    with Session(engine) as session:
+        seed_exercises(session)
 
     def get_test_session():
         with Session(engine) as session:
@@ -34,7 +38,7 @@ def client():
 
 
 # Tests copy this and change one field, e.g. {**VALID_SET, "reps": "5"}
-VALID_SET = {"exercise": "Squat", "weight_kg": 80, "reps": 5}
+VALID_SET = {"exercise_id": 1, "weight_kg": 80, "reps": 5}
 VALID_USER = {"email": "Matan@Example.com", "password": "mypassword1", "role": "trainee"}
 
 
@@ -61,7 +65,7 @@ def test_create_set(client):
     log_in(client)
     response = client.post("/sets", json=VALID_SET)
     assert response.status_code == 201
-    assert response.json()["exercise"] == "Squat"
+    assert response.json()["exercise_id"] == 1
     assert response.json()["id"] == 1
 
 
@@ -97,10 +101,16 @@ def test_reject_unknown_field(client):
     assert response.status_code == 422
 
 
+def test_reject_unknown_exercise(client):
+    log_in(client)
+    response = client.post("/sets", json={**VALID_SET, "exercise_id": 999})
+    assert response.status_code == 422
+
+
 def test_reject_nan_weight(client):
     log_in(client)
     # Sent as raw text, because NaN is not standard JSON
-    body = '{"exercise": "Squat", "weight_kg": NaN, "reps": 5}'
+    body = '{"exercise_id": 1, "weight_kg": NaN, "reps": 5}'
     response = client.post(
         "/sets", content=body, headers={"Content-Type": "application/json"}
     )

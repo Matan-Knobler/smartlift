@@ -10,17 +10,11 @@ class WorkoutSetCreate(BaseModel):
     # forbid: unknown fields like "id" are rejected, not silently ignored
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
 
-    exercise: str = Field(min_length=1, max_length=60)
+    # Only the shape is checked here. Whether the exercise exists is checked against the database
+    exercise_id: int = Field(ge=1)
     # NaN and Infinity are not valid JSON, so they can't appear in a response
     weight_kg: float = Field(ge=0, le=600, allow_inf_nan=False)
     reps: int = Field(ge=1, le=300)
-
-    @field_validator("exercise")
-    @classmethod
-    def check_has_letter(cls, value: str) -> str:
-        if not any(char.isalpha() for char in value):
-            raise ValueError("Exercise name must contain at least one letter")
-        return value
 
     @field_validator("weight_kg")
     @classmethod
@@ -70,4 +64,3 @@ class LoginRequest(BaseModel):
     def lowercase_email(cls, value: str) -> str:
         """Saved lowercase at sign-up, so it must be looked up lowercase too."""
         return value.lower()
-
