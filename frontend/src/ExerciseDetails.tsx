@@ -19,7 +19,7 @@ type ExerciseDetailsProps = {
 }
 
 function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   // null until the server answers. Name and pictures come from the list, so they show at once
   const [details, setDetails] = useState<ExerciseDetail | null>(null)
   const [failed, setFailed] = useState(false)
@@ -83,7 +83,8 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsPro
             {details.instructions.length > 0 && (
               <section>
                 <h2>{t("howTo")}</h2>
-                {/* The library's instructions are English only for now */}
+                {/* The library's instructions are English only for now, so say so instead of surprising */}
+                {i18n.language === "he" && <p className="details-note">{t("instructionsEnglishOnly")}</p>}
                 <ol className="steps" dir="ltr" lang="en">
                   {details.instructions.map((step, index) => (
                     <li key={index}>{step}</li>
