@@ -72,5 +72,7 @@
   "equipment_medicine ball": "Medicine ball",
   "equipment_exercise ball": "Exercise ball",
   "equipment_foam roll": "Foam roller",
-  "equipment_e-z curl bar": "EZ bar"
+  "equipment_e-z curl bar": "EZ bar",
+  "pickerTitle": "What are we training today?",
+  "pickerSubtitle": "Pick an area, or search for an exercise by name"
 }

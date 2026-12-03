@@ -43,6 +43,7 @@
     "toLogin": "כבר יש לך חשבון? התחבר",
     "close": "סגור",
     "allAreas": "כל האזורים",
+    "allEquipment": "הכל",
     "exerciseCount_one": "תרגיל אחד",
     "exerciseCount_two": "{{count}} תרגילים",
     "exerciseCount_other": "{{count}} תרגילים",
@@ -74,5 +75,7 @@
     "equipment_medicine ball": "כדור כוח",
     "equipment_exercise ball": "כדור פיזיו",
     "equipment_foam roll": "רולר",
-    "equipment_e-z curl bar": "מוט EZ"
+    "equipment_e-z curl bar": "מוט EZ",
+    "pickerTitle": "מה מאמנים היום?",
+    "pickerSubtitle": "בחרו אזור, או חפשו תרגיל לפי שם"
 }

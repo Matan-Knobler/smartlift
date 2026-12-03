@@ -1,17 +1,20 @@
 :root {
   /* Colors from the SmartLift design. Change one here and it updates everywhere */
-  --bg: #111315;
-  --surface: #1b1e22;
-  --surface-raised: #262a2f;
-  --border: #2c3036;
-  --text: #e8eaed;
-  --muted: #9aa0a6;
+  --bg: #0b0b0c;
+  --surface: #161618;
+  --surface-raised: #1f1f22;
+  --border: #26262a;
+  --text: #f5f5f2;
+  --muted: #9c9ca3;
   --accent: #c6f432;
-  --accent-text: #111315;
+  --accent-text: #0b0b0c;
   --danger: #ff8a80;
+  /* The parts of the body picture that aren't highlighted */
+  --body-off: #2c2c31;
 
   color-scheme: dark;
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  /* Heebo was drawn for Hebrew and Latin together, so both languages look the same */
+  font-family: Heebo, system-ui, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
 }
 
@@ -41,7 +44,9 @@ body {
 
 h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1.1;
 }
 
 .header {
@@ -254,58 +259,115 @@ button {
 .picker-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
-.picker-header h2 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.picker-back {
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 14px;
+/* Close and back: a round icon button, big enough for a thumb */
+.round-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+/* The arrow is drawn pointing right, which is back in Hebrew. English goes the other way */
+[dir="ltr"] .back-arrow {
+  transform: scaleX(-1);
+}
+
+.picker-title p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.search-input {
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
 }
 
 .picker-content {
   max-width: 420px;
   margin: 0 auto;
-  padding: 0 16px 24px;
+  padding: 4px 16px 24px;
 }
 
-/* Two big buttons per row, easy to hit between sets */
 .area-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
-.area-button {
+.area-card {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  min-height: 76px;
-  padding: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 104px;
+  padding: 14px 16px;
   text-align: start;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 18px;
+}
+
+.area-card-wide {
+  grid-column: span 2;
+  min-height: 116px;
+}
+
+.area-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .area-name {
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.area-card-wide .area-name {
+  font-size: 24px;
 }
 
 .area-count {
   font-size: 13px;
+  font-weight: 400;
   color: var(--muted);
+}
+
+.body-icon {
+  flex-shrink: 0;
+}
+
+/* Stretching and cardio: not muscle areas, so smaller buttons under the cards */
+.area-pills {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.area-pill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 26px;
 }
 
 .picker-list {
@@ -327,17 +389,20 @@ button {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
-.area-button:active,
+.area-card:active,
+.area-pill:active,
+.round-button:active,
 .picker-option:active {
   background: var(--surface-raised);
 }
 
-.picker-option-text {
-  display: flex;
-  flex-direction: column;
+/* The name is what you scan for, so it's bigger than in the sets list */
+.picker-option .set-exercise {
+  font-size: 17px;
+  font-weight: 700;
 }
 
 /* Exercise picture: the start and end photos swap every second, like a short animation.
@@ -346,12 +411,11 @@ button {
 .thumb {
   position: relative;
   flex-shrink: 0;
-  width: 88px;
-  height: 88px;
+  width: 104px;
+  height: 104px;
   overflow: hidden;
   background: #ffffff;
-  border: 2px solid var(--surface-raised);
-  border-radius: 10px;
+  border-radius: 14px;
 }
 
 .thumb img {
@@ -370,6 +434,7 @@ button {
   0% {
     opacity: 0;
   }
+
   50% {
     opacity: 1;
   }
@@ -381,4 +446,37 @@ button {
     animation: none;
     opacity: 0;
   }
+}
+
+/* Equipment filter. Scrolls sideways when there are more buttons than fit */
+.chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+
+/* Equipment filter. Buttons that don't fit move to the next line */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chip {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 19px;
+}
+
+.chip-active {
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
 }
