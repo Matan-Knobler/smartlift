@@ -19,3 +19,14 @@ class User(SQLModel, table=True):
     email: str = Field(unique=True, index=True)
     hashed_password: str
     role: str
+
+class Exercise(SQLModel, table=True):
+    """An exercise from the library. Sets will point here instead of storing a typed name."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    # English name from the source library, unique so the same exercise can't appear twice
+    name: str = Field(unique=True, index=True)
+    # Empty until translated, and then the English name is shown instead
+    name_he: str | None = None
+    primary_muscle: str = Field(index=True)
+    equipment: str
