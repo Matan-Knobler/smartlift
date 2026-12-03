@@ -1,7 +1,8 @@
 {
   "subtitle": "My workout sets",
   "chooseExercise": "Choose an exercise",
-  "searchPlaceholder": "Search exercises",
+  "searchAll": "Search all exercises",
+  "searchIn": "Search in {{area}}",
   "noResults": "No exercises found",
   "area_chest": "Chest",
   "area_back": "Back",

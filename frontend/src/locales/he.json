@@ -1,7 +1,8 @@
 {
     "subtitle": "הסטים שלי",
     "chooseExercise": "בחר תרגיל",
-    "searchPlaceholder": "חיפוש תרגיל",
+    "searchAll": "חיפוש בכל התרגילים",
+    "searchIn": "חיפוש ב{{area}}",
     "noResults": "לא נמצאו תרגילים",
     "area_chest": "חזה",
     "area_back": "גב",
