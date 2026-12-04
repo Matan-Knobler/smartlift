@@ -84,7 +84,6 @@ function App() {
     if (user === null) {
       return
     }
-    setLoading(true)
     apiFetch("/sets")
       .then((response) => response.json())
       .then((data) => setSets(data))
@@ -154,6 +153,8 @@ function App() {
   }
 
   function handleLogin(loggedInUser: User) {
+    // Shows "loading" until the new user's sets arrive
+    setLoading(true)
     setUser(loggedInUser)
     setError(null)
   }
