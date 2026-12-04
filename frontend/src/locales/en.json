@@ -108,5 +108,11 @@
   "welcomeCoachAccent": "Inside the app.",
   "welcomeCoachText": "Your coach sends a plan, sees every set and comments. Only after you approve, and you can stop it any time.",
   "bodyweightDetails_one": "Bodyweight × {{count}} rep",
-  "bodyweightDetails_other": "Bodyweight × {{count}} reps"
+  "bodyweightDetails_other": "Bodyweight × {{count}} reps",
+  "startWorkout": "Start workout",
+  "workoutTime": "Workout time",
+  "endWorkout": "End workout",
+  "noWorkout": "No workout yet. Tap Start, or just add a set.",
+  "startError": "Couldn't start the workout.",
+  "endError": "Couldn't end the workout."
 }

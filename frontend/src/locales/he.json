@@ -111,5 +111,11 @@
     "welcomeCoachText": "המאמן שולח תוכנית, רואה כל סט ומעיר. רק אחרי שאישרת, ואפשר לבטל בכל רגע.",
     "bodyweightDetails_one": "משקל גוף × חזרה אחת",
     "bodyweightDetails_two": "משקל גוף × {{count}} חזרות",
-    "bodyweightDetails_other": "משקל גוף × {{count}} חזרות"
+    "bodyweightDetails_other": "משקל גוף × {{count}} חזרות",
+    "startWorkout": "התחל אימון",
+    "workoutTime": "זמן אימון",
+    "endWorkout": "סיים אימון",
+    "noWorkout": "עוד לא התחלת אימון. לחץ על התחל, או פשוט הוסף סט.",
+    "startError": "לא הצלחנו להתחיל אימון.",
+    "endError": "לא הצלחנו לסיים את האימון."
 }

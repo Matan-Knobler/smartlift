@@ -1,5 +1,8 @@
+from datetime import datetime
+
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
+
 
 class WorkoutSet(SQLModel, table=True):
     """A set as stored in the database. What clients may send is in schemas.py."""
@@ -12,6 +15,21 @@ class WorkoutSet(SQLModel, table=True):
     reps: int
     # The owner. Taken from the login token, never from what the client sends
     user_id: int = Field(foreign_key="user.id", index=True)
+    # The workout it was done in, so a session's sets can be grouped, timed and summed
+    workout_id: int = Field(foreign_key="workout.id", index=True)
+
+
+class Workout(SQLModel, table=True):
+    """One training session. Sets point here, so a day's work can be grouped, timed and summed."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    # The owner, taken from the login token like everywhere else
+    user_id: int = Field(foreign_key="user.id", index=True)
+    # Set by the server, in UTC, so the timer survives closing the app
+    started_at: datetime
+    # Empty while the workout is still going
+    ended_at: datetime | None = None
+
 
 class User(SQLModel, table=True):
     """A user as stored in the database. The password is kept only as a hash, never as typed."""
@@ -21,6 +39,7 @@ class User(SQLModel, table=True):
     email: str = Field(unique=True, index=True)
     hashed_password: str
     role: str
+
 
 class Exercise(SQLModel, table=True):
     """An exercise from the library. Sets point here instead of storing a typed name."""

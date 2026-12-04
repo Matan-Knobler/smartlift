@@ -4,16 +4,20 @@ A strength training app I'm building as my semester project in the developer clu
 
 It's still early. What works right now:
 
-- Logging sets (exercise, weight, reps), with a 5 second undo when deleting
+- Sign-up and login as a trainee or a coach, with argon2 password hashing and a JWT in an httpOnly cookie
+- An exercise library of 876 exercises from the free-exercise-db, picked by body area and equipment, with a muscle map for each one
+- Workouts with a running timer. Sets belong to a workout, and the first set starts one if you forgot to
+- Logging sets with weight and reps, with a 5 second undo when deleting
 - Hebrew and English, Hebrew by default with a right-to-left layout
-- Sign-up and login, with argon2 password hashing and JWT tokens
-- 31 backend tests
+- A welcome page for people who aren't logged in yet
+- Database changes managed with Alembic migrations
+- 54 backend tests
 
-Coming next: protecting each user's data, a login screen, an exercise library, coach and trainee linking, injuries and nutrition, and measuring reps and bar speed with the phone camera.
+Coming next: a daily readiness check, rest timer and personal records, then coach and trainee linking, injuries and nutrition, and measuring reps and bar speed with the phone camera.
 
 ## Stack
 
-- **Backend:** Python, FastAPI, SQLModel with SQLite, pytest
+- **Backend:** Python, FastAPI, SQLModel with SQLite, Alembic, pytest
 - **Frontend:** React with TypeScript, Vite, react-i18next
 
 It runs in the phone browser, since the plan is to use the camera for measuring lifts.
@@ -38,6 +42,8 @@ Copy `.env.example` to `.env` and set your own `SECRET_KEY`. The example file ha
 ```
 fastapi dev main.py
 ```
+
+The server creates the database and applies any new migrations by itself when it starts. After changing a model, create a migration with `python -m alembic revision --autogenerate -m "what changed"` and read it before running it.
 
 The API docs are at http://localhost:8000/docs. To run the tests: `python -m pytest`
 

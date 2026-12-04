@@ -104,6 +104,54 @@ h1 {
   color: var(--muted);
 }
 
+/* Start button, or the running time with an End button */
+.workout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+.workout-start {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 26px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.workout-time {
+  display: flex;
+  flex-direction: column;
+}
+
+.workout-time-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.workout-timer {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  /* Every digit the same width, so the time doesn't jiggle as it counts */
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-end {
+  height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
 .error {
   margin: 0 0 16px;
   padding: 10px 12px;
