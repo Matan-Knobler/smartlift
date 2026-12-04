@@ -3,8 +3,12 @@ import { initReactI18next } from "react-i18next"
 import en from "./locales/en.json"
 import he from "./locales/he.json"
 
-// Saved in the browser, so the choice survives a refresh
-const savedLanguage = localStorage.getItem("language")
+const LANGUAGES = ["he", "en"]
+
+// Saved in the browser, so the choice survives a refresh. Anyone can edit browser storage,
+// so only a language the app really has is used
+const stored = localStorage.getItem("language")
+const savedLanguage = stored !== null && LANGUAGES.includes(stored) ? stored : null
 
 i18n.use(initReactI18next).init({
   resources: {

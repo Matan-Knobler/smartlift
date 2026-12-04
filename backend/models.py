@@ -29,6 +29,8 @@ class Workout(SQLModel, table=True):
     started_at: datetime
     # Empty while the workout is still going
     ended_at: datetime | None = None
+    # How the trainee felt that day: "tired", "sick" or "poor_sleep". Empty means a normal day
+    readiness: str | None = None
 
 
 class User(SQLModel, table=True):

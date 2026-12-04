@@ -18,6 +18,7 @@ from schemas import (
     UserCreate,
     UserPublic,
     WorkoutSetCreate,
+    WorkoutUpdate,
 )
 from security import (
     TOKEN_LIFETIME,
@@ -50,7 +51,7 @@ app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL],
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
     # Lets the browser send the login cookie from the frontend's address
     allow_credentials=True,
@@ -161,6 +162,29 @@ def end_workout(
     if workout.ended_at is not None:
         raise HTTPException(status_code=409, detail="Workout already ended")
     workout.ended_at = datetime.now(timezone.utc)
+    session.add(workout)
+    session.commit()
+    session.refresh(workout)
+    return workout
+
+
+# PATCH: change some fields of something that exists, here how the day felt
+@app.patch(
+    "/workouts/{workout_id}",
+    response_model=Workout,
+    responses={404: {"description": "Workout not found"}},
+)
+def update_workout(
+    changes: WorkoutUpdate,
+    workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    workout = session.get(Workout, workout_id)
+    if workout is None or workout.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    # Allowed after the workout ended too, in case marking the day was forgotten
+    workout.readiness = changes.readiness
     session.add(workout)
     session.commit()
     session.refresh(workout)

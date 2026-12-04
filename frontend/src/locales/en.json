@@ -47,7 +47,6 @@
   "toSignUp": "No account yet? Sign up",
   "toLogin": "Already have an account? Log in",
   "close": "Close",
-  "allAreas": "All areas",
   "allEquipment": "All",
   "back": "Back",
   "addToWorkout": "Add to workout",
@@ -114,5 +113,18 @@
   "endWorkout": "End workout",
   "noWorkout": "No workout yet. Tap Start, or just add a set.",
   "startError": "Couldn't start the workout.",
-  "endError": "Couldn't end the workout."
+  "endError": "Couldn't end the workout.",
+  "readinessQuestion": "How do you feel today?",
+  "readiness_tired": "Tired",
+  "readiness_sick": "Sick",
+  "readiness_poor_sleep": "Slept badly",
+  "readinessError": "Couldn't save how you feel.",
+  "readinessSaved": "Saved: today is marked \"{{state}}\"",
+  "sessionExpired": "Your session has expired. Please log in again",
+  "hintChooseExercise": "Choose an exercise to add a set",
+  "hintReps": "Add the number of reps (a whole number)",
+  "hintWeight": "Weight can't be negative",
+  "loggingIn": "Logging in...",
+  "signingUp": "Signing up...",
+  "passwordHint": "At least 8 characters"
 }

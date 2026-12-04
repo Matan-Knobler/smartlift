@@ -415,3 +415,40 @@ def test_set_after_ending_starts_a_new_workout(client):
     client.post(f"/workouts/{old_id}/end")
     created = client.post("/sets", json=VALID_SET).json()
     assert created["workout_id"] != old_id
+
+
+def test_new_workout_is_a_normal_day(client):
+    log_in(client)
+    assert client.post("/workouts").json()["readiness"] is None
+
+
+def test_mark_how_the_day_feels(client):
+    log_in(client)
+    workout_id = client.post("/workouts").json()["id"]
+    response = client.patch(f"/workouts/{workout_id}", json={"readiness": "tired"})
+    assert response.status_code == 200
+    assert response.json()["readiness"] == "tired"
+    assert client.get("/workouts/current").json()["readiness"] == "tired"
+
+
+def test_clear_the_mark(client):
+    log_in(client)
+    workout_id = client.post("/workouts").json()["id"]
+    client.patch(f"/workouts/{workout_id}", json={"readiness": "sick"})
+    response = client.patch(f"/workouts/{workout_id}", json={"readiness": None})
+    assert response.json()["readiness"] is None
+
+
+def test_reject_unknown_readiness(client):
+    log_in(client)
+    workout_id = client.post("/workouts").json()["id"]
+    response = client.patch(f"/workouts/{workout_id}", json={"readiness": "happy"})
+    assert response.status_code == 422
+
+
+def test_cannot_mark_someone_elses_workout(client):
+    log_in(client, "first@example.com")
+    workout_id = client.post("/workouts").json()["id"]
+    log_in(client, "second@example.com")
+    response = client.patch(f"/workouts/{workout_id}", json={"readiness": "tired"})
+    assert response.status_code == 404

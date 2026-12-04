@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 // so the page doesn't depend on another site. The 540x960 file is small enough for phones
 const HERO_VIDEO = "https://videos.pexels.com/video-files/34780659/14744959_540_960_30fps.mp4"
 
-// The body areas from the exercise picker, shown as a moving band. Legs is the one in green
+// The body areas from the exercise picker, shown as a moving band
 const BAND_AREAS = ["chest", "back", "legs", "shoulders", "frontArm", "rearArm", "core"]
 
 type WelcomeProps = {
@@ -68,7 +68,7 @@ function Welcome({ children }: WelcomeProps) {
         {/* The list twice in a row: when the first copy has moved out, the second is exactly where it started */}
         <div className="welcome-band-track">
           {[...BAND_AREAS, ...BAND_AREAS].map((area, index) => (
-            <span key={index} className={area === "legs" ? "welcome-band-item welcome-band-accent" : "welcome-band-item"}>
+            <span key={index} className="welcome-band-item">
               {t(`area_${area}`)}
             </span>
           ))}

@@ -7,13 +7,15 @@ It's still early. What works right now:
 - Sign-up and login as a trainee or a coach, with argon2 password hashing and a JWT in an httpOnly cookie
 - An exercise library of 876 exercises from the free-exercise-db, picked by body area and equipment, with a muscle map for each one
 - Workouts with a running timer. Sets belong to a workout, and the first set starts one if you forgot to
+- A daily readiness mark (tired, sick, slept badly) on each workout
 - Logging sets with weight and reps, with a 5 second undo when deleting
 - Hebrew and English, Hebrew by default with a right-to-left layout
 - A welcome page for people who aren't logged in yet
-- Database changes managed with Alembic migrations
-- 54 backend tests
+- A responsive layout: one column on a phone, two columns on a laptop
+- Database changes managed with Alembic migrations, and foreign keys enforced by SQLite itself
+- 60 backend tests, run by GitHub Actions on every pull request together with the frontend lint and build
 
-Coming next: a daily readiness check, rest timer and personal records, then coach and trainee linking, injuries and nutrition, and measuring reps and bar speed with the phone camera.
+Coming next: a rest timer and personal records, then coach and trainee linking, injuries and nutrition, and measuring reps and bar speed with the phone camera.
 
 ## Stack
 

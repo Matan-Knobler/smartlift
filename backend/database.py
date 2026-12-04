@@ -2,7 +2,17 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import Engine, event
 from sqlmodel import Session, create_engine
+
+
+# SQLite ignores foreign keys unless each connection turns them on. Registered on every engine,
+# the tests' too, so a set can never point to a workout, user or exercise that doesn't exist
+@event.listens_for(Engine, "connect")
+def enable_foreign_keys(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 # Relative to this file, so the server works from any folder
 DB_PATH = Path(__file__).parent / "smartlift.db"

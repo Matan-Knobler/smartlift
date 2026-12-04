@@ -149,11 +149,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     <div className="picker">
       <div className="picker-top">
         <div className="picker-header">
-          <button
-            className="round-button"
-            onClick={handleBack}
-            aria-label={showAreas ? t("close") : t("allAreas")}
-          >
+          {/* The word next to the icon, so nobody has to guess what the button does */}
+          <button className="nav-button" onClick={handleBack}>
             {showAreas ? (
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -166,6 +163,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                 <path d="M9 6l6 6-6 6" />
               </svg>
             )}
+            {showAreas ? t("close") : t("back")}
           </button>
         </div>
         <div className="picker-title">
@@ -234,7 +232,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           </>
         ) : (
           <ul className="picker-list">
-            {shown.length === 0 && <p className="status">{t("noResults")}</p>}
+            {/* Inside a list only <li> is allowed, so the message is one too */}
+            {shown.length === 0 && <li className="status">{t("noResults")}</li>}
             {shown.map((exercise) => (
               <li key={exercise.id}>
                 <button className="picker-option" onClick={() => setViewing(exercise)}>

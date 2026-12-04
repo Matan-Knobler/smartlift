@@ -43,11 +43,12 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsPro
       <div className="details-photos">
         {exercise.image_start && <img src={IMAGE_BASE + exercise.image_start} alt="" />}
         {exercise.image_end && <img src={IMAGE_BASE + exercise.image_end} alt="" />}
-        <button className="round-button details-back" onClick={onBack} aria-label={t("back")}>
+        <button className="nav-button details-back" onClick={onBack}>
           <svg aria-hidden="true" className="back-arrow" width="20" height="20" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 6l6 6-6 6" />
           </svg>
+          {t("back")}
         </button>
       </div>
 

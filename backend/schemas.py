@@ -25,6 +25,18 @@ class WorkoutSetCreate(BaseModel):
         return round(value * 4) / 4
 
 
+# Days that aren't normal. Marked days will be left out of plateau checks and get a softer weight suggestion
+Readiness = Literal["tired", "sick", "poor_sleep"]
+
+
+class WorkoutUpdate(BaseModel):
+    """What a client may change on a workout. null puts it back to a normal day."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    readiness: Readiness | None
+
+
 class UserCreate(BaseModel):
     """What a client sends to sign up. The password arrives as typed and is hashed before saving."""
 
