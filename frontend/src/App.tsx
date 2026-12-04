@@ -7,12 +7,22 @@ import SignUpForm from './SignUpForm'
 import Logo from './Logo'
 import Welcome from './Welcome'
 import Stepper from './Stepper'
+import WorkoutTimer from './WorkoutTimer'
 
 type WorkoutSet = {
   id: number
   exercise_id: number
   weight_kg: number
   reps: number
+  workout_id: number
+}
+
+type Workout = {
+  id: number
+  // Times as the server sends them: text in UTC, e.g. "2026-12-04T12:00:00Z"
+  started_at: string
+  // null while the workout is still going
+  ended_at: string | null
 }
 
 // Puts the sets of each exercise together, in the order each exercise was first done.
@@ -40,6 +50,8 @@ function App() {
   // Which form a logged-out visitor sees
   const [showSignUp, setShowSignUp] = useState(false)
   const [sets, setSets] = useState<WorkoutSet[]>([])
+  // The workout that is running now, or null when none is
+  const [workout, setWorkout] = useState<Workout | null>(null)
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
@@ -82,7 +94,49 @@ function App() {
       .then((response) => response.json())
       .then((data) => setExercises(data))
       .catch(() => setError("loadError"))
+    loadCurrentWorkout()
   }, [user])
+
+  // Asks the server which workout is running. Used after login, and whenever the server
+  // may have started one by itself (the first set of a workout starts it)
+  function loadCurrentWorkout() {
+    apiFetch("/workouts/current")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => setWorkout(data))
+      .catch(() => setError("loadError"))
+  }
+
+  function startWorkout() {
+    apiFetch("/workouts", { method: "POST" })
+      .then((response) => {
+        // 409: one is already running, e.g. started on another phone. Show that one
+        if (response.status === 409) {
+          loadCurrentWorkout()
+          return
+        }
+        if (!response.ok) {
+          throw new Error()
+        }
+        return response.json().then((data) => setWorkout(data))
+      })
+      .then(() => setError(null))
+      .catch(() => setError("startError"))
+  }
+
+  function endWorkout() {
+    if (workout === null) {
+      return
+    }
+    apiFetch(`/workouts/${workout.id}/end`, { method: "POST" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error()
+        }
+        setWorkout(null)
+        setError(null)
+      })
+      .catch(() => setError("endError"))
+  }
 
   // Hebrew when we have it, otherwise the English name from the library
   function displayName(exercise: Exercise) {
@@ -109,6 +163,7 @@ function App() {
     apiFetch("/logout", { method: "POST" }).finally(() => {
       setUser(null)
       setSets([])
+      setWorkout(null)
     })
   }
 
@@ -133,6 +188,10 @@ function App() {
       .then((createdSet) => {
         // Update from the current list, not from `sets`, which may be an old snapshot
         setSets((current) => [...current, createdSet])
+        // The server started a workout for this set, so fetch it to show the timer
+        if (workout === null || createdSet.workout_id !== workout.id) {
+          loadCurrentWorkout()
+        }
         // Everything stays as it was: the next set is usually the same exercise and weight
         setError(null)
       })
@@ -177,6 +236,9 @@ function App() {
     setPendingDelete(null)
   }
 
+  // Only the running workout's sets. Earlier workouts will get their own screen
+  const workoutSets = workout === null ? [] : sets.filter((set) => set.workout_id === workout.id)
+
   return (
     <main>
       <header className="header">
@@ -208,7 +270,19 @@ function App() {
       )}
       {user && (
         <>
-          <p className="subtitle">{t("subtitle")}</p>
+          <div className="workout-bar">
+            {workout === null ? (
+              <button className="workout-start" onClick={startWorkout}>{t("startWorkout")}</button>
+            ) : (
+              <>
+                <div className="workout-time">
+                  <span className="workout-time-label">{t("workoutTime")}</span>
+                  <WorkoutTimer startedAt={workout.started_at} />
+                </div>
+                <button className="workout-end" onClick={endWorkout}>{t("endWorkout")}</button>
+              </>
+            )}
+          </div>
           <div className="add-form">
             {/* Looks like a field, but opens the full exercise list */}
             <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
@@ -232,12 +306,12 @@ function App() {
             <button className="primary-button" onClick={handleAdd}>{t("addButton")}</button>
           </div>
           {loading && <p className="status">{t("loading")}</p>}
-          {!loading && !error && sets.length === 0 && (
-            <p className="status">{t("empty")}</p>
+          {!loading && !error && workoutSets.length === 0 && (
+            <p className="status">{workout === null ? t("noWorkout") : t("empty")}</p>
           )}
           <div className="set-groups">
             {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
-            {groupByExercise(sets.filter((set) => set.id !== pendingDelete?.id)).map(([id, group]) => (
+            {groupByExercise(workoutSets.filter((set) => set.id !== pendingDelete?.id)).map(([id, group]) => (
               <section key={id} className="set-group">
                 <h2 className="set-group-title">{exerciseName(id)}</h2>
                 <ul className="set-list">

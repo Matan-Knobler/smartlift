@@ -1,15 +1,16 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from config import COOKIE_SECURE, FRONTEND_URL
-from database import create_db_and_tables, engine, get_session
-from models import Exercise, User, WorkoutSet
+from database import engine, get_session, run_migrations
+from models import Exercise, User, Workout, WorkoutSet
 from schemas import (
     ExerciseDetail,
     ExerciseSummary,
@@ -33,13 +34,16 @@ MAX_SQLITE_ID = 9_223_372_036_854_775_807
 # The login token travels in this cookie, which the browser sends by itself on every request
 COOKIE_NAME = "access_token"
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Runs on startup, not on import, so importing main in tests doesn't touch the real database."""
-    create_db_and_tables()
+    # Creates the tables on a fresh database, and applies any new migrations to an existing one
+    run_migrations()
     with Session(engine) as session:
         seed_exercises(session)
     yield
+
 
 app = FastAPI(lifespan=lifespan)
 
@@ -51,6 +55,7 @@ app.add_middleware(
     # Lets the browser send the login cookie from the frontend's address
     allow_credentials=True,
 )
+
 
 def get_current_user(
     access_token: str | None = Cookie(default=None),
@@ -69,6 +74,7 @@ def get_current_user(
         raise not_logged_in
     return user
 
+
 @app.exception_handler(RequestValidationError)
 def validation_error_handler(request: Request, exc: RequestValidationError):
     """Return the standard 422 errors without the input, which may not be valid JSON."""
@@ -78,9 +84,11 @@ def validation_error_handler(request: Request, exc: RequestValidationError):
     ]
     return JSONResponse(status_code=422, content=jsonable_encoder({"detail": errors}))
 
+
 @app.get("/")
 def read_root():
     return {"message": "SmartLift API is running"}
+
 
 @app.get("/sets")
 def get_sets(
@@ -88,6 +96,76 @@ def get_sets(
     session: Session = Depends(get_session),
 ):
     return session.exec(select(WorkoutSet).where(WorkoutSet.user_id == user.id)).all()
+
+
+def find_active_workout(session: Session, user: User) -> Workout | None:
+    """The user's workout that hasn't ended yet. There is never more than one."""
+    return session.exec(
+        select(Workout).where(
+            Workout.user_id == user.id, col(Workout.ended_at).is_(None)
+        )
+    ).first()
+
+
+def start_workout(session: Session, user: User) -> Workout:
+    """Save a new workout that starts now. The time comes from the server, in UTC."""
+    workout = Workout(user_id=user.id, started_at=datetime.now(timezone.utc))
+    session.add(workout)
+    session.commit()
+    session.refresh(workout)
+    return workout
+
+
+@app.post(
+    "/workouts",
+    status_code=201,
+    response_model=Workout,
+    responses={409: {"description": "A workout is already running"}},
+)
+def create_workout(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    # One at a time, so the timer and the new sets always belong to a single workout
+    if find_active_workout(session, user) is not None:
+        raise HTTPException(status_code=409, detail="A workout is already running")
+    return start_workout(session, user)
+
+
+# null when nothing is running, so the screen knows to show the Start button
+@app.get("/workouts/current", response_model=Workout | None)
+def get_current_workout(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    return find_active_workout(session, user)
+
+
+@app.post(
+    "/workouts/{workout_id}/end",
+    response_model=Workout,
+    responses={
+        404: {"description": "Workout not found"},
+        409: {"description": "Workout already ended"},
+    },
+)
+def end_workout(
+    workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    workout = session.get(Workout, workout_id)
+    # Someone else's workout gets the same 404 as a missing one, like sets
+    if workout is None or workout.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    if workout.ended_at is not None:
+        raise HTTPException(status_code=409, detail="Workout already ended")
+    workout.ended_at = datetime.now(timezone.utc)
+    session.add(workout)
+    session.commit()
+    session.refresh(workout)
+    return workout
+
 
 @app.post("/sets", status_code=201)
 def create_set(
@@ -98,13 +176,18 @@ def create_set(
     # SQLite doesn't enforce foreign keys by default, so a missing exercise is caught here
     if session.get(Exercise, new_set.exercise_id) is None:
         raise HTTPException(status_code=422, detail="Unknown exercise")
+    # The first set starts a workout by itself, in case Start was forgotten
+    workout = find_active_workout(session, user) or start_workout(session, user)
     # The owner comes from the token, never from the request body
-    db_set = WorkoutSet.model_validate(new_set, update={"user_id": user.id})
+    db_set = WorkoutSet.model_validate(
+        new_set, update={"user_id": user.id, "workout_id": workout.id}
+    )
     session.add(db_set)
     session.commit()
     # Reload from the database to get the id it assigned
     session.refresh(db_set)
     return db_set
+
 
 @app.delete(
     "/sets/{set_id}",
@@ -122,6 +205,7 @@ def delete_set(
         raise HTTPException(status_code=404, detail="Set not found")
     session.delete(set_to_delete)
     session.commit()
+
 
 # response_model filters the reply to UserPublic's fields, so the hash can never leak
 @app.post(
@@ -144,6 +228,7 @@ def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
     session.commit()
     session.refresh(user)
     return user
+
 
 @app.post(
     "/login",
@@ -172,6 +257,7 @@ def login(
     )
     return user
 
+
 @app.post("/logout", status_code=204)
 def logout(response: Response):
     # Same settings as when it was set, or the browser keeps the old cookie
@@ -182,6 +268,7 @@ def logout(response: Response):
         samesite="lax",
     )
 
+
 @app.get(
     "/me",
     response_model=UserPublic,
@@ -189,6 +276,7 @@ def logout(response: Response):
 )
 def read_me(user: User = Depends(get_current_user)):
     return user
+
 
 # The list leaves out the long fields, so opening the picker stays fast on a phone
 @app.get("/exercises", response_model=list[ExerciseSummary])
@@ -198,6 +286,7 @@ def get_exercises(
 ):
     # Sorted, so the list reads the same every time
     return session.exec(select(Exercise).order_by(Exercise.name)).all()
+
 
 @app.get(
     "/exercises/{exercise_id}",

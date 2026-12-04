@@ -39,7 +39,11 @@ def client():
 
 # Tests copy this and change one field, e.g. {**VALID_SET, "reps": "5"}
 VALID_SET = {"exercise_id": 1, "weight_kg": 80, "reps": 5}
-VALID_USER = {"email": "Matan@Example.com", "password": "mypassword1", "role": "trainee"}
+VALID_USER = {
+    "email": "Matan@Example.com",
+    "password": "mypassword1",
+    "role": "trainee",
+}
 
 
 def log_in(client, email="matan@example.com"):
@@ -263,7 +267,9 @@ def test_me_with_token_signed_by_another_key(client):
     client.post("/users", json=VALID_USER)
     expires_at = datetime.now(timezone.utc) + timedelta(days=1)
     # A well-formed token for user 1, signed by someone who doesn't know our key
-    forged = jwt.encode({"sub": "1", "exp": expires_at}, "not-our-key" * 4, algorithm=ALGORITHM)
+    forged = jwt.encode(
+        {"sub": "1", "exp": expires_at}, "not-our-key" * 4, algorithm=ALGORITHM
+    )
     client.cookies.set(COOKIE_NAME, forged)
     response = client.get("/me")
     assert response.status_code == 401
@@ -273,7 +279,9 @@ def test_me_with_expired_token(client):
     # The account exists but nobody is logged in, so only the forged cookie is sent
     client.post("/users", json=VALID_USER)
     expired_at = datetime.now(timezone.utc) - timedelta(minutes=1)
-    expired = jwt.encode({"sub": "1", "exp": expired_at}, SECRET_KEY, algorithm=ALGORITHM)
+    expired = jwt.encode(
+        {"sub": "1", "exp": expired_at}, SECRET_KEY, algorithm=ALGORITHM
+    )
     client.cookies.set(COOKIE_NAME, expired)
     response = client.get("/me")
     assert response.status_code == 401
@@ -289,7 +297,7 @@ def test_me_for_user_that_does_not_exist(client):
 def test_exercises_require_login(client):
     response = client.get("/exercises")
     assert response.status_code == 401
-    
+
 
 def find_exercise(client, name):
     """The test database is seeded from the library, so ids are looked up by name."""
@@ -312,7 +320,12 @@ def test_exercise_details(client):
     assert response.status_code == 200
     details = response.json()
     assert details["name"] == "Barbell Squat"
-    assert details["secondary_muscles"] == ["calves", "glutes", "hamstrings", "lower back"]
+    assert details["secondary_muscles"] == [
+        "calves",
+        "glutes",
+        "hamstrings",
+        "lower back",
+    ]
     assert details["level"] == "beginner"
     assert len(details["instructions"]) == 6
 
@@ -326,3 +339,79 @@ def test_unknown_exercise_details(client):
 def test_exercise_details_require_login(client):
     response = client.get("/exercises/1")
     assert response.status_code == 401
+
+
+def test_workouts_require_login(client):
+    assert client.post("/workouts").status_code == 401
+    assert client.get("/workouts/current").status_code == 401
+
+
+def test_no_current_workout_at_first(client):
+    log_in(client)
+    response = client.get("/workouts/current")
+    assert response.status_code == 200
+    assert response.json() is None
+
+
+def test_start_workout(client):
+    log_in(client)
+    response = client.post("/workouts")
+    assert response.status_code == 201
+    assert response.json()["ended_at"] is None
+    # Marked as UTC, so the browser converts it to local time correctly
+    assert response.json()["started_at"].endswith(("Z", "+00:00"))
+    assert client.get("/workouts/current").json()["id"] == response.json()["id"]
+
+
+def test_cannot_start_two_workouts(client):
+    log_in(client)
+    client.post("/workouts")
+    assert client.post("/workouts").status_code == 409
+
+
+def test_end_workout(client):
+    log_in(client)
+    workout_id = client.post("/workouts").json()["id"]
+    response = client.post(f"/workouts/{workout_id}/end")
+    assert response.status_code == 200
+    assert response.json()["ended_at"] is not None
+    assert client.get("/workouts/current").json() is None
+
+
+def test_cannot_end_workout_twice(client):
+    log_in(client)
+    workout_id = client.post("/workouts").json()["id"]
+    client.post(f"/workouts/{workout_id}/end")
+    assert client.post(f"/workouts/{workout_id}/end").status_code == 409
+
+
+def test_cannot_end_someone_elses_workout(client):
+    log_in(client, "first@example.com")
+    workout_id = client.post("/workouts").json()["id"]
+    log_in(client, "second@example.com")
+    assert client.post(f"/workouts/{workout_id}/end").status_code == 404
+
+
+def test_first_set_starts_a_workout(client):
+    log_in(client)
+    created = client.post("/sets", json=VALID_SET).json()
+    current = client.get("/workouts/current").json()
+    assert current is not None
+    assert created["workout_id"] == current["id"]
+
+
+def test_sets_join_the_running_workout(client):
+    log_in(client)
+    workout_id = client.post("/workouts").json()["id"]
+    first = client.post("/sets", json=VALID_SET).json()
+    second = client.post("/sets", json=VALID_SET).json()
+    assert first["workout_id"] == workout_id
+    assert second["workout_id"] == workout_id
+
+
+def test_set_after_ending_starts_a_new_workout(client):
+    log_in(client)
+    old_id = client.post("/workouts").json()["id"]
+    client.post(f"/workouts/{old_id}/end")
+    created = client.post("/sets", json=VALID_SET).json()
+    assert created["workout_id"] != old_id
