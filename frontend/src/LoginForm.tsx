@@ -18,10 +18,13 @@ function LoginForm({ onLogin }: LoginFormProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [failed, setFailed] = useState(false)
+  // True while the server checks the password, which is slow on purpose
+  const [sending, setSending] = useState(false)
 
   function handleSubmit(event: FormEvent) {
     // A form reloads the page on submit by default, which would wipe the app's state
     event.preventDefault()
+    setSending(true)
     apiFetch("/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -35,6 +38,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
       })
       .then((user) => onLogin(user))
       .catch(() => setFailed(true))
+      .finally(() => setSending(false))
   }
 
   return (
@@ -49,6 +53,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
         name="email"
         dir="ltr"
         autoComplete="email"
+        // The browser won't send the form with an empty box, and says which one is missing
+        required
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder={t("emailPlaceholder")}
@@ -58,11 +64,15 @@ function LoginForm({ onLogin }: LoginFormProps) {
         name="password"
         dir="ltr"
         autoComplete="current-password"
+        required
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         placeholder={t("passwordPlaceholder")}
       />
-      <button type="submit" className="primary-button">{t("loginButton")}</button>
+      {/* Locked while waiting, so it shows something is happening and can't be sent twice */}
+      <button type="submit" className="primary-button" disabled={sending}>
+        {sending ? t("loggingIn") : t("loginButton")}
+      </button>
     </form>
   )
 }

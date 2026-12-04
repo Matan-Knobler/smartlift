@@ -17,9 +17,12 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
   const [role, setRole] = useState<Role>("trainee")
   // A translation key, so the message follows a language switch
   const [error, setError] = useState<string | null>(null)
+  // True from sending until the account exists and the login is done
+  const [sending, setSending] = useState(false)
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    setSending(true)
     const credentials = { email: email, password: password }
     apiFetch("/users", {
       method: "POST",
@@ -49,6 +52,7 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       })
       .then((user) => onLogin(user))
       .catch((caught: Error) => setError(caught.message === "emailTaken" ? "emailTaken" : "signUpError"))
+      .finally(() => setSending(false))
   }
 
   return (
@@ -62,6 +66,7 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
         name="email"
         dir="ltr"
         autoComplete="email"
+        required
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder={t("emailPlaceholder")}
@@ -71,15 +76,24 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
         name="password"
         dir="ltr"
         autoComplete="new-password"
+        // The same limits the server checks, so the browser stops a short password before sending
+        required
+        minLength={8}
+        maxLength={128}
+        aria-describedby="password-hint"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         placeholder={t("passwordPlaceholder")}
       />
+      {/* Said up front, so nobody learns the rule only from an error */}
+      <p id="password-hint" className="form-hint">{t("passwordHint")}</p>
       <select name="role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
         <option value="trainee">{t("roleTrainee")}</option>
         <option value="coach">{t("roleCoach")}</option>
       </select>
-      <button type="submit" className="primary-button">{t("signUpButton")}</button>
+      <button type="submit" className="primary-button" disabled={sending}>
+        {sending ? t("signingUp") : t("signUpButton")}
+      </button>
     </form>
   )
 }

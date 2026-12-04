@@ -9,11 +9,13 @@ type StepperProps = {
   step: number
   // The same limit the server checks, so the buttons can't build a value it will refuse
   max: number
+  // Whole numbers only, like reps: the phone shows a keyboard without a decimal point
+  wholeNumbers?: boolean
 }
 
 // A big number with - and + under it. Easier mid-workout than typing,
 // and the number can still be typed for a jump like 60 to 100
-function Stepper({ label, unit, value, onChange, step, max }: StepperProps) {
+function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false }: StepperProps) {
   const { t } = useTranslation()
 
   function change(direction: 1 | -1) {
@@ -31,8 +33,8 @@ function Stepper({ label, unit, value, onChange, step, max }: StepperProps) {
         <input
           className="stepper-input"
           type="number"
-          // Opens the number keyboard on phones, with a decimal point for 2.5 kg
-          inputMode="decimal"
+          // Opens the number keyboard on phones: with a decimal point for 2.5 kg, without one for reps
+          inputMode={wholeNumbers ? "numeric" : "decimal"}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="0"
