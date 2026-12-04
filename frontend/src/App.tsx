@@ -8,6 +8,7 @@ import Logo from './Logo'
 import Welcome from './Welcome'
 import Stepper from './Stepper'
 import WorkoutTimer from './WorkoutTimer'
+import RestTimer from './RestTimer'
 
 type WorkoutSet = {
   id: number
@@ -46,6 +47,17 @@ function groupByExercise(list: WorkoutSet[]) {
   return [...groups.entries()]
 }
 
+// Rest between sets: 90 seconds to start with, and never shorter than 15 or longer than 10 minutes
+const DEFAULT_REST_SECONDS = 90
+const MIN_REST_SECONDS = 15
+const MAX_REST_SECONDS = 600
+
+// The rest length chosen last time, saved in the browser like the language
+function savedRestSeconds() {
+  const saved = Number(localStorage.getItem("restSeconds"))
+  return saved >= MIN_REST_SECONDS && saved <= MAX_REST_SECONDS ? saved : DEFAULT_REST_SECONDS
+}
+
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
 const SESSION_EXPIRED = "sessionExpired"
@@ -82,6 +94,10 @@ function App() {
   const addingNow = useRef(false)
   // The same for starting and ending a workout
   const [workoutBusy, setWorkoutBusy] = useState(false)
+  // When the current rest ends, as a Date.now() time. null when no rest is counting
+  const [restEndsAt, setRestEndsAt] = useState<number | null>(null)
+  // How long a rest is. A function, so the browser storage is read once and not on every redraw
+  const [restSeconds, setRestSeconds] = useState(savedRestSeconds)
 
   const nextLanguage = i18n.language === "he" ? "en" : "he"
 
@@ -114,6 +130,7 @@ function App() {
     setWeight("")
     setReps("")
     setPickerOpen(false)
+    setRestEndsAt(null)
     setError(message)
   }, [])
 
@@ -221,6 +238,8 @@ function App() {
       .then(checkResponse)
       .then(() => {
         setWorkout(null)
+        // No rest to count once the workout is over
+        setRestEndsAt(null)
         setError(null)
       })
       .catch(showError("endError"))
@@ -301,12 +320,25 @@ function App() {
         }
         // Everything stays as it was: the next set is usually the same exercise and weight
         setError(null)
+        // The set is saved, so the rest before the next one starts now
+        setRestEndsAt(Date.now() + restSeconds * 1000)
       })
       .catch(showError("addError"))
       .finally(() => {
         addingNow.current = false
         setAdding(false)
       })
+  }
+
+  // -15 or +15 on the running rest. The new length is also kept for the next sets,
+  // since someone who wants 2 minutes today usually wants them after every set
+  function adjustRest(change: number) {
+    const next = Math.min(MAX_REST_SECONDS, Math.max(MIN_REST_SECONDS, restSeconds + change))
+    // What really changed after the limits, so the countdown moves by the same amount
+    const applied = next - restSeconds
+    setRestSeconds(next)
+    localStorage.setItem("restSeconds", String(next))
+    setRestEndsAt((current) => (current === null ? null : current + applied * 1000))
   }
 
   function handleDelete(id: number) {
@@ -417,6 +449,10 @@ function App() {
                   </span>
                 )}
               </div>
+            )}
+            {/* Shown after each set until it's closed or the next set is added */}
+            {restEndsAt !== null && (
+              <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={() => setRestEndsAt(null)} />
             )}
             <div className="add-form">
               {/* Looks like a field, but opens the full exercise list */}

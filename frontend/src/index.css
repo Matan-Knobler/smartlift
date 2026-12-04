@@ -1169,6 +1169,64 @@ button:disabled {
   }
 }
 
+/* Rest timer: a bar above the add form, since that's where the thumb is between sets */
+.rest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 12px 12px 16px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+.rest-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.rest-label {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.rest-time {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  /* Every digit the same width, so the number doesn't wobble as it counts */
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.rest-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 10px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg);
+  border-radius: 22px;
+}
+
+/* Rest is over: the bar turns the app's green, so it's noticed from across the room */
+.rest-done {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.rest-done .rest-label {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
 /* Wide screens: a laptop, or a tablet on its side. Everything above is the phone layout;
    this block only changes what needs more room, so the phone stays exactly as it was */
 @media (min-width: 900px) {
@@ -1193,7 +1251,8 @@ button:disabled {
   }
 
   .workout-bar,
-  .readiness {
+  .readiness,
+  .rest {
     grid-column: 1 / -1;
     margin: 0;
   }
