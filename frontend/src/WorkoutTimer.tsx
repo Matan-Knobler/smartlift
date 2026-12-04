@@ -1,19 +1,9 @@
 import { useEffect, useState } from 'react'
+import { formatDuration } from './time'
 
 type WorkoutTimerProps = {
   // When the workout started, as the server sent it (UTC)
   startedAt: string
-}
-
-// Turns seconds into 12:05, or 1:02:05 once past an hour
-function formatDuration(totalSeconds: number) {
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-  const twoDigits = (value: number) => String(value).padStart(2, "0")
-  return hours > 0
-    ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}`
-    : `${minutes}:${twoDigits(seconds)}`
 }
 
 // Time since the workout started. Worked out from the saved start time on every tick,

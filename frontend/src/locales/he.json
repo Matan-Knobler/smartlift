@@ -129,5 +129,10 @@
     "hintWeight": "המשקל לא יכול להיות שלילי",
     "loggingIn": "מתחבר...",
     "signingUp": "נרשם...",
-    "passwordHint": "לפחות 8 תווים"
+    "passwordHint": "לפחות 8 תווים",
+    "restLabel": "מנוחה",
+    "restDone": "זמן לסט הבא",
+    "restLess": "מנוחה קצרה ב-15 שניות",
+    "restMore": "מנוחה ארוכה ב-15 שניות",
+    "restClose": "סגור את טיימר המנוחה"
 }

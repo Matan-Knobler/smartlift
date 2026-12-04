@@ -126,5 +126,10 @@
   "hintWeight": "Weight can't be negative",
   "loggingIn": "Logging in...",
   "signingUp": "Signing up...",
-  "passwordHint": "At least 8 characters"
+  "passwordHint": "At least 8 characters",
+  "restLabel": "Rest",
+  "restDone": "Time for the next set",
+  "restLess": "15 seconds less rest",
+  "restMore": "15 seconds more rest",
+  "restClose": "Close the rest timer"
 }
