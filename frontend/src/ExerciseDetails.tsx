@@ -54,11 +54,12 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsPro
 
       <div className="details-body">
         <h1>{nameOf(exercise)}</h1>
-        <p className="details-meta">
-          {t(`muscle_${exercise.primary_muscle}`)}
-          {exercise.equipment && ` · ${t(`equipment_${exercise.equipment}`)}`}
-          {details && ` · ${t(`level_${details.level}`)}`}
-        </p>
+        {/* Muscle, equipment and level as tags, the same tags as in the exercise list */}
+        <div className="details-tags">
+          <span className="option-tag">{t(`muscle_${exercise.primary_muscle}`)}</span>
+          {exercise.equipment && <span className="option-tag">{t(`equipment_${exercise.equipment}`)}</span>}
+          {details && <span className="option-tag">{t(`level_${details.level}`)}</span>}
+        </div>
 
         {failed && <p className="error">{t("detailsError")}</p>}
 

@@ -87,10 +87,21 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       />
       {/* Said up front, so nobody learns the rule only from an error */}
       <p id="password-hint" className="form-hint">{t("passwordHint")}</p>
-      <select name="role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
-        <option value="trainee">{t("roleTrainee")}</option>
-        <option value="coach">{t("roleCoach")}</option>
-      </select>
+      {/* Two buttons instead of a dropdown: both choices are visible, and one tap picks */}
+      <div className="role-choice" role="radiogroup" aria-label={t("roleLabel")}>
+        {(["trainee", "coach"] as Role[]).map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={role === option}
+            className={role === option ? "role-option active" : "role-option"}
+            onClick={() => setRole(option)}
+          >
+            {option === "trainee" ? t("roleTrainee") : t("roleCoach")}
+          </button>
+        ))}
+      </div>
       <button type="submit" className="primary-button" disabled={sending}>
         {sending ? t("signingUp") : t("signUpButton")}
       </button>

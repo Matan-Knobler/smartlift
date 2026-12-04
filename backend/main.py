@@ -245,6 +245,27 @@ def update_workout(
     return workout
 
 
+def is_new_record(session: Session, user: User, exercise_id: int, weight_kg: float, reps: int) -> bool:
+    """Whether a new set beats the user's best in this exercise:
+
+    - a weight heavier than ever, or
+    - the heaviest weight ever, for more reps than ever at it (100 kg x 5 after 100 kg x 3).
+    Bodyweight-only exercises (always 0 kg) work the same way: more reps is a record.
+    The first set of an exercise is never a record: there is nothing to beat.
+    """
+    earlier = session.exec(
+        select(WorkoutSet).where(
+            WorkoutSet.user_id == user.id, WorkoutSet.exercise_id == exercise_id
+        )
+    ).all()
+    if not earlier:
+        return False
+    top_weight = max(s.weight_kg for s in earlier)
+    if weight_kg != top_weight:
+        return weight_kg > top_weight
+    return reps > max(s.reps for s in earlier if s.weight_kg == top_weight)
+
+
 @app.post("/sets", status_code=201)
 def create_set(
     new_set: WorkoutSetCreate,
@@ -257,6 +278,7 @@ def create_set(
         raise HTTPException(status_code=422, detail="Unknown exercise")
     # The first set starts a workout by itself, in case Start was forgotten
     workout = find_active_workout(session, user) or start_workout(session, user)
+    record = is_new_record(session, user, new_set.exercise_id, new_set.weight_kg, new_set.reps)
     # The owner comes from the token, never from the request body
     db_set = WorkoutSet.model_validate(
         new_set,
@@ -265,6 +287,7 @@ def create_set(
             "workout_id": workout.id,
             # Set by the server, like the owner: a client's clock can be wrong
             "created_at": datetime.now(timezone.utc),
+            "is_record": record,
         },
     )
     session.add(db_set)

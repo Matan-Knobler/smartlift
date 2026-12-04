@@ -20,6 +20,9 @@ class WorkoutSet(SQLModel, table=True):
     # When the set was saved (UTC). Shows when the last set of a workout happened,
     # which is how a forgotten workout is noticed and given the right end time
     created_at: datetime
+    # True when this set beat everything before it in the same exercise: a heavier weight,
+    # or the same top weight for more reps (more reps, for a bodyweight set). Never the first set
+    is_record: bool = False
 
 
 class Workout(SQLModel, table=True):

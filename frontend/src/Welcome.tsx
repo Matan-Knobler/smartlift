@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// A free Pexels clip (by Michael). Linked for now; copy it into /public before the app goes live,
-// so the page doesn't depend on another site. The 540x960 file is small enough for phones
-const HERO_VIDEO = "https://videos.pexels.com/video-files/34780659/14744959_540_960_30fps.mp4"
+// A free Mixkit clip (free license, no credit required): a man training with a barbell.
+// Linked for now; copy it into /public before the app goes live, so the page doesn't depend on another site
+const HERO_VIDEO = "https://assets.mixkit.co/videos/44411/44411-720.mp4"
+
+// The project's code, linked from the bottom of the page
+const GITHUB_URL = "https://github.com/Matan-Knobler/smartlift"
 
 // The body areas from the exercise picker, shown as a moving band
 const BAND_AREAS = ["chest", "back", "legs", "shoulders", "frontArm", "rearArm", "core"]
@@ -37,17 +40,29 @@ function Welcome({ children }: WelcomeProps) {
         </div>
       </section>
 
-      <section className="welcome-section">
-        {/* The size of the exercise library. Written here, since the list itself needs a login */}
-        <span className="welcome-number">876</span>
-        <h2 className="welcome-heading">{t("welcomeExercisesTitle")}</h2>
-        <p className="welcome-text">{t("welcomeExercisesText")}</p>
+      {/* On a computer each section is text on one side and a picture on the other, alternating sides */}
+      <section className="welcome-section welcome-split">
+        <div className="welcome-copy">
+          {/* The size of the exercise library. Written here, since the list itself needs a login */}
+          <span className="welcome-number">876</span>
+          <h2 className="welcome-heading">{t("welcomeExercisesTitle")}</h2>
+          <p className="welcome-text">{t("welcomeExercisesText")}</p>
+        </div>
+        {/* The body areas as the picker shows them. Decoration, the text says it */}
+        <div className="welcome-areas" aria-hidden="true">
+          {BAND_AREAS.map((area) => (
+            <span key={area} className="welcome-area">{t(`area_${area}`)}</span>
+          ))}
+        </div>
       </section>
 
-      <section className="welcome-section welcome-center">
-        <h2 className="welcome-heading-big">{t("welcomeSetsTitle")}</h2>
-        <p className="welcome-text">{t("welcomeSetsText")}</p>
-        {/* A small drawing of the main screen. Hidden from screen readers, since the text above says it */}
+      <section className="welcome-section welcome-split welcome-split-reverse">
+        <div className="welcome-copy">
+          <h2 className="welcome-heading-big">{t("welcomeSetsTitle")}</h2>
+          <p className="welcome-text">{t("welcomeSetsText")}</p>
+        </div>
+        {/* A small drawing of the real workout screen: the time ring and the sets.
+            Hidden from screen readers, since the text says it */}
         <div className="welcome-phone" aria-hidden="true">
           <span className="welcome-phone-title">{t("welcomePhoneTitle")}</span>
           <div className="welcome-ring">
@@ -55,12 +70,17 @@ function Welcome({ children }: WelcomeProps) {
               <circle className="welcome-ring-track" cx="85" cy="85" r="74" />
               <circle className="welcome-ring-fill" cx="85" cy="85" r="74" />
             </svg>
-            <span className="welcome-ring-value">
-              3,250
-              <span className="welcome-ring-unit">{t("welcomeRingUnit")}</span>
-            </span>
+            <span className="welcome-ring-value" dir="ltr">32:15</span>
           </div>
-          <span className="welcome-phone-button">{t("addButton")}</span>
+          <div className="welcome-phone-sets">
+            {[80, 85].map((weight) => (
+              <div key={weight} className="welcome-phone-set">
+                <span className="welcome-phone-check">✓</span>
+                <span className="welcome-phone-pill">{weight} {t("kg")}</span>
+                <span className="welcome-phone-pill">5 {t("repsShort")}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -75,7 +95,7 @@ function Welcome({ children }: WelcomeProps) {
         </div>
       </div>
 
-      <section className="welcome-section">
+      <section className="welcome-section welcome-coach">
         {/* Not built yet, so the page says so instead of promising it */}
         <span className="welcome-soon">{t("welcomeSoon")}</span>
         <h2 className="welcome-heading-big">
@@ -89,6 +109,11 @@ function Welcome({ children }: WelcomeProps) {
       <section id="login" className="welcome-section">
         {children}
       </section>
+
+      <footer className="welcome-footer">
+        <span>{t("welcomeFooter")}</span>
+        <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
+      </footer>
     </div>
   )
 }

@@ -184,5 +184,14 @@
     "moreSets_one": "עוד סט קודם",
     "moreSets_two": "עוד 2 סטים קודמים",
     "moreSets_other": "עוד {{count}} סטים קודמים",
-    "fewerSets": "הסתר סטים קודמים"
+    "fewerSets": "הסתר סטים קודמים",
+    "recordShort": "הכי כבד: {{weight}} ק״ג",
+    "lastRecord": "שיא אחרון",
+    "today": "היום",
+    "daysAgo_one": "אתמול",
+    "daysAgo_two": "לפני יומיים",
+    "daysAgo_other": "לפני {{count}} ימים",
+    "newRecord": "שיא חדש! {{exercise}} · {{details}}",
+    "welcomeFooter": "SmartLift · פרויקט של מתן קנובלר",
+    "roleLabel": "סוג החשבון"
 }

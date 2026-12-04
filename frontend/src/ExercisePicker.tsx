@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
-import BodyIcon from './BodyIcon'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
 
@@ -16,6 +15,17 @@ export type Exercise = {
   equipment: string | null
   image_start: string | null
   image_end: string | null
+}
+
+// The photo on each area card: a well-known exercise of that area, from the library
+const AREA_PHOTOS: Record<string, string> = {
+  legs: "Barbell_Squat/0.jpg",
+  chest: "Barbell_Bench_Press_-_Medium_Grip/0.jpg",
+  back: "Bent_Over_Barbell_Row/0.jpg",
+  shoulders: "Standing_Military_Press/0.jpg",
+  core: "Crunches/0.jpg",
+  frontArm: "Barbell_Curl/0.jpg",
+  rearArm: "Triceps_Pushdown/0.jpg",
 }
 
 function Thumb({ exercise }: { exercise: Exercise }) {
@@ -96,11 +106,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     <div className="picker">
       <div className="picker-top">
         <div className="picker-header">
-          <button
-            className="round-button"
-            onClick={handleBack}
-            aria-label={showAreas ? t("close") : t("allAreas")}
-          >
+          {/* The word next to the icon, so nobody has to guess what the button does */}
+          <button className="nav-button" onClick={handleBack}>
             {showAreas ? (
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -113,6 +120,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                 <path d="M9 6l6 6-6 6" />
               </svg>
             )}
+            {showAreas ? t("close") : t("back")}
           </button>
         </div>
         <div className="picker-title">
@@ -158,15 +166,12 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                   className={item.wide ? "area-card area-card-wide" : "area-card"}
                   onClick={() => setArea(item)}
                 >
+                  {/* A real photo of a well-known exercise from the area, behind a dark strip with the name */}
+                  <img className="area-photo" src={IMAGE_BASE + AREA_PHOTOS[item.key]} alt="" loading="lazy" />
                   <span className="area-text">
                     <span className="area-name">{t(`area_${item.key}`)}</span>
                     <span className="area-count">{t("exerciseCount", { count: countIn(item) })}</span>
                   </span>
-                  <BodyIcon
-                    view={item.figure!.view}
-                    highlight={item.figure!.highlight}
-                    size={item.wide ? 48 : 40}
-                  />
                 </button>
               ))}
             </div>
@@ -181,16 +186,20 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           </>
         ) : (
           <ul className="picker-list">
-            {shown.length === 0 && <p className="status">{t("noResults")}</p>}
+            {/* Inside a list only <li> is allowed, so the message is one too */}
+            {shown.length === 0 && <li className="status">{t("noResults")}</li>}
             {shown.map((exercise) => (
               <li key={exercise.id}>
                 <button className="picker-option" onClick={() => setViewing(exercise)}>
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
                     <span className="picker-option-name">{nameOf(exercise)}</span>
-                    <span className="picker-option-meta">
-                      {t(`muscle_${exercise.primary_muscle}`)}
-                      {exercise.equipment && ` · ${t(`equipment_${exercise.equipment}`)}`}
+                    {/* Muscle and equipment as small tags, like the tags on the workout screen */}
+                    <span className="picker-option-tags">
+                      <span className="option-tag">{t(`muscle_${exercise.primary_muscle}`)}</span>
+                      {exercise.equipment && (
+                        <span className="option-tag">{t(`equipment_${exercise.equipment}`)}</span>
+                      )}
                     </span>
                   </span>
                 </button>
