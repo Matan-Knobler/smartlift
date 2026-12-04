@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type RecordSet = {
@@ -16,10 +17,13 @@ type RecordTileProps = {
 // The orange tile: the last record broken, in which exercise, and how long ago
 function RecordTile({ record, name }: RecordTileProps) {
   const { t } = useTranslation()
+  // The time is read once, when the tile appears. A component must draw the same way every time,
+  // and Date.now() during drawing would give a different answer on each redraw
+  const [now] = useState(() => Date.now())
   if (record === null) {
     return null
   }
-  const days = Math.floor((Date.now() - new Date(record.created_at).getTime()) / (24 * 60 * 60 * 1000))
+  const days = Math.floor((now - new Date(record.created_at).getTime()) / (24 * 60 * 60 * 1000))
 
   return (
     <section className="record-tile">
