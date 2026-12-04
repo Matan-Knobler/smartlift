@@ -45,6 +45,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
       {/* Email and password are always typed left to right, even in Hebrew */}
       <input
         type="email"
+        // name tells the browser and password managers which saved value goes here
+        name="email"
         dir="ltr"
         autoComplete="email"
         value={email}
@@ -53,6 +55,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
       />
       <input
         type="password"
+        name="password"
         dir="ltr"
         autoComplete="current-password"
         value={password}

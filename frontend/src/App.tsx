@@ -4,6 +4,8 @@ import { apiFetch } from './api'
 import ExercisePicker, { type Exercise } from './ExercisePicker'
 import LoginForm, { type User } from './LoginForm'
 import SignUpForm from './SignUpForm'
+import Logo from './Logo'
+import Welcome from './Welcome'
 import Stepper from './Stepper'
 
 type WorkoutSet = {
@@ -178,7 +180,9 @@ function App() {
   return (
     <main>
       <header className="header">
-        <h1>SmartLift</h1>
+        <h1>
+          <Logo />
+        </h1>
         <div className="header-actions">
           {/* Each language is named in itself, so people who can't read the current one still find it */}
           <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
@@ -194,13 +198,13 @@ function App() {
       {error && <p className="error">{t(error)}</p>}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && (
-        <>
+        <Welcome>
           {/* Both forms report the same way, so App doesn't care which one was used */}
           {showSignUp ? <SignUpForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
           <button className="link-button" onClick={() => setShowSignUp(!showSignUp)}>
             {showSignUp ? t("toLogin") : t("toSignUp")}
           </button>
-        </>
+        </Welcome>
       )}
       {user && (
         <>
@@ -208,7 +212,11 @@ function App() {
           <div className="add-form">
             {/* Looks like a field, but opens the full exercise list */}
             <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
-              {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
+              <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
+              {/* Shows that this opens another screen */}
+              <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
             </button>
             <div className="stepper-row">
               <Stepper
@@ -237,7 +245,10 @@ function App() {
                     <li key={set.id} className="set-row">
                       <span>
                         <span className="set-number">{t("setNumber", { number: index + 1 })} · </span>
-                        {t("setDetails", { weight: set.weight_kg, count: set.reps })}
+                        {/* Weight 0 means a bodyweight exercise, where "0 kg" would read like a mistake */}
+                        {set.weight_kg === 0
+                          ? t("bodyweightDetails", { count: set.reps })
+                          : t("setDetails", { weight: set.weight_kg, count: set.reps })}
                       </span>
                       <button className="delete-button" onClick={() => startDelete(set)}>
                         {t("deleteButton")}
