@@ -58,6 +58,8 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       {/* Email and password are always typed left to right, even in Hebrew */}
       <input
         type="email"
+        // name tells the browser and password managers which saved value goes here
+        name="email"
         dir="ltr"
         autoComplete="email"
         value={email}
@@ -66,13 +68,14 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       />
       <input
         type="password"
+        name="password"
         dir="ltr"
         autoComplete="new-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         placeholder={t("passwordPlaceholder")}
       />
-      <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
+      <select name="role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
         <option value="trainee">{t("roleTrainee")}</option>
         <option value="coach">{t("roleCoach")}</option>
       </select>
