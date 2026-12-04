@@ -3,12 +3,13 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, select
 from sqlmodel.pool import StaticPool
 
 from config import SECRET_KEY
 from database import get_session
 from main import COOKIE_NAME, app
+from models import Workout, WorkoutSet
 from security import ALGORITHM, create_access_token
 from seed import seed_exercises
 
@@ -439,6 +440,13 @@ def test_clear_the_mark(client):
     assert response.json()["readiness"] is None
 
 
+def test_mark_injured(client):
+    log_in(client)
+    workout_id = client.post("/workouts").json()["id"]
+    response = client.patch(f"/workouts/{workout_id}", json={"readiness": "injured"})
+    assert response.json()["readiness"] == "injured"
+
+
 def test_reject_unknown_readiness(client):
     log_in(client)
     workout_id = client.post("/workouts").json()["id"]
@@ -452,3 +460,86 @@ def test_cannot_mark_someone_elses_workout(client):
     log_in(client, "second@example.com")
     response = client.patch(f"/workouts/{workout_id}", json={"readiness": "tired"})
     assert response.status_code == 404
+
+
+# --- Forgotten workouts ---
+
+
+def go_back_in_time(minutes):
+    """Moves every workout and set back by this many minutes, as if they happened earlier.
+
+    Reaches the test database through the same override the app uses.
+    """
+    session = next(app.dependency_overrides[get_session]())
+    for workout in session.exec(select(Workout)).all():
+        workout.started_at -= timedelta(minutes=minutes)
+        session.add(workout)
+    for workout_set in session.exec(select(WorkoutSet)).all():
+        workout_set.created_at -= timedelta(minutes=minutes)
+        session.add(workout_set)
+    session.commit()
+
+
+def as_time(text):
+    """A time from a JSON reply, in UTC, so two replies can be compared."""
+    moment = datetime.fromisoformat(text)
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
+
+
+def test_set_has_a_time(client):
+    log_in(client)
+    before = datetime.now(timezone.utc)
+    response = client.post("/sets", json=VALID_SET)
+    assert before <= as_time(response.json()["created_at"]) <= datetime.now(timezone.utc)
+
+
+def test_workout_stays_open_an_hour_after_last_set(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    go_back_in_time(60)
+    assert client.get("/workouts/current").json() is not None
+
+
+def test_forgotten_workout_ends_at_its_last_set(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    go_back_in_time(91)
+    assert client.get("/workouts/current").json() is None
+    last_set_at = as_time(client.get("/sets").json()[0]["created_at"])
+    session = next(app.dependency_overrides[get_session]())
+    workout = session.get(Workout, 1)
+    assert as_time(workout.ended_at.isoformat()) == last_set_at
+
+
+def test_forgotten_workout_without_sets_counts_from_start(client):
+    log_in(client)
+    client.post("/workouts")
+    go_back_in_time(91)
+    assert client.get("/workouts/current").json() is None
+
+
+def test_set_after_forgotten_workout_starts_a_new_one(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    go_back_in_time(91)
+    response = client.post("/sets", json=VALID_SET)
+    assert response.json()["workout_id"] == 2
+
+
+def test_end_at_last_set(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    go_back_in_time(25)
+    last_set_at = as_time(client.get("/sets").json()[0]["created_at"])
+    response = client.post("/workouts/1/end?at_last_set=true")
+    assert response.status_code == 200
+    assert as_time(response.json()["ended_at"]) == last_set_at
+
+
+def test_plain_end_is_now(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    go_back_in_time(25)
+    before = datetime.now(timezone.utc)
+    response = client.post("/workouts/1/end")
+    assert as_time(response.json()["ended_at"]) >= before

@@ -26,7 +26,7 @@ class WorkoutSetCreate(BaseModel):
 
 
 # Days that aren't normal. Marked days will be left out of plateau checks and get a softer weight suggestion
-Readiness = Literal["tired", "sick", "poor_sleep"]
+Readiness = Literal["tired", "sick", "poor_sleep", "injured"]
 
 
 class WorkoutUpdate(BaseModel):

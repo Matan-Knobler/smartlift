@@ -17,6 +17,9 @@ class WorkoutSet(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", index=True)
     # The workout it was done in, so a session's sets can be grouped, timed and summed
     workout_id: int = Field(foreign_key="workout.id", index=True)
+    # When the set was saved (UTC). Shows when the last set of a workout happened,
+    # which is how a forgotten workout is noticed and given the right end time
+    created_at: datetime
 
 
 class Workout(SQLModel, table=True):
