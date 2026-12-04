@@ -12,6 +12,7 @@ import RestTimer from './RestTimer'
 import StillTrainingCheck from './StillTrainingCheck'
 import { WeekStrip, WeekSummary, type WorkoutDay } from './WeekStrip'
 import BottomNav from './BottomNav'
+import RecordTile from './RecordTile'
 import { greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
 
@@ -23,6 +24,8 @@ type WorkoutSet = {
   workout_id: number
   // When the server saved it (UTC)
   created_at: string
+  // The server marks a set that beat every earlier set of the same exercise
+  is_record: boolean
 }
 
 type Workout = {
@@ -72,6 +75,10 @@ const SESSION_EXPIRED = "sessionExpired"
 // How many of an exercise's sets are shown before "more sets"
 const VISIBLE_SETS = 3
 
+// Icon paths: a check for a done set, a trophy for a record
+const CHECK = "M5 12l5 5 9-10"
+const TROPHY = "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"
+
 function App() {
   const { t, i18n } = useTranslation()
   // null means nobody is logged in, so a login or sign-up form is shown
@@ -86,6 +93,8 @@ function App() {
   const [openExercises, setOpenExercises] = useState<number[]>([])
   // Exercises whose older sets are shown too. Otherwise only the last few are
   const [allSetsShown, setAllSetsShown] = useState<number[]>([])
+  // The record just broken, shown for a few seconds as a notice
+  const [newRecord, setNewRecord] = useState<WorkoutSet | null>(null)
   // True until the server answers whether the cookie is still valid, so the
   // login form doesn't flash for someone who is already logged in
   const [checkingLogin, setCheckingLogin] = useState(true)
@@ -302,10 +311,17 @@ function App() {
     return found ? areaOf(found) : null
   }
 
-  // The library picture of an exercise, or null if it has none
-  function exerciseImage(id: number) {
-    const image = exercises.find((exercise) => exercise.id === id)?.image_start
-    return image ? IMAGE_BASE + image : null
+  // The heaviest weight ever lifted in an exercise, 0 if none (or only bodyweight)
+  function bestWeight(id: number) {
+    return Math.max(0, ...sets.filter((set) => set.exercise_id === id).map((set) => set.weight_kg))
+  }
+
+  // The library pictures of an exercise: the start and the end of the movement, if it has them
+  function exerciseImages(id: number) {
+    const found = exercises.find((exercise) => exercise.id === id)
+    return [found?.image_start, found?.image_end]
+      .filter((image): image is string => Boolean(image))
+      .map((image) => IMAGE_BASE + image)
   }
 
   function exerciseName(id: number) {
@@ -379,6 +395,11 @@ function App() {
         setError(null)
         // The set is saved, so the rest before the next one starts now
         setRestEndsAt(Date.now() + restSeconds * 1000)
+        // A new record gets a short notice of its own
+        if (createdSet.is_record) {
+          setNewRecord(createdSet)
+          setTimeout(() => setNewRecord(null), 4000)
+        }
       })
       .catch(showError("addError"))
       .finally(() => {
@@ -452,6 +473,9 @@ function App() {
     ? exercises.find((exercise) => exercise.id === workoutSets[0].exercise_id)
     : undefined
   const dayArea = firstExercise ? areaOf(firstExercise) : null
+  // The latest record across all workouts, for the orange tile
+  const lastRecord = sets.filter((set) => set.is_record).at(-1) ?? null
+
   // Everything lifted in this workout: weight × reps, added up
   const volume = workoutSets.reduce((total, set) => total + set.weight_kg * set.reps, 0)
 
@@ -516,7 +540,7 @@ function App() {
         <Welcome>
           {/* Both forms report the same way, so App doesn't care which one was used */}
           {showSignUp ? <SignUpForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
-          <button className="link-button" onClick={() => setShowSignUp(!showSignUp)}>
+          <button className="switch-form" onClick={() => setShowSignUp(!showSignUp)}>
             {showSignUp ? t("toLogin") : t("toSignUp")}
           </button>
         </Welcome>
@@ -569,6 +593,7 @@ function App() {
               )}
             </div>
             <WeekSummary workouts={weekWorkouts} />
+            <RecordTile record={lastRecord} name={lastRecord ? exerciseName(lastRecord.exercise_id) : ""} />
           </div>
           <div className="workout-main">
             {/* Shown after each set until it's closed or the next set is added */}
@@ -617,8 +642,13 @@ function App() {
                   // Confirms the mark reached the server. Cancel sends the same choice again, which clears it
                   <span className="readiness-saved" role="status">
                     {t("readinessSaved", { state: t(`readiness_${workout.readiness}`) })}
-                    <button className="link-button" onClick={() => workout.readiness && markReadiness(workout.readiness)}>
-                      {t("readinessCancel")}
+                    <button
+                      className="readiness-clear"
+                      onClick={() => workout.readiness && markReadiness(workout.readiness)}
+                      aria-label={t("readinessCancel")}
+                    >
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                        strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
                   </span>
                 ) : !readinessOpen ? (
@@ -677,21 +707,28 @@ function App() {
                     </button>
                   ) : (
                 <section key={id} className="set-group">
-                  {/* The whole picture, not cropped: it shows how the exercise is done */}
-                  {position === 0 && exerciseImage(id) && (
-                    <img className="set-group-image" src={exerciseImage(id) ?? undefined} alt="" />
-                  )}
-                  {position === 0 ? (
-                    <h2 className="set-group-title">
-                      {exerciseName(id)}
-                      {exerciseArea(id) && <span className="area-tag">{t(`area_${exerciseArea(id)}`)}</span>}
-                    </h2>
-                  ) : (
-                    // An opened earlier exercise: its title folds it back
-                    <button className="set-group-title set-group-fold" onClick={() => setOpenExercises(openExercises.filter((open) => open !== id))}>
-                      {exerciseName(id)}
-                    </button>
-                  )}
+                  {/* The card's top row: the start and end of the movement as two small pictures, then the name.
+                      Side by side they show how it's done without making the card taller */}
+                  <div className="set-group-header">
+                    {exerciseImages(id).length > 0 && (
+                      <div className="set-group-images">
+                        {exerciseImages(id).map((src) => <img key={src} src={src} alt="" />)}
+                      </div>
+                    )}
+                    {position === 0 ? (
+                      <h2 className="set-group-title">
+                        {exerciseName(id)}
+                        {exerciseArea(id) && <span className="area-tag">{t(`area_${exerciseArea(id)}`)}</span>}
+                        {/* The best ever in this exercise, from every workout, not only today's */}
+                        {bestWeight(id) > 0 && <span className="record-tag">{t("recordShort", { weight: bestWeight(id) })}</span>}
+                      </h2>
+                    ) : (
+                      // An opened earlier exercise: its title folds it back
+                      <button className="set-group-title set-group-fold" onClick={() => setOpenExercises(openExercises.filter((open) => open !== id))}>
+                        {exerciseName(id)}
+                      </button>
+                    )}
+                  </div>
                   {/* Long exercises show their last few sets; the rest are one tap away */}
                   {/* The same button opens and closes the older sets */}
                   {group.length > VISIBLE_SETS && (
@@ -716,9 +753,12 @@ function App() {
                       .filter(({ index }) => allSetsShown.includes(id) || index >= group.length - VISIBLE_SETS)
                       .map(({ set, index }) => (
                       <li key={set.id} className="set-row">
-                        <span className="set-check" aria-hidden="true">
+                        {/* A record gets an orange trophy instead of the green check */}
+                        <span className={set.is_record ? "set-check record" : "set-check"} aria-hidden="true">
                           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
-                            strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+                            strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                            <path d={set.is_record ? TROPHY : CHECK} />
+                          </svg>
                         </span>
                         {/* Weight 0 means a bodyweight exercise, where "0 kg" would read like a mistake */}
                         <span className="set-pill">
@@ -745,6 +785,7 @@ function App() {
           {/* The same summary at the bottom on a phone, so it doesn't push the form down. CSS shows one of the two */}
           <div className="week-summary-bottom">
             <WeekSummary workouts={weekWorkouts} />
+            <RecordTile record={lastRecord} name={lastRecord ? exerciseName(lastRecord.exercise_id) : ""} />
           </div>
           </div>
         </div>
@@ -755,6 +796,19 @@ function App() {
         <div className="toast">
           <span>{t("deletedMessage", { exercise: exerciseName(pendingDelete.exercise_id) })}</span>
           <button className="undo-button" onClick={handleUndo}>{t("undo")}</button>
+        </div>
+      )}
+      {/* A new record: a short notice that hides by itself */}
+      {newRecord && (
+        <div className="record-toast" role="status">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TROPHY} /></svg>
+          {t("newRecord", {
+            exercise: exerciseName(newRecord.exercise_id),
+            details: newRecord.weight_kg === 0
+              ? t("bodyweightDetails", { count: newRecord.reps })
+              : t("setDetails", { weight: newRecord.weight_kg, count: newRecord.reps }),
+          })}
         </div>
       )}
       {workout !== null && (

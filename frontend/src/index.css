@@ -38,6 +38,9 @@ html {
 
 body {
   margin: 0;
+  /* The edge-to-edge welcome video is as wide as the window, scrollbar included;
+     this stops that from adding a sideways scroll */
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
 }
@@ -1027,8 +1030,10 @@ button:disabled {
 
 .welcome-text {
   margin: 0;
-  font-size: 17px;
-  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.5;
+  /* Brighter than the usual muted gray: this is text to read, not a hint */
+  color: #c9c9cf;
 }
 
 /* Centered section, for the phone drawing */
@@ -1666,6 +1671,32 @@ button:disabled {
   background: var(--purple);
 }
 
+/* The card's top row: two small pictures, then the name and its tags */
+.set-group-header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 14px 4px;
+}
+
+.set-group-images {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+/* Square and cropped to the middle, where the person is */
+.set-group-images img {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.set-group-header .set-group-title {
+  padding: 0;
+}
+
 /* An earlier exercise, folded into one line: name, then sets and the heaviest set */
 .set-group-folded {
   display: flex;
@@ -1750,13 +1781,18 @@ button:disabled {
 }
 
 /* Phone: the week summary sits at the bottom. Wide screen: in the side column */
-.workout-side .week-summary {
+.workout-side .week-summary,
+.workout-side .record-tile {
   display: none;
 }
 
 @media (min-width: 900px) {
   .workout-side .week-summary {
     display: grid;
+  }
+
+  .workout-side .record-tile {
+    display: flex;
   }
 
   .week-summary-bottom {
@@ -1869,6 +1905,495 @@ button:disabled {
   border: 1px dashed var(--border);
 }
 
+/* Records are orange, everywhere */
+.set-check.record {
+  color: #2b1600;
+  background: var(--orange);
+}
+
+.record-tag {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--orange);
+  background: rgb(245 166 91 / 0.12);
+  border-radius: 12px;
+}
+
+.record-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+.record-tile-label,
+.record-tile-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.record-tile-number {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--orange);
+}
+
+.record-tile-number small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* "New record!": slides in at the top for a few seconds */
+.record-toast {
+  position: fixed;
+  top: 16px;
+  inset-inline: 0;
+  z-index: 15;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 12px 18px;
+  font-weight: 700;
+  color: #2b1600;
+  background: var(--orange);
+  border-radius: 18px;
+  animation: record-in 0.35s ease-out;
+}
+
+@keyframes record-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* ---- Welcome page polish ---- */
+
+/* The same space between every section */
+.welcome {
+  gap: 72px;
+}
+
+/* The body areas as chips, next to "876 exercises" */
+.welcome-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.welcome-area {
+  padding: 10px 16px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+/* The phone drawing, now showing the real workout screen */
+.welcome-phone {
+  align-self: center;
+}
+
+.welcome-ring-value {
+  font-family: "Barlow Condensed", Heebo, sans-serif;
+  font-size: 34px;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.welcome-phone-sets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.welcome-phone-set {
+  display: grid;
+  grid-template-columns: 22px 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.welcome-phone-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.welcome-phone-pill {
+  padding: 6px;
+  text-align: center;
+  background: var(--surface-raised);
+  border-radius: 10px;
+}
+
+/* The coach: a card that invites curiosity, with a green edge */
+.welcome-coach {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid rgb(198 244 50 / 0.3);
+  border-radius: 28px;
+}
+
+.welcome-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 24px 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+
+.welcome-footer a {
+  color: var(--accent);
+}
+
+/* ---- Login and sign-up ---- */
+
+.login-form {
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  margin: 24px auto 0;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+}
+
+.login-form h2 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.login-form input {
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--bg);
+  border-radius: 14px;
+}
+
+.login-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(198 244 50 / 0.15);
+}
+
+/* Email and password are typed left to right, but the hint inside an empty box is Hebrew,
+   so until something is typed the box reads right to left like the rest of the page */
+[dir="rtl"] .login-form input[dir="ltr"]:placeholder-shown {
+  direction: rtl;
+}
+
+.login-form .primary-button {
+  min-height: 52px;
+  margin-top: 4px;
+  font-size: 17px;
+  border-radius: 26px;
+}
+
+.login-form .form-hint {
+  margin-top: -4px;
+  text-align: start;
+}
+
+/* Trainee or coach: two buttons side by side, the chosen one in green */
+.role-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.role-option {
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+}
+
+.role-option.active {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+/* "Already have an account?" under the form, centered */
+#login > .link-button {
+  align-self: center;
+  margin-top: 4px;
+}
+
+/* ---- Exercise picker, in the new look ---- */
+
+.picker-title h1 {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+/* "2 exercises" under the title: small and quiet */
+.picker-title p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.search-input {
+  background: var(--surface);
+}
+
+/* Area cards: flat and rounded like the workout cards; a green edge when pressed */
+.area-card,
+.area-pill {
+  border: 1px solid transparent;
+  border-radius: 22px;
+  transition: border-color 0.15s ease;
+}
+
+.area-card:hover,
+.area-pill:hover,
+.picker-option:hover {
+  border-color: rgb(198 244 50 / 0.35);
+}
+
+.area-card:active,
+.area-pill:active,
+.picker-option:active {
+  border-color: var(--accent);
+}
+
+/* An exercise row: rounded and flat */
+.picker-option {
+  padding: 10px;
+  border-color: transparent;
+  border-radius: 20px;
+}
+
+.picker-option-name {
+  font-weight: 700;
+}
+
+/* The photo: rounded like the cards, without the white frame */
+.thumb {
+  width: 76px;
+  height: 76px;
+  border: none;
+  border-radius: 16px;
+}
+
+/* Area cards: a photo filling the card, the name on a dark strip at the bottom */
+.area-card {
+  position: relative;
+  align-items: flex-end;
+  min-height: 132px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-raised);
+}
+
+.area-card-wide {
+  min-height: 170px;
+}
+
+.area-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.area-card .area-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 10px 14px;
+  background: rgb(11 11 13 / 0.82);
+}
+
+.area-card .area-name {
+  font-size: 18px;
+}
+
+.area-card-wide .area-name {
+  font-size: 22px;
+}
+
+/* Muscle and equipment tags under an exercise's name */
+.picker-option-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.option-tag {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-raised);
+  border-radius: 10px;
+}
+
+.picker-option-name {
+  font-size: 16px;
+}
+
+.thumb {
+  width: 84px;
+  height: 84px;
+}
+
+/* ---- Exercise details, in the new look ---- */
+
+/* The two pictures side by side, tall enough to see the movement */
+.details-photos {
+  gap: 4px;
+  height: 240px;
+}
+
+/* The pictures set their own height, so they're shown whole with no gray bands around them.
+   (.details in front: stronger than the fixed heights set for phones and computers) */
+.details .details-photos {
+  align-items: flex-start;
+  height: auto;
+  background: transparent;
+}
+
+.details .details-photos img {
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+}
+
+.details-body h1 {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.details-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.details-card {
+  background: var(--surface);
+  border: none;
+  border-radius: 22px;
+}
+
+/* How to: each step its own small card, its number in a green circle */
+.steps li {
+  align-items: flex-start;
+  padding: 14px 16px;
+  line-height: 1.5;
+  background: var(--surface);
+  border-radius: 16px;
+}
+
+.steps li::before {
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+}
+
+.details-action .primary-button {
+  border-radius: 30px;
+}
+
+/* ---- Small buttons and messages ---- */
+
+/* "Today is marked: tired" as a purple tag, with a small ✕ that clears it */
+.readiness-saved {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  align-self: flex-start;
+  padding: 6px 6px 6px 14px;
+  padding-inline: 14px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--purple);
+  background: rgb(185 166 255 / 0.12);
+  border-radius: 20px;
+}
+
+.readiness-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  color: var(--purple);
+  background: rgb(185 166 255 / 0.18);
+  border: none;
+  border-radius: 50%;
+}
+
+/* "No account? Sign up" under the form: a clear green text button, centered */
+.switch-form {
+  align-self: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 18px;
+  font-weight: 700;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid rgb(198 244 50 / 0.35);
+  border-radius: 22px;
+}
+
+/* Undo, in the notice after a delete: a small green button */
+.undo-button {
+  min-height: 34px;
+  padding: 0 14px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 17px;
+}
+
+.toast {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.error {
+  border: 1px solid rgb(255 138 128 / 0.25);
+  border-radius: 14px;
+}
+
 /* The floating menu at the bottom, with the green + in the middle for the thumb */
 .bottom-nav {
   position: fixed;
@@ -1949,39 +2474,200 @@ button:disabled {
     display: contents;
   }
 
-  .greeting,
-  .week-strip,
-  .workout-bar,
-  .rest {
-    grid-column: 1 / -1;
+  /* Row 1: the greeting on one side, the week on the other, to save a whole row of height */
+  .greeting {
+    grid-column: 1;
+    grid-row: 1;
     margin: 0;
   }
 
-  .greeting { grid-row: 1; }
-  .week-strip { grid-row: 2; }
-  .workout-bar { grid-row: 3; }
-  .rest { grid-row: 4; }
+  .week-strip {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+  }
 
+  /* Row 2: the workout card on one side; "this week" and the last record on the other */
+  .workout-bar {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .workout-side .week-summary,
+  .workout-side .record-tile {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: stretch;
+    width: calc(50% - 6px);
+    margin: 0;
+  }
+
+  .workout-side .week-summary { justify-self: start; }
+  .workout-side .record-tile { justify-self: end; }
+
+  /* Below: the rest timer, the form and "not a normal day" in one column,
+     the exercises in the other. The exercises take the height that's left and scroll
+     inside their column, so the page itself never needs scrolling */
+  .rest,
   .add-form,
-  .readiness,
-  .workout-side .week-summary {
+  .readiness {
     grid-column: 1;
     margin: 0;
   }
 
-  .add-form { grid-row: 5; }
-  .readiness { grid-row: 6; }
-  .workout-side .week-summary { grid-row: 7; }
+  .rest { grid-row: 3; }
+  .add-form { grid-row: 4; }
+  .readiness { grid-row: 5; align-self: start; }
 
   .workout-sets {
     grid-column: 2;
-    grid-row: 5 / span 3;
+    grid-row: 3 / -1;
+    align-self: stretch;
+    min-height: 0;
+    margin: 0;
+    overflow-y: auto;
+    /* Its contents don't count toward the grid's row heights: without this, a long list
+       stretched the rows and with them the whole page. It takes exactly the space it's given */
+    contain: size;
+    /* The column still scrolls with the wheel or touchpad, but without the system's gray bar,
+       which doesn't fit the design. With folded exercises it rarely needs to scroll anyway */
+    scrollbar-width: none;
+  }
+
+  .workout-sets::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Denser on a laptop, so the whole screen fits at 100% zoom without scrolling */
+  #root {
+    padding-top: 16px;
+  }
+
+  /* The page is exactly one screen: everything above the floating menu */
+  #root {
+    padding-bottom: 0;
+  }
+
+  .workout-layout {
+    row-gap: 12px;
+    /* The screen's height minus the header above and the menu below.
+       Never less than 440px, so a very short window still shows the whole form */
+    height: max(440px, calc(100svh - 84px - 64px));
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  }
+
+  .greeting-title {
+    font-size: 24px;
+  }
+
+  .greeting-hello {
+    font-size: 15px;
+  }
+
+  .week-day-number {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* On a computer the menu is slimmer, and the page leaves room for it below,
+     so it never covers anything */
+  .bottom-nav {
+    bottom: 10px;
+    width: 280px;
+    padding: 3px 10px;
+  }
+
+  .nav-item {
+    width: 38px;
+    height: 38px;
+  }
+
+  .nav-add {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* The add-set hint only: the gray button already says it. The password hint stays */
+  .add-form .form-hint {
+    display: none;
+  }
+
+  .workout-bar {
+    padding: 12px 20px;
+  }
+
+  .workout-ring {
+    width: 88px;
+  }
+
+  .workout-ring .workout-timer {
+    font-size: 24px;
+  }
+
+  .workout-ring-label {
+    display: none;
+  }
+
+  /* Weight and reps: − and + on either side of the number, instead of under it */
+  .stepper {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    row-gap: 2px;
+    align-items: center;
+    padding: 10px 12px;
+  }
+
+  .stepper-label {
+    grid-column: 1 / -1;
+  }
+
+  .stepper-value {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: center;
+  }
+
+  .stepper-buttons {
+    display: contents;
+  }
+
+  .stepper-button:first-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .stepper-button:last-child {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .stepper-input {
+    font-size: 34px;
+  }
+
+  .stepper-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .exercise-choice {
+    min-height: 44px;
+  }
+
+  .add-form .primary-button {
+    min-height: 46px;
+  }
+
+  .readiness-button {
+    min-height: 44px;
   }
 
   /* The workout card is wide here: ring, then the numbers in a row, End at the far side */
   .workout-bar .workout-stats {
     flex-direction: row;
-    gap: 48px;
+    gap: 28px;
     align-items: center;
   }
 
@@ -1998,15 +2684,17 @@ button:disabled {
     border-radius: 20px;
   }
 
-  /* The welcome video and the moving band still reach the edges of the wider column */
+  /* The welcome video and the moving band run edge to edge, past the column, like a real landing page.
+     calc(50% - 50vw) pulls each side out to the window's edge */
   .welcome-hero {
-    min-height: calc(70svh + 68px);
-    margin-inline: -32px;
-    padding-inline: 32px;
+    min-height: calc(72svh + 68px);
+    margin-inline: calc(50% - 50vw);
+    padding-inline: max(32px, calc(50vw - 50% + 32px));
+    border-radius: 0;
   }
 
   .welcome-band {
-    margin-inline: -32px;
+    margin-inline: calc(50% - 50vw);
   }
 
   .welcome-title {
@@ -2019,6 +2707,30 @@ button:disabled {
     width: 100%;
     max-width: 560px;
     margin-inline: auto;
+  }
+
+  /* Text on one side, the picture on the other; the next section swaps sides */
+  .welcome-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+    max-width: none;
+  }
+
+  .welcome-split-reverse .welcome-copy {
+    order: 2;
+  }
+
+  .welcome-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .welcome-coach {
+    max-width: 720px;
+    padding: 40px;
   }
 
   /* The exercise picker gets four area cards per row instead of two */

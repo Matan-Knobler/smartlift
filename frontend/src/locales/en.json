@@ -176,5 +176,13 @@
   "setsCount_other": "{{count}} sets",
   "moreSets_one": "1 earlier set",
   "moreSets_other": "{{count}} earlier sets",
-  "fewerSets": "Hide earlier sets"
+  "fewerSets": "Hide earlier sets",
+  "recordShort": "Heaviest: {{weight}} kg",
+  "lastRecord": "Last record",
+  "today": "today",
+  "daysAgo_one": "yesterday",
+  "daysAgo_other": "{{count}} days ago",
+  "newRecord": "New record! {{exercise}} · {{details}}",
+  "welcomeFooter": "SmartLift · a project by Matan Knobler",
+  "roleLabel": "Account type"
 }

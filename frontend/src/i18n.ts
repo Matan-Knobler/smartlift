@@ -21,6 +21,9 @@ i18n.use(initReactI18next).init({
   fallbackLng: "en",
   // React already protects against injected HTML, so i18next doesn't need to
   interpolation: { escapeValue: false },
+  // An empty text is a real translation, not a missing one: English "Legs day." has nothing
+  // before the area, where Hebrew has "יום ". Without this, the key's name would show instead
+  returnEmptyString: true,
 })
 
 // The browser flips the layout from the page direction, so it must follow the language
