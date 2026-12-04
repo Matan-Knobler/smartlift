@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from config import COOKIE_SECURE, FRONTEND_URL
@@ -99,13 +100,46 @@ def get_sets(
     return session.exec(select(WorkoutSet).where(WorkoutSet.user_id == user.id)).all()
 
 
+# A workout with no new set for this long was forgotten, and the server ends it by itself.
+# Long enough for an hour of cardio, which isn't logged as sets yet
+FORGOTTEN_AFTER = timedelta(minutes=90)
+
+
+def as_utc(moment: datetime) -> datetime:
+    """SQLite keeps times without a time zone. They were saved in UTC, so they are marked UTC again."""
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
+
+
+def last_activity(session: Session, workout: Workout) -> datetime:
+    """When the workout's last set was saved, or when it started if it has no sets yet."""
+    # MAX in SQL: the latest time among this workout's sets, or None when it has none
+    last_set_at = session.exec(
+        select(func.max(WorkoutSet.created_at)).where(WorkoutSet.workout_id == workout.id)
+    ).one()
+    return as_utc(last_set_at if last_set_at is not None else workout.started_at)
+
+
 def find_active_workout(session: Session, user: User) -> Workout | None:
-    """The user's workout that hasn't ended yet. There is never more than one."""
-    return session.exec(
+    """The user's workout that hasn't ended yet. There is never more than one.
+
+    A forgotten one is ended here, when someone asks for it, instead of by a job running in the
+    background. Every path that needs the active workout comes through here, so none can miss it.
+    """
+    workout = session.exec(
         select(Workout).where(
             Workout.user_id == user.id, col(Workout.ended_at).is_(None)
         )
     ).first()
+    if workout is None:
+        return None
+    last = last_activity(session, workout)
+    if datetime.now(timezone.utc) - last > FORGOTTEN_AFTER:
+        # Ends at the last set, not now, so a forgotten workout doesn't count as a 4 hour one
+        workout.ended_at = last
+        session.add(workout)
+        session.commit()
+        return None
+    return workout
 
 
 def start_workout(session: Session, user: User) -> Workout:
@@ -152,6 +186,9 @@ def get_current_workout(
 )
 def end_workout(
     workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    # From the "Still training?" question: the workout really ended at its last set, not now.
+    # A plain End button press leaves it False
+    at_last_set: bool = False,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -161,7 +198,7 @@ def end_workout(
         raise HTTPException(status_code=404, detail="Workout not found")
     if workout.ended_at is not None:
         raise HTTPException(status_code=409, detail="Workout already ended")
-    workout.ended_at = datetime.now(timezone.utc)
+    workout.ended_at = last_activity(session, workout) if at_last_set else datetime.now(timezone.utc)
     session.add(workout)
     session.commit()
     session.refresh(workout)
@@ -197,14 +234,21 @@ def create_set(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    # SQLite doesn't enforce foreign keys by default, so a missing exercise is caught here
+    # The database would refuse a missing exercise too, but checking first gives a clear 422
+    # instead of a database error
     if session.get(Exercise, new_set.exercise_id) is None:
         raise HTTPException(status_code=422, detail="Unknown exercise")
     # The first set starts a workout by itself, in case Start was forgotten
     workout = find_active_workout(session, user) or start_workout(session, user)
     # The owner comes from the token, never from the request body
     db_set = WorkoutSet.model_validate(
-        new_set, update={"user_id": user.id, "workout_id": workout.id}
+        new_set,
+        update={
+            "user_id": user.id,
+            "workout_id": workout.id,
+            # Set by the server, like the owner: a client's clock can be wrong
+            "created_at": datetime.now(timezone.utc),
+        },
     )
     session.add(db_set)
     session.commit()

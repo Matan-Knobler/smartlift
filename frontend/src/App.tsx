@@ -9,6 +9,7 @@ import Welcome from './Welcome'
 import Stepper from './Stepper'
 import WorkoutTimer from './WorkoutTimer'
 import RestTimer from './RestTimer'
+import StillTrainingCheck from './StillTrainingCheck'
 
 type WorkoutSet = {
   id: number
@@ -16,6 +17,8 @@ type WorkoutSet = {
   weight_kg: number
   reps: number
   workout_id: number
+  // When the server saved it (UTC)
+  created_at: string
 }
 
 type Workout = {
@@ -28,9 +31,9 @@ type Workout = {
   readiness: Readiness | null
 }
 
-// The same three values the server accepts
-type Readiness = "tired" | "sick" | "poor_sleep"
-const READINESS_OPTIONS: Readiness[] = ["tired", "sick", "poor_sleep"]
+// The same values the server accepts. Nothing marked means a normal day
+type Readiness = "tired" | "sick" | "poor_sleep" | "injured"
+const READINESS_OPTIONS: Readiness[] = ["tired", "sick", "poor_sleep", "injured"]
 
 // Puts the sets of each exercise together, in the order each exercise was first done.
 // Returns [exerciseId, sets] pairs, so the screen can draw one card per exercise
@@ -66,6 +69,8 @@ function App() {
   const { t, i18n } = useTranslation()
   // null means nobody is logged in, so a login or sign-up form is shown
   const [user, setUser] = useState<User | null>(null)
+  // The readiness choices stay folded away until "Not a normal day?" is tapped
+  const [readinessOpen, setReadinessOpen] = useState(false)
   // True until the server answers whether the cookie is still valid, so the
   // login form doesn't flash for someone who is already logged in
   const [checkingLogin, setCheckingLogin] = useState(true)
@@ -224,17 +229,21 @@ function App() {
       .then((response) => response.json())
       .then((updated) => {
         setWorkout(updated)
+        setReadinessOpen(false)
         setError(null)
       })
       .catch(showError("readinessError"))
   }
 
-  function endWorkout() {
+  // atLastSet: true when the answer to "Still training?" was "I'm done",
+  // so the workout ends at its last set and not now
+  function endWorkout(atLastSet: boolean) {
     if (workout === null) {
       return
     }
     setWorkoutBusy(true)
-    apiFetch(`/workouts/${workout.id}/end`, { method: "POST" })
+    const query = atLastSet ? "?at_last_set=true" : ""
+    apiFetch(`/workouts/${workout.id}/end${query}`, { method: "POST" })
       .then(checkResponse)
       .then(() => {
         setWorkout(null)
@@ -380,6 +389,16 @@ function App() {
   // Only the running workout's sets. Earlier workouts will get their own screen
   const workoutSets = workout === null ? [] : sets.filter((set) => set.workout_id === workout.id)
 
+  // The last thing that happened in the workout: its latest set, or its start if it has none.
+  // The same rule the server uses for forgotten workouts
+  const lastActivityAt =
+    workout === null
+      ? 0
+      : Math.max(
+          new Date(workout.started_at).getTime(),
+          ...workoutSets.map((set) => new Date(set.created_at).getTime())
+        )
+
   return (
     <main>
       <header className="header">
@@ -422,14 +441,31 @@ function App() {
                     <span className="workout-time-label">{t("workoutTime")}</span>
                     <WorkoutTimer startedAt={workout.started_at} />
                   </div>
-                  <button className="workout-end" onClick={endWorkout} disabled={workoutBusy}>{t("endWorkout")}</button>
+                  <button className="workout-end" onClick={() => endWorkout(false)} disabled={workoutBusy}>{t("endWorkout")}</button>
                 </>
               )}
             </div>
             {workout && (
               <div className="readiness">
-                <span className="readiness-question">{t("readinessQuestion")}</span>
+                {/* Three states: marked, folded (a normal day, the usual case), open */}
+                {workout.readiness ? (
+                  // Confirms the mark reached the server. Cancel sends the same choice again, which clears it
+                  <span className="readiness-saved" role="status">
+                    {t("readinessSaved", { state: t(`readiness_${workout.readiness}`) })}
+                    <button className="link-button" onClick={() => workout.readiness && markReadiness(workout.readiness)}>
+                      {t("readinessCancel")}
+                    </button>
+                  </span>
+                ) : !readinessOpen ? (
+                  <button className="link-button" onClick={() => setReadinessOpen(true)}>
+                    {t("readinessQuestion")}
+                  </button>
+                ) : (
                 <div className="chips">
+                  {/* A way back for a tap by mistake: folds the choices without marking anything */}
+                  <button className="link-button" onClick={() => setReadinessOpen(false)}>
+                    {t("readinessClose")}
+                  </button>
                   {READINESS_OPTIONS.map((option) => (
                     <button
                       key={option}
@@ -442,11 +478,6 @@ function App() {
                     </button>
                   ))}
                 </div>
-                {/* Confirms the mark reached the server, so a tap never feels like nothing happened */}
-                {workout.readiness && (
-                  <span className="readiness-saved" role="status">
-                    {t("readinessSaved", { state: t(`readiness_${workout.readiness}`) })}
-                  </span>
                 )}
               </div>
             )}
@@ -528,6 +559,9 @@ function App() {
           <span>{t("deletedMessage", { exercise: exerciseName(pendingDelete.exercise_id) })}</span>
           <button className="undo-button" onClick={handleUndo}>{t("undo")}</button>
         </div>
+      )}
+      {workout !== null && (
+        <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} />
       )}
       {pickerOpen && (
         <ExercisePicker
