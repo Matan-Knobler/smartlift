@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
-import BodyIcon, { type BodyPart } from './BodyIcon'
+import BodyIcon from './BodyIcon'
+import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
 
 export type Exercise = {
@@ -15,60 +16,6 @@ export type Exercise = {
   equipment: string | null
   image_start: string | null
   image_end: string | null
-}
-
-type Area = {
-  // Also the translation key, e.g. "area_chest"
-  key: string
-  muscles?: string[]
-  categories?: string[]
-  // Muscle areas get a body picture. Stretching and cardio don't, so they show as smaller buttons
-  figure?: { view: "front" | "back"; highlight: BodyPart[] }
-  // The biggest area gets a full-width card
-  wide?: boolean
-}
-
-// Not strength work, so these get their own areas instead of showing up under a muscle
-const OWN_AREA_CATEGORIES = ["stretching", "cardio", "plyometrics"]
-
-const AREAS: Area[] = [
-  {
-    key: "legs",
-    muscles: ["quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors"],
-    figure: { view: "front", highlight: ["legs", "hips"] },
-    wide: true,
-  },
-  { key: "chest", muscles: ["chest"], figure: { view: "front", highlight: ["chest"] } },
-  {
-    key: "back",
-    muscles: ["lats", "middle back", "lower back", "traps"],
-    figure: { view: "back", highlight: ["back"] },
-  },
-  {
-    key: "shoulders",
-    muscles: ["shoulders", "neck"],
-    figure: { view: "front", highlight: ["shoulders"] },
-  },
-  { key: "core", muscles: ["abdominals"], figure: { view: "front", highlight: ["abs"] } },
-  {
-    key: "frontArm",
-    muscles: ["biceps", "forearms"],
-    figure: { view: "front", highlight: ["biceps", "forearms"] },
-  },
-  { key: "rearArm", muscles: ["triceps"], figure: { view: "back", highlight: ["triceps"] } },
-  { key: "stretching", categories: ["stretching"] },
-  { key: "cardio", categories: ["cardio", "plyometrics"] },
-]
-
-function inArea(exercise: Exercise, area: Area) {
-  if (area.categories) {
-    return area.categories.includes(exercise.category)
-  }
-  // A back stretch belongs under stretching, not under back
-  return (
-    area.muscles!.includes(exercise.primary_muscle) &&
-    !OWN_AREA_CATEGORIES.includes(exercise.category)
-  )
 }
 
 function Thumb({ exercise }: { exercise: Exercise }) {
@@ -149,8 +96,11 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     <div className="picker">
       <div className="picker-top">
         <div className="picker-header">
-          {/* The word next to the icon, so nobody has to guess what the button does */}
-          <button className="nav-button" onClick={handleBack}>
+          <button
+            className="round-button"
+            onClick={handleBack}
+            aria-label={showAreas ? t("close") : t("allAreas")}
+          >
             {showAreas ? (
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -163,7 +113,6 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                 <path d="M9 6l6 6-6 6" />
               </svg>
             )}
-            {showAreas ? t("close") : t("back")}
           </button>
         </div>
         <div className="picker-title">
@@ -232,8 +181,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           </>
         ) : (
           <ul className="picker-list">
-            {/* Inside a list only <li> is allowed, so the message is one too */}
-            {shown.length === 0 && <li className="status">{t("noResults")}</li>}
+            {shown.length === 0 && <p className="status">{t("noResults")}</p>}
             {shown.map((exercise) => (
               <li key={exercise.id}>
                 <button className="picker-option" onClick={() => setViewing(exercise)}>

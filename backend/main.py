@@ -167,6 +167,23 @@ def create_workout(
     return start_workout(session, user)
 
 
+# The user's workouts that started at or after `since`, oldest first.
+# The week strip asks from Sunday; a monthly summary will ask from the 1st
+@app.get("/workouts", response_model=list[Workout])
+def list_workouts(
+    since: datetime,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    # Ends a forgotten workout first, so it shows with its real length
+    find_active_workout(session, user)
+    return session.exec(
+        select(Workout)
+        .where(Workout.user_id == user.id, Workout.started_at >= as_utc(since))
+        .order_by(col(Workout.started_at))
+    ).all()
+
+
 # null when nothing is running, so the screen knows to show the Start button
 @app.get("/workouts/current", response_model=Workout | None)
 def get_current_workout(

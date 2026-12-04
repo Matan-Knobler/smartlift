@@ -1,14 +1,15 @@
 :root {
   /* Colors from the SmartLift design. Change one here and it updates everywhere */
   /* Dark, but not black: a gym is bright, and pure black next to dark cards hides their edges */
-  --bg: #101012;
-  --surface: #222228;
-  --surface-raised: #2f2f37;
+  --bg: #0b0b0d;
+  --surface: #18181c;
+  --surface-raised: #24242a;
   /* Transparent: parts are told apart by their fill and spacing, not by frames */
   /* A thin edge, so every card reads as its own block */
-  --border: #383841;
-  /* A second color, so the app isn't only gray and green */
-  --info: #7cc4ff;
+  --border: #2c2c33;
+  /* Two more colors, each with one meaning: purple = consistency, orange = records */
+  --purple: #b9a6ff;
+  --orange: #f5a65b;
   --text: #f5f5f2;
   --muted: #b4b4bb;
   --accent: #c6f432;
@@ -46,7 +47,8 @@ body {
   max-width: 420px;
   margin: 0 auto;
   /* Extra bottom space so the undo message never covers the last set */
-  padding: 24px 16px 96px;
+  /* Extra bottom space so the floating menu never covers the last set */
+  padding: 24px 16px 128px;
 }
 
 h1 {
@@ -330,7 +332,8 @@ button:disabled {
   /* Stays at the bottom of the screen while the list scrolls, near the thumb */
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  /* Above the floating menu */
+  bottom: 96px;
   left: 16px;
   max-width: 388px;
   margin: 0 auto;
@@ -1299,58 +1302,10 @@ button:disabled {
   background: var(--bg);
 }
 
-/* ---- Color and depth ---- */
+/* ---- Design: dark and calm. Color only where it means something:
+   green = action and progress, purple = consistency, orange = records ---- */
 
-/* A soft green glow at the top of the page, so the background has depth instead of a flat gray */
-body {
-  min-height: 100svh;
-  background:
-    radial-gradient(900px 500px at 50% -180px, rgb(198 244 50 / 0.14), transparent 70%),
-    var(--bg);
-}
-
-/* The workout card: the most important thing on the screen, so it gets the color */
-.workout-bar {
-  padding: 16px 20px;
-  /* A green light from the timer's corner, fading into the card: color without a muddy tint */
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgb(198 244 50 / 0.28), transparent 55%),
-    var(--surface);
-  border: 1px solid rgb(198 244 50 / 0.35);
-  border-radius: 24px;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
-}
-
-/* English reads from the left, so the light comes from that corner instead */
-[dir="ltr"] .workout-bar {
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(198 244 50 / 0.28), transparent 55%),
-    var(--surface);
-}
-
-.workout-timer {
-  color: var(--accent);
-}
-
-.workout-time-label {
-  color: var(--text);
-}
-
-/* Cards float a little above the background */
-.set-group,
-.stepper,
-.exercise-choice,
-.workout-sets .status {
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
-}
-
-/* The main button glows when it can be pressed, and loses the glow when locked */
-.add-form .primary-button:not(:disabled) {
-  box-shadow: 0 8px 28px rgb(198 244 50 / 0.35);
-}
-
-/* Header: the logo in the middle on anything wider than a phone.
-   On a phone there isn't room for a centered logo and two buttons, so it stays at the side */
+/* Header: logo on one side, the account button on the other. Centered logo on wider screens */
 @media (min-width: 600px) {
   .header {
     display: grid;
@@ -1367,20 +1322,607 @@ body {
   }
 }
 
-/* Each exercise card gets a green edge on the side where reading starts */
-.set-group {
-  border-inline-start: 4px solid var(--accent);
+.account {
+  position: relative;
 }
 
-.set-number {
+.avatar {
+  width: 38px;
+  height: 38px;
+  padding: 0;
   font-weight: 700;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: none;
+  border-radius: 50%;
+}
+
+.account-menu {
+  position: absolute;
+  top: 46px;
+  /* Opens toward the middle of the screen, in both directions */
+  inset-inline-end: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--surface-raised);
+  border-radius: 16px;
+}
+
+.account-menu button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+  text-align: start;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+}
+
+.account-menu button:hover {
+  background: var(--surface);
+}
+
+/* Greeting and title */
+.greeting {
+  margin: 14px 0 16px;
+}
+
+.greeting-hello {
+  font-size: 17px;
+  font-weight: 600;
+  color: #cfcfd4;
+}
+
+.greeting-title {
+  margin: 2px 0 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.accent-text {
   color: var(--accent);
 }
 
-/* Weight and reps titles in the second color, so the two boxes are easy to tell apart at a glance */
-.stepper-label {
+/* The week: a green ring around days with a workout, today filled in */
+.week-strip {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.week-day-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+}
+
+.week-day-number.trained {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.week-day-number.today {
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* The workout card: the time ring, then volume, sets and End */
+.workout-bar {
+  gap: 18px;
+  margin: 0 0 12px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 26px;
+}
+
+/* No workout yet: the card is just the big Start button */
+.workout-bar:has(.workout-start) {
+  padding: 0;
+  background: none;
+}
+
+.workout-start {
+  height: 60px;
+  font-size: 19px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 20px;
+}
+
+.workout-ring {
+  position: relative;
+  flex: none;
+  width: 132px;
+}
+
+/* Turned a quarter, so the ring fills from the top */
+.workout-ring svg {
+  display: block;
+  width: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track,
+.ring-progress {
+  fill: none;
+  stroke-width: 10;
+}
+
+.ring-track {
+  stroke: var(--surface-raised);
+}
+
+.ring-progress {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s ease;
+}
+
+.workout-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Digits in the logo's condensed italic, like a sports watch */
+.workout-timer,
+.stat-number,
+.stepper-input,
+.rest-time {
+  font-family: "Barlow Condensed", Heebo, sans-serif;
+  font-style: italic;
+}
+
+.workout-timer {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+
+.workout-ring-label {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.workout-stats {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stat-number {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+
+.stat-label {
+  display: block;
+}
+
+.workout-end {
+  height: 40px;
+  color: var(--text);
+  background: var(--surface-raised);
+  border-radius: 20px;
+}
+
+/* An exercise: its whole picture, its name, then its sets as rows */
+.set-group {
+  background: var(--surface);
+  border: none;
+  border-radius: 22px;
+}
+
+.set-group-image {
+  display: block;
+  width: 100%;
+  height: 160px;
+  /* contain: the whole picture is shown, never cut. Most of the library's pictures are photos,
+     so the space beside a narrow one is dark like the card, not a white frame */
+  object-fit: contain;
+  background: var(--surface-raised);
+}
+
+.set-group-title {
+  margin: 0;
+  padding: 12px 16px 4px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.set-list {
+  padding: 4px 12px 12px;
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: 26px 1fr 1fr 22px 34px;
+  gap: 8px;
+  min-height: 0;
+  padding: 4px 0;
+  border: none;
+}
+
+.set-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.set-pill {
+  padding: 8px;
+  font-size: 13px;
+  text-align: center;
+  background: var(--surface-raised);
+  border-radius: 12px;
+}
+
+.set-pill b {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.set-number {
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.set-row .delete-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* This week: days trained, and a purple bar per day for its minutes */
+.week-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 18px;
+  align-items: end;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+.week-summary-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.week-summary-number {
+  grid-column: 1;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--purple);
+}
+
+.week-summary-number small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.week-bars {
+  display: flex;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  gap: 5px;
+  align-items: flex-end;
+  height: 44px;
+}
+
+.week-bar {
+  flex: 1;
+  background: var(--surface-raised);
+  border-radius: 4px;
+}
+
+.week-bar.trained {
+  background: var(--purple);
+}
+
+/* An earlier exercise, folded into one line: name, then sets and the heaviest set */
+.set-group-folded {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  text-align: start;
+  color: var(--text);
+  background: var(--surface);
+  border: none;
+  border-radius: 18px;
+}
+
+.set-group-folded-name {
+  font-weight: 700;
+}
+
+.set-group-folded-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* An opened earlier exercise: tapping its title folds it again */
+.set-group-fold {
+  width: 100%;
+  text-align: start;
+  color: var(--text);
+  background: none;
+  border: none;
+}
+
+/* "Not a normal day?": a quiet pill with a face, below the form */
+.readiness {
+  margin-top: 16px;
+}
+
+.readiness-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--info);
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+/* The account menu: who is logged in, then actions with icons */
+.account-menu {
+  min-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+}
+
+.account-email {
+  padding: 8px 12px 10px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  /* An email is written left to right in both languages */
+  direction: ltr;
+  text-align: start;
+}
+
+.account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-menu .account-logout {
+  color: var(--danger);
+}
+
+/* Phone: the week summary sits at the bottom. Wide screen: in the side column */
+.workout-side .week-summary {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .workout-side .week-summary {
+    display: grid;
+  }
+
+  .week-summary-bottom {
+    display: none;
+  }
+}
+
+/* Account button: the app's green ring and letter, not one more gray circle */
+.avatar {
+  color: var(--accent);
+  background: transparent;
+  border: 2px solid var(--accent);
+}
+
+/* End: a clear stop button, in a soft red, since it closes the workout */
+.workout-end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--danger);
+  background: rgb(255 138 128 / 0.12);
+  border: 1px solid rgb(255 138 128 / 0.3);
+}
+
+/* "Not a normal day?": a full row with an icon in a circle and an arrow, like a settings row */
+.readiness {
+  align-items: stretch;
+}
+
+.readiness-button {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: none;
+  border-radius: 18px;
+}
+
+.readiness-button > svg:first-child {
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  color: var(--purple);
+  background: rgb(185 166 255 / 0.15);
+  border-radius: 50%;
+}
+
+.readiness-button-text {
+  flex: 1;
+  text-align: start;
+}
+
+.readiness-chevron {
+  color: var(--muted);
+}
+
+/* The arrow points to where reading goes: left in Hebrew, right in English */
+[dir="ltr"] .readiness-chevron {
+  transform: scaleX(-1);
+}
+
+/* Rest timer buttons: outlined, matching the cards */
+.rest-button {
+  border: 1px solid var(--border);
+}
+
+/* The current exercise's name: big, with its body area as a green tag */
+.set-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 16px 6px;
+  font-size: 22px;
+}
+
+.area-tag {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgb(198 244 50 / 0.12);
+  border-radius: 12px;
+}
+
+/* "5 earlier sets": a quiet dashed row above the last three */
+.more-sets {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 6px 12px 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  background: none;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+/* "Normal day": closes the choices, so it looks like a chip with an ✕, a little quieter than the others */
+.chip-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+/* The floating menu at the bottom, with the green + in the middle for the thumb */
+.bottom-nav {
+  position: fixed;
+  bottom: 14px;
+  inset-inline: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(360px, calc(100% - 32px));
+  margin-inline: auto;
+  padding: 6px 14px;
+  background: #1d1d22;
+  border: 1px solid var(--border);
+  border-radius: 34px;
+}
+
+.nav-item,
+.nav-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+}
+
+.nav-item {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  background: transparent;
+}
+
+.nav-item.active {
+  color: var(--accent);
+}
+
+/* Screens that don't exist yet: visible, so the menu shows what's coming, but quieter */
+.nav-item[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.nav-add {
+  width: 54px;
+  height: 54px;
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.nav-add svg {
+  width: 26px;
+  height: 26px;
 }
 
 /* Wide screens: a laptop, or a tablet on its side. Everything above is the phone layout;
@@ -1391,39 +1933,61 @@ body {
     padding-inline: 32px;
   }
 
-  /* A centered, balanced page: the timer and the day's mark across the top,
-     then adding a set and the sets themselves as two equal columns under it */
+  /* The overview across the top (greeting, week, timer, rest), then two equal columns:
+     adding a set on one side, the exercises on the other */
   .workout-layout {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 32px;
     align-items: start;
-    margin-top: 16px;
+    margin-top: 8px;
   }
 
-  /* Lets the bar, the day's mark and the form take part in the grid directly */
-  .workout-controls {
+  /* The two wrappers step aside, so their pieces are placed in the grid directly */
+  .workout-side,
+  .workout-main {
     display: contents;
   }
 
+  .greeting,
+  .week-strip,
   .workout-bar,
-  .readiness,
   .rest {
     grid-column: 1 / -1;
     margin: 0;
   }
 
-  .workout-timer {
-    font-size: 44px;
-  }
+  .greeting { grid-row: 1; }
+  .week-strip { grid-row: 2; }
+  .workout-bar { grid-row: 3; }
+  .rest { grid-row: 4; }
 
-  .add-form {
+  .add-form,
+  .readiness,
+  .workout-side .week-summary {
     grid-column: 1;
     margin: 0;
   }
 
+  .add-form { grid-row: 5; }
+  .readiness { grid-row: 6; }
+  .workout-side .week-summary { grid-row: 7; }
+
   .workout-sets {
     grid-column: 2;
+    grid-row: 5 / span 3;
+  }
+
+  /* The workout card is wide here: ring, then the numbers in a row, End at the far side */
+  .workout-bar .workout-stats {
+    flex-direction: row;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .workout-bar .workout-end {
+    margin-inline-start: auto;
+    padding-inline: 24px;
   }
 
   /* An empty list still fills its column, so the page doesn't look lopsided */

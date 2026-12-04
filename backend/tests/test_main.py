@@ -543,3 +543,26 @@ def test_plain_end_is_now(client):
     before = datetime.now(timezone.utc)
     response = client.post("/workouts/1/end")
     assert as_time(response.json()["ended_at"]) >= before
+
+
+def test_list_workouts_since(client):
+    log_in(client)
+    client.post("/workouts")
+    client.post("/workouts/1/end")
+    client.post("/workouts")
+    go_back_in_time(60 * 24 * 10)
+    client.post("/workouts/2/end")
+    client.post("/workouts")
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    response = client.get("/workouts", params={"since": since})
+    assert response.status_code == 200
+    assert [workout["id"] for workout in response.json()] == [3]
+
+
+def test_list_workouts_only_mine(client):
+    log_in(client)
+    client.post("/workouts")
+    client.cookies.clear()
+    log_in(client, email="other@example.com")
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    assert client.get("/workouts", params={"since": since}).json() == []

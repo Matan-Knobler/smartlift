@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiFetch } from './api'
+import { apiFetch, IMAGE_BASE } from './api'
 import ExercisePicker, { type Exercise } from './ExercisePicker'
 import LoginForm, { type User } from './LoginForm'
 import SignUpForm from './SignUpForm'
@@ -10,6 +10,10 @@ import Stepper from './Stepper'
 import WorkoutTimer from './WorkoutTimer'
 import RestTimer from './RestTimer'
 import StillTrainingCheck from './StillTrainingCheck'
+import { WeekStrip, WeekSummary, type WorkoutDay } from './WeekStrip'
+import BottomNav from './BottomNav'
+import { greetingKey, startOfWeek } from './time'
+import { areaOf } from './areas'
 
 type WorkoutSet = {
   id: number
@@ -65,12 +69,23 @@ function savedRestSeconds() {
 // The screen has already gone back to the login form, so no other error message is shown on top
 const SESSION_EXPIRED = "sessionExpired"
 
+// How many of an exercise's sets are shown before "more sets"
+const VISIBLE_SETS = 3
+
 function App() {
   const { t, i18n } = useTranslation()
   // null means nobody is logged in, so a login or sign-up form is shown
   const [user, setUser] = useState<User | null>(null)
   // The readiness choices stay folded away until "Not a normal day?" is tapped
   const [readinessOpen, setReadinessOpen] = useState(false)
+  // This week's workouts, for the day rings at the top and the week summary
+  const [weekWorkouts, setWeekWorkouts] = useState<WorkoutDay[]>([])
+  // The small menu behind the avatar: language and log out
+  const [menuOpen, setMenuOpen] = useState(false)
+  // Earlier exercises the user tapped open. The current one is always open
+  const [openExercises, setOpenExercises] = useState<number[]>([])
+  // Exercises whose older sets are shown too. Otherwise only the last few are
+  const [allSetsShown, setAllSetsShown] = useState<number[]>([])
   // True until the server answers whether the cookie is still valid, so the
   // login form doesn't flash for someone who is already logged in
   const [checkingLogin, setCheckingLogin] = useState(true)
@@ -136,6 +151,8 @@ function App() {
     setReps("")
     setPickerOpen(false)
     setRestEndsAt(null)
+    setWeekWorkouts([])
+    setMenuOpen(false)
     setError(message)
   }, [])
 
@@ -177,6 +194,15 @@ function App() {
       .catch(showError("loadError"))
   }, [checkResponse, showError])
 
+  // This week's workouts, from Sunday. Asked again whenever a workout ends, so its day gets its ring
+  const loadWeek = useCallback(() => {
+    apiFetch(`/workouts?since=${encodeURIComponent(startOfWeek())}`)
+      .then(checkResponse)
+      .then((response) => response.json())
+      .then((data) => setWeekWorkouts(data))
+      .catch(showError("loadError"))
+  }, [checkResponse, showError])
+
   // Load the sets and the exercise list whenever someone logs in.
   // The other dependencies never change, so in practice this runs when user changes
   useEffect(() => {
@@ -196,7 +222,8 @@ function App() {
       .then((data) => setExercises(data))
       .catch(showError("loadError"))
     loadCurrentWorkout()
-  }, [user, checkResponse, showError, loadCurrentWorkout])
+    loadWeek()
+  }, [user, checkResponse, showError, loadCurrentWorkout, loadWeek])
 
   function startWorkout() {
     setWorkoutBusy(true)
@@ -249,6 +276,7 @@ function App() {
         setWorkout(null)
         // No rest to count once the workout is over
         setRestEndsAt(null)
+        loadWeek()
         setError(null)
       })
       .catch(showError("endError"))
@@ -258,6 +286,26 @@ function App() {
   // Hebrew when we have it, otherwise the English name from the library
   function displayName(exercise: Exercise) {
     return i18n.language === "he" && exercise.name_he ? exercise.name_he : exercise.name
+  }
+
+  // The heaviest set of an exercise, e.g. "85 kg × 5", for its folded line
+  function summarize(group: WorkoutSet[]) {
+    const best = group.reduce((top, set) => (set.weight_kg > top.weight_kg ? set : top))
+    return best.weight_kg === 0
+      ? t("bodyweightDetails", { count: best.reps })
+      : t("setDetails", { weight: best.weight_kg, count: best.reps })
+  }
+
+  // The body area of an exercise, e.g. "legs", for the tag next to its name
+  function exerciseArea(id: number) {
+    const found = exercises.find((exercise) => exercise.id === id)
+    return found ? areaOf(found) : null
+  }
+
+  // The library picture of an exercise, or null if it has none
+  function exerciseImage(id: number) {
+    const image = exercises.find((exercise) => exercise.id === id)?.image_start
+    return image ? IMAGE_BASE + image : null
   }
 
   function exerciseName(id: number) {
@@ -399,6 +447,23 @@ function App() {
           ...workoutSets.map((set) => new Date(set.created_at).getTime())
         )
 
+  // The title: the area of the first exercise ("Legs day"), or a general line before there is one
+  const firstExercise = workoutSets.length > 0
+    ? exercises.find((exercise) => exercise.id === workoutSets[0].exercise_id)
+    : undefined
+  const dayArea = firstExercise ? areaOf(firstExercise) : null
+  // Everything lifted in this workout: weight × reps, added up
+  const volume = workoutSets.reduce((total, set) => total + set.weight_kg * set.reps, 0)
+
+  // The green + at the bottom: choose an exercise first, otherwise go to the add form
+  function goToAdd() {
+    if (exerciseId === "") {
+      setPickerOpen(true)
+      return
+    }
+    document.querySelector(".add-form")?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
+
   return (
     <main>
       <header className="header">
@@ -406,13 +471,41 @@ function App() {
           <Logo />
         </h1>
         <div className="header-actions">
-          {/* Each language is named in itself, so people who can't read the current one still find it */}
-          <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
-            {nextLanguage === "he" ? "עברית" : "English"}
-          </button>
-          {user && (
-            <button className="language-button" onClick={handleLogout}>
-              {t("logoutButton")}
+          {user ? (
+            // Logged in: one round button with the first letter, opening language and log out
+            <div className="account">
+              <button
+                className="avatar"
+                onClick={() => setMenuOpen(!menuOpen)}
+                aria-label={t("accountMenu")}
+                aria-expanded={menuOpen}
+              >
+                {user.email[0].toUpperCase()}
+              </button>
+              {menuOpen && (
+                <div className="account-menu">
+                  <div className="account-email">{user.email}</div>
+                  {/* Each language is named in itself, so people who can't read the current one still find it */}
+                  <button onClick={() => { i18n.changeLanguage(nextLanguage); setMenuOpen(false) }}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                      strokeLinecap="round" aria-hidden="true">
+                      <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z" />
+                    </svg>
+                    {nextLanguage === "he" ? "עברית" : "English"}
+                  </button>
+                  <button className="account-logout" onClick={handleLogout}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M14 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3M10 12h11M18 9l3 3-3 3" />
+                    </svg>
+                    {t("logoutButton")}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
+              {nextLanguage === "he" ? "עברית" : "English"}
             </button>
           )}
         </div>
@@ -429,58 +522,55 @@ function App() {
         </Welcome>
       )}
       {user && (
-        // One column on a phone. On a wide screen the controls and the sets sit side by side
+        // One column on a phone. On a wide screen: a narrow side column with the overview,
+        // and a wide main column with adding a set and the exercises
         <div className="workout-layout">
-          <div className="workout-controls">
+          <div className="workout-side">
+            <div className="greeting">
+              <span className="greeting-hello">{t(greetingKey(new Date().getHours()))}</span>
+              <h2 className="greeting-title">
+                {workout === null ? (
+                  t("titleReady")
+                ) : dayArea ? (
+                  <>
+                    {t("dayPrefix")}
+                    <span className="accent-text">{t(`area_${dayArea}`)}</span>
+                    {t("daySuffix")}
+                  </>
+                ) : (
+                  t("titleActive")
+                )}
+              </h2>
+            </div>
+            <WeekStrip workouts={weekWorkouts} />
             <div className="workout-bar">
               {workout === null ? (
                 <button className="workout-start" onClick={startWorkout} disabled={workoutBusy}>{t("startWorkout")}</button>
               ) : (
                 <>
-                  <div className="workout-time">
-                    <span className="workout-time-label">{t("workoutTime")}</span>
-                    <WorkoutTimer startedAt={workout.started_at} />
+                  <WorkoutTimer startedAt={workout.started_at} />
+                  <div className="workout-stats">
+                    <div>
+                      <span className="stat-number">{Math.round(volume).toLocaleString()}</span> {t("kg")}
+                      <span className="stat-label">{t("volume")}</span>
+                    </div>
+                    <div>
+                      <span className="stat-number">{workoutSets.length}</span>
+                      <span className="stat-label">{t("setsDone", { count: workoutSets.length })}</span>
+                    </div>
+                    <button className="workout-end" onClick={() => endWorkout(false)} disabled={workoutBusy}>
+                      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                        <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" />
+                      </svg>
+                      {t("endWorkout")}
+                    </button>
                   </div>
-                  <button className="workout-end" onClick={() => endWorkout(false)} disabled={workoutBusy}>{t("endWorkout")}</button>
                 </>
               )}
             </div>
-            {workout && (
-              <div className="readiness">
-                {/* Three states: marked, folded (a normal day, the usual case), open */}
-                {workout.readiness ? (
-                  // Confirms the mark reached the server. Cancel sends the same choice again, which clears it
-                  <span className="readiness-saved" role="status">
-                    {t("readinessSaved", { state: t(`readiness_${workout.readiness}`) })}
-                    <button className="link-button" onClick={() => workout.readiness && markReadiness(workout.readiness)}>
-                      {t("readinessCancel")}
-                    </button>
-                  </span>
-                ) : !readinessOpen ? (
-                  <button className="link-button" onClick={() => setReadinessOpen(true)}>
-                    {t("readinessQuestion")}
-                  </button>
-                ) : (
-                <div className="chips">
-                  {/* A way back for a tap by mistake: folds the choices without marking anything */}
-                  <button className="link-button" onClick={() => setReadinessOpen(false)}>
-                    {t("readinessClose")}
-                  </button>
-                  {READINESS_OPTIONS.map((option) => (
-                    <button
-                      key={option}
-                      className={workout.readiness === option ? "chip chip-active" : "chip"}
-                      // Tells screen readers which option is on
-                      aria-pressed={workout.readiness === option}
-                      onClick={() => markReadiness(option)}
-                    >
-                      {t(`readiness_${option}`)}
-                    </button>
-                  ))}
-                </div>
-                )}
-              </div>
-            )}
+            <WeekSummary workouts={weekWorkouts} />
+          </div>
+          <div className="workout-main">
             {/* Shown after each set until it's closed or the next set is added */}
             {restEndsAt !== null && (
               <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={() => setRestEndsAt(null)} />
@@ -520,7 +610,50 @@ function App() {
                 <p className="form-hint">{t(addHint)}</p>
               )}
             </div>
-          </div>
+            {workout && (
+              <div className="readiness">
+                {/* Three states: marked, folded (a normal day, the usual case), open */}
+                {workout.readiness ? (
+                  // Confirms the mark reached the server. Cancel sends the same choice again, which clears it
+                  <span className="readiness-saved" role="status">
+                    {t("readinessSaved", { state: t(`readiness_${workout.readiness}`) })}
+                    <button className="link-button" onClick={() => workout.readiness && markReadiness(workout.readiness)}>
+                      {t("readinessCancel")}
+                    </button>
+                  </span>
+                ) : !readinessOpen ? (
+                  <button className="readiness-button" onClick={() => setReadinessOpen(true)}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 15.5s1.2-1.5 3.5-1.5 3.5 1.5 3.5 1.5M9 9.5h.01M15 9.5h.01" />
+                    </svg>
+                    <span className="readiness-button-text">{t("readinessQuestion")}</span>
+                    <svg className="readiness-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                      stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+                  </button>
+                ) : (
+                <div className="chips">
+                  {/* A way back for a tap by mistake: folds the choices without marking anything */}
+                  <button className="chip chip-close" onClick={() => setReadinessOpen(false)}>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                      strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    {t("readinessClose")}
+                  </button>
+                  {READINESS_OPTIONS.map((option) => (
+                    <button
+                      key={option}
+                      className={workout.readiness === option ? "chip chip-active" : "chip"}
+                      // Tells screen readers which option is on
+                      aria-pressed={workout.readiness === option}
+                      onClick={() => markReadiness(option)}
+                    >
+                      {t(`readiness_${option}`)}
+                    </button>
+                  ))}
+                </div>
+                )}
+              </div>
+            )}
           <div className="workout-sets">
             {loading && <p className="status">{t("loading")}</p>}
             {!loading && !error && workoutSets.length === 0 && (
@@ -528,31 +661,95 @@ function App() {
             )}
             <div className="set-groups">
               {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
-              {groupByExercise(workoutSets.filter((set) => set.id !== pendingDelete?.id)).map(([id, group]) => (
+              {groupByExercise(workoutSets.filter((set) => set.id !== pendingDelete?.id))
+                // The exercise with the latest set first, so what you're doing now is always at the top.
+                // A set added to an earlier exercise joins its card and brings it back up
+                .sort(([, a], [, b]) => b[b.length - 1].id - a[a.length - 1].id)
+                .map(([id, group], position) =>
+                  // Only the current exercise is open. Earlier ones fold into one line, so even
+                  // a long workout stays short; tapping a line opens it
+                  position > 0 && !openExercises.includes(id) ? (
+                    <button key={id} className="set-group-folded" onClick={() => setOpenExercises([...openExercises, id])}>
+                      <span className="set-group-folded-name">{exerciseName(id)}</span>
+                      <span className="set-group-folded-meta">
+                        {t("setsCount", { count: group.length })} · {summarize(group)}
+                      </span>
+                    </button>
+                  ) : (
                 <section key={id} className="set-group">
-                  <h2 className="set-group-title">{exerciseName(id)}</h2>
+                  {/* The whole picture, not cropped: it shows how the exercise is done */}
+                  {position === 0 && exerciseImage(id) && (
+                    <img className="set-group-image" src={exerciseImage(id) ?? undefined} alt="" />
+                  )}
+                  {position === 0 ? (
+                    <h2 className="set-group-title">
+                      {exerciseName(id)}
+                      {exerciseArea(id) && <span className="area-tag">{t(`area_${exerciseArea(id)}`)}</span>}
+                    </h2>
+                  ) : (
+                    // An opened earlier exercise: its title folds it back
+                    <button className="set-group-title set-group-fold" onClick={() => setOpenExercises(openExercises.filter((open) => open !== id))}>
+                      {exerciseName(id)}
+                    </button>
+                  )}
+                  {/* Long exercises show their last few sets; the rest are one tap away */}
+                  {/* The same button opens and closes the older sets */}
+                  {group.length > VISIBLE_SETS && (
+                    <button
+                      className="more-sets"
+                      aria-expanded={allSetsShown.includes(id)}
+                      onClick={() =>
+                        setAllSetsShown(
+                          allSetsShown.includes(id)
+                            ? allSetsShown.filter((shown) => shown !== id)
+                            : [...allSetsShown, id]
+                        )
+                      }
+                    >
+                      {allSetsShown.includes(id)
+                        ? t("fewerSets")
+                        : t("moreSets", { count: group.length - VISIBLE_SETS })}
+                    </button>
+                  )}
                   <ul className="set-list">
-                    {group.map((set, index) => (
+                    {group.map((set, index) => ({ set, index }))
+                      .filter(({ index }) => allSetsShown.includes(id) || index >= group.length - VISIBLE_SETS)
+                      .map(({ set, index }) => (
                       <li key={set.id} className="set-row">
-                        <span>
-                          <span className="set-number">{t("setNumber", { number: index + 1 })} · </span>
-                          {/* Weight 0 means a bodyweight exercise, where "0 kg" would read like a mistake */}
-                          {set.weight_kg === 0
-                            ? t("bodyweightDetails", { count: set.reps })
-                            : t("setDetails", { weight: set.weight_kg, count: set.reps })}
+                        <span className="set-check" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                            strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
                         </span>
-                        <button className="delete-button" onClick={() => startDelete(set)}>
-                          {t("deleteButton")}
+                        {/* Weight 0 means a bodyweight exercise, where "0 kg" would read like a mistake */}
+                        <span className="set-pill">
+                          {set.weight_kg === 0 ? t("bodyweight") : <><b>{set.weight_kg}</b> {t("kg")}</>}
+                        </span>
+                        <span className="set-pill"><b>{set.reps}</b> {t("repsShort")}</span>
+                        <span className="set-number">{index + 1}</span>
+                        <button
+                          className="delete-button"
+                          onClick={() => startDelete(set)}
+                          aria-label={t("deleteSet", { number: index + 1 })}
+                        >
+                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                         </button>
                       </li>
                     ))}
                   </ul>
                 </section>
-              ))}
+                  )
+                )}
             </div>
+          </div>
+          {/* The same summary at the bottom on a phone, so it doesn't push the form down. CSS shows one of the two */}
+          <div className="week-summary-bottom">
+            <WeekSummary workouts={weekWorkouts} />
+          </div>
           </div>
         </div>
       )}
+      {user && <BottomNav onAdd={goToAdd} />}
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">
