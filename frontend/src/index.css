@@ -64,28 +64,54 @@ h1 {
   justify-content: space-between;
 }
 
-/* Logo: the name in condensed italic, like sports brands. Its size follows the font size around it */
+/* The landing page's fonts, read from its folder so nothing loads from another site.
+   Instrument Sans has no Hebrew letters, so IBM Plex Sans Hebrew draws those */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url(/welcome/fonts/instrument-sans.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plex Hebrew";
+  src: url(/welcome/fonts/plex-hebrew-500.woff2) format("woff2");
+  font-weight: 500 700;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
+}
+
+@font-face {
+  font-family: "Plex Hebrew";
+  src: url(/welcome/fonts/plex-hebrew-400.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
+}
+
+/* Logo: the S tile and the name, as on the landing page. Its size follows the font size around it */
 .logo {
   display: inline-flex;
   align-items: center;
-  font-family: "Barlow Condensed", Heebo, sans-serif;
-  font-style: italic;
-  font-weight: 900;
-  font-size: 30px;
+  gap: 0.35em;
+  font-family: "Instrument Sans", sans-serif;
+  font-weight: 500;
+  font-size: 24px;
   line-height: 1;
-  letter-spacing: 0.5px;
+  letter-spacing: -0.02em;
 }
 
-.logo-accent {
-  color: var(--accent);
-}
-
-/* The barbell T, sized to the letters (em = the current font size) */
-.logo-t {
-  height: 0.8em;
-  width: auto;
-  margin-inline-start: 0.04em;
-  fill: var(--accent);
+.logo-mark {
+  display: grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.1em;
+  font-size: 0.85em;
+  font-weight: 600;
+  /* The letter in the page color on a tile in the text color, so it works on a dark or a light page */
+  color: var(--bg);
+  background: var(--text);
+  border-radius: 0.28em;
 }
 
 .header-actions {
@@ -2344,4 +2370,66 @@ button:disabled {
   display: grid;
   gap: 8px;
   margin-top: 32px;
+}
+
+/* ---- The login and sign-up screen, in the landing page's look: teal ink on paper ----
+   The rest of the app keeps its own colors until it gets its own redesign */
+.auth-page {
+  --bg: #f7f9f8;
+  --surface: #ebf0ee;
+  --surface-raised: #dde6e3;
+  --border: rgb(6 82 92 / 0.16);
+  --text: #06525c;
+  --muted: #2f737d;
+  --accent: #06525c;
+  --accent-text: #f7f9f8;
+  --danger: #b42318;
+
+  color-scheme: light;
+  color: var(--text);
+  font-family: "Instrument Sans", "Plex Hebrew", system-ui, sans-serif;
+}
+
+/* The page behind the column takes the same paper color */
+body:has(.auth-page) {
+  background: #f7f9f8;
+}
+
+.auth-page .login-form {
+  margin-top: 40px;
+  padding: 32px;
+  background: #fff;
+}
+
+.auth-page .login-form h2 {
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.auth-page .login-form input:focus {
+  box-shadow: 0 0 0 3px rgb(6 82 92 / 0.15);
+}
+
+.auth-page .primary-button {
+  border-radius: 999px;
+}
+
+/* Switching forms and going home are links, not big outlined buttons */
+.auth-page .switch-form {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+}
+
+.auth-page .language-button {
+  background: #fff;
+  border-radius: 999px;
 }
