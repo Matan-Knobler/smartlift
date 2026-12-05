@@ -5,7 +5,6 @@ import ExercisePicker, { type Exercise } from './ExercisePicker'
 import LoginForm, { type User } from './LoginForm'
 import SignUpForm from './SignUpForm'
 import Logo from './Logo'
-import Welcome from './Welcome'
 import Stepper from './Stepper'
 import WorkoutTimer from './WorkoutTimer'
 import RestTimer from './RestTimer'
@@ -98,8 +97,11 @@ function App() {
   // True until the server answers whether the cookie is still valid, so the
   // login form doesn't flash for someone who is already logged in
   const [checkingLogin, setCheckingLogin] = useState(true)
+  // The landing page sends visitors here with ?auth=signup or ?auth=login. Without it,
+  // a logged-out visitor is sent to the landing page (public/welcome)
+  const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).get("auth"))
   // Which form a logged-out visitor sees
-  const [showSignUp, setShowSignUp] = useState(false)
+  const [showSignUp, setShowSignUp] = useState(authMode === "signup")
   const [sets, setSets] = useState<WorkoutSet[]>([])
   // The workout that is running now, or null when none is
   const [workout, setWorkout] = useState<Workout | null>(null)
@@ -139,6 +141,13 @@ function App() {
       .finally(() => setCheckingLogin(false))
   }, [])
 
+  // Logged out and not on a form: the landing page is a separate static page, in the current language
+  useEffect(() => {
+    if (!checkingLogin && user === null && authMode === null) {
+      window.location.replace(i18n.language === "en" ? "/welcome/en/index.html" : "/welcome/index.html")
+    }
+  }, [checkingLogin, user, authMode, i18n.language])
+
   // useCallback keeps the same function between redraws, so the effect below can list it
   // as a dependency without running again on every redraw. [] = nothing it uses ever changes
   // (state setters and refs stay the same for the whole life of the component)
@@ -163,6 +172,10 @@ function App() {
     setWeekWorkouts([])
     setMenuOpen(false)
     setError(message)
+    // With a message (session expired) the login form stays, so the message can be read
+    if (message !== null) {
+      setAuthMode("login")
+    }
   }, [])
 
   // Every answer to a logged-in request passes through here before it is used
@@ -339,6 +352,8 @@ function App() {
     setLoading(true)
     setUser(loggedInUser)
     setError(null)
+    // The ?auth=... came from the landing page and means nothing once logged in
+    window.history.replaceState(null, "", "/")
   }
 
   function handleLogout() {
@@ -354,7 +369,11 @@ function App() {
       .then(() => apiFetch("/logout", { method: "POST" }))
       // Whatever the server answers, the screen should look logged out
       .catch(() => {})
-      .finally(() => resetToLoggedOut(null))
+      .finally(() => {
+        // Logged out on purpose: back to the landing page
+        setAuthMode(null)
+        resetToLoggedOut(null)
+      })
   }
 
   // Enough to send: a chosen exercise and a whole number of reps.
@@ -536,14 +555,15 @@ function App() {
       </header>
       {error && <p className="error">{t(error)}</p>}
       {checkingLogin && <p className="status">{t("loading")}</p>}
-      {!checkingLogin && user === null && (
-        <Welcome>
+      {!checkingLogin && user === null && authMode !== null && (
+        <section className="auth">
           {/* Both forms report the same way, so App doesn't care which one was used */}
           {showSignUp ? <SignUpForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
           <button className="switch-form" onClick={() => setShowSignUp(!showSignUp)}>
             {showSignUp ? t("toLogin") : t("toSignUp")}
           </button>
-        </Welcome>
+          <a className="switch-form" href={i18n.language === "en" ? "/welcome/en/index.html" : "/welcome/index.html"}>{t("backToHome")}</a>
+        </section>
       )}
       {user && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
