@@ -171,6 +171,11 @@ main > section:not(.hero):not(.is-live), footer.closing { height: auto; min-heig
 footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
 /* digits roll left to right even on a Hebrew page, so 876 never reads 678 */
 [data-moment="counter-rolls"] .t-stat { direction: ltr; unicode-bidi: isolate; text-align: right; }
+/* questions: two columns across the page, so the section isn't half empty */
+.faq--cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
+/* both columns start level: the second item has no rule above it to sit under */
+.faq--cols > .faq__item:nth-child(2) { padding-top: 0; }
+@media (max-width: 767px) { .faq--cols { grid-template-columns: minmax(0, 1fr); } .faq--cols > .faq__item:nth-child(2) { padding-top: var(--s-5); } }
 /* coach cards: small pieces of the coach screens */
 #coach .panel { --p-h: 150px; }
 .co-ui { position: absolute; inset: 20px 20px auto; display: grid; gap: 8px; }
@@ -381,13 +386,11 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
   </section>
 
   <section class="section" id="questions" aria-labelledby="questions-h">
-    <div class="wrap grid">
-      <div class="span-5">
-        <h2 id="questions-h">Questions</h2>
-        <p class="t-lead muted" style="margin-top: var(--s-5)">What people ask before they sign up.</p>
-        <p style="margin-top: var(--s-5)"><a class="link" href="mailto:hello@smartlift.example">Email a question</a></p>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="questions-h">Questions. <span class="muted">What people ask before they sign up.</span></h2>
       </div>
-      <div class="faq span-6 start-7">
+      <div class="faq faq--cols">
         <div class="faq__item"><h3>Does it cost anything?</h3><p>No. There is no subscription, no ads and no paid version.</p></div>
         <div class="faq__item"><h3>Do I need to install an app?</h3><p>No. SmartLift runs in your phone's browser, and you can add it to your home screen like an app.</p></div>
         <div class="faq__item"><h3>Is it in English?</h3><p>Yes. Hebrew is the default, and you switch to English in the account menu.</p></div>
@@ -412,7 +415,6 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
-          <p class="footer__lede">A strength training log in Hebrew and English, a project of the College of Management developer club.</p>
         </div>
         <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#workout">Workout</a></li><li><a href="#how">Logging</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Exercises</h3><ul><li><a href="#exercises">Library</a></li><li><a href="#coach">Coach</a></li></ul></div>

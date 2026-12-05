@@ -171,6 +171,11 @@ main > section:not(.hero):not(.is-live), footer.closing { height: auto; min-heig
 footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
 /* digits roll left to right even on a Hebrew page, so 876 never reads 678 */
 [data-moment="counter-rolls"] .t-stat { direction: ltr; unicode-bidi: isolate; text-align: right; }
+/* questions: two columns across the page, so the section isn't half empty */
+.faq--cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
+/* both columns start level: the second item has no rule above it to sit under */
+.faq--cols > .faq__item:nth-child(2) { padding-top: 0; }
+@media (max-width: 767px) { .faq--cols { grid-template-columns: minmax(0, 1fr); } .faq--cols > .faq__item:nth-child(2) { padding-top: var(--s-5); } }
 /* coach cards: small pieces of the coach screens */
 #coach .panel { --p-h: 150px; }
 .co-ui { position: absolute; inset: 20px 20px auto; display: grid; gap: 8px; }
@@ -381,13 +386,11 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
   </section>
 
   <section class="section" id="questions" aria-labelledby="questions-h">
-    <div class="wrap grid">
-      <div class="span-5">
-        <h2 id="questions-h">שאלות</h2>
-        <p class="t-lead muted" style="margin-top: var(--s-5)">מה ששואלים לפני שפותחים חשבון.</p>
-        <p style="margin-top: var(--s-5)"><a class="link" href="mailto:hello@smartlift.example">שלח שאלה במייל</a></p>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="questions-h">שאלות. <span class="muted">מה ששואלים לפני שפותחים חשבון.</span></h2>
       </div>
-      <div class="faq span-6 start-7">
+      <div class="faq faq--cols">
         <div class="faq__item"><h3>זה עולה כסף?</h3><p>לא. אין מנוי, אין פרסומות ואין גרסה בתשלום.</p></div>
         <div class="faq__item"><h3>צריך להוריד אפליקציה?</h3><p>לא. SmartLift רץ בדפדפן של הטלפון, ושומרים אותו למסך הבית כמו אפליקציה.</p></div>
         <div class="faq__item"><h3>אפשר באנגלית?</h3><p>כן. עברית היא ברירת המחדל, ומחליפים לאנגלית בתפריט של החשבון.</p></div>
@@ -412,7 +415,6 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
-          <p class="footer__lede">יומן אימוני כוח בעברית, פרויקט של מועדון המפתחים במכללה למנהל.</p>
         </div>
         <div class="span-2 footer__col"><h3>אפליקציה</h3><ul><li><a href="#workout">אימון</a></li><li><a href="#how">רישום</a></li></ul></div>
         <div class="span-2 footer__col"><h3>תרגילים</h3><ul><li><a href="#exercises">המאגר</a></li><li><a href="#coach">מאמן</a></li></ul></div>
