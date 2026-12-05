@@ -1873,7 +1873,7 @@ button:disabled {
   border-radius: 16px;
 }
 
-/* Area cards: a photo filling the card, the name on a dark strip at the bottom */
+/* Area cards: a photo filling the card, the name on a label at the bottom */
 .area-card {
   position: relative;
   align-items: flex-end;
@@ -1895,17 +1895,20 @@ button:disabled {
   object-fit: cover;
 }
 
+/* The name sits on a small white label in the corner, so the photo shows whole around it */
 .area-card .area-text {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  padding: 10px 14px;
+  margin: 10px;
+  padding: 6px 12px;
   background: #ffffff;
+  border-radius: 12px;
 }
 
 .area-card .area-name {
-  font-size: 18px;
+  font-size: 17px;
+  line-height: 1.2;
 }
 
 .area-card-wide .area-name {
