@@ -135,19 +135,19 @@ h1, h2 { letter-spacing: -0.01em; }
 @media (max-width: 1023px) { [dir="rtl"] [data-moment="pinned-chapters"] .mo-pc__step { border-right: 0; padding-right: 0; } }
 /* the film's play button: a solid label, so it reads on any frame */
 .hero--split .ly-play__label { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--p-inv-bg); color: var(--p-inv-ink); }
-/* a short laptop screen (about 580px tall): a section grows with its content instead of running into the
-   next one; the hero keeps one screen with a smaller headline */
+/* A section is at least one (or two) screens tall and grows with its content, so on a short or
+   narrow window nothing runs into the next section. The live chapters keep their exact two screens */
+main > section:not(.hero):not(.is-live), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
 @media (min-width: 1024px) and (max-height: 760px) {
-  main > section:not(.hero):not(.is-live), footer.closing { height: auto; min-height: 100svh; }
   .hero--split h1 { font-size: 46px; }
   .hero--split .hero__lead { font-size: 17px; }
   .app.ui.fill { height: 440px; flex: none; }
-  [data-moment="pinned-chapters"]:not(.is-live) .pc-ui { height: 260px; overflow: hidden; }
 }
 /* pinned-chapters at rest: the drawn visuals keep the kit's row height (30svh, 26svh on a phone) */
-[data-moment="pinned-chapters"]:not(.is-live) .pc-ui { aspect-ratio: auto; height: 30svh; padding: 16px; }
+[data-moment="pinned-chapters"]:not(.is-live) .pc-ui { aspect-ratio: auto; height: auto; padding: 16px; align-content: start; }
+[data-moment="pinned-chapters"]:not(.is-live) .pc-areas .tile-ui { aspect-ratio: 16 / 10; }
 @media (max-width: 639px) {
-  [data-moment="pinned-chapters"]:not(.is-live) .pc-ui { height: 22svh; min-height: 0; padding: 12px; gap: 8px; }
+  [data-moment="pinned-chapters"]:not(.is-live) .pc-ui { padding: 12px; gap: 8px; }
   .pc-areas .tile-ui:nth-child(n+4) { display: none; }
   .pc-steppers .wk-step { height: 64px; } .pc-steppers .wk-step b { font-size: 26px; }
   .pc-steppers .wk-add { height: 44px; } .pc-steppers .pc-rest { display: none; }
