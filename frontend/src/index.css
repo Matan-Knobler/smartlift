@@ -1,26 +1,26 @@
 :root {
-  /* Colors from the SmartLift design. Change one here and it updates everywhere */
-  /* Dark, but not black: a gym is bright, and pure black next to dark cards hides their edges */
-  --bg: #0b0b0d;
-  --surface: #18181c;
-  --surface-raised: #24242a;
-  /* Transparent: parts are told apart by their fill and spacing, not by frames */
-  /* A thin edge, so every card reads as its own block */
-  --border: #2c2c33;
-  /* Two more colors, each with one meaning: purple = consistency, orange = records */
-  --purple: #b9a6ff;
-  --orange: #f5a65b;
-  --text: #f5f5f2;
-  --muted: #b4b4bb;
-  --accent: #c6f432;
-  --accent-text: #0b0b0c;
-  --danger: #ff8a80;
+  /* Colors from the SmartLift design, the same as the landing page. Change one here and it updates everywhere */
+  /* Paper and white: a gym is bright, and the app should read in daylight */
+  --bg: #f7f9f8;
+  --surface: #ffffff;
+  --surface-raised: #ebf0ee;
+  /* A thin teal edge, so every card reads as its own block */
+  --border: rgb(6 82 92 / 0.14);
+  /* Two colors besides the teal, each with one meaning: green = consistency, orange = records */
+  --purple: #4f8a5b;
+  --orange: #c2410c;
+  --text: #06525c;
+  --muted: #2f737d;
+  /* Teal = action and what is happening now: buttons, the running workout, the chosen day */
+  --accent: #06525c;
+  --accent-text: #f7f9f8;
+  --danger: #b42318;
   /* The parts of the body picture that aren't highlighted */
-  --body-off: #2c2c31;
+  --body-off: #d6dfdc;
 
-  color-scheme: dark;
-  /* Heebo was drawn for Hebrew and Latin together, so both languages look the same */
-  font-family: Heebo, system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+  /* Instrument Sans for Latin letters and numbers, IBM Plex Sans Hebrew for Hebrew, as on the landing page */
+  font-family: "Instrument Sans", "Plex Hebrew", system-ui, sans-serif;
   line-height: 1.5;
 }
 
@@ -54,7 +54,7 @@ body {
 h1 {
   margin: 0;
   font-size: 32px;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1.1;
 }
 
@@ -75,8 +75,16 @@ h1 {
 
 @font-face {
   font-family: "Plex Hebrew";
+  src: url(/welcome/fonts/plex-hebrew-600.woff2) format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
+}
+
+@font-face {
+  font-family: "Plex Hebrew";
   src: url(/welcome/fonts/plex-hebrew-500.woff2) format("woff2");
-  font-weight: 500 700;
+  font-weight: 500;
   font-display: swap;
   unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
 }
@@ -164,7 +172,7 @@ h1 {
   background: var(--surface);
   color: var(--accent);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .workout-time {
@@ -179,7 +187,7 @@ h1 {
 
 .workout-timer {
   font-size: 34px;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
   /* Every digit the same width, so the time doesn't jiggle as it counts */
   font-variant-numeric: tabular-nums;
@@ -192,7 +200,7 @@ h1 {
   border-radius: 22px;
   background: var(--surface);
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .error {
@@ -200,7 +208,7 @@ h1 {
   padding: 10px 12px;
   border-radius: 10px;
   color: var(--danger);
-  background: rgba(255, 138, 128, 0.1);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .status {
@@ -325,7 +333,7 @@ button:disabled {
   margin: 0;
   padding: 14px 16px 10px;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .set-list {
@@ -367,7 +375,7 @@ button:disabled {
   padding-inline: 16px 4px;
   background: var(--surface-raised);
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px rgb(6 40 46 / 0.4);
 }
 
 /* Looks like a link: a quiet way to switch between login and sign-up */
@@ -509,7 +517,7 @@ button:disabled {
 
 .area-name {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .area-card-wide .area-name {
@@ -541,7 +549,7 @@ button:disabled {
   gap: 8px;
   min-height: 52px;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   background: transparent;
   border: 1px solid var(--border);
@@ -662,7 +670,7 @@ button:disabled {
 }
 
 .chip-active {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-text);
   background: var(--accent);
   border-color: var(--accent);
@@ -709,7 +717,7 @@ button:disabled {
   min-height: 0;
   padding: 0;
   font-size: 44px;
-  font-weight: 900;
+  font-weight: 600;
   text-align: center;
   background: transparent;
   border: none;
@@ -753,7 +761,7 @@ button:disabled {
 .add-form .primary-button {
   min-height: 56px;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   border-radius: 28px;
 }
 
@@ -820,7 +828,7 @@ button:disabled {
 .details-body h2 {
   margin: 0 0 10px;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .details-card {
@@ -873,7 +881,7 @@ button:disabled {
 
 /* Same color the muscle map uses for helper muscles */
 .legend-dot-faded {
-  background: #5c7020;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 /* Numbered steps with the number in a small circle */
@@ -903,7 +911,7 @@ button:disabled {
   width: 26px;
   height: 26px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 50%;
@@ -924,7 +932,7 @@ button:disabled {
   width: 100%;
   min-height: 60px;
   font-size: 19px;
-  font-weight: 900;
+  font-weight: 600;
   border-radius: 30px;
 }
 
@@ -960,7 +968,7 @@ button:disabled {
 
 .rest-time {
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.1;
   /* Every digit the same width, so the number doesn't wobble as it counts */
   font-variant-numeric: tabular-nums;
@@ -977,7 +985,7 @@ button:disabled {
   justify-content: center;
   min-width: 44px;
   padding: 0 10px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   background: var(--bg);
   border-radius: 22px;
@@ -990,7 +998,7 @@ button:disabled {
 }
 
 .rest-done .rest-label {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-text);
 }
 
@@ -1018,7 +1026,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgb(0 0 0 / 0.75);
+  background: rgb(6 40 46 / 0.75);
 }
 
 .prompt {
@@ -1033,7 +1041,7 @@ button:disabled {
 .prompt-title {
   margin: 0 0 8px;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .prompt-text {
@@ -1087,7 +1095,7 @@ button:disabled {
   width: 38px;
   height: 38px;
   padding: 0;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   background: var(--surface-raised);
   border: none;
@@ -1131,13 +1139,13 @@ button:disabled {
 .greeting-hello {
   font-size: 17px;
   font-weight: 600;
-  color: #cfcfd4;
+  color: var(--muted);
 }
 
 .greeting-title {
   margin: 2px 0 0;
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.1;
 }
 
@@ -1180,7 +1188,7 @@ button:disabled {
 }
 
 .week-day-number.today {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent-text);
   background: var(--accent);
   border-color: var(--accent);
@@ -1252,13 +1260,13 @@ button:disabled {
 .stat-number,
 .stepper-input,
 .rest-time {
-  font-family: "Barlow Condensed", Heebo, sans-serif;
-  font-style: italic;
+  font-family: "Instrument Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .workout-timer {
   font-size: 36px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   color: var(--text);
 }
@@ -1280,7 +1288,7 @@ button:disabled {
 
 .stat-number {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   color: var(--text);
 }
@@ -1317,7 +1325,7 @@ button:disabled {
   margin: 0;
   padding: 12px 16px 4px;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .set-list {
@@ -1354,7 +1362,7 @@ button:disabled {
 
 .set-pill b {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .set-number {
@@ -1394,7 +1402,7 @@ button:disabled {
 .week-summary-number {
   grid-column: 1;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--purple);
 }
 
@@ -1466,7 +1474,7 @@ button:disabled {
 }
 
 .set-group-folded-name {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .set-group-folded-meta {
@@ -1508,7 +1516,7 @@ button:disabled {
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 18px;
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+  box-shadow: 0 16px 40px rgb(6 40 46 / 0.5);
 }
 
 .account-email {
@@ -1566,8 +1574,8 @@ button:disabled {
   justify-content: center;
   gap: 8px;
   color: var(--danger);
-  background: rgb(255 138 128 / 0.12);
-  border: 1px solid rgb(255 138 128 / 0.3);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 /* "Not a normal day?": a full row with an icon in a circle and an arrow, like a settings row */
@@ -1592,7 +1600,7 @@ button:disabled {
   height: 34px;
   padding: 7px;
   color: var(--purple);
-  background: rgb(185 166 255 / 0.15);
+  background: color-mix(in srgb, var(--purple) 15%, transparent);
   border-radius: 50%;
 }
 
@@ -1628,9 +1636,9 @@ button:disabled {
 .area-tag {
   padding: 4px 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent);
-  background: rgb(198 244 50 / 0.12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   border-radius: 12px;
 }
 
@@ -1659,16 +1667,16 @@ button:disabled {
 
 /* Records are orange, everywhere */
 .set-check.record {
-  color: #2b1600;
+  color: #fff;
   background: var(--orange);
 }
 
 .record-tag {
   padding: 4px 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--orange);
-  background: rgb(245 166 91 / 0.12);
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
   border-radius: 12px;
 }
 
@@ -1690,7 +1698,7 @@ button:disabled {
 
 .record-tile-number {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--orange);
 }
 
@@ -1713,8 +1721,8 @@ button:disabled {
   max-width: calc(100% - 32px);
   margin-inline: auto;
   padding: 12px 18px;
-  font-weight: 700;
-  color: #2b1600;
+  font-weight: 600;
+  color: #fff;
   background: var(--orange);
   border-radius: 18px;
   animation: record-in 0.35s ease-out;
@@ -1743,7 +1751,7 @@ button:disabled {
 .login-form h2 {
   margin: 0 0 4px;
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .login-form input {
@@ -1755,7 +1763,7 @@ button:disabled {
 
 .login-form input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgb(198 244 50 / 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 /* Email and password are typed left to right, but the hint inside an empty box is Hebrew,
@@ -1789,7 +1797,7 @@ button:disabled {
 
 .role-option {
   min-height: 44px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
   background: transparent;
   border: none;
@@ -1811,7 +1819,7 @@ button:disabled {
 
 .picker-title h1 {
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* "2 exercises" under the title: small and quiet */
@@ -1837,7 +1845,7 @@ button:disabled {
 .area-card:hover,
 .area-pill:hover,
 .picker-option:hover {
-  border-color: rgb(198 244 50 / 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .area-card:active,
@@ -1854,7 +1862,7 @@ button:disabled {
 }
 
 .picker-option-name {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* The photo: rounded like the cards, without the white frame */
@@ -1893,7 +1901,7 @@ button:disabled {
   flex-direction: column;
   width: 100%;
   padding: 10px 14px;
-  background: rgb(11 11 13 / 0.82);
+  background: #ffffff;
 }
 
 .area-card .area-name {
@@ -1954,7 +1962,7 @@ button:disabled {
 
 .details-body h1 {
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -2001,9 +2009,9 @@ button:disabled {
   padding: 6px 6px 6px 14px;
   padding-inline: 14px 6px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--purple);
-  background: rgb(185 166 255 / 0.12);
+  background: color-mix(in srgb, var(--purple) 12%, transparent);
   border-radius: 20px;
 }
 
@@ -2016,7 +2024,7 @@ button:disabled {
   min-height: 0;
   padding: 0;
   color: var(--purple);
-  background: rgb(185 166 255 / 0.18);
+  background: color-mix(in srgb, var(--purple) 18%, transparent);
   border: none;
   border-radius: 50%;
 }
@@ -2027,10 +2035,10 @@ button:disabled {
   min-height: 44px;
   margin-top: 4px;
   padding: 0 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent);
   background: transparent;
-  border: 1px solid rgb(198 244 50 / 0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: 22px;
 }
 
@@ -2050,7 +2058,7 @@ button:disabled {
 }
 
 .error {
-  border: 1px solid rgb(255 138 128 / 0.25);
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
   border-radius: 14px;
 }
 
@@ -2066,7 +2074,7 @@ button:disabled {
   width: min(360px, calc(100% - 32px));
   margin-inline: auto;
   padding: 6px 14px;
-  background: #1d1d22;
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 34px;
 }
@@ -2372,28 +2380,7 @@ button:disabled {
   margin-top: 32px;
 }
 
-/* ---- The login and sign-up screen, in the landing page's look: teal ink on paper ----
-   The rest of the app keeps its own colors until it gets its own redesign */
-.auth-page {
-  --bg: #f7f9f8;
-  --surface: #ebf0ee;
-  --surface-raised: #dde6e3;
-  --border: rgb(6 82 92 / 0.16);
-  --text: #06525c;
-  --muted: #2f737d;
-  --accent: #06525c;
-  --accent-text: #f7f9f8;
-  --danger: #b42318;
-
-  color-scheme: light;
-  color: var(--text);
-  font-family: "Instrument Sans", "Plex Hebrew", system-ui, sans-serif;
-}
-
-/* The page behind the column takes the same paper color */
-body:has(.auth-page) {
-  background: #f7f9f8;
-}
+/* ---- The login and sign-up screen ---- */
 
 .auth-page .login-form {
   margin-top: 40px;
