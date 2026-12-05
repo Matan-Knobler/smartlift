@@ -508,7 +508,8 @@ function App() {
   }
 
   return (
-    <main>
+    // The login and sign-up screen has the landing page's look, the rest keeps the app's
+    <main className={user === null && authMode !== null ? "auth-page" : undefined}>
       <header className="header">
         <h1>
           <Logo />
