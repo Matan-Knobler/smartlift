@@ -22,8 +22,9 @@ const MUSCLE_TO_SLUG: Record<string, Slug> = {
   abdominals: "abs",
 }
 
-// Strong for the main muscle, faded for the ones that help
-const COLORS = ["#c6f432", "#5c7020"]
+// Strong for the main muscle, light for the ones that help. The library needs real colors,
+// not CSS variables, so these are the app's teal and a light teal, written out
+const COLORS = ["#06525c", "#7fb3ba"]
 
 function toBodyParts(primary: string, secondary: string[]): ExtendedBodyPart[] {
   const primarySlug = MUSCLE_TO_SLUG[primary]
@@ -56,7 +57,7 @@ function MuscleMap({ primary, secondary }: MuscleMapProps) {
           side={side}
           gender="male"
           colors={COLORS}
-          defaultFill="#2c2c31"
+          defaultFill="#d6dfdc"
           border="none"
           scale={0.8}
         />
