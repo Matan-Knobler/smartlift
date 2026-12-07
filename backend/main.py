@@ -253,17 +253,18 @@ def is_new_record(session: Session, user: User, exercise_id: int, weight_kg: flo
     Bodyweight-only exercises (always 0 kg) work the same way: more reps is a record.
     The first set of an exercise is never a record: there is nothing to beat.
     """
-    earlier = session.exec(
-        select(WorkoutSet).where(
-            WorkoutSet.user_id == user.id, WorkoutSet.exercise_id == exercise_id
-        )
-    ).all()
-    if not earlier:
+    # The database finds the best values itself and returns one number each,
+    # instead of sending every earlier set to Python just to take a maximum
+    mine = (WorkoutSet.user_id == user.id, WorkoutSet.exercise_id == exercise_id)
+    top_weight = session.exec(select(func.max(WorkoutSet.weight_kg)).where(*mine)).one()
+    if top_weight is None:
         return False
-    top_weight = max(s.weight_kg for s in earlier)
     if weight_kg != top_weight:
         return weight_kg > top_weight
-    return reps > max(s.reps for s in earlier if s.weight_kg == top_weight)
+    top_reps = session.exec(
+        select(func.max(WorkoutSet.reps)).where(*mine, WorkoutSet.weight_kg == top_weight)
+    ).one()
+    return reps > top_reps
 
 
 @app.post("/sets", status_code=201)
