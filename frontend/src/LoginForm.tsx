@@ -1,12 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
-
-export type User = {
-  id: number
-  email: string
-  role: string
-}
+import type { User } from './types'
 
 type LoginFormProps = {
   // Called with the user once the server accepts the login and sets the cookie
