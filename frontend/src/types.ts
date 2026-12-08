@@ -32,3 +32,17 @@ export type User = {
   email: string
   role: string
 }
+
+// An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen
+export type Exercise = {
+  id: number
+  name: string
+  // null until it's translated
+  name_he: string | null
+  primary_muscle: string
+  category: string
+  // null for stretches and moves that need nothing
+  equipment: string | null
+  image_start: string | null
+  image_end: string | null
+}

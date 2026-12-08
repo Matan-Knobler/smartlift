@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
 import { areaOf } from './areas'
 import { describeSet } from './describeSet'
-import type { Exercise } from './ExercisePicker'
+import type { Exercise } from './types'
 import { CHECK, TROPHY } from './icons'
 import type { WorkoutSet } from './types'
 

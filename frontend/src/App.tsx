@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
-import ExercisePicker, { type Exercise } from './ExercisePicker'
+import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
 import SignUpForm from './SignUpForm'
 import Logo from './Logo'
@@ -19,7 +19,7 @@ import RecordToast from './RecordToast'
 import { useRest } from './useRest'
 import { greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
-import type { Readiness, User, Workout, WorkoutSet } from './types'
+import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top

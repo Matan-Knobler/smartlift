@@ -3,19 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
-
-export type Exercise = {
-  id: number
-  name: string
-  // null until it's translated
-  name_he: string | null
-  primary_muscle: string
-  category: string
-  // null for stretches and moves that need nothing
-  equipment: string | null
-  image_start: string | null
-  image_end: string | null
-}
+import type { Exercise } from './types'
 
 // The photo on each area card: a well-known exercise of that area, from the library
 const AREA_PHOTOS: Record<string, string> = {

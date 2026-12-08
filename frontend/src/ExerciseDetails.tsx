@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, IMAGE_BASE } from './api'
-import type { Exercise } from './ExercisePicker'
+import type { Exercise } from './types'
 import MuscleMap from './MuscleMap'
 
 // What GET /exercises/{id} returns: everything the list has, plus the long fields
