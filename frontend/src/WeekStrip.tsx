@@ -10,18 +10,15 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 // Minutes trained on each day of the week. A running workout counts up to now
 function minutesPerDay(workouts: WorkoutDay[]) {
+  const times = workouts.map((workout) => ({
+    start: new Date(workout.started_at).getTime(),
+    end: workout.ended_at ? new Date(workout.ended_at).getTime() : Date.now(),
+  }))
   return thisWeek().map((day) => {
     const dayEnd = day.getTime() + DAY_MS
-    return workouts
-      .filter((workout) => {
-        const start = new Date(workout.started_at).getTime()
-        return start >= day.getTime() && start < dayEnd
-      })
-      .reduce((total, workout) => {
-        const start = new Date(workout.started_at).getTime()
-        const end = workout.ended_at ? new Date(workout.ended_at).getTime() : Date.now()
-        return total + Math.max(1, Math.round((end - start) / 60000))
-      }, 0)
+    return times
+      .filter(({ start }) => start >= day.getTime() && start < dayEnd)
+      .reduce((total, { start, end }) => total + Math.max(1, Math.round((end - start) / 60000)), 0)
   })
 }
 

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
-import type { User } from './LoginForm'
+import type { User } from './types'
 
 type Role = "trainee" | "coach"
 

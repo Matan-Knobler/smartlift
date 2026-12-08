@@ -13,7 +13,7 @@ It's still early. What works right now:
 - A welcome page for people who aren't logged in yet
 - A responsive layout: one column on a phone, two columns on a laptop
 - Database changes managed with Alembic migrations, and foreign keys enforced by SQLite itself
-- 60 backend tests, run by GitHub Actions on every pull request together with the frontend lint and build
+- 78 backend tests, run by GitHub Actions on every pull request together with the frontend lint and build, plus a browser test of a whole workout
 
 Coming next: a rest timer and personal records, then coach and trainee linking, injuries and nutrition, and measuring reps and bar speed with the phone camera.
 
@@ -47,7 +47,7 @@ fastapi dev main.py
 
 The server creates the database and applies any new migrations by itself when it starts. After changing a model, create a migration with `python -m alembic revision --autogenerate -m "what changed"` and read it before running it.
 
-The API docs are at http://localhost:8000/docs. To run the tests: `python -m pytest`
+The API docs are at http://localhost:8000/docs. To run the backend tests: `python -m pytest`. The browser test (with the server and `npm run dev` running, once `npx playwright install chromium` is done): `npm run test:e2e` in `frontend`
 
 ### Frontend
 

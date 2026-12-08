@@ -1,7 +1,7 @@
 // The body areas the exercise picker groups exercises by, in one place,
 // so the picker and the workout screen's title ("Legs day") always agree
 import type { BodyPart } from './BodyIcon'
-import type { Exercise } from './ExercisePicker'
+import type { Exercise } from './types'
 
 export type Area = {
   // Also the translation key, e.g. "area_chest"

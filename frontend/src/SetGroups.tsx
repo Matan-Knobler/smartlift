@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { IMAGE_BASE } from './api'
+import { areaOf } from './areas'
+import { describeSet } from './describeSet'
+import type { Exercise } from './types'
+import { CHECK, TROPHY } from './icons'
+import type { WorkoutSet } from './types'
+
+// How many of an exercise's sets are shown before "more sets"
+const VISIBLE_SETS = 3
+
+type SetGroupsProps = {
+  // The sets to draw: the running workout's, without the one waiting to be deleted
+  workoutSets: WorkoutSet[]
+  // Every set ever, for the best weight of each exercise
+  allSets: WorkoutSet[]
+  exercises: Exercise[]
+  // An exercise's name in the current language
+  nameOf: (exercise: Exercise) => string
+  onDelete: (set: WorkoutSet) => void
+}
+
+// Puts the sets of each exercise together, the exercise with the latest set first,
+// so what you're doing now is always at the top. A set added to an earlier exercise
+// joins its card and brings it back up. Returns [exerciseId, sets] pairs
+function groupByExercise(list: WorkoutSet[]) {
+  const groups = new Map<number, WorkoutSet[]>()
+  for (const set of list) {
+    groups.set(set.exercise_id, [...(groups.get(set.exercise_id) ?? []), set])
+  }
+  return [...groups.entries()].sort(([, a], [, b]) => b[b.length - 1].id - a[a.length - 1].id)
+}
+
+// One card per exercise. Only the current one is open; earlier ones fold into one line,
+// so even a long workout stays short, and tapping a line opens it
+function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGroupsProps) {
+  const { t } = useTranslation()
+  // Earlier exercises the user tapped open. The current one is always open
+  const [openExercises, setOpenExercises] = useState<number[]>([])
+  // Exercises whose older sets are shown too. Otherwise only the last few are
+  const [allSetsShown, setAllSetsShown] = useState<number[]>([])
+
+  const toggle = (list: number[], id: number) =>
+    list.includes(id) ? list.filter((item) => item !== id) : [...list, id]
+
+  return (
+    <div className="set-groups">
+      {groupByExercise(workoutSets).map(([id, group], position) => {
+        const exercise = exercises.find((item) => item.id === id)
+        const name = exercise ? nameOf(exercise) : ""
+        const area = exercise ? areaOf(exercise) : null
+        // The best ever in this exercise, from every workout, not only today's
+        const bestWeight = Math.max(0, ...allSets.filter((set) => set.exercise_id === id).map((set) => set.weight_kg))
+        // The start and the end of the movement, if the library has them
+        const images = [exercise?.image_start, exercise?.image_end]
+          .filter((image): image is string => Boolean(image))
+          .map((image) => IMAGE_BASE + image)
+        const showAll = allSetsShown.includes(id)
+
+        if (position > 0 && !openExercises.includes(id)) {
+          // The heaviest set, e.g. "85 kg × 5"
+          const best = group.reduce((top, set) => (set.weight_kg > top.weight_kg ? set : top))
+          return (
+            <button key={id} className="set-group-folded" onClick={() => setOpenExercises([...openExercises, id])}>
+              <span className="set-group-folded-name">{name}</span>
+              <span className="set-group-folded-meta">
+                {t("setsCount", { count: group.length })} · {describeSet(t, best.weight_kg, best.reps)}
+              </span>
+            </button>
+          )
+        }
+        return (
+          <section key={id} className="set-group">
+            {/* The card's top row: the pictures side by side show how it's done without making the card taller */}
+            <div className="set-group-header">
+              {images.length > 0 && (
+                <div className="set-group-images">
+                  {images.map((src) => <img key={src} src={src} alt="" />)}
+                </div>
+              )}
+              {position === 0 ? (
+                <h2 className="set-group-title">
+                  {name}
+                  {area && <span className="area-tag">{t(`area_${area}`)}</span>}
+                  {bestWeight > 0 && <span className="record-tag">{t("recordShort", { weight: bestWeight })}</span>}
+                </h2>
+              ) : (
+                // An opened earlier exercise: its title folds it back
+                <button className="set-group-title set-group-fold" onClick={() => setOpenExercises(toggle(openExercises, id))}>
+                  {name}
+                </button>
+              )}
+            </div>
+            {/* Long exercises show their last few sets; the same button opens and closes the older ones */}
+            {group.length > VISIBLE_SETS && (
+              <button className="more-sets" aria-expanded={showAll} onClick={() => setAllSetsShown(toggle(allSetsShown, id))}>
+                {showAll ? t("fewerSets") : t("moreSets", { count: group.length - VISIBLE_SETS })}
+              </button>
+            )}
+            <ul className="set-list">
+              {group.map((set, index) => ({ set, index }))
+                .filter(({ index }) => showAll || index >= group.length - VISIBLE_SETS)
+                .map(({ set, index }) => (
+                  <li key={set.id} className="set-row">
+                    {/* A record gets an orange trophy instead of the green check */}
+                    <span className={set.is_record ? "set-check record" : "set-check"} aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                        strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d={set.is_record ? TROPHY : CHECK} />
+                      </svg>
+                    </span>
+                    <span className="set-pill">
+                      {set.weight_kg === 0 ? t("bodyweight") : <><b>{set.weight_kg}</b> {t("kg")}</>}
+                    </span>
+                    <span className="set-pill"><b>{set.reps}</b> {t("repsShort")}</span>
+                    <span className="set-number">{index + 1}</span>
+                    <button className="delete-button" onClick={() => onDelete(set)} aria-label={t("deleteSet", { number: index + 1 })}>
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                        strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+export default SetGroups

@@ -1,0 +1,48 @@
+// The shapes the server sends, shared by the screen and its parts
+
+export type WorkoutSet = {
+  id: number
+  exercise_id: number
+  weight_kg: number
+  reps: number
+  workout_id: number
+  // When the server saved it (UTC)
+  created_at: string
+  // The server marks a set that beat every earlier set of the same exercise
+  is_record: boolean
+}
+
+// The same values the server accepts. Nothing marked means a normal day
+export type Readiness = "tired" | "sick" | "poor_sleep" | "injured"
+export const READINESS_OPTIONS: Readiness[] = ["tired", "sick", "poor_sleep", "injured"]
+
+export type Workout = {
+  id: number
+  // Times as the server sends them: text in UTC, e.g. "2026-12-04T12:00:00Z"
+  started_at: string
+  // null while the workout is still going
+  ended_at: string | null
+  // null means a normal day
+  readiness: Readiness | null
+}
+
+// The logged-in person, as the server describes them (never the password hash)
+export type User = {
+  id: number
+  email: string
+  role: string
+}
+
+// An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen
+export type Exercise = {
+  id: number
+  name: string
+  // null until it's translated
+  name_he: string | null
+  primary_muscle: string
+  category: string
+  // null for stretches and moves that need nothing
+  equipment: string | null
+  image_start: string | null
+  image_end: string | null
+}

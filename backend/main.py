@@ -36,6 +36,11 @@ MAX_SQLITE_ID = 9_223_372_036_854_775_807
 # The login token travels in this cookie, which the browser sends by itself on every request
 COOKIE_NAME = "access_token"
 
+# Setting and deleting the cookie must use the same options, or the browser keeps the old cookie.
+# httponly: page scripts can't read it, so injected code can't steal the token.
+# samesite=lax: other sites can't make the browser send it along with their requests
+COOKIE_OPTIONS = {"key": COOKIE_NAME, "httponly": True, "secure": COOKIE_SECURE, "samesite": "lax"}
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -193,6 +198,14 @@ def get_current_workout(
     return find_active_workout(session, user)
 
 
+def get_own_workout(session: Session, user: User, workout_id: int) -> Workout:
+    """The user's workout. Someone else's gets the same 404 as a missing one, like sets."""
+    workout = session.get(Workout, workout_id)
+    if workout is None or workout.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    return workout
+
+
 @app.post(
     "/workouts/{workout_id}/end",
     response_model=Workout,
@@ -209,10 +222,7 @@ def end_workout(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    workout = session.get(Workout, workout_id)
-    # Someone else's workout gets the same 404 as a missing one, like sets
-    if workout is None or workout.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Workout not found")
+    workout = get_own_workout(session, user, workout_id)
     if workout.ended_at is not None:
         raise HTTPException(status_code=409, detail="Workout already ended")
     workout.ended_at = last_activity(session, workout) if at_last_set else datetime.now(timezone.utc)
@@ -234,9 +244,7 @@ def update_workout(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    workout = session.get(Workout, workout_id)
-    if workout is None or workout.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Workout not found")
+    workout = get_own_workout(session, user, workout_id)
     # Allowed after the workout ended too, in case marking the day was forgotten
     workout.readiness = changes.readiness
     session.add(workout)
@@ -354,14 +362,9 @@ def login(
     # so nobody can use this endpoint to find out who has an account
     if user is None or not verify_password(credentials.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Wrong email or password")
-    # httponly: page scripts can't read it, so injected code can't steal the token
-    # samesite=lax: other sites can't make the browser send it along with their requests
     response.set_cookie(
-        key=COOKIE_NAME,
+        **COOKIE_OPTIONS,
         value=create_access_token(user.id),
-        httponly=True,
-        secure=COOKIE_SECURE,
-        samesite="lax",
         max_age=int(TOKEN_LIFETIME.total_seconds()),
     )
     return user
@@ -369,13 +372,7 @@ def login(
 
 @app.post("/logout", status_code=204)
 def logout(response: Response):
-    # Same settings as when it was set, or the browser keeps the old cookie
-    response.delete_cookie(
-        key=COOKIE_NAME,
-        httponly=True,
-        secure=COOKIE_SECURE,
-        samesite="lax",
-    )
+    response.delete_cookie(**COOKIE_OPTIONS)
 
 
 @app.get(
