@@ -197,6 +197,7 @@
   "replaceCodeWarning": "The old code will stop working",
   "replaceCodeYes": "Replace code",
   "noTrainees": "You have no trainees yet",
+  "noCodeHint": "Create a code and send it to a trainee. They enter it on their side, and their request shows up here for you to accept.",
   "noTraineesHint": "Send this code to a trainee. They enter it on their side, and their request shows up here for you to accept.",
   "coachLoadError": "We couldn't load your trainees.",
   "coachActionError": "That wasn't saved.",

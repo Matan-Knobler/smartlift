@@ -94,7 +94,7 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
       {contacts.length + active.length === 0 ? (
         <section className="coach-empty">
           <h1>{t("noTrainees")}</h1>
-          <p>{t("noTraineesHint")}</p>
+          <p>{t(code === null ? "noCodeHint" : "noTraineesHint")}</p>
           <CoachCode code={code} onReplace={replaceCode} />
         </section>
       ) : (
