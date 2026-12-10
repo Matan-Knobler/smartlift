@@ -3,65 +3,17 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
-from sqlalchemy.engine import Engine
-from sqlmodel import Session, SQLModel, create_engine, select
-from sqlmodel.pool import StaticPool
+from sqlmodel import select
 
+from auth import COOKIE_NAME
 from config import SECRET_KEY
 from database import get_session
 import main
-from login_limiter import MAX_FAILURES, LoginLimiter
-from main import COOKIE_NAME, app
+from helpers import VALID_SET, VALID_USER, count_queries, log_in
+from login_limiter import MAX_FAILURES
+from main import app
 from models import Workout, WorkoutSet
 from security import ALGORITHM, DUMMY_HASH, create_access_token
-from seed import seed_exercises
-
-
-@pytest.fixture(autouse=True)
-def fresh_login_limiter(monkeypatch):
-    """Every test starts with no failed logins. All test requests come from the same address,
-    so without this, failures from earlier tests would add up and block later ones."""
-    monkeypatch.setattr(main, "login_limiter", LoginLimiter())
-
-
-@pytest.fixture
-def client():
-    """A test client backed by a fresh in-memory database that holds only the starter exercises."""
-    # An in-memory database lives inside one connection, so share that single
-    # connection across threads and requests instead of opening new ones
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    SQLModel.metadata.create_all(engine)
-    # The same starter exercises as the real server, so sets have something to point to
-    with Session(engine) as session:
-        seed_exercises(session)
-
-    def get_test_session():
-        with Session(engine) as session:
-            yield session
-
-    app.dependency_overrides[get_session] = get_test_session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
-
-
-# Tests copy this and change one field, e.g. {**VALID_SET, "reps": "5"}
-VALID_SET = {"exercise_id": 1, "weight_kg": 80, "reps": 5}
-VALID_USER = {
-    "email": "Matan@Example.com",
-    "password": "mypassword1",
-    "role": "trainee",
-}
-
-
-def log_in(client, email="matan@example.com"):
-    """Sign up and log in. The client keeps the cookie, like a browser, so later requests are logged in."""
-    client.post("/users", json={**VALID_USER, "email": email})
-    client.post("/login", json={"email": email, "password": "mypassword1"})
 
 
 def test_read_root(client):
@@ -878,21 +830,6 @@ def test_exercise_library_may_be_cached_by_the_browser(client):
         assert client.get(path).headers["cache-control"] == "private, max-age=3600"
     # Personal data must never be cached
     assert "cache-control" not in client.get("/sets").headers
-def count_queries(client, path: str, **params) -> int:
-    """How many SQL statements one request to `path` sends to the database."""
-    statements = []
-
-    def record(conn, cursor, statement, parameters, context, executemany):
-        statements.append(statement)
-
-    event.listen(Engine, "before_cursor_execute", record)
-    try:
-        assert client.get(path, params=params).status_code == 200
-    finally:
-        event.remove(Engine, "before_cursor_execute", record)
-    return len(statements)
-
-
 def test_listing_sets_sends_the_same_queries_for_one_set_or_many(client):
     # An N+1 bug does one extra query per row, so the count would grow with the rows
     log_in(client)
