@@ -1291,6 +1291,10 @@ button:disabled {
   color: var(--text);
 }
 
+.workout-ring .workout-timer.long {
+  font-size: 24px;
+}
+
 .workout-ring-label {
   margin-top: 4px;
   font-size: 11px;
@@ -2316,6 +2320,10 @@ button:disabled {
 
   .workout-ring .workout-timer {
     font-size: 24px;
+  }
+
+  .workout-ring .workout-timer.long {
+    font-size: 16px;
   }
 
   .workout-ring-label {
