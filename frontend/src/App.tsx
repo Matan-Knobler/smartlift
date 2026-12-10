@@ -329,6 +329,22 @@ function App() {
     if (addAttempt.current === null || addAttempt.current.key !== key) {
       addAttempt.current = { key, id: newClientId() }
     }
+    // Optimistic: while a workout runs, the set shows and the rest timer starts at once, before the
+    // server answers. A negative id marks it as not saved yet (real ids are positive). The server still
+    // decides everything else (the record flag, the real id), and a failure takes the row back out
+    const temporaryId = -Date.now()
+    const optimistic = workout !== null
+    if (optimistic) {
+      const guess: WorkoutSet = {
+        ...newSet,
+        id: temporaryId,
+        workout_id: workout.id,
+        created_at: new Date().toISOString(),
+        is_record: false,
+      }
+      setSets((current) => [...current, guess])
+      startRest()
+    }
     apiFetch("/sets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -339,21 +355,31 @@ function App() {
       .then((createdSet) => {
         // Saved: the next tap is a new set, even with the same numbers
         addAttempt.current = null
-        // Update from the current list, not from `sets`, which may be an old snapshot
-        setSets((current) => [...current, createdSet])
+        // Update from the current list, not from `sets`, which may be an old snapshot.
+        // The guess is swapped for the saved set, which has the real id and record flag
+        setSets((current) => [...current.filter((set) => set.id !== temporaryId), createdSet])
         // The server started a workout for this set, so fetch it to show the timer
         if (workout === null || createdSet.workout_id !== workout.id) {
           loadCurrentWorkout()
         }
         // Everything stays as it was: the next set is usually the same exercise and weight
         setError(null)
-        startRest()
+        if (!optimistic) {
+          startRest()
+        }
         // A new record gets a short notice of its own
         if (createdSet.is_record) {
           setNewRecord(createdSet)
         }
       })
-      .catch(showError("addError"))
+      .catch((error) => {
+        if (optimistic) {
+          // Not saved: the guess goes away, and so does the rest it started
+          setSets((current) => current.filter((set) => set.id !== temporaryId))
+          stopRest()
+        }
+        showError("addError")(error)
+      })
       .finally(() => {
         addingNow.current = false
         setAdding(false)

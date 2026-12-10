@@ -102,3 +102,34 @@ test('rest timer survives a reload', async ({ page }) => {
   await page.reload()
   await expect(page.locator('.rest')).toBeVisible()
 })
+
+// Optimistic UI: with the server slow, a new set shows (dimmed) and the rest starts before the answer.
+// If the server fails, the set goes away again
+test('a new set shows before the server answers, and goes away if saving fails', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`opt${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('password123')
+  await page.locator('button[type=submit]').click()
+
+  await page.locator('.workout-start').click()
+  await chooseExercise(page, 'squat')
+  await addSet(page, '60', '5')
+  await expect(page.locator('.set-row')).toHaveCount(1)
+  await expect(page.locator('.set-row.pending')).toHaveCount(0)
+
+  // Slow answer: held for 2 seconds, then a failure
+  await page.route('**/sets', async (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.continue()
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    await route.fulfill({ status: 500, body: '{}' })
+  })
+  await addSet(page, '60', '5')
+  await expect(page.locator('.set-row')).toHaveCount(2)
+  await expect(page.locator('.set-row.pending')).toHaveCount(1)
+  await expect(page.locator('.rest')).toBeVisible()
+
+  await expect(page.locator('.set-row')).toHaveCount(1)
+  await expect(page.locator('.error')).toBeVisible()
+})

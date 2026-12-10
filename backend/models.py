@@ -16,6 +16,10 @@ class WorkoutSet(SQLModel, table=True):
             unique=True,
             sqlite_where=text("client_id IS NOT NULL"),
         ),
+        # The record check looks up a user's sets of one exercise and takes the best weight, then the best reps
+        Index("ix_workoutset_user_exercise_weight_reps", "user_id", "exercise_id", "weight_kg", "reps"),
+        # "When was this workout's last set": the newest created_at among one workout's sets
+        Index("ix_workoutset_workout_created", "workout_id", "created_at"),
     )
 
     # Assigned by the database on save, so it starts as None
@@ -47,6 +51,8 @@ class Workout(SQLModel, table=True):
     # code only checks, which matters when two requests arrive at the same moment
     __table_args__ = (
         Index("uq_one_running_workout_per_user", "user_id", unique=True, sqlite_where=text("ended_at IS NULL")),
+        # The week strip asks for one user's workouts since a date, oldest first
+        Index("ix_workout_user_started", "user_id", "started_at"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
