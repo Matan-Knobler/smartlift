@@ -13,6 +13,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [failed, setFailed] = useState(false)
+  // Minutes until the server accepts a login again, after too many wrong passwords. null when not locked
+  const [lockedMinutes, setLockedMinutes] = useState<number | null>(null)
   // True while the server checks the password, which is slow on purpose
   const [sending, setSending] = useState(false)
 
@@ -20,12 +22,21 @@ function LoginForm({ onLogin }: LoginFormProps) {
     // A form reloads the page on submit by default, which would wipe the app's state
     event.preventDefault()
     setSending(true)
+    setFailed(false)
+    setLockedMinutes(null)
     apiFetch("/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email, password: password }),
     })
       .then((response) => {
+        // 429: too many wrong passwords. Not the same as a wrong password, so it gets its own message.
+        // Retry-After is in seconds, rounded up to whole minutes (at least one)
+        if (response.status === 429) {
+          const seconds = Number(response.headers.get("Retry-After"))
+          setLockedMinutes(Math.max(1, Math.ceil(seconds / 60)))
+          throw new Error()
+        }
         if (!response.ok) {
           throw new Error()
         }
@@ -40,7 +51,11 @@ function LoginForm({ onLogin }: LoginFormProps) {
     // A real form, so Enter submits and password managers recognise it
     <form className="login-form" onSubmit={handleSubmit}>
       <h2>{t("loginTitle")}</h2>
-      {failed && <p className="error">{t("loginError")}</p>}
+      {failed && (
+        <p className="error">
+          {lockedMinutes === null ? t("loginError") : t("tooManyLogins", { count: lockedMinutes })}
+        </p>
+      )}
       {/* Email and password are always typed left to right, even in Hebrew */}
       <input
         type="email"

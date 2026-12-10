@@ -38,6 +38,8 @@
   "passwordPlaceholder": "Password",
   "loginButton": "Log in",
   "loginError": "Wrong email or password",
+  "tooManyLogins_one": "Too many failed attempts. Try again in a minute",
+  "tooManyLogins_other": "Too many failed attempts. Try again in {{count}} minutes",
   "logoutButton": "Log out",
   "signUpTitle": "Sign up",
   "signUpButton": "Create account",
