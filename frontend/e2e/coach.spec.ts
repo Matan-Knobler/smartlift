@@ -61,6 +61,11 @@ test('a coach accepts a trainee and sees their week', async ({ page, playwright 
   await page.reload()
   await page.getByRole('button', { name: /מבקש אחד להצטרף/ }).click()
   await expectReadableButtons(page)
+  // On a phone too, the coach sees the whole address before letting someone in
+  const desktop = page.viewportSize()!
+  await page.setViewportSize({ width: 320, height: 640 })
+  await expect(page.getByRole('dialog').getByText('@example.com')).toBeVisible()
+  await page.setViewportSize(desktop)
   await page.getByRole('dialog').getByRole('button', { name: 'אשר' }).click()
 
   // The window closes after the last request, and today's plate is on the bar
