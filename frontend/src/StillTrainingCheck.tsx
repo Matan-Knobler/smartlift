@@ -10,11 +10,13 @@ type StillTrainingCheckProps = {
   lastActivityAt: number
   // "I'm done": the workout ended at its last set
   onFinish: () => void
+  // "Yes, still going": the server is told too, so it doesn't end the workout by itself
+  onContinue: () => void
 }
 
 // Asks "Still training?" after 20 quiet minutes. Shows nothing the rest of the time.
 // A new set moves lastActivityAt forward, which starts the 20 minutes over by itself
-function StillTrainingCheck({ lastActivityAt, onFinish }: StillTrainingCheckProps) {
+function StillTrainingCheck({ lastActivityAt, onFinish, onContinue }: StillTrainingCheckProps) {
   const { t } = useTranslation()
   const [now, setNow] = useState(() => Date.now())
   // When "Yes, still going" was pressed. The next question comes 20 minutes after that
@@ -41,7 +43,10 @@ function StillTrainingCheck({ lastActivityAt, onFinish }: StillTrainingCheckProp
         <h2 id="still-training-title" className="prompt-title">{t("stillTrainingTitle")}</h2>
         <p className="prompt-text">{t("stillTrainingText", { count: minutes })}</p>
         <div className="prompt-buttons">
-          <button className="secondary-button" onClick={() => setAnsweredAt(Date.now())}>
+          <button className="secondary-button" onClick={() => {
+            setAnsweredAt(Date.now())
+            onContinue()
+          }}>
             {t("stillTrainingContinue")}
           </button>
           <button className="primary-button" onClick={onFinish}>

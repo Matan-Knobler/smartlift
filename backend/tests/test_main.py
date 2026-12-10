@@ -622,6 +622,8 @@ def go_back_in_time(minutes):
     session = next(app.dependency_overrides[get_session]())
     for workout in session.exec(select(Workout)).all():
         workout.started_at -= timedelta(minutes=minutes)
+        if workout.last_seen_at is not None:
+            workout.last_seen_at -= timedelta(minutes=minutes)
         session.add(workout)
     for workout_set in session.exec(select(WorkoutSet)).all():
         workout_set.created_at -= timedelta(minutes=minutes)
@@ -798,3 +800,66 @@ def test_two_requests_at_once_share_one_running_workout(client, monkeypatch):
 def test_api_docs_are_closed_on_a_deployed_server():
     assert main.docs_settings(secure=True) == {"docs_url": None, "redoc_url": None, "openapi_url": None}
     assert main.docs_settings(secure=False) == {}
+
+
+def test_same_client_id_saves_the_set_once(client):
+    log_in(client)
+    body = {**VALID_SET, "client_id": "tap-0001-abcdef"}
+    first = client.post("/sets", json=body)
+    second = client.post("/sets", json=body)
+    assert first.status_code == 201
+    # The retry gets the set that was saved the first time, not a second one
+    assert second.status_code == 200
+    assert second.json()["id"] == first.json()["id"]
+    assert len(client.get("/sets").json()) == 1
+
+
+def test_different_client_ids_are_different_sets(client):
+    log_in(client)
+    client.post("/sets", json={**VALID_SET, "client_id": "tap-0001-abcdef"})
+    client.post("/sets", json={**VALID_SET, "client_id": "tap-0002-abcdef"})
+    assert len(client.get("/sets").json()) == 2
+
+
+def test_sets_without_client_id_still_work_twice(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    client.post("/sets", json=VALID_SET)
+    assert len(client.get("/sets").json()) == 2
+
+
+def test_another_user_cannot_reuse_my_client_id(client):
+    log_in(client, "a@example.com")
+    mine = client.post("/sets", json={**VALID_SET, "client_id": "tap-0001-abcdef"}).json()
+    client.post("/logout")
+    log_in(client, "b@example.com")
+    theirs = client.post("/sets", json={**VALID_SET, "client_id": "tap-0001-abcdef"}).json()
+    # Same id from someone else is a new set for them, and never shows them mine
+    assert theirs["id"] != mine["id"]
+    assert len(client.get("/sets").json()) == 1
+
+
+def test_still_training_keeps_the_workout_open(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    go_back_in_time(80)
+    assert client.post("/workouts/current/ping").status_code == 204
+    # 80 minutes quiet would be 10 minutes from the limit, and the ping restarts the count from now
+    go_back_in_time(60)
+    assert client.get("/workouts/current").json() is not None
+
+
+def test_without_a_ping_the_same_workout_is_forgotten(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    go_back_in_time(140)
+    assert client.get("/workouts/current").json() is None
+
+
+def test_ping_without_a_running_workout(client):
+    log_in(client)
+    assert client.post("/workouts/current/ping").status_code == 404
+
+
+def test_ping_requires_login(client):
+    assert client.post("/workouts/current/ping").status_code == 401

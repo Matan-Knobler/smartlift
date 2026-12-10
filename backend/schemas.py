@@ -15,6 +15,8 @@ class WorkoutSetCreate(BaseModel):
     # NaN and Infinity are not valid JSON, so they can't appear in a response
     weight_kg: float = Field(ge=0, le=600, allow_inf_nan=False)
     reps: int = Field(ge=1, le=300)
+    # A random id from the browser (a UUID), so sending the same set twice saves it once
+    client_id: str | None = Field(default=None, min_length=8, max_length=64)
 
     @field_validator("weight_kg")
     @classmethod

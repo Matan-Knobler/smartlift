@@ -7,6 +7,17 @@ from sqlmodel import Field, SQLModel
 class WorkoutSet(SQLModel, table=True):
     """A set as stored in the database. What clients may send is in schemas.py."""
 
+    # The same client_id sent twice by one user is the same set. Only sets that have one are counted
+    __table_args__ = (
+        Index(
+            "uq_set_client_id_per_user",
+            "user_id",
+            "client_id",
+            unique=True,
+            sqlite_where=text("client_id IS NOT NULL"),
+        ),
+    )
+
     # Assigned by the database on save, so it starts as None
     id: int | None = Field(default=None, primary_key=True)
     # Points to the library, so the same exercise is always the same row, whatever it's called
@@ -20,6 +31,9 @@ class WorkoutSet(SQLModel, table=True):
     # When the set was saved (UTC). Shows when the last set of a workout happened,
     # which is how a forgotten workout is noticed and given the right end time
     created_at: datetime
+    # Made by the browser for each tap on "add" and kept until the server answers, so a retry after a
+    # lost answer finds the set that was already saved instead of saving it twice. Empty for old sets
+    client_id: str | None = None
     # True when this set beat everything before it in the same exercise: a heavier weight,
     # or the same top weight for more reps (more reps, for a bodyweight set). Never the first set
     is_record: bool = False
@@ -42,6 +56,9 @@ class Workout(SQLModel, table=True):
     started_at: datetime
     # Empty while the workout is still going
     ended_at: datetime | None = None
+    # The last time the trainee said "still training" without logging a set (cardio, a long rest).
+    # Counts as activity, so the server doesn't end the workout under someone who is still there
+    last_seen_at: datetime | None = None
     # How the trainee felt that day: "tired", "sick", "poor_sleep" or "injured". Empty means a normal day
     readiness: str | None = None
 

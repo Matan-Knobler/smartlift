@@ -31,6 +31,8 @@
   "deletedMessage": "{{exercise}} deleted",
   "undo": "Undo",
   "loadError": "Could not load sets. Is the server running?",
+  "serverDown": "The server isn't answering. Check that it is running and try again",
+  "retry": "Try again",
   "addError": "Could not add the set. Check the values.",
   "deleteError": "Could not delete the set.",
   "loginTitle": "Log in",
