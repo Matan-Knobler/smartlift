@@ -1,7 +1,14 @@
 import jwt
 
 from config import SECRET_KEY
-from security import ALGORITHM, create_access_token, hash_password, verify_password
+from security import (
+    ALGORITHM,
+    DUMMY_HASH,
+    create_access_token,
+    hash_password,
+    read_token,
+    verify_password,
+)
 
 
 def test_hash_is_not_the_password():
@@ -26,6 +33,21 @@ def test_verify_wrong_password():
 
 
 def test_token_holds_user_id():
-    token = create_access_token(42)
+    token = create_access_token(42, 3)
     payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     assert payload["sub"] == "42"
+    assert payload["tv"] == 3
+
+
+def test_read_token():
+    assert read_token(create_access_token(42, 3)) == (42, 3)
+
+
+def test_read_broken_token():
+    assert read_token("not-a-token") is None
+
+
+def test_dummy_hash_is_a_real_hash():
+    # Same kind of hash as a user's, so checking against it takes as long
+    assert DUMMY_HASH.startswith("$argon2id$")
+    assert not verify_password("mypassword1", DUMMY_HASH)

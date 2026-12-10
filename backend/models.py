@@ -54,6 +54,9 @@ class User(SQLModel, table=True):
     email: str = Field(unique=True, index=True)
     hashed_password: str
     role: str
+    # Written into every login token. Logging out adds one, so every token made before is refused,
+    # on every device: a copied token stops working too
+    token_version: int = 0
 
 
 class Exercise(SQLModel, table=True):

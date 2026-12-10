@@ -9,10 +9,18 @@ from sqlmodel.pool import StaticPool
 from config import SECRET_KEY
 from database import get_session
 import main
+from login_limiter import MAX_FAILURES, LoginLimiter
 from main import COOKIE_NAME, app
 from models import Workout, WorkoutSet
-from security import ALGORITHM, create_access_token
+from security import ALGORITHM, DUMMY_HASH, create_access_token
 from seed import seed_exercises
+
+
+@pytest.fixture(autouse=True)
+def fresh_login_limiter(monkeypatch):
+    """Every test starts with no failed logins. All test requests come from the same address,
+    so without this, failures from earlier tests would add up and block later ones."""
+    monkeypatch.setattr(main, "login_limiter", LoginLimiter())
 
 
 @pytest.fixture
@@ -252,6 +260,146 @@ def test_logout_ends_the_session(client):
     assert client.get("/me").status_code == 401
 
 
+def test_logout_kills_a_copied_token(client):
+    log_in(client)
+    # Someone copied the cookie before the owner logged out
+    copied = client.cookies.get(COOKIE_NAME)
+    client.post("/logout")
+    client.cookies.set(COOKIE_NAME, copied)
+    assert client.get("/me").status_code == 401
+
+
+def test_logout_ends_every_session(client):
+    # Logged in on two devices with the same account
+    log_in(client)
+    phone = TestClient(app)
+    phone.post("/login", json={"email": "matan@example.com", "password": "mypassword1"})
+    assert phone.get("/me").status_code == 200
+    client.post("/logout")
+    assert phone.get("/me").status_code == 401
+
+
+def test_login_after_logout_works(client):
+    log_in(client)
+    client.post("/logout")
+    client.post("/login", json={"email": "matan@example.com", "password": "mypassword1"})
+    assert client.get("/me").status_code == 200
+
+
+def test_logout_without_cookie(client):
+    response = client.post("/logout")
+    assert response.status_code == 204
+
+
+def test_logout_with_broken_cookie(client):
+    client.cookies.set(COOKIE_NAME, "not-a-token")
+    response = client.post("/logout")
+    assert response.status_code == 204
+
+
+def test_dead_token_cannot_log_the_owner_out(client):
+    """An old token, already dead, must not end the owner's current session."""
+    log_in(client)
+    old = client.cookies.get(COOKIE_NAME)
+    client.post("/logout")
+    client.post("/login", json={"email": "matan@example.com", "password": "mypassword1"})
+    current = client.cookies.get(COOKIE_NAME)
+    attacker = TestClient(app)
+    attacker.cookies.set(COOKIE_NAME, old)
+    attacker.post("/logout")
+    client.cookies.set(COOKIE_NAME, current)
+    assert client.get("/me").status_code == 200
+
+
+def test_token_with_wrong_version(client):
+    client.post("/users", json=VALID_USER)
+    client.cookies.set(COOKIE_NAME, create_access_token(1, 5))
+    assert client.get("/me").status_code == 401
+
+
+def test_token_without_version(client):
+    # Made like tokens were before versions existed: valid signature, no tv
+    client.post("/users", json=VALID_USER)
+    expires_at = datetime.now(timezone.utc) + timedelta(days=1)
+    old_style = jwt.encode({"sub": "1", "exp": expires_at}, SECRET_KEY, algorithm=ALGORITHM)
+    client.cookies.set(COOKIE_NAME, old_style)
+    assert client.get("/me").status_code == 401
+
+
+def test_unknown_email_still_checks_a_password(client, monkeypatch):
+    """The slow password check runs even without an account, so the timing is the same."""
+    checked = []
+    real_verify = main.verify_password
+
+    def spy(password, hashed):
+        checked.append(hashed)
+        return real_verify(password, hashed)
+
+    monkeypatch.setattr(main, "verify_password", spy)
+    response = client.post("/login", json={"email": "nobody@example.com", "password": "mypassword1"})
+    assert response.status_code == 401
+    assert checked == [DUMMY_HASH]
+
+
+def test_dummy_hash_never_logs_anyone_in(client):
+    # Even if someone guessed the dummy password, there is no account to log into
+    client.post("/users", json=VALID_USER)
+    response = client.post("/login", json={"email": "nobody@example.com", "password": "not-a-real-password"})
+    assert response.status_code == 401
+
+
+def fail_login(client, email="matan@example.com"):
+    return client.post("/login", json={"email": email, "password": "wrongpass1"})
+
+
+def test_too_many_failed_logins_are_blocked(client):
+    client.post("/users", json=VALID_USER)
+    for _ in range(MAX_FAILURES):
+        assert fail_login(client).status_code == 401
+    response = fail_login(client)
+    assert response.status_code == 429
+    assert int(response.headers["Retry-After"]) > 0
+
+
+def test_blocked_even_with_the_right_password(client):
+    # Otherwise the attacker could keep guessing, and a 200 among the 429s would give the password away
+    client.post("/users", json=VALID_USER)
+    for _ in range(MAX_FAILURES):
+        fail_login(client)
+    response = client.post("/login", json={"email": "matan@example.com", "password": "mypassword1"})
+    assert response.status_code == 429
+
+
+def test_blocked_unknown_email_looks_the_same(client):
+    """Unknown emails are blocked the same way, so a 429 doesn't reveal who has an account."""
+    client.post("/users", json=VALID_USER)
+    for _ in range(MAX_FAILURES):
+        fail_login(client)
+        fail_login(client, "nobody@example.com")
+    known = fail_login(client)
+    unknown = fail_login(client, "nobody@example.com")
+    assert known.status_code == unknown.status_code == 429
+    assert known.json() == unknown.json()
+
+
+def test_blocked_login_skips_the_password_check(client, monkeypatch):
+    # A blocked guess must cost the server almost nothing
+    client.post("/users", json=VALID_USER)
+    for _ in range(MAX_FAILURES):
+        fail_login(client)
+    monkeypatch.setattr(main, "verify_password", lambda password, hashed: pytest.fail("password was checked"))
+    assert fail_login(client).status_code == 429
+
+
+def test_successful_login_resets_the_failures(client):
+    client.post("/users", json=VALID_USER)
+    for _ in range(MAX_FAILURES - 1):
+        fail_login(client)
+    client.post("/login", json={"email": "matan@example.com", "password": "mypassword1"})
+    for _ in range(MAX_FAILURES - 1):
+        assert fail_login(client).status_code == 401
+
+
 def test_me_returns_logged_in_user(client):
     log_in(client)
     response = client.get("/me")
@@ -270,7 +418,7 @@ def test_me_with_token_signed_by_another_key(client):
     expires_at = datetime.now(timezone.utc) + timedelta(days=1)
     # A well-formed token for user 1, signed by someone who doesn't know our key
     forged = jwt.encode(
-        {"sub": "1", "exp": expires_at}, "not-our-key" * 4, algorithm=ALGORITHM
+        {"sub": "1", "exp": expires_at, "tv": 0}, "not-our-key" * 4, algorithm=ALGORITHM
     )
     client.cookies.set(COOKIE_NAME, forged)
     response = client.get("/me")
@@ -282,7 +430,7 @@ def test_me_with_expired_token(client):
     client.post("/users", json=VALID_USER)
     expired_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     expired = jwt.encode(
-        {"sub": "1", "exp": expired_at}, SECRET_KEY, algorithm=ALGORITHM
+        {"sub": "1", "exp": expired_at, "tv": 0}, SECRET_KEY, algorithm=ALGORITHM
     )
     client.cookies.set(COOKIE_NAME, expired)
     response = client.get("/me")
@@ -291,7 +439,7 @@ def test_me_with_expired_token(client):
 
 def test_me_for_user_that_does_not_exist(client):
     # A real, signed token, but for an account that isn't there
-    client.cookies.set(COOKIE_NAME, create_access_token(999))
+    client.cookies.set(COOKIE_NAME, create_access_token(999, 0))
     response = client.get("/me")
     assert response.status_code == 401
 
