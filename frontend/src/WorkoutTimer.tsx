@@ -45,8 +45,8 @@ function WorkoutTimer({ startedAt }: WorkoutTimerProps) {
         />
       </svg>
       <div className="workout-ring-center">
-        {/* ltr, so 12:05 isn't flipped to 05:12 on the Hebrew screen */}
-        <span className="workout-timer" dir="ltr">{formatDuration(seconds)}</span>
+        {/* ltr, so 12:05 isn't flipped to 05:12 on the Hebrew screen. Past an hour the time has hours too (1:01:29), so it gets smaller to stay inside the ring */}
+        <span className={seconds >= 3600 ? "workout-timer long" : "workout-timer"} dir="ltr">{formatDuration(seconds)}</span>
         <span className="workout-ring-label">{t("ringLabel")}</span>
       </div>
     </div>
