@@ -129,6 +129,11 @@ class CoachLinkPublic(BaseModel):
     accepted_at: datetime | None
     # null until the coach accepts, so a waiting request tells them nothing about the trainee's training
     last_workout_at: datetime | None = None
+    # How they marked their last workout, such as "injured". null is a normal day
+    last_readiness: str | None = None
+    # When each workout of the last seven days started. The browser sorts them into days, since
+    # only it knows where the person's midnight is
+    recent_workouts: list[datetime] = []
 
 
 class TraineeWorkout(BaseModel):
