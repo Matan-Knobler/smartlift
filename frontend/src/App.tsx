@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiFetch } from './api'
+import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
 import SignUpForm from './SignUpForm'
@@ -42,6 +42,9 @@ function App() {
   // True until the server answers whether the cookie is still valid, so the
   // login form doesn't flash for someone who is already logged in
   const [checkingLogin, setCheckingLogin] = useState(true)
+  // True when the server didn't answer at all (off or unreachable). Not the same as "not logged in",
+  // which is an answer, so a logged-in person isn't sent to the landing page just because the server is down
+  const [serverDown, setServerDown] = useState(false)
   // The landing page sends visitors here with ?auth=signup or ?auth=login. Without it,
   // a logged-out visitor is sent to the landing page (public/welcome)
   const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).get("auth"))
@@ -68,6 +71,9 @@ function App() {
   // the ref blocks a second tap at once, since state only changes on the next redraw
   const [adding, setAdding] = useState(false)
   const addingNow = useRef(false)
+  // The id of the set being added, kept until the server answers. If the answer is lost and the user taps
+  // again with the same numbers, the same id is sent, and the server returns the saved set instead of a second one
+  const addAttempt = useRef<{ key: string; id: string } | null>(null)
   // The same for starting and ending a workout
   const [workoutBusy, setWorkoutBusy] = useState(false)
   const { endsAt: restEndsAt, start: startRest, stop: stopRest, adjust: adjustRest } = useRest()
@@ -75,21 +81,32 @@ function App() {
   const nextLanguage = i18n.language === "he" ? "en" : "he"
   const landingPage = i18n.language === "en" ? "/welcome/en/index.html" : "/welcome/index.html"
 
-  // Ask the server once whether the browser still holds a valid login cookie
-  useEffect(() => {
+  // Asks the server whether the browser still holds a valid login cookie
+  const fetchLogin = useCallback(() => {
     apiFetch("/me")
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => setUser(data))
-      .catch(() => setError("loadError"))
+      .catch(() => setServerDown(true))
       .finally(() => setCheckingLogin(false))
   }, [])
 
+  // Once, when the page opens
+  useEffect(() => {
+    fetchLogin()
+  }, [fetchLogin])
+
+  function retryLogin() {
+    setServerDown(false)
+    setCheckingLogin(true)
+    fetchLogin()
+  }
+
   // Logged out and not on a form: the landing page is a separate static page, in the current language
   useEffect(() => {
-    if (!checkingLogin && user === null && authMode === null) {
+    if (!checkingLogin && !serverDown && user === null && authMode === null) {
       window.location.replace(landingPage)
     }
-  }, [checkingLogin, user, authMode, landingPage])
+  }, [checkingLogin, serverDown, user, authMode, landingPage])
 
   // useCallback keeps the same function between redraws, so the effect below can list it
   // as a dependency without running again on every redraw. [] = nothing it uses ever changes
@@ -308,14 +325,20 @@ function App() {
       weight_kg: Number(weight),
       reps: Number(reps),
     }
+    const key = `${newSet.exercise_id}|${newSet.weight_kg}|${newSet.reps}`
+    if (addAttempt.current === null || addAttempt.current.key !== key) {
+      addAttempt.current = { key, id: newClientId() }
+    }
     apiFetch("/sets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newSet),
+      body: JSON.stringify({ ...newSet, client_id: addAttempt.current.id }),
     })
       .then(checkResponse)
       .then((response) => response.json())
       .then((createdSet) => {
+        // Saved: the next tap is a new set, even with the same numbers
+        addAttempt.current = null
         // Update from the current list, not from `sets`, which may be an old snapshot
         setSets((current) => [...current, createdSet])
         // The server started a workout for this set, so fetch it to show the timer
@@ -362,6 +385,24 @@ function App() {
       setPendingDelete(null)
       deleteTimer.current = null
     }, 5000)
+  }
+
+  // Closing the tab or locking the phone inside the 5 seconds would lose the delete (the timer dies with
+  // the page), and the set would come back. keepalive lets the browser finish the request after the page is gone
+  useEffect(() => {
+    if (pendingDelete === null) {
+      return
+    }
+    const sendDelete = () => {
+      apiFetch(`/sets/${pendingDelete.id}`, { method: "DELETE", keepalive: true }).catch(() => {})
+    }
+    window.addEventListener("pagehide", sendDelete)
+    return () => window.removeEventListener("pagehide", sendDelete)
+  }, [pendingDelete])
+
+  // "Still training": tells the server, which would otherwise end a workout with no new set after 90 minutes
+  function pingWorkout() {
+    apiFetch("/workouts/current/ping", { method: "POST" }).catch(() => {})
   }
 
   function handleUndo() {
@@ -428,6 +469,12 @@ function App() {
           )}
         </div>
       </header>
+      {serverDown && user === null && (
+        <section className="server-down" role="alert">
+          <p className="error">{t("serverDown")}</p>
+          <button className="primary-button" onClick={retryLogin}>{t("retry")}</button>
+        </section>
+      )}
       {error && <p className="error">{t(error)}</p>}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && authMode !== null && (
@@ -532,7 +579,7 @@ function App() {
       )}
       {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} onClose={closeRecordToast} />}
       {workout !== null && (
-        <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} />
+        <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} onContinue={pingWorkout} />
       )}
       {pickerOpen && (
         <ExercisePicker

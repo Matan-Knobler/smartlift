@@ -150,7 +150,11 @@ def last_activity(session: Session, workout: Workout) -> datetime:
     last_set_at = session.exec(
         select(func.max(WorkoutSet.created_at)).where(WorkoutSet.workout_id == workout.id)
     ).one()
-    return as_utc(last_set_at if last_set_at is not None else workout.started_at)
+    last = as_utc(last_set_at if last_set_at is not None else workout.started_at)
+    # "Still training" answers count too, when they are later than the last set
+    if workout.last_seen_at is not None:
+        last = max(last, as_utc(workout.last_seen_at))
+    return last
 
 
 def find_active_workout(session: Session, user: User) -> Workout | None:
@@ -238,6 +242,24 @@ def get_current_workout(
     return find_active_workout(session, user)
 
 
+# "Still training": the workout is alive although no set was logged for a while
+@app.post(
+    "/workouts/current/ping",
+    status_code=204,
+    responses={404: {"description": "No workout is running"}},
+)
+def ping_workout(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    workout = find_active_workout(session, user)
+    if workout is None:
+        raise HTTPException(status_code=404, detail="No workout is running")
+    workout.last_seen_at = datetime.now(timezone.utc)
+    session.add(workout)
+    session.commit()
+
+
 def get_own_workout(session: Session, user: User, workout_id: int) -> Workout:
     """The user's workout. Someone else's gets the same 404 as a missing one, like sets."""
     workout = session.get(Workout, workout_id)
@@ -315,12 +337,28 @@ def is_new_record(session: Session, user: User, exercise_id: int, weight_kg: flo
     return reps > top_reps
 
 
+def find_set_by_client_id(session: Session, user: User, client_id: str | None) -> WorkoutSet | None:
+    """The user's set that was saved with this client_id, if there is one."""
+    if client_id is None:
+        return None
+    return session.exec(
+        select(WorkoutSet).where(WorkoutSet.user_id == user.id, WorkoutSet.client_id == client_id)
+    ).first()
+
+
 @app.post("/sets", status_code=201)
 def create_set(
     new_set: WorkoutSetCreate,
+    response: Response,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
+    # The same tap sent again (the answer was lost, so the browser retried): return the set that
+    # was saved the first time, with 200 instead of 201, and save nothing
+    already_saved = find_set_by_client_id(session, user, new_set.client_id)
+    if already_saved is not None:
+        response.status_code = 200
+        return already_saved
     # The database would refuse a missing exercise too, but checking first gives a clear 422
     # instead of a database error
     if session.get(Exercise, new_set.exercise_id) is None:
@@ -340,7 +378,16 @@ def create_set(
         },
     )
     session.add(db_set)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # Two requests with the same client_id at the same moment: the other one won
+        session.rollback()
+        winner = find_set_by_client_id(session, user, new_set.client_id)
+        if winner is None:
+            raise
+        response.status_code = 200
+        return winner
     # Reload from the database to get the id it assigned
     session.refresh(db_set)
     return db_set

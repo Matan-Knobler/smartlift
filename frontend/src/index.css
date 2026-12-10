@@ -2467,3 +2467,14 @@ input:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .add-form.nudge { animation: none; }
 }
+
+
+/* Shown instead of the landing-page redirect when the server doesn't answer */
+.server-down {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 16px;
+  text-align: center;
+}

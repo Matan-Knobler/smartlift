@@ -10,6 +10,8 @@ export type WorkoutSet = {
   created_at: string
   // The server marks a set that beat every earlier set of the same exercise
   is_record: boolean
+  // The id the browser made for this tap, null for old sets
+  client_id?: string | null
 }
 
 // The same values the server accepts. Nothing marked means a normal day
