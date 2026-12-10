@@ -5,6 +5,7 @@ from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Request, Resp
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -77,6 +78,8 @@ app.add_middleware(
     # Lets the browser send the login cookie from the frontend's address
     allow_credentials=True,
 )
+# Big replies (the exercise list is a few hundred KB of JSON) are sent compressed. Small ones are left alone
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 def user_from_token(session: Session, token: str | None) -> User | None:

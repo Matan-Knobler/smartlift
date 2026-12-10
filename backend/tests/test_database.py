@@ -46,3 +46,9 @@ def test_finished_workouts_do_not_count_as_running():
             session.add(Workout(user_id=1, started_at=now, ended_at=now))
         session.add(Workout(user_id=1, started_at=now))
         session.commit()
+
+
+def test_database_file_uses_wal(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'wal.db'}")
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("PRAGMA journal_mode").scalar() == "wal"
