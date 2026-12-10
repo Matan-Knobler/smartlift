@@ -513,12 +513,19 @@ def read_me(user: User = Depends(get_current_user)):
     return user
 
 
+# The exercise library changes only when the server is redeployed with a new library file, so the browser
+# may keep it for an hour. "private": only the user's own browser keeps it, never a shared proxy
+LIBRARY_CACHE = "private, max-age=3600"
+
+
 # The list leaves out the long fields, so opening the picker stays fast on a phone
 @app.get("/exercises", response_model=list[ExerciseSummary])
 def get_exercises(
+    response: Response,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
+    response.headers["Cache-Control"] = LIBRARY_CACHE
     # Sorted, so the list reads the same every time
     return session.exec(select(Exercise).order_by(Exercise.name)).all()
 
@@ -529,10 +536,12 @@ def get_exercises(
     responses={404: {"description": "Exercise not found"}},
 )
 def get_exercise(
+    response: Response,
     exercise_id: int = Path(ge=1, le=MAX_SQLITE_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
+    response.headers["Cache-Control"] = LIBRARY_CACHE
     exercise = session.get(Exercise, exercise_id)
     if exercise is None:
         raise HTTPException(status_code=404, detail="Exercise not found")

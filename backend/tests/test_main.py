@@ -867,6 +867,12 @@ def test_ping_requires_login(client):
     assert client.post("/workouts/current/ping").status_code == 401
 
 
+def test_exercise_library_may_be_cached_by_the_browser(client):
+    log_in(client)
+    for path in ("/exercises", "/exercises/1"):
+        assert client.get(path).headers["cache-control"] == "private, max-age=3600"
+    # Personal data must never be cached
+    assert "cache-control" not in client.get("/sets").headers
 def count_queries(client, path: str, **params) -> int:
     """How many SQL statements one request to `path` sends to the database."""
     statements = []

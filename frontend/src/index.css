@@ -2504,3 +2504,11 @@ input:focus-visible {
   padding: 48px 16px;
   text-align: center;
 }
+
+/* A set shown before the server confirmed it: dimmer until it is saved */
+.set-row.pending {
+  opacity: 0.6;
+}
+.set-row.pending .delete-button {
+  visibility: hidden;
+}
