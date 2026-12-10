@@ -86,3 +86,19 @@ test('laptop screen does not scroll while the rest timer shows', async ({ page }
   )
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+// A reload (or a phone discarding the tab) must not lose the running rest
+test('rest timer survives a reload', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`rest${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('password123')
+  await page.locator('button[type=submit]').click()
+
+  await page.locator('.workout-start').click()
+  await chooseExercise(page, 'squat')
+  await addSet(page, '60', '5')
+  await expect(page.locator('.rest')).toBeVisible()
+
+  await page.reload()
+  await expect(page.locator('.rest')).toBeVisible()
+})
