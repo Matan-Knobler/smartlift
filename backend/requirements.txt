@@ -5,7 +5,3 @@ pwdlib[argon2]==0.4.2
 pyjwt==2.15.1
 python-dotenv==1.2.4
 sqlmodel==0.0.50
-# Not used by our code directly: FastAPI's telemetry depends on them.
-# 1.46 (December 2026) changed get_logger and breaks FastAPI 0.165, so stay below it
-opentelemetry-api<1.46
-opentelemetry-sdk<1.46
