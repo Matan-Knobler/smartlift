@@ -11,6 +11,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, get_session, run_migrations
 from login_limiter import LoginLimiter
@@ -29,21 +30,12 @@ from security import (
     TOKEN_LIFETIME,
     create_access_token,
     hash_password,
-    read_token,
     verify_password,
 )
 from seed import seed_exercises
 
 # Largest integer SQLite can store
 MAX_SQLITE_ID = 9_223_372_036_854_775_807
-
-# The login token travels in this cookie, which the browser sends by itself on every request
-COOKIE_NAME = "access_token"
-
-# Setting and deleting the cookie must use the same options, or the browser keeps the old cookie.
-# httponly: page scripts can't read it, so injected code can't steal the token.
-# samesite=lax: other sites can't make the browser send it along with their requests
-COOKIE_OPTIONS = {"key": COOKIE_NAME, "httponly": True, "secure": COOKIE_SECURE, "samesite": "lax"}
 
 
 @asynccontextmanager
@@ -80,35 +72,6 @@ app.add_middleware(
 )
 # Big replies (the exercise list is a few hundred KB of JSON) are sent compressed. Small ones are left alone
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-
-
-def user_from_token(session: Session, token: str | None) -> User | None:
-    """The user a login cookie belongs to, or None if there is no cookie or it is no longer valid."""
-    if token is None:
-        return None
-    contents = read_token(token)
-    if contents is None:
-        return None
-    user_id, token_version = contents
-    # The token can outlive the account, so the user must still exist
-    user = session.get(User, user_id)
-    if user is None:
-        return None
-    # The user logged out after this token was made, so it is dead even though it hasn't expired
-    if token_version != user.token_version:
-        return None
-    return user
-
-
-def get_current_user(
-    access_token: str | None = Cookie(default=None),
-    session: Session = Depends(get_session),
-) -> User:
-    """The logged-in user. Any endpoint that depends on this refuses requests without a valid cookie."""
-    user = user_from_token(session, access_token)
-    if user is None:
-        raise HTTPException(status_code=401, detail="Not logged in")
-    return user
 
 
 @app.exception_handler(RequestValidationError)
