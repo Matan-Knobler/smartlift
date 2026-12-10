@@ -45,10 +45,6 @@
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="../assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="../assets/moments/moments.js">
-<link rel="modulepreload" href="../assets/moments/lib.js">
-<link rel="modulepreload" href="../assets/moments/pinned-chapters/moment.js">
-<link rel="modulepreload" href="../assets/moments/counter-rolls/moment.js">
 <style>
 /* page CSS: only inside visuals. Hebrew lines sit a touch looser than Latin at display sizes */
 h1, h2 { letter-spacing: -0.01em; }
@@ -70,7 +66,7 @@ h1, h2 { letter-spacing: -0.01em; }
 .wk-list b { display: block; font-weight: 500; color: var(--ink); direction: ltr; text-align: end; }
 .wk-list span { font-size: 14px; color: var(--muted); }
 .chip { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--surface); color: var(--muted); white-space: nowrap; }
-.chip--now { background: #06525c; color: #f7f9f8; }
+.wk-list .chip--now { background: #06525c; color: #f7f9f8; }
 .wk-open { padding: 20px 24px; display: grid; gap: 16px; }
 .wk-head { display: flex; gap: 16px; align-items: center; }
 .wk-head img { width: 92px; height: 92px; border-radius: 14px; object-fit: cover; }
@@ -112,86 +108,66 @@ h1, h2 { letter-spacing: -0.01em; }
   .wk-add { grid-column: 1 / -1; height: 48px; }
 }
 
-/* pinned-chapters visuals: each step's own picture of the app */
-.pc-ui { width: 100%; height: 100%; aspect-ratio: 4 / 3; background: var(--surface); padding: 28px; display: grid; align-content: center; gap: 10px; }
-.pc-areas { grid-template-columns: repeat(3, 1fr); align-content: stretch; }
-.pc-areas .tile-ui { margin: 0; position: relative; border-radius: 14px; overflow: hidden; min-height: 0; }
-.pc-areas img { width: 100%; height: 100%; object-fit: cover; }
-.pc-areas .tile-ui__name { position: absolute; inset: auto 0 0 0; padding: 8px 12px; background: #fff; color: var(--ink); font-weight: 500; font-size: 15px; }
-.pc-steppers { grid-template-columns: 1fr 1fr; }
-.pc-steppers .wk-step { height: 96px; padding: 0 16px; background: #fff; }
-.pc-steppers .wk-step b { font-size: 40px; }
-.pc-steppers .wk-step small { display: block; font-size: 14px; color: var(--muted); text-align: center; }
-.pc-steppers .wk-add { grid-column: 1 / -1; height: 64px; font-size: 18px; }
-.pc-steppers .pc-rest { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 12px; background: #fff; color: var(--ink); }
-.pc-steppers .pc-rest b { font-size: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.pc-sets .wk-sets li { background: #fff; height: 60px; font-size: 18px; }
-.pc-sets .wk-sets .is-rec { background: var(--ink); }
-.pc-sets .pc-best { display: flex; justify-content: space-between; align-items: baseline; padding: 16px; border-radius: 12px; background: #fff; color: var(--ink); }
-.pc-sets .pc-best b { font-size: 40px; font-weight: 500; }
-
 /* RTL: arrows point the way the reader goes */
 [dir="rtl"] .m-arrow, [dir="rtl"] .link svg { transform: scaleX(-1); }
 [dir="rtl"] .link::after { content: "\2190"; }
-/* RTL: the chapter rule sits on the reading edge */
-[dir="rtl"] [data-moment="pinned-chapters"] .mo-pc__step { padding-left: 0; padding-right: var(--s-5); border-left: 0; border-right: 2px solid var(--line); }
-[dir="rtl"] [data-moment="pinned-chapters"].is-live .mo-pc__step.is-on { border-right-color: var(--accent); }
-@media (max-width: 1023px) { [dir="rtl"] [data-moment="pinned-chapters"] .mo-pc__step { border-right: 0; padding-right: 0; } }
 /* the film's play button: a solid label, so it reads on any frame */
 .hero--split .ly-play__label { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--p-inv-bg); color: var(--p-inv-ink); }
-/* A section is at least one (or two) screens tall and grows with its content, so on a short or
-   narrow window nothing runs into the next section. The live chapters keep their exact two screens */
+/* A section is at least one screen tall and grows with its content, so on a short or
+   narrow window nothing runs into the next section */
 main > section:not(.hero):not(.is-live), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
 @media (min-width: 1024px) and (max-height: 760px) {
   .hero--split h1 { font-size: 46px; }
   .hero--split .hero__lead { font-size: 17px; }
 }
-/* pinned-chapters at rest: the drawn visuals keep the kit's row height (30svh, 26svh on a phone) */
-[data-moment="pinned-chapters"]:not(.is-live) .pc-ui { aspect-ratio: auto; height: auto; padding: 16px; align-content: start; }
-[data-moment="pinned-chapters"]:not(.is-live) .pc-areas .tile-ui { aspect-ratio: 16 / 10; }
+/* Sections that are as tall as what's in them, not a whole screen */
+main > .section--short.section--short:not(.hero), footer.closing.closing { min-height: 0; padding-block: clamp(48px, 9vh, 80px); }
+/* The footer in the page's own colors */
+footer.closing.closing { --ground-bg: var(--p-bg); --ground-ink: var(--p-ink); --ground-surface: #fff; --ground-muted: var(--p-muted); --ground-accent: var(--p-accent); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; }
+/* The logo reads left to right, so its own "end" is the wrong side on a Hebrew page. The link after it makes the gap */
+.foot a:nth-child(2) { margin-inline-start: auto; }
+/* Coach: what it does, next to the week on the bar */
+.coach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 5vw, 64px); align-items: center; }
+.coach h3 { margin: 20px 0 2px; font-size: 18px; font-weight: 500; }
+.coach p { margin: 0; max-width: 46ch; }
+.coach__week { background: var(--p-bg); border-radius: 24px; padding: 28px 30px 18px; }
+.coach__week strong { font-size: 22px; font-weight: 500; }
+.coach__week ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.coach__week li { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 62px; font-weight: 500; }
+/* Seven equal days that give way before the name does */
+.bar { position: relative; display: flex; flex: 0 1 266px; min-width: 0; }
+.bar::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: #a9c1bd; }
+.bar i { position: relative; flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; }
+.bar .on::before, .bar .on::after { content: ""; grid-area: 1 / 1; }
+.bar .on::before { width: 13px; height: 42px; margin-inline-end: 9px; border-radius: 5px; background: #3b7247; }
+.bar .on::after { width: 7px; height: 28px; margin-inline-start: 13px; border-radius: 3px; background: #4f8a5b; }
+@media (max-width: 899px) {
+  .coach { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .coach__week { padding: 22px 20px 10px; }
+  .coach__week li { gap: 8px; font-size: 15px; }
+  .bar { flex-basis: 176px; }
+}
 @media (max-width: 639px) {
-  [data-moment="pinned-chapters"]:not(.is-live) .pc-ui { padding: 12px; gap: 8px; }
-  .pc-areas .tile-ui:nth-child(n+4) { display: none; }
-  .pc-steppers .wk-step { height: 64px; } .pc-steppers .wk-step b { font-size: 26px; }
-  .pc-steppers .wk-add { height: 44px; } .pc-steppers .pc-rest { display: none; }
-  .pc-sets .pc-best { display: none; } .pc-sets .wk-sets li { height: 44px; font-size: 15px; }
+  .foot .nav__logo { flex-basis: 100%; }
+  [dir="rtl"] .foot .nav__logo { justify-content: flex-end; }
+  .foot a:nth-child(2) { margin-inline-start: 0; }
+}
+@media (max-width: 359px) {
+  .coach__week { padding-inline: 16px; }
+  .coach__week li { font-size: 14px; }
+  .wk-sets li { grid-template-columns: 12px 1fr auto; gap: 8px; padding: 0 10px; font-size: 14px; }
+  .wk-stats dd { font-size: 20px; }
+  .wk-step b { font-size: 14px; white-space: nowrap; }
 }
 
-/* exercise library: the real area cards from the picker */
-.areas-wall { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 12px; height: 100%; }
-.areas-wall .tile-ui { margin: 0; position: relative; border-radius: var(--r-md); overflow: hidden; }
-.areas-wall img { width: 100%; height: 100%; object-fit: cover; transition: transform 400ms cubic-bezier(.22,1,.36,1); }
-.areas-wall .tile-ui__name { position: absolute; inset: auto 0 0 0; padding: 10px 14px; background: #fff; color: var(--ink); font-weight: 500; display: flex; justify-content: space-between; }
-.areas-wall .tile-ui__name span { color: var(--muted); font-weight: 400; font-size: 14px; }
-.lib-frame { height: min(520px, var(--ly-fit, 520px)); }
-@media (max-width: 1023px) { .lib-frame { height: 420px; margin-top: var(--s-7); } }
-@media (max-width: 639px) { .lib-frame { height: 360px; } .areas-wall { grid-template-columns: repeat(2, 1fr); } .areas-wall .tile-ui:nth-child(n+5) { display: none; } }
-
-#coach .card p { color: var(--ink); }
-footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
-/* digits roll left to right even on a Hebrew page, so 876 never reads 678 */
-[data-moment="counter-rolls"] .t-stat { direction: ltr; unicode-bidi: isolate; text-align: right; }
-/* questions: two columns across the page, so the section isn't half empty */
-.faq--cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
-/* both columns start level: the second item has no rule above it to sit under */
-.faq--cols > .faq__item:nth-child(2) { padding-top: 0; }
-@media (max-width: 767px) { .faq--cols { grid-template-columns: minmax(0, 1fr); } .faq--cols > .faq__item:nth-child(2) { padding-top: var(--s-5); } }
-/* coach cards: small pieces of the coach screens */
-#coach .panel { --p-h: 150px; }
-.co-ui { position: absolute; inset: 20px 20px auto; display: grid; gap: 8px; }
-.co-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #fff; color: var(--ink); font-size: 15px; }
-.co-row span { color: var(--muted); font-size: 14px; }
-.co-btns { display: flex; gap: 8px; }
-.co-btns b { padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: 14px; background: var(--ink); color: var(--bg); }
-.co-btns b + b { background: var(--surface); color: var(--ink); }
-/* a phone keeps the four coach lines and drops their small pictures, so the section stays one screen */
-@media (max-width: 639px) { #coach .panel { --p-h: 84px; } #coach .card p { display: none; } #coach .co-ui { inset: 12px 12px auto; } }
 </style>
 </head>
 <body>
 <!-- type: software
      deal: hero film, nav nav-centre, close close-word, footer footer-statement, rhythm surface-pairs, buttons tonal, mark initial, palette teal-on-paper, type instrument (Hebrew: IBM Plex Sans Hebrew), radius round, ground sky
-     moments: pinned-chapters (#how), counter-rolls (the figures row at the foot of #exercises) -->
+     -->
 
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
@@ -199,10 +175,8 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
     <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="#workout">Workout</a></div>
-      <div class="nav__item"><a class="nav__link" href="#how">Logging</a></div>
-      <div class="nav__item"><a class="nav__link" href="#exercises">Exercises</a></div>
       <div class="nav__item"><a class="nav__link" href="#coach">Coach</a></div>
-      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+      <div class="nav__item"><a class="nav__link" href="https://github.com/Matan-Knobler/smartlift">The code on GitHub</a></div>
     </nav>
     <div class="nav__actions">
       <a class="nav__link" href="../index.html" data-lang="he" lang="he">עברית</a>
@@ -220,12 +194,12 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">Strength training log for gym-goers</h1>
-        <p class="hero__lead">Log weight and reps in two taps. SmartLift counts time and volume, spots records and marks your training days in the week. 876 exercises, free.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="/?auth=signup">Sign up free</a><a class="btn btn--secondary" href="#how">See how a set is logged</a></div>
+        <p class="hero__lead">Log weight and reps in two taps. SmartLift counts time and volume, spots records and marks your training days in the week. 876 exercises, free, with nothing to install.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/?auth=signup">Sign up free</a><a class="btn btn--secondary" href="#workout">See the workout screen</a></div>
       </div>
       <div class="hero__media span-7 start-6">
         <!-- The landing film, saved beside this page as hero.mp4 (Mixkit clip 44411, free license), so nothing loads from another site -->
-        <video id="hero-film" src="../hero.mp4" poster="img/Barbell_Squat-1.jpg" muted loop playsinline preload="metadata" aria-label="A man lifting a barbell in a gym"></video>
+        <video id="hero-film" src="../hero.mp4" poster="../img/Barbell_Squat-1.jpg" muted loop playsinline preload="metadata" aria-label="A man lifting a barbell in a gym"></video>
         <button class="ly-play" type="button" id="film-toggle" aria-controls="hero-film">
           <span class="ly-play__disc"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="i-play" d="M4.5 2.6v12.8c0 .8.9 1.3 1.6.9l10.3-6.4c.6-.4.6-1.3 0-1.7L6.1 1.7c-.7-.4-1.6.1-1.6.9Z" fill="currentColor"/><path class="i-pause" d="M4 2h3.5v14H4zM10.5 2H14v14h-3.5z" fill="currentColor" hidden/></svg></span>
           <span class="ly-play__label"><span data-label>Play the film</span></span>
@@ -238,7 +212,7 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
     <div class="wrap">
       <div class="grid">
         <h2 id="workout-h" class="span-5">Today's workout on one screen</h2>
-        <p class="span-6 start-7 t-lead">On the side, the exercises you did today. In the open one: your sets, the next set already filled in, and a rest timer that starts by itself after every set. <a class="link" href="#exercises">See the exercises</a></p>
+        <p class="span-6 start-7 t-lead">On the side, the exercises you did today. In the open one: your sets, the next set already filled in, and a rest timer that starts by itself after every set.</p>
       </div>
       <div class="ui app fill" role="img" aria-label="The workout screen: today's exercises, and in the open one three sets, a new 95 kg record and a rest timer">
         <div class="app__pane app__pane--list">
@@ -280,144 +254,46 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
     </div>
   </section>
 
-  <section class="section" id="how" style="--h: 2; --hm: 2" data-moment="pinned-chapters" aria-labelledby="how-h">
-    <div class="wrap mo-pc__grid">
-      <div class="mo-pc__text">
-        <h2 id="how-h">How a set is logged at the gym</h2>
-        <ol class="mo-pc__steps">
-          <li class="mo-pc__step">
-            <h3>Pick an exercise by area</h3>
-            <p>Nine areas with a real photo, or search by name. Each exercise shows the start and the end of the movement.</p>
-            <figure class="mo-pc__visual"><div class="pc-ui pc-areas" role="img" aria-label="The exercise picker: legs, chest, back, shoulders, biceps and triceps">
-              <div class="tile-ui"><img src="../img/Barbell_Squat-0.jpg" alt=""><span class="tile-ui__name">Legs</span></div>
-              <div class="tile-ui"><img src="../img/Barbell_Bench_Press_-_Medium_Grip-1.jpg" alt=""><span class="tile-ui__name">Chest</span></div>
-              <div class="tile-ui"><img src="../img/Barbell_Deadlift-0.jpg" alt=""><span class="tile-ui__name">Back</span></div>
-              <div class="tile-ui"><img src="../img/Standing_Military_Press-0.jpg" alt=""><span class="tile-ui__name">Shoulders</span></div>
-              <div class="tile-ui"><img src="../img/Barbell_Curl-0.jpg" alt=""><span class="tile-ui__name">Biceps</span></div>
-              <div class="tile-ui"><img src="../img/Dips_-_Triceps_Version-0.jpg" alt=""><span class="tile-ui__name">Triceps</span></div>
-            </div></figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>Add weight and reps</h3>
-            <p>Your last set's numbers are already there. Change them with plus and minus, tap Add set, and the rest timer starts.</p>
-            <figure class="mo-pc__visual"><div class="pc-ui pc-steppers" role="img" aria-label="Adding a set: 95 kilograms, 5 reps, and a rest timer at one minute twelve">
-              <div class="wk-step"><i>−</i><div><b>95</b><small>kg</small></div><i>+</i></div>
-              <div class="wk-step"><i>−</i><div><b>5</b><small>reps</small></div><i>+</i></div>
-              <span class="wk-add">Add set</span>
-              <div class="pc-rest"><span>Rest</span><b>1:12</b></div>
-            </div></figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>Records are marked for you</h3>
-            <p>A set heavier than your best in that exercise is marked as a record, and the latest record shows at the top of the screen.</p>
-            <figure class="mo-pc__visual"><div class="pc-ui pc-sets" role="img" aria-label="Three sets, the third marked as a new 95 kilogram record">
-              <div class="pc-best"><span>Latest record, Romanian Deadlift</span><b>95 kg</b></div>
-              <ol class="wk-sets">
-                <li><span>1</span><span>8 reps</span><b>80 kg</b></li>
-                <li><span>2</span><span>6 reps</span><b>90 kg</b></li>
-                <li class="is-rec"><span>3</span><span>5 reps, new record</span><b>95 kg</b></li>
-              </ol>
-            </div></figure>
-          </li>
-        </ol>
+  <section class="section section--short ground-surface" id="coach" aria-labelledby="coach-h">
+    <div class="wrap"><div class="coach">
+      <div>
+        <h2 id="coach-h">A coach inside the app. <span class="muted">Coming soon, and only if the trainee asks.</span></h2>
+        <h3>Connect with a code</h3>
+        <p>The coach gives a code, and the trainee sends a request with it. Without that, the coach sees no sets at all.</p>
+        <h3>Disconnect at any time</h3>
+        <p>One tap, and the server blocks the coach at once, not just the screen.</p>
+        <h3>Plans and notes</h3>
+        <p>The coach sends a plan and comments on exercises, and the trainee sees it all on the workout screen.</p>
       </div>
-      <div class="mo-pc__visuals frame"></div>
-    </div>
+      <!-- The coach's screen: a bar for each trainee's last seven days, and a plate for each day they trained -->
+      <div class="coach__week" role="img" aria-label="Four trainees' week: a plate on the bar for each day they trained">
+        <strong>Trained in the last week</strong>
+        <ul>
+          <li><bdi dir="ltr">yossi.levi</bdi><span class="bar"><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i></span></li>
+          <li><bdi dir="ltr">noa.bar</bdi><span class="bar"><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></span></li>
+          <li><bdi dir="ltr">tamar.shaked</bdi><span class="bar"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span></li>
+          <li><bdi dir="ltr">daniel.azulay</bdi><span class="bar"><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></li>
+        </ul>
+      </div>
+    </div></div>
   </section>
 
-  <section class="section" id="exercises" aria-labelledby="exercises-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5">
-          <h2 id="exercises-h">876 exercises with photos</h2>
-          <p class="t-lead" style="margin-top: var(--s-5)">Every exercise comes with its area, equipment, the muscles it works and photos of the start and end of the movement. Names are in English; Hebrew names for the common ones are coming.</p>
-          <p style="margin-top: var(--s-5)"><a class="link" href="#how">See how to pick an exercise</a></p>
-        </div>
-        <div class="frame span-6 start-7 lib-frame">
-          <div class="areas-wall" role="img" aria-label="The area cards in the exercise picker, with the number of exercises in each">
-            <div class="tile-ui"><img src="../img/Barbell_Squat-1.jpg" alt="" loading="lazy"><span class="tile-ui__name">Legs<span>178</span></span></div>
-            <div class="tile-ui"><img src="../img/Barbell_Bench_Press_-_Medium_Grip-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">Chest<span>69</span></span></div>
-            <div class="tile-ui"><img src="../img/Pullups-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">Back<span>90</span></span></div>
-            <div class="tile-ui"><img src="../img/Standing_Military_Press-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">Shoulders<span>119</span></span></div>
-            <div class="tile-ui"><img src="../img/Crunches-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">Abs<span>81</span></span></div>
-            <div class="tile-ui"><img src="../img/Barbell_Hip_Thrust-1.jpg" alt="" loading="lazy"><span class="tile-ui__name">Glutes</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="grid" data-moment="counter-rolls" style="margin-top: var(--s-8)">
-        <div class="span-3"><p class="t-stat">876</p><p class="t-small muted">exercises in the library</p></div>
-        <div class="span-3"><p class="t-stat">9</p><p class="t-small muted">areas in the picker</p></div>
-        <div class="span-3"><p class="t-stat">2</p><p class="t-small muted">languages, English and Hebrew</p></div>
-        <div class="span-3"><p class="t-stat">₪0</p><p class="t-small muted">no subscription, no ads</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section ground-surface" id="coach" aria-labelledby="coach-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="coach-h">A coach inside the app. <span class="muted">Coming soon, and only after the trainee approves.</span></h2>
-      </div>
-      <div class="grid">
-        <article class="card card--row card--open span-6">
-          <h3>The coach sends an invite</h3>
-          <p>The trainee accepts or declines. Until then, the coach sees no sets at all.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="An invite from a coach with accept and decline buttons"><div class="co-row">Invite from a coach<div class="co-btns"><b>Accept</b><b>Decline</b></div></div></div></div>
-        </article>
-        <article class="card card--row card--open span-6">
-          <h3>Remove access at any time</h3>
-          <p>One tap by the trainee, and the server blocks the coach at once, not just the screen.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="A connected coach with a remove access button"><div class="co-row">Your coach sees your workouts<div class="co-btns"><b>Remove access</b></div></div></div></div>
-        </article>
-      </div>
-      <div class="grid" style="margin-top: var(--s-6)">
-        <article class="card card--row card--open span-6">
-          <h3>Send a training plan</h3>
-          <p>The coach builds a plan, and it waits for the trainee on the workout screen.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="A weekly plan: legs on Sunday, back on Tuesday"><div class="co-row">Sunday<span>Legs, 5 exercises</span></div><div class="co-row">Tuesday<span>Back, 6 exercises</span></div></div></div>
-        </article>
-        <article class="card card--row card--open span-6">
-          <h3>Leave a note on a set</h3>
-          <p>A short note on an exercise or a workout, which the trainee sees next time.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="A coach's note on a Romanian Deadlift set"><div class="co-row">Romanian Deadlift<span>Keep your back straight going down</span></div></div></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="questions" aria-labelledby="questions-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="questions-h">Questions. <span class="muted">What people ask before they sign up.</span></h2>
-      </div>
-      <div class="faq faq--cols">
-        <div class="faq__item"><h3>Does it cost anything?</h3><p>No. There is no subscription, no ads and no paid version.</p></div>
-        <div class="faq__item"><h3>Do I need to install an app?</h3><p>No. SmartLift runs in your phone's browser, and you can add it to your home screen like an app.</p></div>
-        <div class="faq__item"><h3>Is it in English?</h3><p>Yes. Hebrew is the default, and you switch to English in the account menu.</p></div>
-        <div class="faq__item"><h3>What about a day I'm tired or sick?</h3><p>Mark the day as not a normal one, and it doesn't count as a drop in your progress.</p></div>
-        <div class="faq__item"><h3>I deleted a set by mistake. Now what?</h3><p>You have five seconds to undo, and the set comes back.</p></div>
-        <div class="faq__item"><h3>Who sees my workouts?</h3><p>Only you. A coach sees them only after you approve, and until you remove access.</p></div>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--word">
+    <div class="closing__cta">
       <div class="section-head--split">
         <div><h2 id="close-h">Sign up and start logging sets</h2><p class="t-lead">Trainee or coach, an email and a password, free.</p></div>
+        <a class="btn btn--primary btn--lg" href="/?auth=signup">Sign up free</a>
       </div>
-      <p class="close__word" aria-hidden="true" dir="ltr">SmartLift</p>
     </div>
     <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
-        </div>
-        <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#workout">Workout</a></li><li><a href="#how">Logging</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Exercises</h3><ul><li><a href="#exercises">Library</a></li><li><a href="#coach">Coach</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Help</h3><ul><li><a href="#questions">Questions</a></li><li><a href="https://github.com/Matan-Knobler/smartlift">The code on GitHub</a></li></ul></div>
+      <div class="foot">
+        <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
+        <a href="#workout">Workout</a>
+        <a href="#coach">Coach</a>
+        <a href="https://github.com/Matan-Knobler/smartlift">The code on GitHub</a>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 SmartLift</span>
