@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SmartLift: יומן אימוני כוח למתאמנים בחדר כושר</title>
+<title>SmartLift: יומן האימונים שלך לחדר הכושר</title>
 <meta name="description" content="אפליקציה חינמית בדפדפן של הטלפון לרישום סטים, עם 876 תרגילים, טיימר מנוחה ושיאים שמזוהים לבד.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="SmartLift: יומן אימוני כוח למתאמנים בחדר כושר">
+<meta property="og:title" content="SmartLift: יומן האימונים שלך לחדר הכושר">
 <meta property="og:description" content="רושמים משקל וחזרות בשתי לחיצות. חינם, בעברית ובאנגלית.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -45,10 +45,6 @@
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
-<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
 <style>
 /* page CSS: only inside visuals. Hebrew lines sit a touch looser than Latin at display sizes */
 h1, h2 { letter-spacing: -0.01em; }
@@ -70,7 +66,7 @@ h1, h2 { letter-spacing: -0.01em; }
 .wk-list b { display: block; font-weight: 500; color: var(--ink); direction: ltr; text-align: end; }
 .wk-list span { font-size: 14px; color: var(--muted); }
 .chip { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--surface); color: var(--muted); white-space: nowrap; }
-.chip--now { background: #06525c; color: #f7f9f8; }
+.wk-list .chip--now { background: #06525c; color: #f7f9f8; }
 .wk-open { padding: 20px 24px; display: grid; gap: 16px; }
 .wk-head { display: flex; gap: 16px; align-items: center; }
 .wk-head img { width: 92px; height: 92px; border-radius: 14px; object-fit: cover; }
@@ -112,86 +108,66 @@ h1, h2 { letter-spacing: -0.01em; }
   .wk-add { grid-column: 1 / -1; height: 48px; }
 }
 
-/* pinned-chapters visuals: each step's own picture of the app */
-.pc-ui { width: 100%; height: 100%; aspect-ratio: 4 / 3; background: var(--surface); padding: 28px; display: grid; align-content: center; gap: 10px; }
-.pc-areas { grid-template-columns: repeat(3, 1fr); align-content: stretch; }
-.pc-areas .tile-ui { margin: 0; position: relative; border-radius: 14px; overflow: hidden; min-height: 0; }
-.pc-areas img { width: 100%; height: 100%; object-fit: cover; }
-.pc-areas .tile-ui__name { position: absolute; inset: auto 0 0 0; padding: 8px 12px; background: #fff; color: var(--ink); font-weight: 500; font-size: 15px; }
-.pc-steppers { grid-template-columns: 1fr 1fr; }
-.pc-steppers .wk-step { height: 96px; padding: 0 16px; background: #fff; }
-.pc-steppers .wk-step b { font-size: 40px; }
-.pc-steppers .wk-step small { display: block; font-size: 14px; color: var(--muted); text-align: center; }
-.pc-steppers .wk-add { grid-column: 1 / -1; height: 64px; font-size: 18px; }
-.pc-steppers .pc-rest { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 12px; background: #fff; color: var(--ink); }
-.pc-steppers .pc-rest b { font-size: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.pc-sets .wk-sets li { background: #fff; height: 60px; font-size: 18px; }
-.pc-sets .wk-sets .is-rec { background: var(--ink); }
-.pc-sets .pc-best { display: flex; justify-content: space-between; align-items: baseline; padding: 16px; border-radius: 12px; background: #fff; color: var(--ink); }
-.pc-sets .pc-best b { font-size: 40px; font-weight: 500; }
-
 /* RTL: arrows point the way the reader goes */
 [dir="rtl"] .m-arrow, [dir="rtl"] .link svg { transform: scaleX(-1); }
 [dir="rtl"] .link::after { content: "\2190"; }
-/* RTL: the chapter rule sits on the reading edge */
-[dir="rtl"] [data-moment="pinned-chapters"] .mo-pc__step { padding-left: 0; padding-right: var(--s-5); border-left: 0; border-right: 2px solid var(--line); }
-[dir="rtl"] [data-moment="pinned-chapters"].is-live .mo-pc__step.is-on { border-right-color: var(--accent); }
-@media (max-width: 1023px) { [dir="rtl"] [data-moment="pinned-chapters"] .mo-pc__step { border-right: 0; padding-right: 0; } }
 /* the film's play button: a solid label, so it reads on any frame */
 .hero--split .ly-play__label { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--p-inv-bg); color: var(--p-inv-ink); }
-/* A section is at least one (or two) screens tall and grows with its content, so on a short or
-   narrow window nothing runs into the next section. The live chapters keep their exact two screens */
+/* A section is at least one screen tall and grows with its content, so on a short or
+   narrow window nothing runs into the next section */
 main > section:not(.hero):not(.is-live), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
 @media (min-width: 1024px) and (max-height: 760px) {
   .hero--split h1 { font-size: 46px; }
   .hero--split .hero__lead { font-size: 17px; }
 }
-/* pinned-chapters at rest: the drawn visuals keep the kit's row height (30svh, 26svh on a phone) */
-[data-moment="pinned-chapters"]:not(.is-live) .pc-ui { aspect-ratio: auto; height: auto; padding: 16px; align-content: start; }
-[data-moment="pinned-chapters"]:not(.is-live) .pc-areas .tile-ui { aspect-ratio: 16 / 10; }
+/* Sections that are as tall as what's in them, not a whole screen */
+main > .section--short.section--short:not(.hero), footer.closing.closing { min-height: 0; padding-block: clamp(48px, 9vh, 80px); }
+/* The footer in the page's own colors */
+footer.closing.closing { --ground-bg: var(--p-bg); --ground-ink: var(--p-ink); --ground-surface: #fff; --ground-muted: var(--p-muted); --ground-accent: var(--p-accent); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; }
+/* The logo reads left to right, so its own "end" is the wrong side on a Hebrew page. The link after it makes the gap */
+.foot a:nth-child(2) { margin-inline-start: auto; }
+/* Coach: what it does, next to the week on the bar */
+.coach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 5vw, 64px); align-items: center; }
+.coach h3 { margin: 20px 0 2px; font-size: 18px; font-weight: 500; }
+.coach p { margin: 0; max-width: 46ch; }
+.coach__week { background: var(--p-bg); border-radius: 24px; padding: 28px 30px 18px; }
+.coach__week strong { font-size: 22px; font-weight: 500; }
+.coach__week ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.coach__week li { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 62px; font-weight: 500; }
+/* Seven equal days that give way before the name does */
+.bar { position: relative; display: flex; flex: 0 1 266px; min-width: 0; }
+.bar::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: #a9c1bd; }
+.bar i { position: relative; flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; }
+.bar .on::before, .bar .on::after { content: ""; grid-area: 1 / 1; }
+.bar .on::before { width: 13px; height: 42px; margin-inline-end: 9px; border-radius: 5px; background: #3b7247; }
+.bar .on::after { width: 7px; height: 28px; margin-inline-start: 13px; border-radius: 3px; background: #4f8a5b; }
+@media (max-width: 899px) {
+  .coach { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .coach__week { padding: 22px 20px 10px; }
+  .coach__week li { gap: 8px; font-size: 15px; }
+  .bar { flex-basis: 176px; }
+}
 @media (max-width: 639px) {
-  [data-moment="pinned-chapters"]:not(.is-live) .pc-ui { padding: 12px; gap: 8px; }
-  .pc-areas .tile-ui:nth-child(n+4) { display: none; }
-  .pc-steppers .wk-step { height: 64px; } .pc-steppers .wk-step b { font-size: 26px; }
-  .pc-steppers .wk-add { height: 44px; } .pc-steppers .pc-rest { display: none; }
-  .pc-sets .pc-best { display: none; } .pc-sets .wk-sets li { height: 44px; font-size: 15px; }
+  .foot .nav__logo { flex-basis: 100%; }
+  [dir="rtl"] .foot .nav__logo { justify-content: flex-end; }
+  .foot a:nth-child(2) { margin-inline-start: 0; }
+}
+@media (max-width: 359px) {
+  .coach__week { padding-inline: 16px; }
+  .coach__week li { font-size: 14px; }
+  .wk-sets li { grid-template-columns: 12px 1fr auto; gap: 8px; padding: 0 10px; font-size: 14px; }
+  .wk-stats dd { font-size: 20px; }
+  .wk-step b { font-size: 14px; white-space: nowrap; }
 }
 
-/* exercise library: the real area cards from the picker */
-.areas-wall { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 12px; height: 100%; }
-.areas-wall .tile-ui { margin: 0; position: relative; border-radius: var(--r-md); overflow: hidden; }
-.areas-wall img { width: 100%; height: 100%; object-fit: cover; transition: transform 400ms cubic-bezier(.22,1,.36,1); }
-.areas-wall .tile-ui__name { position: absolute; inset: auto 0 0 0; padding: 10px 14px; background: #fff; color: var(--ink); font-weight: 500; display: flex; justify-content: space-between; }
-.areas-wall .tile-ui__name span { color: var(--muted); font-weight: 400; font-size: 14px; }
-.lib-frame { height: min(520px, var(--ly-fit, 520px)); }
-@media (max-width: 1023px) { .lib-frame { height: 420px; margin-top: var(--s-7); } }
-@media (max-width: 639px) { .lib-frame { height: 360px; } .areas-wall { grid-template-columns: repeat(2, 1fr); } .areas-wall .tile-ui:nth-child(n+5) { display: none; } }
-
-#coach .card p { color: var(--ink); }
-footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
-/* digits roll left to right even on a Hebrew page, so 876 never reads 678 */
-[data-moment="counter-rolls"] .t-stat { direction: ltr; unicode-bidi: isolate; text-align: right; }
-/* questions: two columns across the page, so the section isn't half empty */
-.faq--cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
-/* both columns start level: the second item has no rule above it to sit under */
-.faq--cols > .faq__item:nth-child(2) { padding-top: 0; }
-@media (max-width: 767px) { .faq--cols { grid-template-columns: minmax(0, 1fr); } .faq--cols > .faq__item:nth-child(2) { padding-top: var(--s-5); } }
-/* coach cards: small pieces of the coach screens */
-#coach .panel { --p-h: 150px; }
-.co-ui { position: absolute; inset: 20px 20px auto; display: grid; gap: 8px; }
-.co-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #fff; color: var(--ink); font-size: 15px; }
-.co-row span { color: var(--muted); font-size: 14px; }
-.co-btns { display: flex; gap: 8px; }
-.co-btns b { padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: 14px; background: var(--ink); color: var(--bg); }
-.co-btns b + b { background: var(--surface); color: var(--ink); }
-/* a phone keeps the four coach lines and drops their small pictures, so the section stays one screen */
-@media (max-width: 639px) { #coach .panel { --p-h: 84px; } #coach .card p { display: none; } #coach .co-ui { inset: 12px 12px auto; } }
 </style>
 </head>
 <body>
 <!-- type: software
      deal: hero film, nav nav-centre, close close-word, footer footer-statement, rhythm surface-pairs, buttons tonal, mark initial, palette teal-on-paper, type instrument (Hebrew: IBM Plex Sans Hebrew), radius round, ground sky
-     moments: pinned-chapters (#how), counter-rolls (the figures row at the foot of #exercises) -->
+     -->
 
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
@@ -199,10 +175,8 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
     <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
     <nav class="nav__links" aria-label="ראשי">
       <div class="nav__item"><a class="nav__link" href="#workout">אימון</a></div>
-      <div class="nav__item"><a class="nav__link" href="#how">רישום</a></div>
-      <div class="nav__item"><a class="nav__link" href="#exercises">תרגילים</a></div>
       <div class="nav__item"><a class="nav__link" href="#coach">מאמן</a></div>
-      <div class="nav__item"><a class="nav__link" href="#questions">שאלות</a></div>
+      <div class="nav__item"><a class="nav__link" href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a></div>
     </nav>
     <div class="nav__actions">
       <a class="nav__link" href="en/index.html" data-lang="en" lang="en">English</a>
@@ -219,9 +193,9 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <h1 id="hero-h">יומן אימוני כוח למתאמנים בחדר כושר</h1>
-        <p class="hero__lead">רושמים משקל וחזרות בשתי לחיצות. SmartLift סופר זמן ונפח, מזהה שיאים ומסמן את ימי האימון בשבוע. 876 תרגילים, בחינם.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="/?auth=signup">פתח חשבון חינם</a><a class="btn btn--secondary" href="#how">ראה איך נרשם סט</a></div>
+        <h1 id="hero-h">יומן האימונים שלך לחדר הכושר</h1>
+        <p class="hero__lead">רושמים כל סט בשתי לחיצות, ורואים את ההתקדמות: זמן, נפח ושיאים. 876 תרגילים, בחינם ובלי להוריד אפליקציה.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/?auth=signup">פתח חשבון חינם</a><a class="btn btn--secondary" href="#workout">ככה זה נראה</a></div>
       </div>
       <div class="hero__media span-7 start-6">
         <!-- The landing film, saved beside this page as hero.mp4 (Mixkit clip 44411, free license), so nothing loads from another site -->
@@ -237,8 +211,8 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
   <section class="section" id="workout" aria-labelledby="workout-h">
     <div class="wrap">
       <div class="grid">
-        <h2 id="workout-h" class="span-5">האימון של היום במסך אחד</h2>
-        <p class="span-6 start-7 t-lead">בצד התרגילים שעשית היום. בתרגיל הפתוח: הסטים, הסט הבא כבר ממולא, וטיימר מנוחה שמתחיל לבד אחרי כל סט. <a class="link" href="#exercises">ראה את התרגילים</a></p>
+        <h2 id="workout-h" class="span-5">כל האימון במסך אחד</h2>
+        <p class="span-6 start-7 t-lead">רואים את הסטים שעשית, הסט הבא כבר מוכן לרישום, וטיימר המנוחה מתחיל לבד.</p>
       </div>
       <div class="ui app fill" role="img" aria-label="מסך האימון: רשימת תרגילי היום, ובתרגיל הפתוח שלושה סטים, שיא חדש של 95 ק״ג וטיימר מנוחה">
         <div class="app__pane app__pane--list">
@@ -280,144 +254,46 @@ footer .close__word { font-size: min(15vw, 216px); line-height: 1; }
     </div>
   </section>
 
-  <section class="section" id="how" style="--h: 2; --hm: 2" data-moment="pinned-chapters" aria-labelledby="how-h">
-    <div class="wrap mo-pc__grid">
-      <div class="mo-pc__text">
-        <h2 id="how-h">איך נרשם סט בחדר הכושר</h2>
-        <ol class="mo-pc__steps">
-          <li class="mo-pc__step">
-            <h3>בוחרים תרגיל לפי אזור</h3>
-            <p>תשעה אזורים עם תמונה אמיתית, או חיפוש לפי שם. לכל תרגיל תמונה של תחילת התנועה וסופה.</p>
-            <figure class="mo-pc__visual"><div class="pc-ui pc-areas" role="img" aria-label="מסך בחירת תרגיל: אזורי רגליים, חזה, גב, כתפיים, יד קדמית ויד אחורית">
-              <div class="tile-ui"><img src="img/Barbell_Squat-0.jpg" alt=""><span class="tile-ui__name">רגליים</span></div>
-              <div class="tile-ui"><img src="img/Barbell_Bench_Press_-_Medium_Grip-1.jpg" alt=""><span class="tile-ui__name">חזה</span></div>
-              <div class="tile-ui"><img src="img/Barbell_Deadlift-0.jpg" alt=""><span class="tile-ui__name">גב</span></div>
-              <div class="tile-ui"><img src="img/Standing_Military_Press-0.jpg" alt=""><span class="tile-ui__name">כתפיים</span></div>
-              <div class="tile-ui"><img src="img/Barbell_Curl-0.jpg" alt=""><span class="tile-ui__name">יד קדמית</span></div>
-              <div class="tile-ui"><img src="img/Dips_-_Triceps_Version-0.jpg" alt=""><span class="tile-ui__name">יד אחורית</span></div>
-            </div></figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>מוסיפים משקל וחזרות</h3>
-            <p>הערכים של הסט הקודם כבר שם. משנים בפלוס ובמינוס, לוחצים הוסף סט, וטיימר המנוחה מתחיל.</p>
-            <figure class="mo-pc__visual"><div class="pc-ui pc-steppers" role="img" aria-label="הוספת סט: 95 קילוגרם, 5 חזרות, וטיימר מנוחה של דקה ושתים עשרה שניות">
-              <div class="wk-step"><i>−</i><div><b>95</b><small>ק״ג</small></div><i>+</i></div>
-              <div class="wk-step"><i>−</i><div><b>5</b><small>חזרות</small></div><i>+</i></div>
-              <span class="wk-add">הוסף סט</span>
-              <div class="pc-rest"><span>מנוחה</span><b>1:12</b></div>
-            </div></figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>השיא מסומן לבד</h3>
-            <p>סט שעובר את הכי כבד שעשית בתרגיל מסומן כשיא, והשיא האחרון מתעדכן בראש המסך.</p>
-            <figure class="mo-pc__visual"><div class="pc-ui pc-sets" role="img" aria-label="שלושה סטים, השלישי מסומן כשיא חדש של 95 קילוגרם">
-              <div class="pc-best"><span>שיא אחרון, Romanian Deadlift</span><b>95 ק״ג</b></div>
-              <ol class="wk-sets">
-                <li><span>1</span><span>8 חזרות</span><b>80 ק״ג</b></li>
-                <li><span>2</span><span>6 חזרות</span><b>90 ק״ג</b></li>
-                <li class="is-rec"><span>3</span><span>5 חזרות, שיא חדש</span><b>95 ק״ג</b></li>
-              </ol>
-            </div></figure>
-          </li>
-        </ol>
+  <section class="section section--short ground-surface" id="coach" aria-labelledby="coach-h">
+    <div class="wrap"><div class="coach">
+      <div>
+        <h2 id="coach-h">יש לך מאמן? <span class="muted">בקרוב תעבדו כאן יחד.</span></h2>
+        <h3>מתחברים עם קוד</h3>
+        <p>המאמן נותן לך קוד, ואתה שולח לו בקשה. בלי בקשה ממך הוא לא רואה כלום.</p>
+        <h3>מנתקים בכל רגע</h3>
+        <p>לחיצה אחת, והוא כבר לא רואה את האימונים שלך.</p>
+        <h3>תוכנית והערות</h3>
+        <p>הוא שולח תוכנית ומעיר על תרגילים, והכל מחכה לך במסך האימון.</p>
       </div>
-      <div class="mo-pc__visuals frame"></div>
-    </div>
+      <!-- The coach's screen: a bar for each trainee's last seven days, and a plate for each day they trained -->
+      <div class="coach__week" role="img" aria-label="השבוע של ארבעה מתאמנים: משקולת על המוט בכל יום שהתאמנו">
+        <strong>התאמנו בשבוע האחרון</strong>
+        <ul>
+          <li><bdi dir="ltr">yossi.levi</bdi><span class="bar"><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i></span></li>
+          <li><bdi dir="ltr">noa.bar</bdi><span class="bar"><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></span></li>
+          <li><bdi dir="ltr">tamar.shaked</bdi><span class="bar"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span></li>
+          <li><bdi dir="ltr">daniel.azulay</bdi><span class="bar"><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></li>
+        </ul>
+      </div>
+    </div></div>
   </section>
 
-  <section class="section" id="exercises" aria-labelledby="exercises-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5">
-          <h2 id="exercises-h">876 תרגילים עם תמונות</h2>
-          <p class="t-lead" style="margin-top: var(--s-5)">כל תרגיל מגיע עם אזור, ציוד, השרירים שעובדים ותמונה של תחילת התנועה וסופה. השמות עדיין באנגלית, והנפוצים מתורגמים בקרוב.</p>
-          <p style="margin-top: var(--s-5)"><a class="link" href="#how">ראה איך בוחרים תרגיל</a></p>
-        </div>
-        <div class="frame span-6 start-7 lib-frame">
-          <div class="areas-wall" role="img" aria-label="כרטיסי האזורים במסך בחירת התרגיל, עם מספר התרגילים בכל אזור">
-            <div class="tile-ui"><img src="img/Barbell_Squat-1.jpg" alt="" loading="lazy"><span class="tile-ui__name">רגליים<span>178</span></span></div>
-            <div class="tile-ui"><img src="img/Barbell_Bench_Press_-_Medium_Grip-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">חזה<span>69</span></span></div>
-            <div class="tile-ui"><img src="img/Pullups-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">גב<span>90</span></span></div>
-            <div class="tile-ui"><img src="img/Standing_Military_Press-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">כתפיים<span>119</span></span></div>
-            <div class="tile-ui"><img src="img/Crunches-0.jpg" alt="" loading="lazy"><span class="tile-ui__name">בטן<span>81</span></span></div>
-            <div class="tile-ui"><img src="img/Barbell_Hip_Thrust-1.jpg" alt="" loading="lazy"><span class="tile-ui__name">ישבן</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="grid" data-moment="counter-rolls" style="margin-top: var(--s-8)">
-        <div class="span-3"><p class="t-stat">876</p><p class="t-small muted">תרגילים במאגר</p></div>
-        <div class="span-3"><p class="t-stat">9</p><p class="t-small muted">אזורים בבחירת תרגיל</p></div>
-        <div class="span-3"><p class="t-stat">2</p><p class="t-small muted">שפות, עברית ואנגלית</p></div>
-        <div class="span-3"><p class="t-stat">0 ₪</p><p class="t-small muted">בלי מנוי ובלי פרסומות</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section ground-surface" id="coach" aria-labelledby="coach-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="coach-h">מאמן בתוך האפליקציה. <span class="muted">בקרוב, ורק אחרי שהמתאמן מאשר.</span></h2>
-      </div>
-      <div class="grid">
-        <article class="card card--row card--open span-6">
-          <h3>המאמן שולח הזמנה</h3>
-          <p>המתאמן מאשר או דוחה. עד שאישר, המאמן לא רואה אף סט.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="הזמנה ממאמן עם כפתורי אישור ודחייה"><div class="co-row">הזמנה ממאמן<div class="co-btns"><b>אשר</b><b>דחה</b></div></div></div></div>
-        </article>
-        <article class="card card--row card--open span-6">
-          <h3>מבטלים גישה בכל רגע</h3>
-          <p>לחיצה אחת אצל המתאמן, והשרת חוסם את המאמן מיד, לא רק המסך.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="שורת מאמן מחובר עם כפתור ביטול גישה"><div class="co-row">המאמן שלך רואה את האימונים<div class="co-btns"><b>בטל גישה</b></div></div></div></div>
-        </article>
-      </div>
-      <div class="grid" style="margin-top: var(--s-6)">
-        <article class="card card--row card--open span-6">
-          <h3>שולחים תוכנית אימון</h3>
-          <p>המאמן בונה תוכנית, והיא מחכה למתאמן במסך האימון.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="תוכנית שבועית: רגליים ביום ראשון, גב ביום שלישי"><div class="co-row">יום ראשון<span>רגליים, 5 תרגילים</span></div><div class="co-row">יום שלישי<span>גב, 6 תרגילים</span></div></div></div>
-        </article>
-        <article class="card card--row card--open span-6">
-          <h3>כותבים הערה על סט</h3>
-          <p>הערה קצרה על תרגיל או אימון, שהמתאמן רואה בפעם הבאה.</p>
-          <div class="panel"><div class="co-ui" role="img" aria-label="הערה של מאמן על סט של Romanian Deadlift"><div class="co-row">Romanian Deadlift<span>גב ישר בירידה</span></div></div></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="questions" aria-labelledby="questions-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="questions-h">שאלות. <span class="muted">מה ששואלים לפני שפותחים חשבון.</span></h2>
-      </div>
-      <div class="faq faq--cols">
-        <div class="faq__item"><h3>זה עולה כסף?</h3><p>לא. אין מנוי, אין פרסומות ואין גרסה בתשלום.</p></div>
-        <div class="faq__item"><h3>צריך להוריד אפליקציה?</h3><p>לא. SmartLift רץ בדפדפן של הטלפון, ושומרים אותו למסך הבית כמו אפליקציה.</p></div>
-        <div class="faq__item"><h3>אפשר באנגלית?</h3><p>כן. עברית היא ברירת המחדל, ומחליפים לאנגלית בתפריט של החשבון.</p></div>
-        <div class="faq__item"><h3>מה עם יום שבו אני עייף או חולה?</h3><p>מסמנים את היום כלא רגיל, והוא לא נספר כירידה בהתקדמות.</p></div>
-        <div class="faq__item"><h3>מחקתי סט בטעות. מה עושים?</h3><p>יש חמש שניות לבטל את המחיקה, והסט חוזר למקומו.</p></div>
-        <div class="faq__item"><h3>מי רואה את האימונים שלי?</h3><p>רק אתה. מאמן רואה אותם רק אחרי שאישרת, ועד שתבטל.</p></div>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--word">
+    <div class="closing__cta">
       <div class="section-head--split">
-        <div><h2 id="close-h">פתח חשבון והתחל לרשום סטים</h2><p class="t-lead">מתאמן או מאמן, אימייל וסיסמה, בחינם.</p></div>
+        <div><h2 id="close-h">האימון הבא שלך מתחיל כאן</h2><p class="t-lead">אימייל, סיסמה וזהו. בחינם.</p></div>
+        <a class="btn btn--primary btn--lg" href="/?auth=signup">פתח חשבון חינם</a>
       </div>
-      <p class="close__word" aria-hidden="true" dir="ltr">SmartLift</p>
     </div>
     <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
-        </div>
-        <div class="span-2 footer__col"><h3>אפליקציה</h3><ul><li><a href="#workout">אימון</a></li><li><a href="#how">רישום</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>תרגילים</h3><ul><li><a href="#exercises">המאגר</a></li><li><a href="#coach">מאמן</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>עזרה</h3><ul><li><a href="#questions">שאלות</a></li><li><a href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a></li></ul></div>
+      <div class="foot">
+        <a class="nav__logo" href="#top" dir="ltr"><span class="mark mark--initial" aria-hidden="true">S</span>SmartLift</a>
+        <a href="#workout">אימון</a>
+        <a href="#coach">מאמן</a>
+        <a href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 SmartLift</span>
