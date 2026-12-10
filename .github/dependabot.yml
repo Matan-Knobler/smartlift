@@ -1,0 +1,16 @@
+# Opens a pull request when a library or a GitHub Action has a newer version, so updates
+# (and security fixes) don't wait for someone to remember. Each one runs through CI first
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
