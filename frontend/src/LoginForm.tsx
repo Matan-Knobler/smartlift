@@ -68,6 +68,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder={t("emailPlaceholder")}
+        // The placeholder disappears while typing, so screen readers get the name from here
+        aria-label={t("emailPlaceholder")}
       />
       <input
         type="password"
@@ -78,6 +80,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         placeholder={t("passwordPlaceholder")}
+        aria-label={t("passwordPlaceholder")}
       />
       {/* Locked while waiting, so it shows something is happening and can't be sent twice */}
       <button type="submit" className="primary-button" disabled={sending}>
