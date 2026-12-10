@@ -10,6 +10,11 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    ignore:
+      # typescript-eslint, which checks our code in CI, only supports TypeScript below 6.1.
+      # Remove this once it supports 7
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
