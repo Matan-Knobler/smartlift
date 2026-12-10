@@ -67,3 +67,22 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
   await expect(page.locator('.workout-start')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+// The laptop screen is one page: with the rest timer showing it must not scroll (it once overflowed by 19px)
+test('laptop screen does not scroll while the rest timer shows', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 583 })
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`fit${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('password123')
+  await page.locator('button[type=submit]').click()
+
+  await page.locator('.workout-start').click()
+  await chooseExercise(page, 'squat')
+  await addSet(page, '60', '5')
+  await expect(page.locator('.rest')).toBeVisible()
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+})
