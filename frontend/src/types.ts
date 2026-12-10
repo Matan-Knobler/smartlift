@@ -33,6 +33,22 @@ export type User = {
   id: number
   email: string
   role: string
+  // A coach's code for trainees to enter. null for trainees, and until a coach makes one
+  coach_code: string | null
+}
+
+// A request or a link between a coach and a trainee. The email is the other person's
+export type CoachLink = {
+  id: number
+  trainee_id: number
+  email: string
+  created_at: string
+  // null while the coach hasn't accepted yet. Until then the three below are empty
+  accepted_at: string | null
+  last_workout_at: string | null
+  last_readiness: Readiness | null
+  // When each workout of the last seven days started
+  recent_workouts: string[]
 }
 
 // An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen

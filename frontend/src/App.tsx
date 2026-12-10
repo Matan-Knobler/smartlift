@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
@@ -21,6 +22,9 @@ import { greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 
+// Its own file, downloaded only by coaches
+const CoachHome = lazy(() => import('./CoachHome'))
+
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
 const SESSION_EXPIRED = "sessionExpired"
@@ -31,6 +35,8 @@ const MAX_REPS = 300
 
 function App() {
   const { t, i18n } = useTranslation()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   // null means nobody is logged in, so a login or sign-up form is shown
   const [user, setUser] = useState<User | null>(null)
   // This week's workouts, for the day rings at the top and the week summary
@@ -155,11 +161,17 @@ function App() {
     [resetToLoggedOut]
   )
 
+  // Sends a request as the logged-in user, and fails on any answer that isn't a success
+  const request = useCallback(
+    (path: string, options?: RequestInit) => apiFetch(path, options).then(checkResponse),
+    [checkResponse]
+  )
+
   // Reads a list or object from the server. Checked before reading: an error answer is an object,
   // not a list, and using it as a list crashed the whole page
   const getJson = useCallback(
-    (path: string) => apiFetch(path).then(checkResponse).then((response) => response.json()),
-    [checkResponse]
+    (path: string) => request(path).then((response) => response.json()),
+    [request]
   )
 
   // Builds a .catch handler that shows the given message,
@@ -276,7 +288,7 @@ function App() {
     setUser(loggedInUser)
     setError(null)
     // The ?auth=... came from the landing page and means nothing once logged in
-    window.history.replaceState(null, "", "/")
+    navigate("/", { replace: true })
   }
 
   // Stops the Undo countdown without deleting anything
@@ -487,6 +499,10 @@ function App() {
     setTimeout(() => form.classList.remove("nudge"), 700)
   }
 
+  // A coach lands on their trainees, and their own workouts are one tab away.
+  // For a trainee every address is the workout screen
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout"
+
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
@@ -494,6 +510,12 @@ function App() {
         <h1>
           <Logo />
         </h1>
+        {user?.role === "coach" && (
+          <nav className="coach-tabs" aria-label={t("coachTabs")}>
+            <NavLink to="/" end>{t("myTrainees")}</NavLink>
+            <NavLink to="/workout">{t("myWorkouts")}</NavLink>
+          </nav>
+        )}
         <div className="header-actions">
           {user ? (
             <AccountMenu email={user.email} onLogout={handleLogout} />
@@ -510,7 +532,7 @@ function App() {
           <button className="primary-button" onClick={retryLogin}>{t("retry")}</button>
         </section>
       )}
-      {error && <p className="error">{t(error)}</p>}
+      {error && !onCoachHome && <p className="error">{t(error)}</p>}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && authMode !== null && (
         <section className="auth">
@@ -522,7 +544,12 @@ function App() {
           <a className="switch-form" href={landingPage}>{t("backToHome")}</a>
         </section>
       )}
-      {user && (
+      {onCoachHome && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <CoachHome code={user.coach_code} request={request} onUserChange={setUser} />
+        </Suspense>
+      )}
+      {user && !onCoachHome && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
         // and a wide main column with adding a set and the exercises
         <div className="workout-layout">
@@ -604,7 +631,7 @@ function App() {
           </div>
         </div>
       )}
-      {user && <BottomNav onAdd={goToAdd} />}
+      {user && !onCoachHome && <BottomNav onAdd={goToAdd} />}
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">

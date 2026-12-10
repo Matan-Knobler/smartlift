@@ -9,9 +9,10 @@ from sqlmodel import Session, SQLModel, create_engine
 
 # Importing database registers the switch that turns foreign keys on
 import database  # noqa: F401
+import coaching
 import main
 from helpers import VALID_SET, count_queries, log_in
-from models import CoachLink, User
+from models import CoachLink, User, Workout
 
 NOW = datetime(2026, 12, 10, tzinfo=timezone.utc)
 DANA, RON, YOSSI, NOA = 1, 2, 3, 4
@@ -305,12 +306,38 @@ def test_looking_does_not_end_a_forgotten_workout(dana, yossi, monkeypatch):
     assert dana.get(address, params={"since": SINCE}).json()[0]["ended_at"] is None
 
 
-def test_last_workout_shows_only_after_accepting(dana, yossi):
-    train(yossi)
+def test_training_shows_in_the_list_only_after_accepting(dana, yossi):
+    workout_id = train(yossi)
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "injured"})
     link_id = request_link(yossi, dana)
-    assert dana.get("/coach-links").json()[0]["last_workout_at"] is None
+    [waiting] = dana.get("/coach-links").json()
+    assert (waiting["last_workout_at"], waiting["last_readiness"], waiting["recent_workouts"]) == (None, None, [])
     dana.post(f"/coach-links/{link_id}/accept")
-    assert dana.get("/coach-links").json()[0]["last_workout_at"] is not None
+    [link] = dana.get("/coach-links").json()
+    assert link["last_readiness"] == "injured"
+    assert link["recent_workouts"] == [link["last_workout_at"]]
+
+
+def test_readiness_in_the_list_is_from_the_newest_workout(dana, yossi):
+    link_up(yossi, dana)
+    injured = train(yossi)
+    yossi.patch(f"/workouts/{injured}", json={"readiness": "injured"})
+    yossi.post(f"/workouts/{injured}/end")
+    train(yossi)
+    # The newest one is a normal day, so the old injury is no longer news
+    assert dana.get("/coach-links").json()[0]["last_readiness"] is None
+
+
+def test_recent_workouts_go_to_the_right_trainee_and_stop_after_a_week(session):
+    for trainee_id in (YOSSI, NOA):
+        session.add(CoachLink(coach_id=DANA, trainee_id=trainee_id, created_at=NOW, accepted_at=NOW))
+    now = datetime.now(timezone.utc)
+    for trainee_id, days_ago in [(YOSSI, 1), (YOSSI, 3), (YOSSI, 8), (NOA, 2), (RON, 1)]:
+        started = now - timedelta(days=days_ago)
+        session.add(Workout(user_id=trainee_id, started_at=started, ended_at=started))
+    session.commit()
+    links = coaching.list_links(user=session.get(User, DANA), session=session)
+    assert {link.trainee_id: len(link.recent_workouts) for link in links} == {YOSSI: 2, NOA: 1}
 
 
 def test_listing_trainee_workouts_sends_the_same_queries_for_one_or_many(dana, yossi):

@@ -1,7 +1,8 @@
 """Coaches and trainees: linking the two, and what a coach may see of a linked trainee."""
 
 import secrets
-from datetime import datetime, timezone
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import AwareDatetime
@@ -134,27 +135,43 @@ def list_links(
         my_side, other_side = CoachLink.coach_id, CoachLink.trainee_id
     else:
         my_side, other_side = CoachLink.trainee_id, CoachLink.coach_id
-    last_workout_at = (
-        select(func.max(Workout.started_at))
-        .where(Workout.user_id == CoachLink.trainee_id, col(CoachLink.accepted_at).is_not(None))
-        .correlate(CoachLink)
-        .scalar_subquery()
-        .label("last_workout_at")
-    )
-    # One query for the links, the emails and the last workouts together, however many trainees there are
-    return session.exec(
+
+    def of_last_workout(column):
+        """One column of the trainee's newest workout, or null while the request is waiting."""
+        return (
+            select(column)
+            .where(Workout.user_id == CoachLink.trainee_id, col(CoachLink.accepted_at).is_not(None))
+            .order_by(col(Workout.started_at).desc())
+            .limit(1)
+            .correlate(CoachLink)
+            .scalar_subquery()
+        )
+
+    # Two queries in all, however many trainees there are: the links, then everyone's recent workouts
+    links = session.exec(
         select(
             CoachLink.id,
             CoachLink.trainee_id,
             User.email,
             CoachLink.created_at,
             CoachLink.accepted_at,
-            last_workout_at,
+            of_last_workout(Workout.started_at).label("last_workout_at"),
+            of_last_workout(Workout.readiness).label("last_readiness"),
         )
         .join(User, col(User.id) == other_side)
         .where(my_side == user.id, col(CoachLink.ended_at).is_(None))
         .order_by(col(CoachLink.id))
     ).all()
+    accepted = [link.trainee_id for link in links if link.accepted_at is not None]
+    week_ago = datetime.now(timezone.utc) - timedelta(days=7)
+    recent = defaultdict(list)
+    for trainee_id, started_at in session.exec(
+        select(Workout.user_id, Workout.started_at)
+        .where(col(Workout.user_id).in_(accepted), Workout.started_at >= week_ago)
+        .order_by(col(Workout.started_at))
+    ):
+        recent[trainee_id].append(started_at)
+    return [CoachLinkPublic(**link._mapping, recent_workouts=recent[link.trainee_id]) for link in links]
 
 
 @router.post("/coach-links/{link_id}/accept", status_code=204)
