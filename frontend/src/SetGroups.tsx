@@ -76,7 +76,7 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
             <div className="set-group-header">
               {images.length > 0 && (
                 <div className="set-group-images">
-                  {images.map((src) => <img key={src} src={src} alt="" />)}
+                  {images.map((src) => <img key={src} src={src} alt="" loading="lazy" />)}
                 </div>
               )}
               {position === 0 ? (
@@ -102,7 +102,7 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
               {group.map((set, index) => ({ set, index }))
                 .filter(({ index }) => showAll || index >= group.length - VISIBLE_SETS)
                 .map(({ set, index }) => (
-                  <li key={set.id} className="set-row">
+                  <li key={set.id} className={set.id < 0 ? "set-row pending" : "set-row"}>
                     {/* A record gets an orange trophy instead of the green check */}
                     <span className={set.is_record ? "set-check record" : "set-check"} aria-hidden="true">
                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
@@ -115,7 +115,7 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
                     </span>
                     <span className="set-pill"><b>{set.reps}</b> {t("repsShort")}</span>
                     <span className="set-number">{index + 1}</span>
-                    <button className="delete-button" onClick={() => onDelete(set)} aria-label={t("deleteSet", { number: index + 1 })}>
+                    <button className="delete-button" disabled={set.id < 0} onClick={() => onDelete(set)} aria-label={t("deleteSet", { number: index + 1 })}>
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                         strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
