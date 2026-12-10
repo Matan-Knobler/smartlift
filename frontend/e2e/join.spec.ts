@@ -17,6 +17,8 @@ test('a new trainee joins from the coach\'s link', async ({ page: coach, browser
   await coach.goto('/?auth=signup')
   const coachEmail = await signUp(coach, 'dana', 'מאמן')
   await coach.getByRole('button', { name: 'צור קוד' }).click()
+  await coach.getByRole('button', { name: 'שתף', exact: true }).click()
+  await expect(coach.getByRole('img', { name: /QR/ })).toBeVisible()
   await coach.getByRole('button', { name: 'העתק קישור' }).click()
   await expect(coach.getByRole('button', { name: 'הועתק' })).toBeVisible()
   const link = await coach.evaluate(() => navigator.clipboard.readText())
@@ -69,4 +71,17 @@ test('a new trainee joins from the coach\'s link', async ({ page: coach, browser
   // Every other address still opens the workout screen
   await trainee.getByRole('link', { name: 'לאימונים שלי' }).click()
   await expect(trainee.locator('.workout-start')).toBeVisible()
+})
+
+// A phone on plain Wi-Fi has no navigator.clipboard. The link stays on screen and the button must not say "copied"
+test('the share window explains when copying is not available', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.goto('/?auth=signup')
+  await signUp(page, 'dana', 'מאמן')
+  await page.getByRole('button', { name: 'צור קוד' }).click()
+  await page.getByRole('button', { name: 'שתף', exact: true }).click()
+  await page.getByRole('button', { name: 'העתק קישור' }).click()
+  await expect(page.getByRole('status')).toContainText('ההעתקה לא זמינה')
+  await expect(page.getByRole('button', { name: 'הועתק' })).toHaveCount(0)
+  await expect(page.getByRole('dialog').locator('code')).toContainText('/join/')
 })
