@@ -12,6 +12,7 @@ from sqlmodel import Session, col, select
 
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, get_session, run_migrations
+from login_limiter import LoginLimiter
 from models import Exercise, User, Workout, WorkoutSet
 from schemas import (
     ExerciseDetail,
@@ -23,10 +24,11 @@ from schemas import (
     WorkoutUpdate,
 )
 from security import (
+    DUMMY_HASH,
     TOKEN_LIFETIME,
     create_access_token,
     hash_password,
-    read_user_id,
+    read_token,
     verify_password,
 )
 from seed import seed_exercises
@@ -69,9 +71,30 @@ app.add_middleware(
     allow_origins=[FRONTEND_URL],
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
+    # Page scripts on another address can only read a few basic headers. The login form reads
+    # this one to say how many minutes are left after too many wrong passwords
+    expose_headers=["Retry-After"],
     # Lets the browser send the login cookie from the frontend's address
     allow_credentials=True,
 )
+
+
+def user_from_token(session: Session, token: str | None) -> User | None:
+    """The user a login cookie belongs to, or None if there is no cookie or it is no longer valid."""
+    if token is None:
+        return None
+    contents = read_token(token)
+    if contents is None:
+        return None
+    user_id, token_version = contents
+    # The token can outlive the account, so the user must still exist
+    user = session.get(User, user_id)
+    if user is None:
+        return None
+    # The user logged out after this token was made, so it is dead even though it hasn't expired
+    if token_version != user.token_version:
+        return None
+    return user
 
 
 def get_current_user(
@@ -79,16 +102,9 @@ def get_current_user(
     session: Session = Depends(get_session),
 ) -> User:
     """The logged-in user. Any endpoint that depends on this refuses requests without a valid cookie."""
-    not_logged_in = HTTPException(status_code=401, detail="Not logged in")
-    if access_token is None:
-        raise not_logged_in
-    user_id = read_user_id(access_token)
-    if user_id is None:
-        raise not_logged_in
-    # The token can outlive the account, so the user must still exist
-    user = session.get(User, user_id)
+    user = user_from_token(session, access_token)
     if user is None:
-        raise not_logged_in
+        raise HTTPException(status_code=401, detail="Not logged in")
     return user
 
 
@@ -371,31 +387,73 @@ def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
     return user
 
 
+# Counts failed logins in this process's memory. Its limits are explained in login_limiter.py
+login_limiter = LoginLimiter()
+
+# Used when the connection has no address, e.g. in some test clients
+UNKNOWN_IP = "unknown"
+
+
 @app.post(
     "/login",
     response_model=UserPublic,
-    responses={401: {"description": "Wrong email or password"}},
+    responses={
+        401: {"description": "Wrong email or password"},
+        429: {"description": "Too many failed logins, try again later"},
+    },
 )
 def login(
     credentials: LoginRequest,
+    request: Request,
     response: Response,
     session: Session = Depends(get_session),
 ):
+    # The address that connected to us. Behind a reverse proxy this needs proxy settings,
+    # see login_limiter.py. X-Forwarded-For isn't read here: any client can fake it
+    ip = request.client.host if request.client is not None else UNKNOWN_IP
+    # Checked before the database and before the slow password check: a blocked guess costs
+    # almost nothing, and the answer is the same whether the email has an account or not
+    wait_seconds = login_limiter.start_attempt(credentials.email, ip)
+    if wait_seconds > 0:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed logins, try again later",
+            headers={"Retry-After": str(wait_seconds)},
+        )
     user = session.exec(select(User).where(User.email == credentials.email)).first()
+    # The password is always checked, against a dummy hash when the email has no account,
+    # so both cases take the same time and the timing can't tell who has an account
+    hashed = user.hashed_password if user is not None else DUMMY_HASH
+    password_ok = verify_password(credentials.password, hashed)
     # The same answer for an unknown email and a wrong password,
     # so nobody can use this endpoint to find out who has an account
-    if user is None or not verify_password(credentials.password, user.hashed_password):
+    if user is None or not password_ok:
         raise HTTPException(status_code=401, detail="Wrong email or password")
+    login_limiter.login_succeeded(credentials.email, ip)
     response.set_cookie(
         **COOKIE_OPTIONS,
-        value=create_access_token(user.id),
+        value=create_access_token(user.id, user.token_version),
         max_age=int(TOKEN_LIFETIME.total_seconds()),
     )
     return user
 
 
+# Logging out ends the session on every device, not only this one: a token doesn't know which
+# device it is on, so the only way to kill this one is to kill all of them. Works without a
+# valid cookie too, so the button never fails: there is just nothing to end
 @app.post("/logout", status_code=204)
-def logout(response: Response):
+def logout(
+    response: Response,
+    access_token: str | None = Cookie(default=None),
+    session: Session = Depends(get_session),
+):
+    user = user_from_token(session, access_token)
+    # Only a still-valid token can end the sessions. An old, already dead token can't,
+    # so someone holding one can't keep logging the owner out
+    if user is not None:
+        user.token_version += 1
+        session.add(user)
+        session.commit()
     response.delete_cookie(**COOKIE_OPTIONS)
 
 
