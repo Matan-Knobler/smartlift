@@ -7,6 +7,15 @@ on:
     branches: [main]
   pull_request:
 
+# The jobs only read the code, so the token they get can only read too
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older run that is still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -29,6 +38,8 @@ jobs:
             backend/requirements-dev.txt
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest
+      # Builds a fresh database from the migrations, then fails if a model changed without a migration
+      - run: python -m alembic upgrade head && python -m alembic check
 
   frontend:
     runs-on: ubuntu-latest

@@ -33,6 +33,8 @@ function App() {
   const [weekWorkouts, setWeekWorkouts] = useState<WorkoutDay[]>([])
   // The record just broken, shown for a few seconds as a notice
   const [newRecord, setNewRecord] = useState<WorkoutSet | null>(null)
+  // The same function on every redraw, because RecordToast's timer restarts when it changes
+  const closeRecordToast = useCallback(() => setNewRecord(null), [])
   // True until the server answers whether the cookie is still valid, so the
   // login form doesn't flash for someone who is already logged in
   const [checkingLogin, setCheckingLogin] = useState(true)
@@ -97,6 +99,7 @@ function App() {
       deleteTimer.current = null
     }
     setPendingDelete(null)
+    setNewRecord(null)
     setUser(null)
     setSets([])
     setWorkout(null)
@@ -320,7 +323,6 @@ function App() {
         // A new record gets a short notice of its own
         if (createdSet.is_record) {
           setNewRecord(createdSet)
-          setTimeout(() => setNewRecord(null), 4000)
         }
       })
       .catch(showError("addError"))
@@ -387,13 +389,21 @@ function App() {
   // Everything lifted in this workout: weight × reps, added up
   const volume = workoutSets.reduce((total, set) => total + set.weight_kg * set.reps, 0)
 
-  // The green + at the bottom: choose an exercise first, otherwise go to the add form
+  // The green + at the bottom: choose an exercise first, otherwise go to the add form,
+  // put the cursor in the weight field and flash the form once, so the tap visibly did something
   function goToAdd() {
     if (exerciseId === "") {
       setPickerOpen(true)
       return
     }
-    document.querySelector(".add-form")?.scrollIntoView({ behavior: "smooth", block: "center" })
+    const form = document.querySelector<HTMLElement>(".add-form")
+    if (form === null) {
+      return
+    }
+    form.scrollIntoView({ behavior: "smooth", block: "center" })
+    form.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true })
+    form.classList.add("nudge")
+    setTimeout(() => form.classList.remove("nudge"), 700)
   }
 
   return (
@@ -515,7 +525,7 @@ function App() {
           <button className="undo-button" onClick={handleUndo}>{t("undo")}</button>
         </div>
       )}
-      {newRecord && <RecordToast record={newRecord} exercise={exerciseName(newRecord.exercise_id)} />}
+      {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} onClose={closeRecordToast} />}
       {workout !== null && (
         <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} />
       )}

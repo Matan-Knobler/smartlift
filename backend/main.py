@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from config import COOKIE_SECURE, FRONTEND_URL
@@ -52,7 +53,16 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(lifespan=lifespan)
+def docs_settings(secure: bool) -> dict:
+    """The API documentation pages are for development. A deployed server (HTTPS) keeps them closed,
+    so strangers don't get a free map of every endpoint."""
+    if secure:
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {}
+
+
+# COOKIE_SECURE is false only on localhost, so it also tells us whether this is development
+app = FastAPI(lifespan=lifespan, **docs_settings(COOKIE_SECURE))
 
 app.add_middleware(
     CORSMiddleware,
@@ -102,7 +112,10 @@ def get_sets(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    return session.exec(select(WorkoutSet).where(WorkoutSet.user_id == user.id)).all()
+    # Ordered by id, so "the last set" on the screen is the last one saved, not whatever order SQLite picks
+    return session.exec(
+        select(WorkoutSet).where(WorkoutSet.user_id == user.id).order_by(col(WorkoutSet.id))
+    ).all()
 
 
 # A workout with no new set for this long was forgotten, and the server ends it by itself.
@@ -148,10 +161,21 @@ def find_active_workout(session: Session, user: User) -> Workout | None:
 
 
 def start_workout(session: Session, user: User) -> Workout:
-    """Save a new workout that starts now. The time comes from the server, in UTC."""
+    """Save a new workout that starts now. The time comes from the server, in UTC.
+
+    The database allows one running workout per user (a unique index). If two requests arrive
+    together, the second one's insert is refused, and it uses the workout the first one made.
+    """
     workout = Workout(user_id=user.id, started_at=datetime.now(timezone.utc))
     session.add(workout)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        running = find_active_workout(session, user)
+        if running is None:
+            raise
+        return running
     session.refresh(workout)
     return workout
 

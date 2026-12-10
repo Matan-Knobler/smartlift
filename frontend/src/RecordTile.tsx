@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { calendarDaysAgo } from './time'
 
 type RecordSet = {
   weight_kg: number
@@ -23,7 +24,7 @@ function RecordTile({ record, name }: RecordTileProps) {
   if (record === null) {
     return null
   }
-  const days = Math.floor((now - new Date(record.created_at).getTime()) / (24 * 60 * 60 * 1000))
+  const days = calendarDaysAgo(record.created_at, now)
 
   return (
     <section className="record-tile">

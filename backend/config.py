@@ -8,8 +8,22 @@ load_dotenv()
 # Not a secret, so a default is fine: tests and a fresh checkout work without a .env
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
+MIN_SECRET_KEY_LENGTH = 32
+
+
+def check_secret_key(key: str) -> str:
+    """The key signs every login token. A short or example key is guessable, and anyone who guesses
+    it can write a valid token for any user, so the server refuses to start with one."""
+    if len(key) < MIN_SECRET_KEY_LENGTH:
+        raise RuntimeError(
+            f"SECRET_KEY must be at least {MIN_SECRET_KEY_LENGTH} characters. "
+            'Generate one: python -c "import secrets; print(secrets.token_hex(32))"'
+        )
+    return key
+
+
 # No default on purpose: without a real key the server must refuse to start
-SECRET_KEY = os.environ["SECRET_KEY"]
+SECRET_KEY = check_secret_key(os.environ["SECRET_KEY"])
 
 # Secure cookies only travel over HTTPS. On by default, so a deployed server can't forget it.
 # Turned off in the local .env, because localhost has no HTTPS

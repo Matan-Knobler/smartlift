@@ -4,7 +4,9 @@ from sqlmodel import Session, SQLModel, create_engine
 
 # Importing database registers the switch that turns foreign keys on
 import database  # noqa: F401
-from models import WorkoutSet
+from datetime import datetime, timezone
+
+from models import User, Workout, WorkoutSet
 
 
 def test_database_refuses_a_set_that_points_nowhere():
@@ -16,3 +18,31 @@ def test_database_refuses_a_set_that_points_nowhere():
         session.add(WorkoutSet(exercise_id=1, weight_kg=50, reps=5, user_id=1, workout_id=1))
         with pytest.raises(IntegrityError):
             session.commit()
+
+
+def test_database_allows_only_one_running_workout_per_user():
+    """Two workouts without an end time for one user: the index refuses the second, whatever the code does."""
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+    now = datetime.now(timezone.utc)
+    with Session(engine) as session:
+        session.add(User(email="a@example.com", hashed_password="x", role="trainee"))
+        session.commit()
+        session.add(Workout(user_id=1, started_at=now))
+        session.commit()
+        session.add(Workout(user_id=1, started_at=now))
+        with pytest.raises(IntegrityError):
+            session.commit()
+
+
+def test_finished_workouts_do_not_count_as_running():
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+    now = datetime.now(timezone.utc)
+    with Session(engine) as session:
+        session.add(User(email="a@example.com", hashed_password="x", role="trainee"))
+        session.commit()
+        for _ in range(3):
+            session.add(Workout(user_id=1, started_at=now, ended_at=now))
+        session.add(Workout(user_id=1, started_at=now))
+        session.commit()

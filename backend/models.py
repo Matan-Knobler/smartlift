@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, Index, text
 from sqlmodel import Field, SQLModel
 
 
@@ -27,6 +27,13 @@ class WorkoutSet(SQLModel, table=True):
 
 class Workout(SQLModel, table=True):
     """One training session. Sets point here, so a day's work can be grouped, timed and summed."""
+
+    # A partial unique index: only rows where ended_at is empty are counted, so a user can have
+    # any number of finished workouts but at most one running. The database enforces what the
+    # code only checks, which matters when two requests arrive at the same moment
+    __table_args__ = (
+        Index("uq_one_running_workout_per_user", "user_id", unique=True, sqlite_where=text("ended_at IS NULL")),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     # The owner, taken from the login token like everywhere else

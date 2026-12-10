@@ -13,16 +13,16 @@ It's still early. What works right now:
 - A welcome page for people who aren't logged in yet
 - A responsive layout: one column on a phone, two columns on a laptop
 - Database changes managed with Alembic migrations, and foreign keys enforced by SQLite itself
-- 78 backend tests, run by GitHub Actions on every pull request together with the frontend lint and build, plus a browser test of a whole workout
+- 86 backend tests, run by GitHub Actions on every pull request together with the frontend lint and build, plus a browser test of a whole workout
 
-Coming next: a rest timer and personal records, then coach and trainee linking, injuries and nutrition, and measuring reps and bar speed with the phone camera.
+A rest timer and personal records are done. Coming next: coach and trainee linking, injuries and nutrition, and counting reps and bar speed with the phone's motion sensors (video analysis of the bar path is optional, later).
 
 ## Stack
 
 - **Backend:** Python, FastAPI, SQLModel with SQLite, Alembic, pytest
 - **Frontend:** React with TypeScript, Vite, react-i18next
 
-It runs in the phone browser, since the plan is to use the camera for measuring lifts.
+It runs in the phone browser, since the plan is to read the phone's motion sensors to measure lifts.
 
 ## Running it locally
 
