@@ -103,6 +103,9 @@ def get_sets(
 # A workout with no new set for this long was forgotten, and the server ends it by itself.
 # Long enough for an hour of cardio, which isn't logged as sets yet
 FORGOTTEN_AFTER = timedelta(minutes=90)
+# No strength workout lasts longer than this. Past it the workout ends at its last set,
+# even if "Still training" was pressed every 20 minutes, so a day-long workout can't spoil the stats
+MAX_WORKOUT_LENGTH = timedelta(hours=5)
 
 
 def as_utc(moment: datetime) -> datetime:
@@ -110,13 +113,18 @@ def as_utc(moment: datetime) -> datetime:
     return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
 
 
-def last_activity(session: Session, workout: Workout) -> datetime:
+def last_set_time(session: Session, workout: Workout) -> datetime:
     """When the workout's last set was saved, or when it started if it has no sets yet."""
     # MAX in SQL: the latest time among this workout's sets, or None when it has none
     last_set_at = session.exec(
         select(func.max(WorkoutSet.created_at)).where(WorkoutSet.workout_id == workout.id)
     ).one()
-    last = as_utc(last_set_at if last_set_at is not None else workout.started_at)
+    return as_utc(last_set_at if last_set_at is not None else workout.started_at)
+
+
+def last_activity(session: Session, workout: Workout) -> datetime:
+    """The last set, or the last "still training" answer when that is later."""
+    last = last_set_time(session, workout)
     # "Still training" answers count too, when they are later than the last set
     if workout.last_seen_at is not None:
         last = max(last, as_utc(workout.last_seen_at))
@@ -136,8 +144,16 @@ def find_active_workout(session: Session, user: User) -> Workout | None:
     ).first()
     if workout is None:
         return None
+    now = datetime.now(timezone.utc)
+    started = as_utc(workout.started_at)
+    if now - started > MAX_WORKOUT_LENGTH:
+        # Too long to be real. Ends at the last set, and never later than the limit itself
+        workout.ended_at = min(last_set_time(session, workout), started + MAX_WORKOUT_LENGTH)
+        session.add(workout)
+        session.commit()
+        return None
     last = last_activity(session, workout)
-    if datetime.now(timezone.utc) - last > FORGOTTEN_AFTER:
+    if now - last > FORGOTTEN_AFTER:
         # Ends at the last set, not now, so a forgotten workout doesn't count as a 4 hour one
         workout.ended_at = last
         session.add(workout)

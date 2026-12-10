@@ -803,6 +803,32 @@ def test_still_training_keeps_the_workout_open(client):
     assert client.get("/workouts/current").json() is not None
 
 
+def test_workout_ends_after_five_hours_even_with_pings(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
+    last_set_at = as_time(client.get("/sets").json()[0]["created_at"])
+    # Pressed "Still training" a moment ago, but the workout started more than 5 hours ago
+    client.post("/workouts/current/ping")
+    go_back_in_time(301)
+    assert client.get("/workouts/current").json() is None
+    session = next(app.dependency_overrides[get_session]())
+    workout = session.get(Workout, 1)
+    # Ends at the last set (moved back with everything else), not now
+    assert as_time(workout.ended_at.isoformat()) == last_set_at - timedelta(minutes=301)
+
+
+def test_workout_still_running_just_under_five_hours(client):
+    log_in(client)
+    client.post("/workouts")
+    # A set every 80 minutes, so it is never forgotten: 240 minutes in, then 59 quiet ones
+    for _ in range(3):
+        go_back_in_time(80)
+        client.post("/sets", json=VALID_SET)
+    go_back_in_time(59)
+    current = client.get("/workouts/current").json()
+    assert current is not None and current["id"] == 1
+
+
 def test_without_a_ping_the_same_workout_is_forgotten(client):
     log_in(client)
     client.post("/sets", json=VALID_SET)

@@ -426,9 +426,18 @@ function App() {
     return () => window.removeEventListener("pagehide", sendDelete)
   }, [pendingDelete])
 
-  // "Still training": tells the server, which would otherwise end a workout with no new set after 90 minutes
+  // "Still training": tells the server, which would otherwise end a workout with no new set after 90 minutes.
+  // 404: the server already ended it (past 5 hours), so the screen shows it as over too
   function pingWorkout() {
-    apiFetch("/workouts/current/ping", { method: "POST" }).catch(() => {})
+    apiFetch("/workouts/current/ping", { method: "POST" })
+      .then((response) => {
+        if (response.status === 404) {
+          setWorkout(null)
+          stopRest()
+          loadWeek()
+        }
+      })
+      .catch(() => {})
   }
 
   function handleUndo() {
