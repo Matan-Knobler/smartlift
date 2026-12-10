@@ -80,6 +80,37 @@ class User(SQLModel, table=True):
     # Written into every login token. Logging out adds one, so every token made before is refused,
     # on every device: a copied token stops working too
     token_version: int = 0
+    # A coach gives this code to trainees, and they enter it to ask for a link. Empty for trainees
+    coach_code: str | None = Field(default=None, unique=True, index=True)
+
+
+class CoachLink(SQLModel, table=True):
+    """A trainee's request to train with a coach, and the link it becomes once the coach accepts.
+
+    The dates are the state: waiting until accepted_at is filled, over once ended_at is.
+    Ended links stay as history, and coming back to a coach is a new row."""
+
+    # A partial unique index, like the one on running workouts: only open rows are counted, so a
+    # trainee can have many ended links but at most one request or coach at a time
+    __table_args__ = (
+        Index(
+            "uq_one_open_link_per_trainee",
+            "trainee_id",
+            unique=True,
+            sqlite_where=text("ended_at IS NULL"),
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    coach_id: int = Field(foreign_key="user.id", index=True)
+    trainee_id: int = Field(foreign_key="user.id")
+    # When the trainee asked (UTC)
+    created_at: datetime
+    # Empty until the coach accepts. The coach sees nothing before that
+    accepted_at: datetime | None = None
+    # Filled when either side declines, cancels or disconnects. Access stops at that moment
+    ended_at: datetime | None = None
 
 
 class Exercise(SQLModel, table=True):

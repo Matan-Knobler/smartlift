@@ -12,9 +12,9 @@ VALID_USER = {
 }
 
 
-def log_in(client, email="matan@example.com"):
+def log_in(client, email="matan@example.com", role="trainee"):
     """Sign up and log in. The client keeps the cookie, like a browser, so later requests are logged in."""
-    client.post("/users", json={**VALID_USER, "email": email})
+    client.post("/users", json={**VALID_USER, "email": email, "role": role})
     client.post("/login", json={"email": email, "password": "mypassword1"})
 
 
