@@ -21,9 +21,10 @@ function CoachCode({ code, onReplace }: CoachCodeProps) {
     return <button className="primary-button" onClick={onReplace}>{t("createCode")}</button>
   }
 
+  // Copies a link and not just the code, so the trainee has nothing to type
   function copy() {
     // Fails on a phone over plain Wi-Fi (no HTTPS). The code stays on screen to copy by hand
-    navigator.clipboard?.writeText(withDash(code!)).then(() => {
+    navigator.clipboard?.writeText(`${window.location.origin}/join/${withDash(code!)}`).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }).catch(() => {})
@@ -43,7 +44,7 @@ function CoachCode({ code, onReplace }: CoachCodeProps) {
     <div className="coach-code">
       <span>{t("yourCode")}</span>
       <b dir="ltr">{withDash(code)}</b>
-      <button className="text-button strong" onClick={copy}>{copied ? t("copied") : t("copy")}</button>
+      <button className="text-button strong" onClick={copy}>{copied ? t("copied") : t("copyLink")}</button>
       <button className="text-button" onClick={() => setConfirming(true)}>{t("replaceCode")}</button>
     </div>
   )

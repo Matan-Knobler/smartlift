@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, useLocation, useNavigate } from 'react-router'
+import { matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
@@ -24,6 +24,8 @@ import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 
 // Its own file, downloaded only by coaches
 const CoachHome = lazy(() => import('./CoachHome'))
+// Opened once, from a coach's link
+const JoinCoach = lazy(() => import('./JoinCoach'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -37,6 +39,9 @@ function App() {
   const { t, i18n } = useTranslation()
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  // The coach's code when the page was opened from their link, /join/K7M4-PX2R. undefined on every other address.
+  // It stays only in the address: a saved copy would have to be deleted at the right moment
+  const joinCode = matchPath("/join/:code", pathname)?.params.code
   // null means nobody is logged in, so a login or sign-up form is shown
   const [user, setUser] = useState<User | null>(null)
   // This week's workouts, for the day rings at the top and the week summary
@@ -52,8 +57,10 @@ function App() {
   // which is an answer, so a logged-in person isn't sent to the landing page just because the server is down
   const [serverDown, setServerDown] = useState(false)
   // The landing page sends visitors here with ?auth=signup or ?auth=login. Without it,
-  // a logged-out visitor is sent to the landing page (public/welcome)
-  const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).get("auth"))
+  // a logged-out visitor is sent to the landing page (public/welcome). A coach's link opens sign-up by itself
+  const [authMode, setAuthMode] = useState(
+    () => new URLSearchParams(window.location.search).get("auth") ?? (joinCode === undefined ? null : "signup")
+  )
   // Which form a logged-out visitor sees
   const [showSignUp, setShowSignUp] = useState(authMode === "signup")
   const [sets, setSets] = useState<WorkoutSet[]>([])
@@ -154,7 +161,8 @@ function App() {
       }
       // fetch only fails on network errors, so a 4xx/5xx answer must be turned into an error here
       if (!response.ok) {
-        throw new Error()
+        // The status tells a screen why it was refused, e.g. "404"
+        throw new Error(String(response.status))
       }
       return response
     },
@@ -287,8 +295,11 @@ function App() {
     setLoading(true)
     setUser(loggedInUser)
     setError(null)
-    // The ?auth=... came from the landing page and means nothing once logged in
-    navigate("/", { replace: true })
+    // The ?auth=... came from the landing page and means nothing once logged in.
+    // Someone who came from a coach's link stays there, because the address holds the code
+    if (joinCode === undefined) {
+      navigate("/", { replace: true })
+    }
   }
 
   // Stops the Undo countdown without deleting anything
@@ -500,8 +511,9 @@ function App() {
   }
 
   // A coach lands on their trainees, and their own workouts are one tab away.
-  // For a trainee every address is the workout screen
-  const onCoachHome = user?.role === "coach" && pathname !== "/workout"
+  // For a trainee every address but a coach's link is the workout screen
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && joinCode === undefined
+  const onWorkout = user !== null && !onCoachHome && joinCode === undefined
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -532,10 +544,11 @@ function App() {
           <button className="primary-button" onClick={retryLogin}>{t("retry")}</button>
         </section>
       )}
-      {error && !onCoachHome && <p className="error">{t(error)}</p>}
+      {error && (user === null || onWorkout) && <p className="error">{t(error)}</p>}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && authMode !== null && (
         <section className="auth">
+          {joinCode !== undefined && <p className="auth-invite">{t("joinInvite")}</p>}
           {/* Both forms report the same way, so App doesn't care which one was used */}
           {showSignUp ? <SignUpForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
           <button className="switch-form" onClick={() => setShowSignUp(!showSignUp)}>
@@ -549,7 +562,12 @@ function App() {
           <CoachHome code={user.coach_code} request={request} onUserChange={setUser} />
         </Suspense>
       )}
-      {user && !onCoachHome && (
+      {user && joinCode !== undefined && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <JoinCoach code={joinCode} request={request} />
+        </Suspense>
+      )}
+      {onWorkout && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
         // and a wide main column with adding a set and the exercises
         <div className="workout-layout">
@@ -631,7 +649,7 @@ function App() {
           </div>
         </div>
       )}
-      {user && !onCoachHome && <BottomNav onAdd={goToAdd} />}
+      {onWorkout && <BottomNav onAdd={goToAdd} />}
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">

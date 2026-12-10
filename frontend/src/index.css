@@ -2579,3 +2579,10 @@ input:focus-visible {
 .set-row.pending .delete-button {
   visibility: hidden;
 }
+
+/* Why a sign-up form opened from a coach's link */
+.auth-invite {
+  margin: 0 0 16px;
+  text-align: center;
+  text-wrap: balance;
+}
