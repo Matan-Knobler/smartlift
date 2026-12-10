@@ -25,6 +25,10 @@ import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 // The screen has already gone back to the login form, so no other error message is shown on top
 const SESSION_EXPIRED = "sessionExpired"
 
+// The most the server accepts for one set. The steppers stop here, and typing past it shows a hint
+const MAX_WEIGHT_KG = 600
+const MAX_REPS = 300
+
 function App() {
   const { t, i18n } = useTranslation()
   // null means nobody is logged in, so a login or sign-up form is shown
@@ -286,8 +290,9 @@ function App() {
   // Enough to send: a chosen exercise and a whole number of reps.
   // Weight may stay empty, which means a bodyweight exercise
   const repsNumber = Number(reps)
-  const repsOk = Number.isInteger(repsNumber) && repsNumber >= 1
-  const weightOk = Number(weight) >= 0
+  const repsOk = Number.isInteger(repsNumber) && repsNumber >= 1 && repsNumber <= MAX_REPS
+  // The same limits as the server (schemas.py), so a typed 700 is explained here and not as a vague error
+  const weightOk = Number(weight) >= 0 && Number(weight) <= MAX_WEIGHT_KG
   const canAdd = exerciseId !== "" && repsOk && weightOk
   // What is still missing, as a translation key
   const addHint = exerciseId === "" ? "hintChooseExercise" : !repsOk ? "hintReps" : "hintWeight"
@@ -481,8 +486,8 @@ function App() {
                 </svg>
               </button>
               <div className="stepper-row">
-                <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={600} />
-                <Stepper label={t("repsLabel")} value={reps} onChange={setReps} step={1} max={300} wholeNumbers />
+                <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
+                <Stepper label={t("repsLabel")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
               </div>
               <button className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
                 {t("addButton")}
