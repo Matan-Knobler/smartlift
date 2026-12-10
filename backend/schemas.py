@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -63,6 +64,8 @@ class UserPublic(BaseModel):
     id: int
     email: str
     role: str
+    # A coach's own code, to show and share. These replies only ever go to the user themself
+    coach_code: str | None
 
 
 class LoginRequest(BaseModel):
@@ -99,3 +102,27 @@ class ExerciseDetail(ExerciseSummary):
     secondary_muscles: list[str]
     level: str
     instructions: list[str]
+
+
+class CoachPublic(BaseModel):
+    """Who a code belongs to, shown to a trainee before they send a request."""
+
+    email: str
+
+
+class CoachLinkCreate(BaseModel):
+    """What a trainee sends to ask for a coach."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    code: str = Field(min_length=1, max_length=20)
+
+
+class CoachLinkPublic(BaseModel):
+    """An open request or link, as either side sees it. The email is the other person's."""
+
+    id: int
+    email: str
+    created_at: datetime
+    # null while the coach hasn't accepted yet
+    accepted_at: datetime | None

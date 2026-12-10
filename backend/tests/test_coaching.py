@@ -1,13 +1,15 @@
-"""The rules the database itself keeps for links between coaches and trainees."""
+"""Links between coaches and trainees: the rules the database keeps, then the endpoints."""
 
 from datetime import datetime, timezone
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, SQLModel, create_engine
 
 # Importing database registers the switch that turns foreign keys on
 import database  # noqa: F401
+from helpers import count_queries, log_in
 from models import CoachLink, User
 
 NOW = datetime(2026, 12, 10, tzinfo=timezone.utc)
@@ -51,3 +53,126 @@ def test_two_coaches_cannot_share_a_code(session):
     session.get(User, RON).coach_code = "K7M4PX2R"
     with pytest.raises(IntegrityError):
         session.commit()
+
+
+# From here on: the endpoints, with a separate logged-in browser for each person
+
+
+@pytest.fixture
+def dana(client):
+    browser = TestClient(client.app)
+    log_in(browser, "dana@example.com", role="coach")
+    return browser
+
+
+@pytest.fixture
+def ron(client):
+    browser = TestClient(client.app)
+    log_in(browser, "ron@example.com", role="coach")
+    return browser
+
+
+@pytest.fixture
+def yossi(client):
+    browser = TestClient(client.app)
+    log_in(browser, "yossi@example.com")
+    return browser
+
+
+def new_code(coach) -> str:
+    return coach.post("/coach-code").json()["coach_code"]
+
+
+def request_link(trainee, coach) -> int:
+    """The trainee asks the coach. Returns the link's id."""
+    return trainee.post("/coach-links", json={"code": new_code(coach)}).json()["id"]
+
+
+def test_request_accept_and_disconnect(dana, yossi):
+    link_id = request_link(yossi, dana)
+    # Each side sees the other's email, and the request is still waiting
+    assert [(link["email"], link["accepted_at"]) for link in dana.get("/coach-links").json()] == [("yossi@example.com", None)]
+    assert yossi.get("/coach-links").json()[0]["email"] == "dana@example.com"
+
+    assert dana.post(f"/coach-links/{link_id}/accept").status_code == 204
+    assert yossi.get("/coach-links").json()[0]["accepted_at"] is not None
+
+    assert yossi.delete(f"/coach-links/{link_id}").status_code == 204
+    assert dana.get("/coach-links").json() == []
+    assert yossi.get("/coach-links").json() == []
+
+
+def test_code_works_the_way_people_type_it(dana, yossi):
+    code = new_code(dana)
+    typed = f"{code[:4]}-{code[4:]}".lower()
+    assert yossi.get(f"/coaches/{typed}").json() == {"email": "dana@example.com"}
+
+
+def test_replacing_the_code_stops_the_old_one_but_keeps_trainees(dana, yossi):
+    old_code = new_code(dana)
+    yossi.post("/coach-links", json={"code": old_code})
+    assert new_code(dana) != old_code
+    assert yossi.get(f"/coaches/{old_code}").status_code == 404
+    assert len(dana.get("/coach-links").json()) == 1
+
+
+def test_second_open_request_is_refused_until_the_first_ends(dana, ron, yossi):
+    link_id = request_link(yossi, dana)
+    ron_code = new_code(ron)
+    assert yossi.post("/coach-links", json={"code": ron_code}).status_code == 409
+    yossi.delete(f"/coach-links/{link_id}")
+    assert yossi.post("/coach-links", json={"code": ron_code}).status_code == 201
+
+
+def test_another_coach_cannot_touch_the_link(dana, ron, yossi):
+    link_id = request_link(yossi, dana)
+    assert ron.post(f"/coach-links/{link_id}/accept").status_code == 404
+    assert ron.delete(f"/coach-links/{link_id}").status_code == 404
+    assert ron.get("/coach-links").json() == []
+
+
+def test_trainee_cannot_accept_their_own_request(dana, yossi):
+    link_id = request_link(yossi, dana)
+    assert yossi.post(f"/coach-links/{link_id}/accept").status_code == 403
+    assert yossi.get("/coach-links").json()[0]["accepted_at"] is None
+
+
+def test_ended_link_cannot_be_accepted(dana, yossi):
+    link_id = request_link(yossi, dana)
+    yossi.delete(f"/coach-links/{link_id}")
+    assert dana.post(f"/coach-links/{link_id}/accept").status_code == 404
+
+
+def test_each_role_has_its_own_side(dana, ron, yossi):
+    assert yossi.post("/coach-code").status_code == 403
+    assert ron.get(f"/coaches/{new_code(dana)}").status_code == 403
+    assert ron.post("/coach-links", json={"code": new_code(dana)}).status_code == 403
+
+
+def test_unknown_code(yossi):
+    assert yossi.get("/coaches/AAAAAAAA").status_code == 404
+    assert yossi.post("/coach-links", json={"code": "AAAAAAAA"}).status_code == 404
+
+
+@pytest.mark.parametrize("method, path", [
+    ("POST", "/coach-code"),
+    ("GET", "/coaches/AAAAAAAA"),
+    ("POST", "/coach-links"),
+    ("GET", "/coach-links"),
+    ("POST", "/coach-links/1/accept"),
+    ("DELETE", "/coach-links/1"),
+])
+def test_coaching_needs_login(client, method, path):
+    assert client.request(method, path, json={"code": "AAAAAAAA"}).status_code == 401
+
+
+def test_listing_links_sends_the_same_queries_for_one_trainee_or_many(client, dana, yossi):
+    request_link(yossi, dana)
+    with_one = count_queries(dana, "/coach-links")
+    code = new_code(dana)
+    for number in range(5):
+        trainee = TestClient(client.app)
+        log_in(trainee, f"trainee{number}@example.com")
+        trainee.post("/coach-links", json={"code": code})
+    assert len(dana.get("/coach-links").json()) == 6
+    assert count_queries(dana, "/coach-links") == with_one

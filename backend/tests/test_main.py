@@ -138,7 +138,7 @@ def test_create_user(client):
     assert response.status_code == 201
     assert response.json()["email"] == "matan@example.com"
     # Exactly these fields: no password and no hash in the reply
-    assert set(response.json()) == {"id", "email", "role"}
+    assert set(response.json()) == {"id", "email", "role", "coach_code"}
 
 
 def test_reject_duplicate_email(client):

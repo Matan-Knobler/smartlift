@@ -11,9 +11,10 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+import coaching
 from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from config import COOKIE_SECURE, FRONTEND_URL
-from database import engine, get_session, run_migrations
+from database import MAX_SQLITE_ID, engine, get_session, run_migrations
 from login_limiter import LoginLimiter
 from models import Exercise, User, Workout, WorkoutSet
 from schemas import (
@@ -33,9 +34,6 @@ from security import (
     verify_password,
 )
 from seed import seed_exercises
-
-# Largest integer SQLite can store
-MAX_SQLITE_ID = 9_223_372_036_854_775_807
 
 
 @asynccontextmanager
@@ -72,6 +70,8 @@ app.add_middleware(
 )
 # Big replies (the exercise list is a few hundred KB of JSON) are sent compressed. Small ones are left alone
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+app.include_router(coaching.router)
 
 
 @app.exception_handler(RequestValidationError)

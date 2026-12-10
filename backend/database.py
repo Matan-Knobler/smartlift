@@ -22,6 +22,9 @@ DATABASE_URL = f"sqlite:///{DB_PATH.as_posix()}"
 
 engine = create_engine(DATABASE_URL)
 
+# Largest integer SQLite can store. An id above it in an address is refused with a 422
+MAX_SQLITE_ID = 9_223_372_036_854_775_807
+
 
 # Next to this file, so migrations run the same from any folder
 ALEMBIC_INI = Path(__file__).parent / "alembic.ini"
