@@ -1,16 +1,25 @@
-"""Linking a trainee to a coach: the coach's code, the request, accepting it and ending it."""
+"""Coaches and trainees: linking the two, and what a coach may see of a linked trainee."""
 
 import secrets
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path
+from pydantic import AwareDatetime
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from auth import get_current_user
 from database import MAX_SQLITE_ID, get_session
-from models import CoachLink, User
-from schemas import CoachLinkCreate, CoachLinkPublic, CoachPublic, UserPublic
+from models import CoachLink, User, Workout, WorkoutSet
+from schemas import (
+    CoachLinkCreate,
+    CoachLinkPublic,
+    CoachPublic,
+    TraineeWorkout,
+    TraineeWorkoutDetail,
+    UserPublic,
+)
 
 router = APIRouter()
 
@@ -46,6 +55,30 @@ def get_open_link(session: Session, user: User, link_id: int) -> CoachLink:
     if link is None or link.ended_at is not None or user.id not in (link.coach_id, link.trainee_id):
         raise HTTPException(status_code=404, detail="Link not found")
     return link
+
+
+def get_coached_trainee(
+    trainee_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    coach: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> User:
+    """The trainee in the address, if this coach has an accepted link with them that is still open.
+
+    Every /trainees/{trainee_id} endpoint depends on this. It asks the database on every request,
+    so access stops the moment either side disconnects."""
+    trainee = session.exec(
+        select(User)
+        .join(CoachLink, col(CoachLink.trainee_id) == User.id)
+        .where(
+            CoachLink.coach_id == coach.id,
+            CoachLink.trainee_id == trainee_id,
+            col(CoachLink.accepted_at).is_not(None),
+            col(CoachLink.ended_at).is_(None),
+        )
+    ).first()
+    if trainee is None:
+        raise HTTPException(status_code=404, detail="Trainee not found")
+    return trainee
 
 
 # Makes the first code, and replaces it if it got into the wrong hands.
@@ -87,7 +120,9 @@ def request_coach(
         # The index on open links refused it, so this is right even for two requests at the same moment
         session.rollback()
         raise HTTPException(status_code=409, detail="You already have a coach or a waiting request")
-    return CoachLinkPublic(id=link.id, email=coach.email, created_at=link.created_at, accepted_at=None)
+    return CoachLinkPublic(
+        id=link.id, trainee_id=trainee.id, email=coach.email, created_at=link.created_at, accepted_at=None
+    )
 
 
 @router.get("/coach-links", response_model=list[CoachLinkPublic])
@@ -99,9 +134,23 @@ def list_links(
         my_side, other_side = CoachLink.coach_id, CoachLink.trainee_id
     else:
         my_side, other_side = CoachLink.trainee_id, CoachLink.coach_id
-    # One query for the links and the emails together, however many trainees there are
+    last_workout_at = (
+        select(func.max(Workout.started_at))
+        .where(Workout.user_id == CoachLink.trainee_id, col(CoachLink.accepted_at).is_not(None))
+        .correlate(CoachLink)
+        .scalar_subquery()
+        .label("last_workout_at")
+    )
+    # One query for the links, the emails and the last workouts together, however many trainees there are
     return session.exec(
-        select(CoachLink.id, User.email, CoachLink.created_at, CoachLink.accepted_at)
+        select(
+            CoachLink.id,
+            CoachLink.trainee_id,
+            User.email,
+            CoachLink.created_at,
+            CoachLink.accepted_at,
+            last_workout_at,
+        )
         .join(User, col(User.id) == other_side)
         .where(my_side == user.id, col(CoachLink.ended_at).is_(None))
         .order_by(col(CoachLink.id))
@@ -134,3 +183,43 @@ def end_link(
     link.ended_at = datetime.now(timezone.utc)
     session.add(link)
     session.commit()
+
+
+# Only reads. The trainee's own list also ends a forgotten workout, and a coach looking must not change anything
+@router.get("/trainees/{trainee_id}/workouts", response_model=list[TraineeWorkout])
+def list_trainee_workouts(
+    since: AwareDatetime,
+    trainee: User = Depends(get_coached_trainee),
+    session: Session = Depends(get_session),
+):
+    return session.exec(
+        select(
+            Workout.id,
+            Workout.started_at,
+            Workout.ended_at,
+            Workout.readiness,
+            func.count(WorkoutSet.id).label("set_count"),
+            func.coalesce(func.sum(WorkoutSet.weight_kg * WorkoutSet.reps), 0).label("volume_kg"),
+        )
+        # outer: a workout with no sets yet still shows, with zeros
+        .join(WorkoutSet, col(WorkoutSet.workout_id) == Workout.id, isouter=True)
+        .where(Workout.user_id == trainee.id, Workout.started_at >= since)
+        .group_by(Workout.id)
+        .order_by(col(Workout.started_at).desc())
+    ).all()
+
+
+@router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=TraineeWorkoutDetail)
+def read_trainee_workout(
+    workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    trainee: User = Depends(get_coached_trainee),
+    session: Session = Depends(get_session),
+):
+    workout = session.get(Workout, workout_id)
+    # The link is with this trainee, so a workout of anyone else is refused even though the link is fine
+    if workout is None or workout.user_id != trainee.id:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    sets = session.exec(
+        select(WorkoutSet).where(WorkoutSet.workout_id == workout.id).order_by(col(WorkoutSet.id))
+    ).all()
+    return {"sets": sets}
