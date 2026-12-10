@@ -863,3 +863,10 @@ def test_ping_without_a_running_workout(client):
 
 def test_ping_requires_login(client):
     assert client.post("/workouts/current/ping").status_code == 401
+
+
+def test_big_replies_are_compressed(client):
+    log_in(client)
+    assert client.get("/exercises").headers["content-encoding"] == "gzip"
+    # A tiny reply is not worth compressing
+    assert "content-encoding" not in client.get("/").headers

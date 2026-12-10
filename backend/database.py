@@ -12,6 +12,8 @@ from sqlmodel import Session, create_engine
 def enable_foreign_keys(dbapi_connection, connection_record):
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
+    # WAL: readers don't wait for a writer. Ignored by the in-memory test databases, which can't use it
+    cursor.execute("PRAGMA journal_mode=WAL")
     cursor.close()
 
 # Relative to this file, so the server works from any folder
