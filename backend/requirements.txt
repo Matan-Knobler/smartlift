@@ -1,6 +1,6 @@
 alembic==1.20.1
 email-validator==2.4.0
-fastapi[standard]==0.165.0
+fastapi[standard]==0.165.2
 pwdlib[argon2]==0.4.2
 pyjwt==2.15.1
 python-dotenv==1.2.4
