@@ -2438,3 +2438,32 @@ button:disabled {
   background: #fff;
   border-radius: 999px;
 }
+
+
+/* Keyboard focus: one clear ring for everything you can tab to. Only for keyboard use (focus-visible),
+   so tapping with a finger or a mouse doesn't leave a ring behind */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Inputs already change their border on focus (and hide the default outline), so the ring is added back
+   for the keyboard only */
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The green + at the bottom: the add form flashes once, so the tap visibly did something */
+.add-form.nudge {
+  animation: add-form-nudge 600ms ease-out;
+}
+
+@keyframes add-form-nudge {
+  from { box-shadow: 0 0 0 4px rgb(6 82 92 / 0.28); border-radius: 12px; }
+  to { box-shadow: 0 0 0 4px rgb(6 82 92 / 0); border-radius: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-form.nudge { animation: none; }
+}

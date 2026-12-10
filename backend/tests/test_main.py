@@ -8,6 +8,7 @@ from sqlmodel.pool import StaticPool
 
 from config import SECRET_KEY
 from database import get_session
+import main
 from main import COOKIE_NAME, app
 from models import Workout, WorkoutSet
 from security import ALGORITHM, create_access_token
@@ -493,10 +494,11 @@ def test_set_has_a_time(client):
     assert before <= as_time(response.json()["created_at"]) <= datetime.now(timezone.utc)
 
 
-def test_workout_stays_open_an_hour_after_last_set(client):
+def test_workout_stays_open_until_90_minutes_after_last_set(client):
     log_in(client)
     client.post("/sets", json=VALID_SET)
-    go_back_in_time(60)
+    # Just before the limit it is still running (an hour of cardio isn't logged as sets)
+    go_back_in_time(89)
     assert client.get("/workouts/current").json() is not None
 
 
@@ -622,3 +624,29 @@ def test_records_are_per_exercise(client):
     log_in(client)
     add_set(client, 100, 5, exercise_id=1)
     assert add_set(client, 120, 5, exercise_id=2)["is_record"] is False
+
+
+def test_sets_come_back_in_the_order_they_were_saved(client):
+    log_in(client)
+    for reps in (5, 4, 3):
+        client.post("/sets", json={**VALID_SET, "reps": reps})
+    assert [item["reps"] for item in client.get("/sets").json()] == [5, 4, 3]
+
+
+def test_two_requests_at_once_share_one_running_workout(client, monkeypatch):
+    """Simulates a race: the check says "nothing is running" although another request just started one."""
+    log_in(client)
+    first = client.post("/workouts").json()
+    real_find = main.find_active_workout
+    answers = iter([None])
+    # The first call (the check) misses the running workout, like a request that checked a moment too early
+    monkeypatch.setattr(main, "find_active_workout", lambda session, user: next(answers, None) or real_find(session, user))
+    response = client.post("/sets", json=VALID_SET)
+    assert response.status_code == 201
+    assert response.json()["workout_id"] == first["id"]
+    assert len(client.get("/workouts", params={"since": "2000-01-01T00:00:00Z"}).json()) == 1
+
+
+def test_api_docs_are_closed_on_a_deployed_server():
+    assert main.docs_settings(secure=True) == {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    assert main.docs_settings(secure=False) == {}

@@ -36,3 +36,21 @@ export function thisWeek() {
 export function startOfWeek() {
   return thisWeek()[0].toISOString()
 }
+
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// How many calendar days ago a moment was: 0 for any time today, 1 for yesterday, and so on.
+// Counted from midnight to midnight, not in blocks of 24 hours, so 23:00 last night is "yesterday"
+// even when it was only two hours ago. Never negative: a moment a few seconds ahead of `now`
+// (the clock was read before the set was saved) still counts as today
+export function calendarDaysAgo(moment: string, now: number) {
+  const startOfDay = (time: number) => {
+    const day = new Date(time)
+    day.setHours(0, 0, 0, 0)
+    return day.getTime()
+  }
+  // round: a day with a clock change is 23 or 25 hours long, so the division isn't a whole number
+  const days = Math.round((startOfDay(now) - startOfDay(new Date(moment).getTime())) / DAY_MS)
+  return Math.max(0, days)
+}
