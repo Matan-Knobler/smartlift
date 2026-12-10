@@ -52,6 +52,16 @@ export function useRest() {
   // -15 or +15 on the running rest. The new length is also kept for the next sets,
   // since someone who wants 2 minutes today usually wants them after every set
   function adjust(change: number) {
+    // The rest is already over: +15 is just "a bit more this time", counted from now,
+    // and it does not change the usual length. -15 has nothing left to take away
+    if (endsAt !== null && endsAt <= Date.now()) {
+      if (change > 0) {
+        const next = Date.now() + change * 1000
+        saveEndsAt(next)
+        setEndsAt(next)
+      }
+      return
+    }
     const next = Math.min(MAX_REST_SECONDS, Math.max(MIN_REST_SECONDS, seconds + change))
     // What really changed after the limits, so the countdown moves by the same amount
     const applied = next - seconds
