@@ -148,6 +148,8 @@ function App() {
     // With a message (session expired) the login form stays, so the message can be read
     if (message !== null) {
       setAuthMode("login")
+      // They have an account, even if this visit began with the sign-up form
+      setShowSignUp(false)
     }
   }, [stopRest])
 

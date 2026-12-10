@@ -56,6 +56,16 @@ test('a new trainee joins from the coach\'s link', async ({ page: coach, browser
   await coach.goto(link)
   await expect(coach.getByText('רק מתאמן יכול להתחבר למאמן')).toBeVisible()
 
+  // The login ended while the page was open. They have an account, so it's the login form and not sign-up
+  const other = await (await browser.newContext()).newPage()
+  await other.goto(link)
+  await signUp(other, 'noa', 'מתאמן')
+  await expect(other.getByRole('button', { name: 'שלח בקשה' })).toBeVisible()
+  await other.context().clearCookies()
+  await other.getByRole('button', { name: 'שלח בקשה' }).click()
+  await expect(other.getByText('ההתחברות פגה')).toBeVisible()
+  await expect(other.locator('.role-option')).toHaveCount(0)
+
   // Every other address still opens the workout screen
   await trainee.getByRole('link', { name: 'לאימונים שלי' }).click()
   await expect(trainee.locator('.workout-start')).toBeVisible()
