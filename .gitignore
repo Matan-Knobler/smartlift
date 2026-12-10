@@ -16,6 +16,8 @@ dist/
 
 # SQLite database files
 *.db
+*.db-shm
+*.db-wal
 
 # Personal editor settings
 .vscode/
