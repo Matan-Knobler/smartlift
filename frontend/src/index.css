@@ -8,6 +8,8 @@
   --border: rgb(6 82 92 / 0.14);
   /* Two colors besides the teal, each with one meaning: green = consistency, orange = records */
   --purple: #4f8a5b;
+  /* The same green for small text: the plain green is 4.1:1 on white, under the 4.5:1 that small text needs. Backgrounds and icons keep --purple */
+  --purple-text: #3b7247;
   --orange: #c2410c;
   --text: #06525c;
   --muted: #2f737d;
@@ -750,6 +752,9 @@ button:disabled {
 .stepper-button {
   width: 44px;
   height: 44px;
+  /* Never squeezed below the 44px touch size when the card is narrow */
+  min-width: 44px;
+  flex-shrink: 0;
   padding: 0;
   font-size: 22px;
   color: var(--text);
@@ -1418,7 +1423,7 @@ button:disabled {
   grid-column: 1;
   font-size: 26px;
   font-weight: 600;
-  color: var(--purple);
+  color: var(--purple-text);
 }
 
 .week-summary-number small {
@@ -1614,7 +1619,7 @@ button:disabled {
   width: 34px;
   height: 34px;
   padding: 7px;
-  color: var(--purple);
+  color: var(--purple-text);
   background: color-mix(in srgb, var(--purple) 15%, transparent);
   border-radius: 50%;
 }
@@ -2028,7 +2033,7 @@ button:disabled {
   padding-inline: 14px 6px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--purple);
+  color: var(--purple-text);
   background: color-mix(in srgb, var(--purple) 12%, transparent);
   border-radius: 20px;
 }
@@ -2041,7 +2046,7 @@ button:disabled {
   height: 28px;
   min-height: 0;
   padding: 0;
-  color: var(--purple);
+  color: var(--purple-text);
   background: color-mix(in srgb, var(--purple) 18%, transparent);
   border: none;
   border-radius: 50%;
@@ -2224,6 +2229,27 @@ button:disabled {
 
   .workout-sets::-webkit-scrollbar {
     display: none;
+  }
+
+  /* The rest timer is one slim row on a laptop: label and time side by side. The tall version pushed the
+     page 19px past the screen, and moved the form down by almost 100px when the first set was added */
+  .rest {
+    padding: 8px 12px 8px 16px;
+  }
+
+  .rest-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .rest-time {
+    font-size: 26px;
+  }
+
+  /* A mouse needs less than a finger */
+  .rest-button {
+    min-height: 40px;
   }
 
   /* Denser on a laptop, so the whole screen fits at 100% zoom without scrolling */

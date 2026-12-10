@@ -70,6 +70,8 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder={t("emailPlaceholder")}
+        // The placeholder disappears while typing, so screen readers get the name from here
+        aria-label={t("emailPlaceholder")}
       />
       <input
         type="password"
@@ -84,6 +86,7 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         placeholder={t("passwordPlaceholder")}
+        aria-label={t("passwordPlaceholder")}
       />
       {/* Said up front, so nobody learns the rule only from an error */}
       <p id="password-hint" className="form-hint">{t("passwordHint")}</p>
