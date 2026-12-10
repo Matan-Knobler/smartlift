@@ -3,6 +3,8 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine, select
 from sqlmodel.pool import StaticPool
 
@@ -863,3 +865,41 @@ def test_ping_without_a_running_workout(client):
 
 def test_ping_requires_login(client):
     assert client.post("/workouts/current/ping").status_code == 401
+
+
+def count_queries(client, path: str, **params) -> int:
+    """How many SQL statements one request to `path` sends to the database."""
+    statements = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", record)
+    try:
+        assert client.get(path, params=params).status_code == 200
+    finally:
+        event.remove(Engine, "before_cursor_execute", record)
+    return len(statements)
+
+
+def test_listing_sets_sends_the_same_queries_for_one_set_or_many(client):
+    # An N+1 bug does one extra query per row, so the count would grow with the rows
+    log_in(client)
+    client.post("/workouts")
+    client.post("/sets", json=VALID_SET)
+    with_one = count_queries(client, "/sets")
+    for _ in range(11):
+        client.post("/sets", json=VALID_SET)
+    assert count_queries(client, "/sets") == with_one
+
+
+def test_listing_workouts_sends_the_same_queries_for_one_workout_or_many(client):
+    log_in(client)
+    since = "2000-01-01T00:00:00Z"
+    client.post("/workouts")
+    with_one = count_queries(client, "/workouts", since=since)
+    for _ in range(6):
+        running = client.get("/workouts/current").json()
+        client.post(f"/workouts/{running['id']}/end")
+        client.post("/workouts")
+    assert count_queries(client, "/workouts", since=since) == with_one
