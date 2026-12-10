@@ -122,7 +122,39 @@ class CoachLinkPublic(BaseModel):
     """An open request or link, as either side sees it. The email is the other person's."""
 
     id: int
+    trainee_id: int
     email: str
     created_at: datetime
     # null while the coach hasn't accepted yet
     accepted_at: datetime | None
+    # null until the coach accepts, so a waiting request tells them nothing about the trainee's training
+    last_workout_at: datetime | None = None
+
+
+class TraineeWorkout(BaseModel):
+    """One row in the coach's list of a trainee's workouts."""
+
+    id: int
+    started_at: datetime
+    ended_at: datetime | None
+    readiness: str | None
+    set_count: int
+    # Weight times reps, over all the sets
+    volume_kg: float
+
+
+class TraineeSet(BaseModel):
+    """A set as the coach sees it, without the fields only the trainee's own app needs."""
+
+    id: int
+    exercise_id: int
+    weight_kg: float
+    reps: int
+    created_at: datetime
+    is_record: bool
+
+
+class TraineeWorkoutDetail(BaseModel):
+    """What opens when the coach taps a workout."""
+
+    sets: list[TraineeSet]

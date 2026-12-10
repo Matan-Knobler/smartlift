@@ -1,6 +1,6 @@
 """Links between coaches and trainees: the rules the database keeps, then the endpoints."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +9,8 @@ from sqlmodel import Session, SQLModel, create_engine
 
 # Importing database registers the switch that turns foreign keys on
 import database  # noqa: F401
-from helpers import count_queries, log_in
+import main
+from helpers import VALID_SET, count_queries, log_in
 from models import CoachLink, User
 
 NOW = datetime(2026, 12, 10, tzinfo=timezone.utc)
@@ -176,3 +177,149 @@ def test_listing_links_sends_the_same_queries_for_one_trainee_or_many(client, da
         trainee.post("/coach-links", json={"code": code})
     assert len(dana.get("/coach-links").json()) == 6
     assert count_queries(dana, "/coach-links") == with_one
+
+
+# What a coach sees of a trainee
+
+SINCE = "2000-01-01T00:00:00Z"
+
+
+@pytest.fixture
+def noa(client):
+    browser = TestClient(client.app)
+    log_in(browser, "noa@example.com")
+    return browser
+
+
+def my_id(person) -> int:
+    return person.get("/me").json()["id"]
+
+
+def link_up(trainee, coach) -> int:
+    """A request that the coach accepted. Returns the link's id."""
+    link_id = request_link(trainee, coach)
+    coach.post(f"/coach-links/{link_id}/accept")
+    return link_id
+
+
+def train(trainee) -> int:
+    """One set in a running workout. Returns the workout's id."""
+    return trainee.post("/sets", json=VALID_SET).json()["workout_id"]
+
+
+# Every address under /trainees. The test below fails if one is missing here, and every
+# address here is tried in each situation where the coach must not get in
+TRAINEE_ADDRESSES = [
+    ("GET", "/trainees/{trainee_id}/workouts"),
+    ("GET", "/trainees/{trainee_id}/workouts/{workout_id}"),
+]
+
+
+def test_every_trainee_address_is_in_the_list(client):
+    paths = client.app.openapi()["paths"]
+    real = [(method.upper(), path) for path in paths if path.startswith("/trainees") for method in paths[path]]
+    assert sorted(real) == sorted(TRAINEE_ADDRESSES)
+
+
+@pytest.mark.parametrize("method, address", TRAINEE_ADDRESSES)
+@pytest.mark.parametrize("situation, status", [
+    ("accepted", 200),
+    ("no link", 404),
+    ("waiting", 404),
+    ("declined", 404),
+    ("disconnected", 404),
+    ("linked to another coach", 404),
+    ("linked to another trainee", 404),
+    ("the trainee themself", 404),
+    ("not logged in", 401),
+])
+def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, status):
+    path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi))
+    visitor = dana
+    if situation == "accepted":
+        link_up(yossi, dana)
+    elif situation == "waiting":
+        request_link(yossi, dana)
+    elif situation == "declined":
+        dana.delete(f"/coach-links/{request_link(yossi, dana)}")
+    elif situation == "disconnected":
+        yossi.delete(f"/coach-links/{link_up(yossi, dana)}")
+    elif situation == "linked to another coach":
+        link_up(yossi, ron)
+    elif situation == "linked to another trainee":
+        link_up(noa, dana)
+    elif situation == "the trainee themself":
+        visitor = yossi
+    elif situation == "not logged in":
+        visitor = client
+    assert visitor.request(method, path, params={"since": SINCE}).status_code == status
+
+
+def test_coach_sees_the_workout_and_its_sets(dana, yossi):
+    link_up(yossi, dana)
+    workout_id = train(yossi)
+    train(yossi)
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "tired"})
+    address = f"/trainees/{my_id(yossi)}/workouts"
+    [workout] = dana.get(address, params={"since": SINCE}).json()
+    # VALID_SET is 80 kg for 5 reps, done twice
+    assert (workout["set_count"], workout["volume_kg"], workout["readiness"]) == (2, 800, "tired")
+    sets = dana.get(f"{address}/{workout_id}").json()["sets"]
+    assert len(sets) == 2
+    # Nothing internal, such as client_id
+    assert set(sets[0]) == {"id", "exercise_id", "weight_kg", "reps", "created_at", "is_record"}
+
+
+def test_workout_without_sets_still_shows(dana, yossi):
+    link_up(yossi, dana)
+    yossi.post("/workouts")
+    [workout] = dana.get(f"/trainees/{my_id(yossi)}/workouts", params={"since": SINCE}).json()
+    assert (workout["set_count"], workout["volume_kg"]) == (0, 0)
+
+
+def test_since_leaves_out_older_workouts(dana, yossi):
+    link_up(yossi, dana)
+    train(yossi)
+    address = f"/trainees/{my_id(yossi)}/workouts"
+    # Sent in Israel's time, like a browser there might. The same moment must count the same
+    israel = timezone(timedelta(hours=2))
+    minute_ago = datetime.now(israel) - timedelta(minutes=1)
+    in_a_minute = datetime.now(israel) + timedelta(minutes=1)
+    assert len(dana.get(address, params={"since": minute_ago.isoformat()}).json()) == 1
+    assert dana.get(address, params={"since": in_a_minute.isoformat()}).json() == []
+
+
+def test_coach_cannot_open_one_trainees_workout_through_another(dana, yossi, noa):
+    link_up(yossi, dana)
+    noas_workout = train(noa)
+    assert dana.get(f"/trainees/{my_id(yossi)}/workouts/{noas_workout}").status_code == 404
+
+
+def test_looking_does_not_end_a_forgotten_workout(dana, yossi, monkeypatch):
+    link_up(yossi, dana)
+    train(yossi)
+    # From now on every workout counts as forgotten
+    monkeypatch.setattr(main, "FORGOTTEN_AFTER", timedelta(seconds=-1))
+    address = f"/trainees/{my_id(yossi)}/workouts"
+    dana.get(address, params={"since": SINCE})
+    assert dana.get(address, params={"since": SINCE}).json()[0]["ended_at"] is None
+
+
+def test_last_workout_shows_only_after_accepting(dana, yossi):
+    train(yossi)
+    link_id = request_link(yossi, dana)
+    assert dana.get("/coach-links").json()[0]["last_workout_at"] is None
+    dana.post(f"/coach-links/{link_id}/accept")
+    assert dana.get("/coach-links").json()[0]["last_workout_at"] is not None
+
+
+def test_listing_trainee_workouts_sends_the_same_queries_for_one_or_many(dana, yossi):
+    link_up(yossi, dana)
+    address = f"/trainees/{my_id(yossi)}/workouts"
+    workout_id = train(yossi)
+    with_one = count_queries(dana, address, since=SINCE)
+    for _ in range(4):
+        yossi.post(f"/workouts/{workout_id}/end")
+        workout_id = train(yossi)
+    assert len(dana.get(address, params={"since": SINCE}).json()) == 5
+    assert count_queries(dana, address, since=SINCE) == with_one
