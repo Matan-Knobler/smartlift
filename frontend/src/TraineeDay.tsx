@@ -1,0 +1,153 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { describeSet, describeTotals } from './describeSet'
+import { CHECK, TROPHY } from './icons'
+import ReadinessTag from './ReadinessTag'
+import type { Exercise, TraineeSet, TraineeWorkout } from './types'
+import './coach.css'
+
+type TraineeDayProps = {
+  traineeId: number
+  // Local midnight at the start of the day, in milliseconds. A number, so a new render never looks like a new day
+  dayStart: number
+  exercises: Exercise[]
+  // An exercise's name in the current language
+  nameOf: (exercise: Exercise) => string
+  request: (path: string, options?: RequestInit) => Promise<Response>
+}
+
+// The sets of one workout, each exercise with its sets, in the order the trainee did them
+function groupByExercise(sets: TraineeSet[]) {
+  const groups = new Map<number, TraineeSet[]>()
+  for (const set of sets) {
+    groups.set(set.exercise_id, [...(groups.get(set.exercise_id) ?? []), set])
+  }
+  return [...groups.entries()]
+}
+
+// The heaviest set, and for equal weights the one with more reps
+function bestOf(sets: TraineeSet[]) {
+  return sets.reduce((best, set) =>
+    set.weight_kg > best.weight_kg || (set.weight_kg === best.weight_kg && set.reps > best.reps) ? set : best)
+}
+
+function SetMark({ record }: { record: boolean }) {
+  return (
+    <span className={record ? "set-check record" : "set-check"} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+        strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d={record ? TROPHY : CHECK} />
+      </svg>
+    </span>
+  )
+}
+
+// What a coach sees of one day: each workout of it on its own, earliest first, each exercise folded to one line
+function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: TraineeDayProps) {
+  const { t, i18n } = useTranslation()
+  const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; sets: Record<number, TraineeSet[]> } | null>(null)
+  const [notLinked, setNotLinked] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  const load = useCallback(() => {
+    const start = new Date(dayStart)
+    const end = new Date(start)
+    end.setDate(end.getDate() + 1)
+    const range = `since=${encodeURIComponent(start.toISOString())}&until=${encodeURIComponent(end.toISOString())}`
+    request(`/trainees/${traineeId}/workouts?${range}`)
+      .then((response) => response.json())
+      .then(async (workouts: TraineeWorkout[]) => {
+        // The server sends the newest first, and a day reads from the morning on
+        const earliestFirst = [...workouts].reverse()
+        // All at once: the day is one screen, so there is no reason to wait for one workout before asking for the next
+        const details: { sets: TraineeSet[] }[] = await Promise.all(
+          earliestFirst.map((workout) =>
+            request(`/trainees/${traineeId}/workouts/${workout.id}`).then((response) => response.json())))
+        setLoaded({
+          workouts: earliestFirst,
+          sets: Object.fromEntries(earliestFirst.map((workout, index) => [workout.id, details[index].sets])),
+        })
+      })
+      .catch((caught: Error) => (caught.message === "404" ? setNotLinked(true) : setFailed(true)))
+  }, [request, traineeId, dayStart])
+
+  useEffect(load, [load])
+
+  const back = <Link className="trainee-back" to={`/trainee/${traineeId}`}>{t("back")}</Link>
+
+  if (notLinked) {
+    return (
+      <section className="trainee-screen">
+        {back}
+        <h1>{t("traineeNotLinked")}</h1>
+      </section>
+    )
+  }
+
+  if (failed) {
+    return (
+      <section className="trainee-screen">
+        {back}
+        <p className="error" role="alert">{t("workoutLoadError")}</p>
+        <button className="primary-button" onClick={() => { setFailed(false); load() }}>{t("retry")}</button>
+      </section>
+    )
+  }
+
+  if (loaded === null) {
+    return <p className="status">{t("loading")}</p>
+  }
+
+  const title = new Intl.DateTimeFormat(i18n.language, { weekday: "long", day: "numeric", month: "long" })
+  const clock = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" })
+
+  return (
+    <section className="trainee-screen">
+      {back}
+      <h1>{title.format(new Date(dayStart))}</h1>
+      {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
+      {loaded.workouts.map((workout) => {
+        const sets = loaded.sets[workout.id]
+        return (
+          <section key={workout.id} className="day-workout">
+            <header>
+              <h2>{clock.format(new Date(workout.started_at))}</h2>
+              {workout.readiness !== null && <ReadinessTag value={workout.readiness} />}
+              <small>
+                {describeTotals(t, workout.set_count, workout.volume_kg)}
+                {workout.ended_at === null && ` · ${t("workoutRunning")}`}
+              </small>
+            </header>
+            {sets.length === 0 && <p className="status">{t("workoutNoSets")}</p>}
+            {groupByExercise(sets).map(([exerciseId, exerciseSets]) => {
+              const exercise = exercises.find((item) => item.id === exerciseId)
+              const best = bestOf(exerciseSets)
+              return (
+                <details key={exerciseId} className="exercise-line">
+                  <summary>
+                    <span className="exercise-name">{exercise ? nameOf(exercise) : ""}</span>
+                    <small>
+                      {t("setsCount", { count: exerciseSets.length })} · {t("bestSet", { set: describeSet(t, best.weight_kg, best.reps) })}
+                    </small>
+                    {exerciseSets.some((set) => set.is_record) && <SetMark record />}
+                  </summary>
+                  <ul>
+                    {exerciseSets.map((set) => (
+                      <li key={set.id}>
+                        <SetMark record={set.is_record} />
+                        {describeSet(t, set.weight_kg, set.reps)}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )
+            })}
+          </section>
+        )
+      })}
+    </section>
+  )
+}
+
+export default TraineeDay

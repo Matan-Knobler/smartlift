@@ -37,13 +37,14 @@
 
 /* minmax(0): a long email is cut short instead of widening the page */
 .coach-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
-.contact { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 84px; }
+.contact { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding-block: 8px; }
 .contact + .contact { border-top: 1px solid var(--border); }
 .contact > div { display: grid; justify-items: start; min-width: 0; }
 .contact small { color: var(--muted); font-size: 14px; font-weight: 400; }
-.contact strong { display: flex; align-items: baseline; gap: 6px; font-size: 54px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
-.contact strong small { font-size: 15px; letter-spacing: 0; }
-.contact .contact-word { font-size: 28px; letter-spacing: -0.02em; }
+/* How long they've been away, in words, the size of the rest of the row */
+.contact strong { font-size: 16px; font-weight: 600; white-space: nowrap; }
+/* One height with or without the tag, so the rows line up */
+.contact-meta { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 
 .trainee { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
 .trainee-days { padding: 4px 0 6px; background: var(--bg); }
@@ -101,9 +102,6 @@
   .trainee-days { position: sticky; top: 0; z-index: 1; }
   .trainee-days > div { width: 266px; }
   .week-bar-line { flex-basis: 266px; }
-  .contact { min-height: 92px; }
-  .contact strong { font-size: 64px; }
-  .contact .contact-word { font-size: 32px; }
 }
 
 /* The share window: the QR, the link under it, one button */
@@ -121,12 +119,34 @@
 .trainee-screen h1 { margin: 8px 0 12px; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
 .trainee-screen ul { list-style: none; margin: 0; padding: 0; }
 .trainee-back { color: var(--muted); font-size: 15px; }
+.workout-week { margin-top: 20px; }
+.workout-week h2 { margin: 0 0 4px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .workout-list > li { border-top: 1px solid var(--border); }
-.workout-row { display: grid; justify-items: start; gap: 2px; width: 100%; min-height: 56px; padding: 8px 0; font: inherit; color: var(--text); text-align: start; background: none; border: 0; cursor: pointer; }
-.workout-row small { color: var(--muted); font-size: 14px; }
-.workout-sets { padding: 0 0 12px; }
-.workout-sets h2 { margin: 12px 0 4px; font-size: 16px; font-weight: 600; }
-.workout-sets li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+/* A day: its date and numbers on the left, how the trainee felt as a tag at the end */
+.workout-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; color: var(--text); text-decoration: none; }
+.workout-row small { grid-column: 1; color: var(--muted); font-size: 14px; }
+.workout-row .readiness-tag { grid-column: 2; grid-row: 1 / span 2; }
+/* How the trainee felt. Gray, and red only for an injury, because that is the one a coach must not miss */
+.readiness-tag { padding: 2px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--muted); font-size: 13px; white-space: nowrap; }
+.readiness-tag.injured { background: rgb(180 35 24 / 0.1); color: var(--danger); }
+/* One workout of a day, and its exercises folded to a line each */
+.day-workout { margin-top: 20px; }
+.day-workout header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 8px; }
+.day-workout h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.day-workout header small { flex-basis: 100%; color: var(--muted); font-size: 14px; }
+.exercise-line { border-top: 1px solid var(--border); }
+.exercise-line summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; }
+.exercise-line summary::-webkit-details-marker { display: none; }
+.exercise-line .exercise-name { font-weight: 600; }
+.exercise-line summary small { grid-column: 1; color: var(--muted); font-size: 14px; }
+.exercise-line summary .set-check { grid-column: 2; grid-row: 1 / span 2; }
+.exercise-line ul { padding-bottom: 8px; }
+/* The arrow that says a row opens something. It points toward the end of the line, and down once a line is open */
+.workout-row::after, .exercise-line summary::after { content: "›"; grid-column: 3; grid-row: 1 / span 2; color: var(--muted); font-size: 24px; line-height: 1; }
+[dir="rtl"] .workout-row::after, [dir="rtl"] .exercise-line summary::after { content: "‹"; }
+.exercise-line[open] summary::after { transform: rotate(90deg); }
+[dir="rtl"] .exercise-line[open] summary::after { transform: rotate(90deg); }
+.exercise-line li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .trainee-screen > .primary-button { width: 100%; margin-top: 8px; }
 /* The title is the only place the whole address shows, so it wraps instead of being cut */
 .trainee-screen h1 .email { flex-wrap: wrap; line-height: 1.35; }

@@ -15,8 +15,10 @@ export type WorkoutSet = {
 }
 
 // The same values the server accepts. Nothing marked means a normal day
-export type Readiness = "tired" | "sick" | "poor_sleep" | "injured"
-export const READINESS_OPTIONS: Readiness[] = ["tired", "sick", "poor_sleep", "injured"]
+export type Readiness = "tired" | "sick" | "injured"
+export const READINESS_OPTIONS: Readiness[] = ["tired", "sick", "injured"]
+// The one a coach should notice first comes first. A day with two marks shows the first one found here
+export const READINESS_BY_SEVERITY: Readiness[] = ["injured", "sick", "tired"]
 
 export type Workout = {
   id: number

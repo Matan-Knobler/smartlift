@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import CoachCode from './CoachCode'
 import Email from './Email'
+import ReadinessTag from './ReadinessTag'
 import RequestsDialog from './RequestsDialog'
 import WeekBar from './WeekBar'
 import { thisWeek } from './time'
@@ -109,15 +110,17 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
                 <li key={link.id} className="contact">
                   <div>
                     <Link className="trainee-link" to={`/trainee/${link.trainee_id}`}><Email address={link.email} /></Link>
-                    <small>
-                      {link.last_workout_at === null
-                        ? t("noWorkoutsYet")
-                        : t(injured ? "injuredOn" : "lastWorkoutOn", { date: shortDate.format(new Date(link.last_workout_at)) })}
-                    </small>
+                    {/* The tag shares the line of the date, so a row with an injury is no taller than the others */}
+                    <span className="contact-meta">
+                      {injured && <ReadinessTag value="injured" />}
+                      <small>
+                        {link.last_workout_at === null
+                          ? t("noWorkoutsYet")
+                          : t("lastWorkoutOn", { date: shortDate.format(new Date(link.last_workout_at)) })}
+                      </small>
+                    </span>
                   </div>
-                  <strong className={injured ? "contact-word" : undefined}>
-                    {injured ? t("injury") : <>{days} <small>{t("daysUnit")}</small></>}
-                  </strong>
+                  <strong>{t("daysWithoutWorkout", { count: days })}</strong>
                 </li>
               ))}
             </ul>

@@ -107,7 +107,6 @@
   "readinessQuestion": "Not a normal day?",
   "readiness_tired": "Tired",
   "readiness_sick": "Sick",
-  "readiness_poor_sleep": "Slept badly",
   "readinessError": "Couldn't save how you feel.",
   "readinessSaved": "Today is marked: {{state}}",
   "sessionExpired": "Your session has expired. Please log in again",
@@ -181,9 +180,7 @@
   "everyoneTrained": "No one needs a message right now",
   "noWorkoutsYet": "No workouts yet",
   "lastWorkoutOn": "Last workout {{date}}",
-  "injuredOn": "Marked an injury on {{date}}",
-  "injury": "Injury",
-  "daysUnit": "days",
+  "daysWithoutWorkout": "{{count}} days inactive",
   "show": "Show",
   "accept": "Accept",
   "decline": "Decline",
@@ -242,6 +239,7 @@
   "workoutLoadError": "Couldn't load this workout.",
   "workoutNoSets": "No sets in this workout yet",
   "workoutRunning": "in progress",
+  "bestSet": "best {{set}}",
   "workoutsRange_other": "Showing the last {{count}} days",
   "showMoreDays": "Show {{days}} more days"
 }

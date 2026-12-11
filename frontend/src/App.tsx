@@ -18,7 +18,7 @@ import ReadinessPicker from './ReadinessPicker'
 import SetGroups from './SetGroups'
 import RecordToast from './RecordToast'
 import { useRest } from './useRest'
-import { greetingKey, startOfWeek } from './time'
+import { dayFromKey, greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 
@@ -30,6 +30,7 @@ const JoinCoach = lazy(() => import('./JoinCoach'))
 const MyCoach = lazy(() => import('./MyCoach'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
+const TraineeDay = lazy(() => import('./TraineeDay'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -525,8 +526,12 @@ function App() {
   // A coach lands on their trainees, and their own workouts are one tab away.
   // For a trainee every address but a coach's link is the workout screen
   // Only a coach looks at a trainee. A trainee who types this address gets their own workout screen
-  const traineeId = user?.role === "coach" ? matchPath("/trainee/:id", pathname)?.params.id : undefined
+  const dayPage = user?.role === "coach" ? matchPath("/trainee/:id/day/:date", pathname) : null
+  const traineePage = dayPage ?? (user?.role === "coach" ? matchPath("/trainee/:id", pathname) : null)
+  const traineeId = traineePage?.params.id
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
+  // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
+  const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
   const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
@@ -581,7 +586,9 @@ function App() {
       )}
       {onTrainee && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
+          {dayStart === undefined
+            ? <TraineeScreen traineeId={Number(traineeId)} request={request} />
+            : <TraineeDay key={dayStart} traineeId={Number(traineeId)} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}
       {user && joinCode !== undefined && (

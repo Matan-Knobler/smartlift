@@ -111,7 +111,6 @@
     "readinessQuestion": "לא יום רגיל?",
     "readiness_tired": "עייף",
     "readiness_sick": "חולה",
-    "readiness_poor_sleep": "ישנתי מעט",
     "readinessError": "לא הצלחנו לשמור איך אתה מרגיש.",
     "readinessSaved": "היום סומן: {{state}}",
     "sessionExpired": "ההתחברות פגה. צריך להתחבר שוב",
@@ -191,9 +190,7 @@
     "everyoneTrained": "אין מתאמן שצריך לפנות אליו עכשיו",
     "noWorkoutsYet": "עוד אין אימונים",
     "lastWorkoutOn": "אימון אחרון ב-{{date}}",
-    "injuredOn": "סומנה פציעה באימון ב-{{date}}",
-    "injury": "פציעה",
-    "daysUnit": "ימים",
+    "daysWithoutWorkout": "{{count}} ימים ללא אימון",
     "show": "הצג",
     "accept": "אשר",
     "decline": "דחה",
@@ -252,6 +249,7 @@
     "workoutLoadError": "לא הצלחנו לטעון את האימון.",
     "workoutNoSets": "עוד לא נרשמו סטים באימון הזה",
     "workoutRunning": "מתבצע",
+    "bestSet": "הטוב ביותר {{set}}",
     "workoutsRange_other": "מציג {{count}} ימים אחרונים",
     "showMoreDays": "הצג עוד {{days}} ימים"
 }
