@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import CoachCode from './CoachCode'
 import Email from './Email'
 import RequestsDialog from './RequestsDialog'
@@ -107,7 +108,7 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
               {contacts.map(({ link, injured, days }) => (
                 <li key={link.id} className="contact">
                   <div>
-                    <Email address={link.email} />
+                    <Link className="trainee-link" to={`/trainee/${link.trainee_id}`}><Email address={link.email} /></Link>
                     <small>
                       {link.last_workout_at === null
                         ? t("noWorkoutsYet")
@@ -139,7 +140,7 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
               <ul>
                 {active.map((link) => (
                   <li key={link.id} className="trainee">
-                    <Email address={link.email} />
+                    <Link className="trainee-link" to={`/trainee/${link.trainee_id}`}><Email address={link.email} /></Link>
                     <WeekBar workouts={link.recent_workouts} now={now} />
                   </li>
                 ))}

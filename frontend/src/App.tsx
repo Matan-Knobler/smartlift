@@ -28,6 +28,8 @@ const CoachHome = lazy(() => import('./CoachHome'))
 const JoinCoach = lazy(() => import('./JoinCoach'))
 // A trainee's own view of the link with their coach
 const MyCoach = lazy(() => import('./MyCoach'))
+// A coach's view of one trainee's workouts
+const TraineeScreen = lazy(() => import('./TraineeScreen'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -522,10 +524,13 @@ function App() {
 
   // A coach lands on their trainees, and their own workouts are one tab away.
   // For a trainee every address but a coach's link is the workout screen
-  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && joinCode === undefined
+  // Only a coach looks at a trainee. A trainee who types this address gets their own workout screen
+  const traineeId = user?.role === "coach" ? matchPath("/trainee/:id", pathname)?.params.id : undefined
+  const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
-  const onWorkout = user !== null && !onCoachHome && !onMyCoach && joinCode === undefined
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && joinCode === undefined
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -572,6 +577,11 @@ function App() {
       {onCoachHome && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           <CoachHome code={user.coach_code} request={request} onUserChange={setUser} />
+        </Suspense>
+      )}
+      {onTrainee && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
         </Suspense>
       )}
       {user && joinCode !== undefined && (

@@ -51,6 +51,28 @@ export type CoachLink = {
   recent_workouts: string[]
 }
 
+// One row in the coach's list of a trainee's workouts
+export type TraineeWorkout = {
+  id: number
+  started_at: string
+  // null while the workout is still going
+  ended_at: string | null
+  readiness: Readiness | null
+  set_count: number
+  // Weight times reps, over all the sets
+  volume_kg: number
+}
+
+// A set as the coach sees it
+export type TraineeSet = {
+  id: number
+  exercise_id: number
+  weight_kg: number
+  reps: number
+  created_at: string
+  is_record: boolean
+}
+
 // An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen
 export type Exercise = {
   id: number

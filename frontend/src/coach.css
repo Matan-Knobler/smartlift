@@ -113,3 +113,22 @@
 .share-qr { width: 200px; height: 200px; border: 1px solid var(--border); border-radius: 12px; }
 .share-body code { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 14px; user-select: all; }
 .share-failed { font-size: 14px; }
+
+/* One trainee: the email as a link in the lists, and the screen it opens */
+.trainee-link { color: inherit; text-decoration: none; padding: 12px 0; min-width: 0; }
+.trainee-link:hover .email b { text-decoration: underline; }
+.trainee-screen { max-width: 520px; margin: 16px auto 0; }
+.trainee-screen h1 { margin: 8px 0 12px; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
+.trainee-screen ul { list-style: none; margin: 0; padding: 0; }
+.trainee-back { color: var(--muted); font-size: 15px; }
+.workout-list > li { border-top: 1px solid var(--border); }
+.workout-row { display: grid; justify-items: start; gap: 2px; width: 100%; min-height: 56px; padding: 8px 0; font: inherit; color: var(--text); text-align: start; background: none; border: 0; cursor: pointer; }
+.workout-row small { color: var(--muted); font-size: 14px; }
+.workout-sets { padding: 0 0 12px; }
+.workout-sets h2 { margin: 12px 0 4px; font-size: 16px; font-weight: 600; }
+.workout-sets li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.trainee-screen > .primary-button { width: 100%; margin-top: 8px; }
+/* The title is the only place the whole address shows, so it wraps instead of being cut */
+.trainee-screen h1 .email { flex-wrap: wrap; line-height: 1.35; }
+.trainee-screen h1 .email :is(b, span) { overflow-wrap: anywhere; white-space: normal; }
+[dir="rtl"] .trainee-screen h1 .email { justify-content: flex-end; text-align: right; }

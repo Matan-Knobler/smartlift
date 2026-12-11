@@ -246,5 +246,12 @@
     "disconnectWarning": "המאמן יפסיק לראות את האימונים שלך והסימונים שלך. אפשר להצטרף שוב עם קוד.",
     "endFailed": "לא הצלחנו לנתק. נסה שוב.",
     "coachCodeLabel": "קוד של המאמן",
-    "coachCodeContinue": "המשך"
+    "coachCodeContinue": "המשך",
+    "traineeNotLinked": "המתאמן הזה לא מחובר אליך",
+    "traineeLoadError": "לא הצלחנו לטעון את המתאמן.",
+    "workoutLoadError": "לא הצלחנו לטעון את האימון.",
+    "workoutNoSets": "עוד לא נרשמו סטים באימון הזה",
+    "workoutRunning": "מתבצע",
+    "workoutsRange_other": "מציג {{count}} ימים אחרונים",
+    "showMoreDays": "הצג עוד {{days}} ימים"
 }

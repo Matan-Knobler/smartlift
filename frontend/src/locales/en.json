@@ -236,5 +236,12 @@
   "disconnectWarning": "Your coach will stop seeing your workouts and your marks. You can join again with a code.",
   "endFailed": "Couldn't disconnect. Try again.",
   "coachCodeLabel": "Coach code",
-  "coachCodeContinue": "Continue"
+  "coachCodeContinue": "Continue",
+  "traineeNotLinked": "This trainee isn't connected to you",
+  "traineeLoadError": "Couldn't load this trainee.",
+  "workoutLoadError": "Couldn't load this workout.",
+  "workoutNoSets": "No sets in this workout yet",
+  "workoutRunning": "in progress",
+  "workoutsRange_other": "Showing the last {{count}} days",
+  "showMoreDays": "Show {{days}} more days"
 }
