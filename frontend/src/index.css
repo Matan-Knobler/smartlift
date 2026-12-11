@@ -1195,18 +1195,21 @@ button:disabled {
   border-radius: 16px;
 }
 
-.account-menu button {
+.account-menu button,
+.account-menu a {
   min-height: 44px;
   padding: 0 14px;
   font-weight: 600;
   text-align: start;
   color: var(--text);
+  text-decoration: none;
   background: transparent;
   border: none;
   border-radius: 10px;
 }
 
-.account-menu button:hover {
+.account-menu button:hover,
+.account-menu a:hover {
   background: var(--surface);
 }
 
@@ -1613,7 +1616,8 @@ button:disabled {
   text-align: start;
 }
 
-.account-menu button {
+.account-menu button,
+.account-menu a {
   display: flex;
   align-items: center;
   gap: 10px;

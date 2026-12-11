@@ -26,6 +26,8 @@ import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 const CoachHome = lazy(() => import('./CoachHome'))
 // Opened once, from a coach's link
 const JoinCoach = lazy(() => import('./JoinCoach'))
+// A trainee's own view of the link with their coach
+const MyCoach = lazy(() => import('./MyCoach'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -197,13 +199,14 @@ function App() {
 
   // Asks the server which workout is running. Used after login, and whenever the server
   // may have started one by itself (the first set of a workout starts it)
+  // Returns the promise, so the first load can wait for it
   const loadCurrentWorkout = useCallback(() => {
-    getJson("/workouts/current").then(setWorkout).catch(showError("loadError"))
+    return getJson("/workouts/current").then(setWorkout).catch(showError("loadError"))
   }, [getJson, showError])
 
   // This week's workouts, from Sunday. Asked again whenever a workout ends, so its day gets its ring
   const loadWeek = useCallback(() => {
-    getJson(`/workouts?since=${encodeURIComponent(startOfWeek())}`)
+    return getJson(`/workouts?since=${encodeURIComponent(startOfWeek())}`)
       .then(setWeekWorkouts)
       .catch(showError("loadError"))
   }, [getJson, showError])
@@ -214,10 +217,15 @@ function App() {
     if (user === null) {
       return
     }
-    getJson("/sets").then(setSets).catch(showError("loadError")).finally(() => setLoading(false))
-    getJson("/exercises").then(setExercises).catch(showError("loadError"))
-    loadCurrentWorkout()
-    loadWeek()
+    // All four are asked together. The screen waits for all of them, so it never shows
+    // "no workout" or an empty week just because the answer hasn't arrived yet.
+    // Each one catches its own error, so none of them rejects
+    Promise.all([
+      getJson("/sets").then(setSets).catch(showError("loadError")),
+      getJson("/exercises").then(setExercises).catch(showError("loadError")),
+      loadCurrentWorkout(),
+      loadWeek(),
+    ]).then(() => setLoading(false))
   }, [user, getJson, showError, loadCurrentWorkout, loadWeek])
 
   function startWorkout() {
@@ -515,7 +523,9 @@ function App() {
   // A coach lands on their trainees, and their own workouts are one tab away.
   // For a trainee every address but a coach's link is the workout screen
   const onCoachHome = user?.role === "coach" && pathname !== "/workout" && joinCode === undefined
-  const onWorkout = user !== null && !onCoachHome && joinCode === undefined
+  // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
+  const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
+  const onWorkout = user !== null && !onCoachHome && !onMyCoach && joinCode === undefined
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -532,7 +542,7 @@ function App() {
         )}
         <div className="header-actions">
           {user ? (
-            <AccountMenu email={user.email} onLogout={handleLogout} />
+            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout} />
           ) : (
             <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
               {nextLanguage === "he" ? "עברית" : "English"}
@@ -569,7 +579,13 @@ function App() {
           <JoinCoach code={joinCode} request={request} />
         </Suspense>
       )}
-      {onWorkout && (
+      {onMyCoach && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <MyCoach request={request} />
+        </Suspense>
+      )}
+      {onWorkout && loading && <p className="status">{t("loading")}</p>}
+      {onWorkout && !loading && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
         // and a wide main column with adding a set and the exercises
         <div className="workout-layout">
@@ -630,8 +646,7 @@ function App() {
               </div>
             )}
             <div className="workout-sets">
-              {loading && <p className="status">{t("loading")}</p>}
-              {!loading && !error && workoutSets.length === 0 && (
+              {!error && workoutSets.length === 0 && (
                 <p className="status">{workout === null ? t("noWorkout") : t("empty")}</p>
               )}
               {/* Hide the pending set without removing it, so Undo puts it back in the same place */}

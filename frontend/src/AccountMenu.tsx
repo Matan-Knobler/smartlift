@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 type AccountMenuProps = {
   email: string
+  role: string
   onLogout: () => void
 }
 
-// One round button with the first letter of the email, opening language and log out
-function AccountMenu({ email, onLogout }: AccountMenuProps) {
+// One round button with the first letter of the email, opening my coach (trainees), language and log out
+function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const nextLanguage = i18n.language === "he" ? "en" : "he"
@@ -25,6 +27,17 @@ function AccountMenu({ email, onLogout }: AccountMenuProps) {
       {open && (
         <div className="account-menu">
           <div className="account-email">{email}</div>
+          {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
+          {role === "trainee" && (
+            <Link to="/my-coach" onClick={() => setOpen(false)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+              </svg>
+              {t("myCoach")}
+            </Link>
+          )}
           {/* Each language is named in itself, so people who can't read the current one still find it */}
           <button onClick={() => { i18n.changeLanguage(nextLanguage); setOpen(false) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"

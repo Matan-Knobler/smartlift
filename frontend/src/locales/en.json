@@ -226,5 +226,10 @@
   "joinNotFound": "This link no longer works. Ask your coach for a new one.",
   "joinOnlyTrainee": "Only a trainee can connect to a coach, and you are logged in as a coach.",
   "joinAlreadyLinked": "You already have a coach, or a request waiting for an answer.",
-  "joinError": "No answer from the server. Try again."
+  "joinError": "No answer from the server. Try again.",
+  "noCoach": "You have no coach",
+  "noCoachHint": "To connect, ask your coach for a link or a code.",
+  "coachPending": "Waiting for your coach to approve",
+  "coachActive": "Your coach",
+  "myCoach": "My coach"
 }
