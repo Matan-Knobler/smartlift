@@ -13,7 +13,7 @@ async function api(response: ReturnType<APIRequestContext['post']>) {
 }
 
 // A coach with one accepted trainee. The trainee did two workouts today: a tired one first (finished),
-// then an injured one that is still running. The coach's own login is the page's, so page.request speaks as the coach
+// then a sick one that is still running. The coach's own login is the page's, so page.request speaks as the coach
 async function coachWithTrainee(page: Page, playwright: PlaywrightTestArgs['playwright']): Promise<Linked> {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`coach${Date.now()}@example.com`)
@@ -40,7 +40,7 @@ async function coachWithTrainee(page: Page, playwright: PlaywrightTestArgs['play
     return id as number
   }
   const first = await workout([[squat, 60, 8], [squat, 65, 6], [plank, 0, 12]], 'tired', true)
-  await workout([[squat, 70, 5]], 'injured', false)
+  await workout([[squat, 70, 5]], 'sick', false)
 
   await api(trainee.post(`${API}/coach-links`, { data: { code } }))
   const links = await (await page.request.get(`${API}/coach-links`)).json()
@@ -69,8 +69,8 @@ test('a coach goes from a trainee\'s week to one day of it', async ({ page, play
   await expect(page.locator('.workout-week')).toHaveCount(2)
   const rows = page.locator('.workout-row')
   await expect(rows).toHaveCount(2)
-  // Newest week first. Today's day shows its one workout (the injured one), the old day the tired one
-  await expect(rows.nth(0)).toContainText('פצוע')
+  // Newest week first. Today's day shows its one workout (the sick one), the old day the tired one
+  await expect(rows.nth(0)).toContainText('חולה')
   await expect(rows.nth(0)).toContainText('מתבצע')
   await expect(rows.nth(1)).toContainText('עייף')
   await page.unroute(`**/trainees/${traineeId}/workouts?*`)
@@ -84,7 +84,7 @@ test('a coach goes from a trainee\'s week to one day of it', async ({ page, play
   const sections = page.locator('.day-workout')
   await expect(sections).toHaveCount(2)
   await expect(sections.nth(0)).toContainText('עייף')
-  await expect(sections.nth(1)).toContainText('פצוע')
+  await expect(sections.nth(1)).toContainText('חולה')
   const lines = sections.nth(0).locator('.exercise-line')
   await expect(lines).toHaveCount(2)
   await expect(lines.nth(0)).toContainText('הטוב ביותר 65 ק״ג × 6 חזרות')
@@ -192,4 +192,32 @@ test('a trainee disconnects from their coach, and the coach loses sight of them'
   await expect(mine.getByRole('heading', { name: 'אין לך מאמן' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'המתאמן הזה לא מחובר אליך' })).toBeVisible()
+})
+
+test('a coach sees where a trainee is hurt, until the trainee says they are better', async ({ page, playwright }) => {
+  const { trainee, email } = await coachWithTrainee(page, playwright)
+  await api(trainee.post(`${API}/injuries`, { data: { area: 'shoulder' } }))
+  const { id: kneeId } = await (await api(trainee.post(`${API}/injuries`, { data: { area: 'knee' } }))).json()
+
+  // On the home screen, in the list of people to contact, the row has a tag for each area
+  await page.goto('/')
+  const row = page.locator('.contact', { hasText: email })
+  await expect(row).toContainText('כתף')
+  await expect(row).toContainText('ברך')
+  // And on the trainee's own screen, under their name
+  await row.getByRole('link').click()
+  await expect(page.locator('.trainee-injuries')).toContainText('כתף')
+  await expect(page.locator('.trainee-injuries')).toContainText('ברך')
+
+  await api(trainee.post(`${API}/injuries/${kneeId}/resolve`))
+  await page.reload()
+  await expect(page.locator('.trainee-injuries')).toContainText('כתף')
+  await expect(page.locator('.trainee-injuries')).not.toContainText('ברך')
+})
+
+test('a trainee with no injuries is not shown as hurt', async ({ page, playwright }) => {
+  const { traineeId } = await coachWithTrainee(page, playwright)
+  await page.goto(`/trainee/${traineeId}`)
+  await expect(page.locator('.workout-row')).toBeVisible()
+  await expect(page.locator('.trainee-injuries')).toHaveCount(0)
 })

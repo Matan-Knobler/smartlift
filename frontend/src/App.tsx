@@ -625,15 +625,17 @@ function App() {
               </h2>
             </div>
             <WeekStrip workouts={weekWorkouts} />
-            <WorkoutBar
-              workout={workout}
-              busy={workoutBusy}
-              volume={volume}
-              setsDone={workoutSets.length}
-              onStart={startWorkout}
-              onEnd={() => endWorkout(false)}
-            />
-            <InjuryStrip request={request} />
+            {/* What hurts shows above the start button, and marking a new injury is right below it */}
+            <InjuryStrip request={request}>
+              <WorkoutBar
+                workout={workout}
+                busy={workoutBusy}
+                volume={volume}
+                setsDone={workoutSets.length}
+                onStart={startWorkout}
+                onEnd={() => endWorkout(false)}
+              />
+            </InjuryStrip>
             <WeekSummary workouts={weekWorkouts} />
             {recordTile}
           </div>

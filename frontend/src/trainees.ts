@@ -26,7 +26,7 @@ export function sortTrainees(links: CoachLink[], now: number) {
   const requests = links.filter((link) => link.accepted_at === null)
   const trainees = links
     .filter((link) => link.accepted_at !== null)
-    .map((link) => ({ link, injured: link.last_readiness === "injured", days: daysAway(link, now) }))
+    .map((link) => ({ link, injured: link.injuries.length > 0, days: daysAway(link, now) }))
   const isContact = (trainee: Contact) => trainee.injured || trainee.days >= AWAY_DAYS
   return {
     requests,

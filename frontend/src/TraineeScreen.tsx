@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { describeTotals } from './describeSet'
+import AreaTag from './AreaTag'
 import Email from './Email'
 import ReadinessTag from './ReadinessTag'
 import { dayKey, thisWeek } from './time'
@@ -108,6 +109,12 @@ function TraineeScreen({ traineeId, request }: TraineeScreenProps) {
     <section className="trainee-screen">
       {back}
       <h1><Email address={link.email} /></h1>
+      {link.injuries.length > 0 && (
+        <p className="trainee-injuries">
+          <span>{t("injuriesList")}</span>
+          {link.injuries.map((area) => <AreaTag key={area} area={area} />)}
+        </p>
+      )}
       {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
       {groupByWeek(loaded.workouts).map((week) => {
         const saturday = new Date(week.start)

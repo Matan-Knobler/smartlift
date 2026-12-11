@@ -168,7 +168,6 @@ def list_links(
             CoachLink.created_at,
             CoachLink.accepted_at,
             of_last_workout(Workout.started_at).label("last_workout_at"),
-            of_last_workout(Workout.readiness).label("last_readiness"),
         )
         .join(User, col(User.id) == other_side)
         .where(my_side == user.id, col(CoachLink.ended_at).is_(None))

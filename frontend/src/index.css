@@ -2280,13 +2280,31 @@ button:disabled {
   .readiness { grid-row: 5; align-self: start; }
 
   /* The injuries share row 3 with the rest timer, one beside the other, so they never add a row.
-     A row of its own pushed the page 7px past the screen. Many injuries scroll sideways in one line */
-  .workout-layout .injury-strip {
+     A row of their own pushed the page 7px past the screen. They sit at the start of the exercises' column
+     and the button to mark a new one at its end. Many injuries scroll sideways in one line */
+  .workout-layout .injury-tags,
+  .workout-layout .injury-add {
     grid-column: 2;
     grid-row: 3;
-    flex-wrap: nowrap;
-    overflow-x: auto;
     margin: 0;
+  }
+
+  .workout-layout .injury-tags {
+    justify-self: start;
+    max-width: calc(100% - 200px);
+    overflow-x: auto;
+  }
+
+  .workout-layout .injury-list {
+    flex-wrap: nowrap;
+  }
+
+  /* A mouse needs less than a finger, and the button doesn't need the full width */
+  .workout-layout .injury-add {
+    justify-self: end;
+    width: auto;
+    min-height: 40px;
+    padding: 0 18px;
   }
 
   .workout-sets {

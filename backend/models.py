@@ -65,7 +65,7 @@ class Workout(SQLModel, table=True):
     # The last time the trainee said "still training" without logging a set (cardio, a long rest).
     # Counts as activity, so the server doesn't end the workout under someone who is still there
     last_seen_at: datetime | None = None
-    # How the trainee felt that day: "tired", "sick" or "injured". Empty means a normal day
+    # How the trainee felt that day: "tired" or "sick". Empty means a normal day. An injury is not a mood of the day: it is in the Injury table
     readiness: str | None = None
 
 

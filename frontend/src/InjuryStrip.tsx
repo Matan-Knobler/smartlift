@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BODY_AREAS, type BodyArea, type Injury } from './types'
 import './join.css'
@@ -6,7 +6,11 @@ import './injury.css'
 
 type InjuryStripProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
+  // What sits between the injuries above and the button to mark a new one below: the workout bar
+  children: ReactNode
 }
+
+const PLUS_ICON = "M12 5v14M5 12h14"
 
 type AreaDialogProps = {
   // Areas that already hurt, so they aren't offered twice
@@ -55,8 +59,10 @@ function AreaDialog({ taken, onChoose, onClose }: AreaDialogProps) {
   )
 }
 
-// What still hurts, always on the home screen: a coach reads this, so it must not stay open by forgetting
-function InjuryStrip({ request }: InjuryStripProps) {
+// What still hurts, always on the home screen: a coach reads this, so it must not stay open by forgetting.
+// The open injuries come before the start of a workout, because they decide what to train, and the button
+// to mark a new one comes after it, so it never competes with starting
+function InjuryStrip({ request, children }: InjuryStripProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [injuries, setInjuries] = useState<Injury[] | undefined>(undefined)
@@ -93,44 +99,48 @@ function InjuryStrip({ request }: InjuryStripProps) {
       .catch(() => setSaveFailed(true))
   }
 
-  if (loadFailed) {
-    return (
-      <div className="injury-strip">
-        <p className="error" role="alert">{t("injuryLoadError")}</p>
-        <button className="injury-add" onClick={() => { setLoadFailed(false); load() }}>{t("retry")}</button>
-      </div>
-    )
-  }
-
-  // Keeps its height while loading, so the page doesn't jump when the answer arrives
-  if (injuries === undefined) {
-    return <div className="injury-strip" aria-busy="true" />
-  }
+  const open = injuries ?? []
 
   return (
-    <div className="injury-strip">
-      {injuries.length > 0 && (
-        <ul className="injury-list" aria-label={t("injuriesList")}>
-          {injuries.map((injury) => (
-            <li key={injury.id}>
-              <span className="injury-tag">{t(`injuryArea_${injury.area}`)}</span>
-              <button
-                className="injury-recovered"
-                aria-label={t("injuryRecoveredFor", { area: t(`injuryArea_${injury.area}`) })}
-                onClick={() => recover(injury.id)}
-              >
-                {t("injuryRecovered")}
-              </button>
-            </li>
-          ))}
-        </ul>
+    // The wrapper steps aside, so the pieces are placed like the workout bar's own neighbors
+    <div className="injury-section">
+      {(open.length > 0 || loadFailed || saveFailed) && (
+        <div className="injury-tags">
+          {open.length > 0 && (
+            <ul className="injury-list" aria-label={t("injuriesList")}>
+              {open.map((injury) => (
+                <li key={injury.id}>
+                  <span className="injury-tag">{t(`injuryArea_${injury.area}`)}</span>
+                  <button
+                    className="injury-link"
+                    aria-label={t("injuryRecoveredFor", { area: t(`injuryArea_${injury.area}`) })}
+                    onClick={() => recover(injury.id)}
+                  >
+                    {t("injuryRecovered")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {loadFailed && (
+            <>
+              <p className="error" role="alert">{t("injuryLoadError")}</p>
+              <button className="injury-link" onClick={() => { setLoadFailed(false); load() }}>{t("retry")}</button>
+            </>
+          )}
+          {saveFailed && <p className="error" role="alert">{t("injurySaveError")}</p>}
+        </div>
       )}
-      {saveFailed && <p className="error" role="alert">{t("injurySaveError")}</p>}
-      {injuries.length < BODY_AREAS.length && (
-        <button className="injury-add" onClick={() => setChoosing(true)}>{t("injuryMark")}</button>
+      {children}
+      {injuries !== undefined && open.length < BODY_AREAS.length && (
+        <button className="injury-add" onClick={() => setChoosing(true)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2"
+            strokeLinecap="round" aria-hidden="true"><path d={PLUS_ICON} /></svg>
+          {t("injuryMark")}
+        </button>
       )}
       {choosing && (
-        <AreaDialog taken={injuries.map((injury) => injury.area)} onChoose={mark} onClose={() => setChoosing(false)} />
+        <AreaDialog taken={open.map((injury) => injury.area)} onChoose={mark} onClose={() => setChoosing(false)} />
       )}
     </div>
   )

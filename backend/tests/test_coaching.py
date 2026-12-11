@@ -280,9 +280,9 @@ def test_workout_without_sets_or_readiness_is_left_out(dana, yossi):
 def test_workout_with_only_a_readiness_mark_still_shows(dana, yossi):
     link_up(yossi, dana)
     workout_id = yossi.post("/workouts").json()["id"]
-    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "injured"})
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "sick"})
     [workout] = dana.get(f"/trainees/{my_id(yossi)}/workouts", params={"since": SINCE}).json()
-    assert (workout["set_count"], workout["volume_kg"], workout["readiness"]) == (0, 0, "injured")
+    assert (workout["set_count"], workout["volume_kg"], workout["readiness"]) == (0, 0, "sick")
 
 
 def test_since_leaves_out_older_workouts(dana, yossi):
@@ -326,13 +326,13 @@ def test_looking_does_not_end_a_forgotten_workout(dana, yossi, monkeypatch):
 
 def test_training_shows_in_the_list_only_after_accepting(dana, yossi):
     workout_id = train(yossi)
-    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "injured"})
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "sick"})
     link_id = request_link(yossi, dana)
     [waiting] = dana.get("/coach-links").json()
-    assert (waiting["last_workout_at"], waiting["last_readiness"], waiting["recent_workouts"]) == (None, None, [])
+    assert (waiting["last_workout_at"], waiting["recent_workouts"]) == (None, [])
     dana.post(f"/coach-links/{link_id}/accept")
     [link] = dana.get("/coach-links").json()
-    assert link["last_readiness"] == "injured"
+    assert link["last_workout_at"] is not None
     assert link["recent_workouts"] == [link["last_workout_at"]]
 
 
@@ -340,26 +340,16 @@ def test_a_started_workout_without_sets_does_not_count_as_training(dana, yossi):
     link_up(yossi, dana)
     yossi.post("/workouts")
     [link] = dana.get("/coach-links").json()
-    assert (link["last_workout_at"], link["last_readiness"], link["recent_workouts"]) == (None, None, [])
+    assert (link["last_workout_at"], link["recent_workouts"]) == (None, [])
 
 
-def test_an_injury_mark_counts_even_before_the_first_set(dana, yossi):
+def test_a_readiness_mark_counts_even_before_the_first_set(dana, yossi):
     link_up(yossi, dana)
     workout_id = yossi.post("/workouts").json()["id"]
-    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "injured"})
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "sick"})
     [link] = dana.get("/coach-links").json()
-    assert link["last_readiness"] == "injured"
+    assert link["last_workout_at"] is not None
     assert link["recent_workouts"] == [link["last_workout_at"]]
-
-
-def test_readiness_in_the_list_is_from_the_newest_workout(dana, yossi):
-    link_up(yossi, dana)
-    injured = train(yossi)
-    yossi.patch(f"/workouts/{injured}", json={"readiness": "injured"})
-    yossi.post(f"/workouts/{injured}/end")
-    train(yossi)
-    # The newest one is a normal day, so the old injury is no longer news
-    assert dana.get("/coach-links").json()[0]["last_readiness"] is None
 
 
 def test_recent_workouts_go_to_the_right_trainee_and_stop_after_a_week(session):

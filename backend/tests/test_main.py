@@ -543,11 +543,12 @@ def test_clear_the_mark(client):
     assert response.json()["readiness"] is None
 
 
-def test_mark_injured(client):
+def test_an_injury_is_not_a_readiness_mark(client):
+    # Where it hurts is marked in /injuries, and the day's mark is only tired or sick
     log_in(client)
     workout_id = client.post("/workouts").json()["id"]
     response = client.patch(f"/workouts/{workout_id}", json={"readiness": "injured"})
-    assert response.json()["readiness"] == "injured"
+    assert response.status_code == 422
 
 
 def test_reject_unknown_readiness(client):

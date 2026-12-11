@@ -1,12 +1,17 @@
-/* The trainee's open injuries, a small strip under the workout bar. Red only for the injury itself, as on the coach's screen */
-.injury-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
+/* The trainee's open injuries, above the workout bar, and the button to mark a new one below it.
+   Red only for the injury itself, as on the coach's screen */
+.injury-section { display: contents; }
+.injury-tags { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
 .injury-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .injury-list li { display: flex; align-items: center; gap: 2px; padding-inline: 14px 4px; border-radius: 999px; background: rgb(180 35 24 / 0.1); }
 .injury-tag { color: var(--danger); font-size: 14px; font-weight: 600; }
 /* 44px high, the smallest size that is easy to hit with a finger, even though the pill looks thinner */
-.injury-recovered { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
-.injury-add { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; }
-.injury-strip .error { flex-basis: 100%; margin: 0; color: var(--danger); font-size: 14px; }
+.injury-link { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.injury-tags .error { margin: 0; color: var(--danger); font-size: 14px; }
+
+/* A real button, the width of the one above it, so it is found. Outlined, so it doesn't compete with starting */
+.injury-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; border: 1.5px solid var(--danger); border-radius: 24px; background: none; color: var(--danger); font: inherit; font-weight: 600; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.injury-add:active { transform: scale(0.97); }
 
 .injury-dialog-title { margin: 0; font-size: 20px; font-weight: 500; }
 .area-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -14,4 +19,4 @@
 .area-grid button:active { transform: scale(0.97); }
 .confirm-body .injury-note { color: var(--muted); font-size: 14px; }
 
-@media (prefers-reduced-motion: reduce) { .area-grid button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .area-grid button, .injury-add { transition: none; } }

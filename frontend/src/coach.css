@@ -44,7 +44,7 @@
 /* How long they've been away, in words, the size of the rest of the row */
 .contact strong { font-size: 16px; font-weight: 600; white-space: nowrap; }
 /* One height with or without the tag, so the rows line up */
-.contact-meta { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.contact-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; }
 
 .trainee { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
 .trainee-days { padding: 4px 0 6px; background: var(--bg); }
@@ -128,7 +128,9 @@
 .workout-row .readiness-tag { grid-column: 2; grid-row: 1 / span 2; }
 /* How the trainee felt. Gray, and red only for an injury, because that is the one a coach must not miss */
 .readiness-tag { padding: 2px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--muted); font-size: 13px; white-space: nowrap; }
-.readiness-tag.injured { background: rgb(180 35 24 / 0.1); color: var(--danger); }
+/* Where it hurts: red, the one color that means an injury */
+.area-tag { padding: 2px 10px; border-radius: 999px; background: rgb(180 35 24 / 0.1); color: var(--danger); font-size: 13px; white-space: nowrap; }
+.trainee-injuries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 16px; color: var(--muted); font-size: 14px; }
 /* One workout of a day, and its exercises folded to a line each */
 .day-workout { margin-top: 20px; }
 .day-workout header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 8px; }

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import AreaTag from './AreaTag'
 import CoachCode from './CoachCode'
 import Email from './Email'
-import ReadinessTag from './ReadinessTag'
 import RequestsDialog from './RequestsDialog'
 import WeekBar from './WeekBar'
 import { thisWeek } from './time'
@@ -106,13 +106,13 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
             <h1 id="contact-title">{t("toContact")}</h1>
             {contacts.length === 0 && <p className="status">{t("everyoneTrained")}</p>}
             <ul className="coach-list">
-              {contacts.map(({ link, injured, days }) => (
+              {contacts.map(({ link, days }) => (
                 <li key={link.id} className="contact">
                   <div>
                     <Link className="trainee-link" to={`/trainee/${link.trainee_id}`}><Email address={link.email} /></Link>
                     {/* The tag shares the line of the date, so a row with an injury is no taller than the others */}
                     <span className="contact-meta">
-                      {injured && <ReadinessTag value="injured" />}
+                      {link.injuries.map((area) => <AreaTag key={area} area={area} />)}
                       <small>
                         {link.last_workout_at === null
                           ? t("noWorkoutsYet")
