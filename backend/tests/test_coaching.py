@@ -297,6 +297,17 @@ def test_since_leaves_out_older_workouts(dana, yossi):
     assert dana.get(address, params={"since": in_a_minute.isoformat()}).json() == []
 
 
+def test_until_leaves_out_newer_workouts(dana, yossi):
+    link_up(yossi, dana)
+    train(yossi)
+    address = f"/trainees/{my_id(yossi)}/workouts"
+    minute_ago = datetime.now(timezone.utc) - timedelta(minutes=1)
+    in_a_minute = datetime.now(timezone.utc) + timedelta(minutes=1)
+    # A day on the coach's screen is the span between two midnights, so the end must not count
+    assert dana.get(address, params={"since": minute_ago.isoformat(), "until": minute_ago.isoformat()}).json() == []
+    assert len(dana.get(address, params={"since": minute_ago.isoformat(), "until": in_a_minute.isoformat()}).json()) == 1
+
+
 def test_coach_cannot_open_one_trainees_workout_through_another(dana, yossi, noa):
     link_up(yossi, dana)
     noas_workout = train(noa)

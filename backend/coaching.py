@@ -218,10 +218,12 @@ def end_link(
 @router.get("/trainees/{trainee_id}/workouts", response_model=list[TraineeWorkout])
 def list_trainee_workouts(
     since: AwareDatetime,
+    # Where the list stops: the coach's day screen asks for one day, not for everything after it
+    until: AwareDatetime | None = None,
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):
-    return session.exec(
+    workouts = (
         select(
             Workout.id,
             Workout.started_at,
@@ -235,7 +237,10 @@ def list_trainee_workouts(
         .where(Workout.user_id == trainee.id, Workout.started_at >= since, counts_as_training())
         .group_by(Workout.id)
         .order_by(col(Workout.started_at).desc())
-    ).all()
+    )
+    if until is not None:
+        workouts = workouts.where(Workout.started_at < until)
+    return session.exec(workouts).all()
 
 
 @router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=TraineeWorkoutDetail)
