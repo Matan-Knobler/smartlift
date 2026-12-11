@@ -14,6 +14,7 @@ import BottomNav from './BottomNav'
 import RecordTile from './RecordTile'
 import AccountMenu from './AccountMenu'
 import WorkoutBar from './WorkoutBar'
+import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
 import SetGroups from './SetGroups'
 import RecordToast from './RecordToast'
@@ -632,6 +633,7 @@ function App() {
               onStart={startWorkout}
               onEnd={() => endWorkout(false)}
             />
+            <InjuryStrip request={request} />
             <WeekSummary workouts={weekWorkouts} />
             {recordTile}
           </div>

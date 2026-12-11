@@ -13,7 +13,7 @@ from sqlmodel import Session, col, select
 
 from auth import get_current_user
 from database import MAX_SQLITE_ID, get_session
-from models import CoachLink, User, Workout, WorkoutSet
+from models import CoachLink, Injury, User, Workout, WorkoutSet
 from schemas import (
     CoachLinkCreate,
     CoachLinkPublic,
@@ -159,7 +159,7 @@ def list_links(
             .scalar_subquery()
         )
 
-    # Two queries in all, however many trainees there are: the links, then everyone's recent workouts
+    # Three queries in all, however many trainees there are: the links, everyone's recent workouts, their open injuries
     links = session.exec(
         select(
             CoachLink.id,
@@ -183,7 +183,17 @@ def list_links(
         .order_by(col(Workout.started_at))
     ):
         recent[trainee_id].append(started_at)
-    return [CoachLinkPublic(**link._mapping, recent_workouts=recent[link.trainee_id]) for link in links]
+    hurting = defaultdict(list)
+    for trainee_id, area in session.exec(
+        select(Injury.user_id, Injury.area)
+        .where(col(Injury.user_id).in_(accepted), col(Injury.resolved_at).is_(None))
+        .order_by(col(Injury.started_at), col(Injury.id))
+    ):
+        hurting[trainee_id].append(area)
+    return [
+        CoachLinkPublic(**link._mapping, recent_workouts=recent[link.trainee_id], injuries=hurting[link.trainee_id])
+        for link in links
+    ]
 
 
 @router.post("/coach-links/{link_id}/accept", status_code=204)

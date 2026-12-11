@@ -251,5 +251,21 @@
     "workoutRunning": "מתבצע",
     "bestSet": "הטוב ביותר {{set}}",
     "workoutsRange_other": "מציג {{count}} ימים אחרונים",
-    "showMoreDays": "הצג עוד {{days}} ימים"
+    "showMoreDays": "הצג עוד {{days}} ימים",
+    "injuryMark": "סמן פציעה",
+    "injuryRecovered": "חזרתי",
+    "injuryRecoveredFor": "חזרתי לכשירות: {{area}}",
+    "injuryChooseArea": "איפה כואב?",
+    "injuriesList": "פציעות פעילות",
+    "injuryLoadError": "לא הצלחנו לטעון את הפציעות.",
+    "injurySaveError": "לא הצלחנו לשמור. נסה שוב.",
+    "injuryNote": "זה לא אבחון רפואי. אם הכאב נמשך, כדאי להתייעץ עם פיזיותרפיסט.",
+    "injuryArea_neck": "צוואר",
+    "injuryArea_shoulder": "כתף",
+    "injuryArea_elbow": "מרפק",
+    "injuryArea_wrist": "שורש כף יד",
+    "injuryArea_back": "גב",
+    "injuryArea_hip": "ירך",
+    "injuryArea_knee": "ברך",
+    "injuryArea_ankle": "קרסול"
 }

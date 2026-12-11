@@ -32,6 +32,26 @@ class WorkoutSetCreate(BaseModel):
 Readiness = Literal["tired", "sick", "injured"]
 
 
+# Where it hurts. Coarse on purpose: the coach reads it as "no exercises that load this", not as a diagnosis
+BodyArea = Literal["neck", "shoulder", "elbow", "wrist", "back", "hip", "knee", "ankle"]
+
+
+class InjuryCreate(BaseModel):
+    """What a client sends to say something hurts. The owner and the time are set by the server."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    area: BodyArea
+
+
+class InjuryPublic(BaseModel):
+    """An injury as its owner sees it."""
+
+    id: int
+    area: BodyArea
+    started_at: datetime
+
+
 class WorkoutUpdate(BaseModel):
     """What a client may change on a workout. null puts it back to a normal day."""
 
@@ -131,6 +151,8 @@ class CoachLinkPublic(BaseModel):
     last_workout_at: datetime | None = None
     # How they marked their last workout, such as "injured". null is a normal day
     last_readiness: str | None = None
+    # Where it hurts right now, oldest first. Empty until the coach accepts, like the rest of the training
+    injuries: list[BodyArea] = []
     # When each workout of the last seven days started. The browser sorts them into days, since
     # only it knows where the person's midnight is
     recent_workouts: list[datetime] = []

@@ -2279,9 +2279,19 @@ button:disabled {
   .add-form { grid-row: 4; }
   .readiness { grid-row: 5; align-self: start; }
 
+  /* The injuries share row 3 with the rest timer, one beside the other, so they never add a row.
+     A row of its own pushed the page 7px past the screen. Many injuries scroll sideways in one line */
+  .workout-layout .injury-strip {
+    grid-column: 2;
+    grid-row: 3;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0;
+  }
+
   .workout-sets {
     grid-column: 2;
-    grid-row: 3 / -1;
+    grid-row: 4 / -1;
     align-self: stretch;
     min-height: 0;
     margin: 0;

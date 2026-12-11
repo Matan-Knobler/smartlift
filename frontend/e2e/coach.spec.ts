@@ -31,6 +31,9 @@ test('a coach accepts a trainee and sees their week', async ({ page, playwright 
   const trainee = await playwright.request.newContext()
   const email = await signUpTrainee(trainee, 'yossi')
   await trainee.post(`${API}/workouts`)
+  // An empty workout is not a training day. A set makes it one
+  const [exercise] = await (await trainee.get(`${API}/exercises`)).json()
+  await trainee.post(`${API}/sets`, { data: { exercise_id: exercise.id, weight_kg: 60, reps: 8 } })
   expect((await trainee.post(`${API}/coach-links`, { data: { code } })).status()).toBe(201)
 
   await page.reload()

@@ -137,3 +137,32 @@ class Exercise(SQLModel, table=True):
     image_end: str | None = None
     # How to do it, one step per item. English for now
     instructions: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+
+
+class Injury(SQLModel, table=True):
+    """Something that hurts, until the trainee says it doesn't. The dates are the state, like on a coach link.
+
+    Ended injuries stay as history, and the same area hurting again is a new row."""
+
+    # A partial unique index, like the ones on running workouts and open links: only open rows are
+    # counted, so one area can't be open twice, even for two requests at the same moment
+    __table_args__ = (
+        Index(
+            "uq_one_open_injury_per_area",
+            "user_id",
+            "area",
+            unique=True,
+            sqlite_where=text("resolved_at IS NULL"),
+            postgresql_where=text("resolved_at IS NULL"),
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    # The owner, taken from the login token like everywhere else
+    user_id: int = Field(foreign_key="user.id", index=True)
+    # One of the areas in schemas.py. A plain string here, because the server checks it on the way in
+    area: str
+    # When the trainee marked it (UTC)
+    started_at: datetime
+    # Empty while it still hurts
+    resolved_at: datetime | None = None

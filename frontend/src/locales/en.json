@@ -241,5 +241,21 @@
   "workoutRunning": "in progress",
   "bestSet": "best {{set}}",
   "workoutsRange_other": "Showing the last {{count}} days",
-  "showMoreDays": "Show {{days}} more days"
+  "showMoreDays": "Show {{days}} more days",
+  "injuryMark": "Mark an injury",
+  "injuryRecovered": "Recovered",
+  "injuryRecoveredFor": "Recovered: {{area}}",
+  "injuryChooseArea": "Where does it hurt?",
+  "injuriesList": "Active injuries",
+  "injuryLoadError": "Couldn't load your injuries.",
+  "injurySaveError": "Couldn't save. Try again.",
+  "injuryNote": "This is not a medical diagnosis. If the pain continues, see a physiotherapist.",
+  "injuryArea_neck": "Neck",
+  "injuryArea_shoulder": "Shoulder",
+  "injuryArea_elbow": "Elbow",
+  "injuryArea_wrist": "Wrist",
+  "injuryArea_back": "Back",
+  "injuryArea_hip": "Hip",
+  "injuryArea_knee": "Knee",
+  "injuryArea_ankle": "Ankle"
 }

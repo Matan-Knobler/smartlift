@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 import coaching
+import injuries
 from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import MAX_SQLITE_ID, engine, get_session, run_migrations
@@ -72,6 +73,7 @@ app.add_middleware(
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.include_router(coaching.router)
+app.include_router(injuries.router)
 
 
 @app.exception_handler(RequestValidationError)
