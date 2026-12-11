@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 type AccountMenuProps = {
   email: string
@@ -11,11 +11,44 @@ type AccountMenuProps = {
 // One round button with the first letter of the email, opening my coach (trainees), language and log out
 function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  // The page the menu was opened on. On any other page it counts as closed, so nothing has to reset it
+  const [openedOn, setOpenedOn] = useState<string | null>(null)
+  const open = openedOn === pathname
+  // Leaving the page forgets it, so coming back to the same address doesn't find the menu open again
+  if (openedOn !== null && !open) {
+    setOpenedOn(null)
+  }
+  const setOpen = (value: boolean) => setOpenedOn(value ? pathname : null)
+  // The button and the menu together, so a tap on the button is not a tap "outside"
+  const account = useRef<HTMLDivElement>(null)
   const nextLanguage = i18n.language === "he" ? "en" : "he"
 
+  // While open, a tap anywhere outside or Escape closes it
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    const closeOutside = (event: PointerEvent) => {
+      if (!account.current?.contains(event.target as Node)) {
+        setOpenedOn(null)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenedOn(null)
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside)
+    document.addEventListener("keydown", closeOnEscape)
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside)
+      document.removeEventListener("keydown", closeOnEscape)
+    }
+  }, [open])
+
   return (
-    <div className="account">
+    <div className="account" ref={account}>
       <button
         className="avatar"
         onClick={() => setOpen(!open)}
