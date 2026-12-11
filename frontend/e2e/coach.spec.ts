@@ -46,7 +46,7 @@ test('a coach accepts a trainee and sees their week', async ({ page, playwright 
   // The window closes after the last request, and today's plate is on the bar
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.locator('.trainee')).toContainText(email)
-  await expect(page.getByRole('img', { name: 'יום אימון אחד ב-7 הימים האחרונים' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'יום אימון אחד השבוע' })).toBeVisible()
 
   // The coach's own workouts have an address of their own, so a refresh and "back" work
   await page.getByRole('link', { name: 'האימונים שלי' }).click()

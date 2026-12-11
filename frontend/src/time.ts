@@ -21,8 +21,8 @@ export function greetingKey(hour: number) {
 }
 
 // The seven days of this week, Sunday first, as local midnights
-export function thisWeek() {
-  const sunday = new Date()
+export function thisWeek(now = Date.now()) {
+  const sunday = new Date(now)
   sunday.setHours(0, 0, 0, 0)
   sunday.setDate(sunday.getDate() - sunday.getDay())
   return Array.from({ length: 7 }, (_, index) => {

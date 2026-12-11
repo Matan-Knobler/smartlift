@@ -49,7 +49,8 @@
 .trainee-days { padding: 4px 0 6px; background: var(--bg); }
 .trainee-days > div { display: flex; width: 196px; margin-inline-start: auto; }
 .trainee-days span { flex: 1; text-align: center; font-size: 14px; color: var(--muted); }
-.trainee-days span:last-child { color: var(--text); font-weight: 600; }
+.trainee-days .today { color: var(--text); font-weight: 600; }
+.trainee-days .ahead { opacity: 0.45; }
 
 .week-bar-line { position: relative; display: flex; flex: 0 0 196px; }
 .week-bar-line::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: #a9c1bd; }

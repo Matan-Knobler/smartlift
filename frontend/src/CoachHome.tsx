@@ -4,7 +4,8 @@ import CoachCode from './CoachCode'
 import Email from './Email'
 import RequestsDialog from './RequestsDialog'
 import WeekBar from './WeekBar'
-import { lastSevenDays, sortTrainees } from './trainees'
+import { thisWeek } from './time'
+import { sortTrainees } from './trainees'
 import type { CoachLink, User } from './types'
 import './coach.css'
 
@@ -121,11 +122,18 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
             </ul>
           </section>
           <section aria-labelledby="week-title">
-            <h1 id="week-title">{t("lastWeek")}</h1>
+            <h1 id="week-title">{t("thisWeek")}</h1>
             <div className="coach-list">
               {active.length > 0 && (
                 <div className="trainee-days" aria-hidden="true">
-                  <div>{lastSevenDays(now).map((day) => <span key={day.getDay()}>{t(`weekday_${day.getDay()}`)}</span>)}</div>
+                  <div>
+                    {thisWeek(now).map((day) => (
+                      // Today is bold, and a day that hasn't come yet is faded
+                      <span key={day.getDay()} className={day.getDay() === new Date(now).getDay() ? "today" : day.getTime() > now ? "ahead" : undefined}>
+                        {t(`weekday_${day.getDay()}`)}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
               <ul>
