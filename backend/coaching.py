@@ -6,8 +6,9 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import AwareDatetime
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from auth import get_current_user
@@ -23,6 +24,17 @@ from schemas import (
 )
 
 router = APIRouter()
+
+
+def counts_as_training():
+    """Whether a workout tells the coach anything: it has a set, or the trainee marked how they feel.
+
+    A workout that was only started has neither, so it is not a day of training and not news.
+    One place decides, so the list, the week bar and "days since the last workout" always agree."""
+    # Its own copy of the sets table, because the list query joins the real one for counting
+    sets = aliased(WorkoutSet)
+    has_a_set = select(sets.id).where(col(sets.workout_id) == Workout.id).correlate(Workout).exists()
+    return or_(col(Workout.readiness).is_not(None), has_a_set)
 
 # Without 0/O and 1/I/L, which are easy to mix up when reading a code aloud
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -140,7 +152,7 @@ def list_links(
         """One column of the trainee's newest workout, or null while the request is waiting."""
         return (
             select(column)
-            .where(Workout.user_id == CoachLink.trainee_id, col(CoachLink.accepted_at).is_not(None))
+            .where(Workout.user_id == CoachLink.trainee_id, col(CoachLink.accepted_at).is_not(None), counts_as_training())
             .order_by(col(Workout.started_at).desc())
             .limit(1)
             .correlate(CoachLink)
@@ -167,7 +179,7 @@ def list_links(
     recent = defaultdict(list)
     for trainee_id, started_at in session.exec(
         select(Workout.user_id, Workout.started_at)
-        .where(col(Workout.user_id).in_(accepted), Workout.started_at >= week_ago)
+        .where(col(Workout.user_id).in_(accepted), Workout.started_at >= week_ago, counts_as_training())
         .order_by(col(Workout.started_at))
     ):
         recent[trainee_id].append(started_at)
@@ -218,9 +230,9 @@ def list_trainee_workouts(
             func.count(WorkoutSet.id).label("set_count"),
             func.coalesce(func.sum(WorkoutSet.weight_kg * WorkoutSet.reps), 0).label("volume_kg"),
         )
-        # outer: a workout with no sets yet still shows, with zeros
+        # outer: a workout with only a readiness mark shows too, with zeros
         .join(WorkoutSet, col(WorkoutSet.workout_id) == Workout.id, isouter=True)
-        .where(Workout.user_id == trainee.id, Workout.started_at >= since)
+        .where(Workout.user_id == trainee.id, Workout.started_at >= since, counts_as_training())
         .group_by(Workout.id)
         .order_by(col(Workout.started_at).desc())
     ).all()
