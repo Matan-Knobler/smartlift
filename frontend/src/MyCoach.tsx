@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { CoachLink } from './types'
+import ConfirmDialog from './ConfirmDialog'
 import './join.css'
 
 type MyCoachProps = {
@@ -14,6 +15,8 @@ function MyCoach({ request }: MyCoachProps) {
   // undefined until the server answers. null means no coach and no waiting request
   const [link, setLink] = useState<CoachLink | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [endFailed, setEndFailed] = useState(false)
 
   const load = useCallback(() => {
     request("/coach-links")
@@ -24,6 +27,15 @@ function MyCoach({ request }: MyCoachProps) {
   }, [request])
 
   useEffect(load, [load])
+
+  // The same call cancels a waiting request and disconnects an active coach
+  function end(id: number) {
+    setAsking(false)
+    setEndFailed(false)
+    request(`/coach-links/${id}`, { method: "DELETE" })
+      .then(() => setLink(null))
+      .catch(() => setEndFailed(true))
+  }
 
   const toWorkouts = <Link className="join-skip" to="/">{t("toMyWorkouts")}</Link>
 
@@ -56,6 +68,21 @@ function MyCoach({ request }: MyCoachProps) {
       {/* accepted_at is empty until the coach answers */}
       <h2>{link.accepted_at === null ? t("coachPending") : t("coachActive")}</h2>
       <p className="join-email" dir="ltr">{link.email}</p>
+      {endFailed && <p role="alert" className="error">{t("endFailed")}</p>}
+      {link.accepted_at === null ? (
+        // Nothing was shared yet, so cancelling needs no question
+        <button className="leave-button" onClick={() => end(link.id)}>{t("cancelRequest")}</button>
+      ) : (
+        <button className="leave-button" onClick={() => setAsking(true)}>{t("disconnect")}</button>
+      )}
+      {asking && (
+        <ConfirmDialog
+          text={t("disconnectWarning")}
+          confirmLabel={t("disconnect")}
+          onConfirm={() => end(link.id)}
+          onClose={() => setAsking(false)}
+        />
+      )}
       {toWorkouts}
     </section>
   )

@@ -14,3 +14,16 @@
 .join .primary-button:active { transform: scale(0.97); }
 .join-skip { display: grid; place-items: center; min-height: 44px; margin-top: 8px; color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 5px; }
 @media (prefers-reduced-motion: reduce) { .join .primary-button { transition: none; } }
+
+/* The question before ending a link. Red only on the button that ends it */
+.confirm-dialog { width: min(92vw, 400px); margin: auto; padding: 0; border: 0; border-radius: 24px; background: var(--bg); color: var(--text); transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease-out; }
+.confirm-dialog::backdrop { background: rgb(6 40 46 / 0.4); }
+@starting-style { .confirm-dialog[open] { transform: translateY(16px); opacity: 0; } }
+.confirm-body { display: flex; flex-direction: column; gap: 20px; padding: 24px 20px 20px; }
+.confirm-body p { margin: 0; font-size: 17px; line-height: 1.5; }
+.confirm-actions { display: flex; gap: 12px; }
+.confirm-actions button { flex: 1; min-height: 48px; border: 1px solid var(--border); border-radius: 24px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.confirm-actions button:active { transform: scale(0.97); }
+.confirm-actions .danger-button { border-color: var(--danger); background: var(--danger); color: #fff; }
+.join .leave-button { align-self: flex-start; min-height: 44px; margin-top: 16px; padding: 0 20px; border: 1px solid var(--danger); border-radius: 22px; background: none; color: var(--danger); font: inherit; font-weight: 600; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .confirm-dialog, .confirm-actions button { transition: none; } }
