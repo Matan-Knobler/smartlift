@@ -234,5 +234,7 @@
   "disconnect": "Disconnect coach",
   "cancelRequest": "Cancel request",
   "disconnectWarning": "Your coach will stop seeing your workouts and your marks. You can join again with a code.",
-  "endFailed": "Couldn't disconnect. Try again."
+  "endFailed": "Couldn't disconnect. Try again.",
+  "coachCodeLabel": "Coach code",
+  "coachCodeContinue": "Continue"
 }

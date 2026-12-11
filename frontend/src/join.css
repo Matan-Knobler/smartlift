@@ -27,3 +27,6 @@
 .confirm-actions .danger-button { border-color: var(--danger); background: var(--danger); color: #fff; }
 .join .leave-button { align-self: flex-start; min-height: 44px; margin-top: 16px; padding: 0 20px; border: 1px solid var(--danger); border-radius: 22px; background: none; color: var(--danger); font: inherit; font-weight: 600; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .confirm-dialog, .confirm-actions button { transition: none; } }
+
+.join .join-code { display: flex; flex-direction: column; gap: 8px; margin: 20px 0 12px; }
+.join .join-code label { font-size: 14px; }

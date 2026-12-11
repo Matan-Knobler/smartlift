@@ -244,5 +244,7 @@
     "disconnect": "נתק את המאמן",
     "cancelRequest": "בטל את הבקשה",
     "disconnectWarning": "המאמן יפסיק לראות את האימונים שלך והסימונים שלך. אפשר להצטרף שוב עם קוד.",
-    "endFailed": "לא הצלחנו לנתק. נסה שוב."
+    "endFailed": "לא הצלחנו לנתק. נסה שוב.",
+    "coachCodeLabel": "קוד של המאמן",
+    "coachCodeContinue": "המשך"
 }
