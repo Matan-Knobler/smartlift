@@ -188,8 +188,7 @@
     "myTrainees": "המתאמנים שלי",
     "myWorkouts": "האימונים שלי",
     "toContact": "כדאי לפנות אליהם",
-    "everyoneTrained": "כולם התאמנו השבוע",
-    "lastWeek": "השבוע האחרון",
+    "everyoneTrained": "אין מתאמן שצריך לפנות אליו עכשיו",
     "noWorkoutsYet": "עוד אין אימונים",
     "lastWorkoutOn": "אימון אחרון ב-{{date}}",
     "injuredOn": "סומנה פציעה באימון ב-{{date}}",
@@ -212,8 +211,8 @@
     "coachActionError": "הפעולה לא נשמרה.",
     "joinRequests_one": "מבקש אחד להצטרף",
     "joinRequests_other": "{{count}} מבקשים להצטרף",
-    "weekBarLabel_one": "יום אימון אחד ב-7 הימים האחרונים",
-    "weekBarLabel_other": "{{count}} ימי אימון ב-7 הימים האחרונים",
+    "weekBarLabel_one": "יום אימון אחד השבוע",
+    "weekBarLabel_other": "{{count}} ימי אימון השבוע",
     "copyLink": "העתק קישור",
     "share": "שתף",
     "shareTitle": "שתף עם מתאמן",
@@ -241,5 +240,9 @@
     "noCoachHint": "כדי להתחבר, בקש מהמאמן קישור או קוד.",
     "coachPending": "ממתין לאישור המאמן",
     "coachActive": "המאמן שלך",
-    "myCoach": "המאמן שלי"
+    "myCoach": "המאמן שלי",
+    "disconnect": "נתק את המאמן",
+    "cancelRequest": "בטל את הבקשה",
+    "disconnectWarning": "המאמן יפסיק לראות את האימונים שלך והסימונים שלך. אפשר להצטרף שוב עם קוד.",
+    "endFailed": "לא הצלחנו לנתק. נסה שוב."
 }

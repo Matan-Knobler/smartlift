@@ -178,8 +178,7 @@
   "myTrainees": "My trainees",
   "myWorkouts": "My workouts",
   "toContact": "Worth contacting",
-  "everyoneTrained": "Everyone trained this week",
-  "lastWeek": "Last seven days",
+  "everyoneTrained": "No one needs a message right now",
   "noWorkoutsYet": "No workouts yet",
   "lastWorkoutOn": "Last workout {{date}}",
   "injuredOn": "Marked an injury on {{date}}",
@@ -202,8 +201,8 @@
   "coachActionError": "That wasn't saved.",
   "joinRequests_one": "1 request to join",
   "joinRequests_other": "{{count}} requests to join",
-  "weekBarLabel_one": "1 training day in the last 7 days",
-  "weekBarLabel_other": "{{count}} training days in the last 7 days",
+  "weekBarLabel_one": "1 training day this week",
+  "weekBarLabel_other": "{{count}} training days this week",
   "copyLink": "Copy link",
   "share": "Share",
   "shareTitle": "Share with a trainee",
@@ -231,5 +230,9 @@
   "noCoachHint": "To connect, ask your coach for a link or a code.",
   "coachPending": "Waiting for your coach to approve",
   "coachActive": "Your coach",
-  "myCoach": "My coach"
+  "myCoach": "My coach",
+  "disconnect": "Disconnect coach",
+  "cancelRequest": "Cancel request",
+  "disconnectWarning": "Your coach will stop seeing your workouts and your marks. You can join again with a code.",
+  "endFailed": "Couldn't disconnect. Try again."
 }
