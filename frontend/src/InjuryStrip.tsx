@@ -43,7 +43,7 @@ function AreaDialog({ taken, onChoose, onClose }: AreaDialogProps) {
     >
       <div className="confirm-body">
         <h2 className="injury-dialog-title">{t("injuryChooseArea")}</h2>
-        <div className="area-grid">
+        <div className="injury-area-grid">
           {BODY_AREAS.filter((area) => !taken.includes(area)).map((area) => (
             <button key={area} onClick={() => { onChoose(area); dialog.current?.close() }}>
               {t(`injuryArea_${area}`)}

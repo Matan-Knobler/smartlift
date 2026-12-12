@@ -863,7 +863,9 @@ button:disabled {
   flex: 1;
   min-width: 0;
   height: 100%;
-  object-fit: cover;
+  /* Show the whole photo so the person is never cropped; the bars take the paper colour */
+  object-fit: contain;
+  background: var(--bg);
 }
 
 /* The back button floats over the photos */
@@ -1976,10 +1978,25 @@ button:disabled {
 
 .area-photo {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset-block: 0;
+  inset-inline-start: 0;
   height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  /* A little wider than the photo itself, cropped from the bottom so the head always stays in view */
   object-fit: cover;
+  object-position: 50% 20%;
+}
+
+/* The wide card holds two photos side by side, each the size of a normal card's photo */
+.area-card-wide .area-photo {
+  width: 50%;
+  max-width: none;
+}
+
+.area-card-wide .area-photo-end {
+  inset-inline-start: 50%;
 }
 
 /* The name sits on a small white label in the corner, so the photo shows whole around it */
@@ -1988,6 +2005,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   margin: 10px;
+  margin-inline-start: auto;
   padding: 6px 12px;
   background: #ffffff;
   border-radius: 12px;
