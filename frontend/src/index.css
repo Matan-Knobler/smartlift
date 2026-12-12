@@ -2636,3 +2636,42 @@ input:focus-visible {
   text-align: center;
   text-wrap: balance;
 }
+
+/* Phone: the page itself never scrolls. The header stays on top and the floating menu at the bottom,
+   and the workout screen scrolls inside its own area, like the exercise list does on a laptop */
+@media (max-width: 899px) {
+  #root:has(.workout-layout) {
+    height: 100svh;
+    /* Room for the floating menu below */
+    padding-bottom: 96px;
+    overflow: hidden;
+  }
+
+  main:has(> .workout-layout) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* Everything but the workout screen keeps its own height */
+  main:has(> .workout-layout) > :not(.workout-layout) {
+    flex: none;
+  }
+
+  main:has(> .workout-layout) > .workout-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 24px;
+    overflow-y: auto;
+    /* A fast scroll stops at the edge instead of pulling the page along */
+    overscroll-behavior: contain;
+    /* No system gray bar, as with the list on a laptop */
+    scrollbar-width: none;
+    /* Fades out at the bottom edge, so it's clear there is more above the floating menu */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  }
+
+  main:has(> .workout-layout) > .workout-layout::-webkit-scrollbar {
+    display: none;
+  }
+}
