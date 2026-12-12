@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import AreaTag from './AreaTag'
 import CoachCode from './CoachCode'
 import Email from './Email'
 import RequestsDialog from './RequestsDialog'
 import WeekBar from './WeekBar'
-import { lastSevenDays, sortTrainees } from './trainees'
+import { thisWeek } from './time'
+import { sortTrainees } from './trainees'
 import type { CoachLink, User } from './types'
 import './coach.css'
 
@@ -103,35 +106,44 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
             <h1 id="contact-title">{t("toContact")}</h1>
             {contacts.length === 0 && <p className="status">{t("everyoneTrained")}</p>}
             <ul className="coach-list">
-              {contacts.map(({ link, injured, days }) => (
+              {contacts.map(({ link, days }) => (
                 <li key={link.id} className="contact">
                   <div>
-                    <Email address={link.email} />
-                    <small>
-                      {link.last_workout_at === null
-                        ? t("noWorkoutsYet")
-                        : t(injured ? "injuredOn" : "lastWorkoutOn", { date: shortDate.format(new Date(link.last_workout_at)) })}
-                    </small>
+                    <Link className="trainee-link" to={`/trainee/${link.trainee_id}`}><Email address={link.email} /></Link>
+                    {/* The tag shares the line of the date, so a row with an injury is no taller than the others */}
+                    <span className="contact-meta">
+                      {link.injuries.map((area) => <AreaTag key={area} area={area} />)}
+                      <small>
+                        {link.last_workout_at === null
+                          ? t("noWorkoutsYet")
+                          : t("lastWorkoutOn", { date: shortDate.format(new Date(link.last_workout_at)) })}
+                      </small>
+                    </span>
                   </div>
-                  <strong className={injured ? "contact-word" : undefined}>
-                    {injured ? t("injury") : <>{days} <small>{t("daysUnit")}</small></>}
-                  </strong>
+                  <strong>{t("daysWithoutWorkout", { count: days })}</strong>
                 </li>
               ))}
             </ul>
           </section>
           <section aria-labelledby="week-title">
-            <h1 id="week-title">{t("lastWeek")}</h1>
+            <h1 id="week-title">{t("thisWeek")}</h1>
             <div className="coach-list">
               {active.length > 0 && (
                 <div className="trainee-days" aria-hidden="true">
-                  <div>{lastSevenDays(now).map((day) => <span key={day.getDay()}>{t(`weekday_${day.getDay()}`)}</span>)}</div>
+                  <div>
+                    {thisWeek(now).map((day) => (
+                      // Today is bold, and a day that hasn't come yet is faded
+                      <span key={day.getDay()} className={day.getDay() === new Date(now).getDay() ? "today" : day.getTime() > now ? "ahead" : undefined}>
+                        {t(`weekday_${day.getDay()}`)}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
               <ul>
                 {active.map((link) => (
                   <li key={link.id} className="trainee">
-                    <Email address={link.email} />
+                    <Link className="trainee-link" to={`/trainee/${link.trainee_id}`}><Email address={link.email} /></Link>
                     <WeekBar workouts={link.recent_workouts} now={now} />
                   </li>
                 ))}

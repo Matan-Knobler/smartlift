@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { describeTotals } from './describeSet'
+import AreaTag from './AreaTag'
+import Email from './Email'
+import ReadinessTag from './ReadinessTag'
+import { dayKey, thisWeek } from './time'
+import { READINESS_BY_SEVERITY, type CoachLink, type TraineeWorkout } from './types'
+import './coach.css'
+
+// The coach sees this many days at first, and this many more each time they ask
+const STEP_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
+
+type TraineeScreenProps = {
+  traineeId: number
+  request: (path: string, options?: RequestInit) => Promise<Response>
+}
+
+type DayGroup = { key: string; date: Date; workouts: TraineeWorkout[] }
+type WeekGroup = { start: Date; days: DayGroup[] }
+
+// Workouts, newest first, into weeks (Sunday to Saturday, like the home screen) and days inside them
+function groupByWeek(workouts: TraineeWorkout[]) {
+  const weeks: WeekGroup[] = []
+  for (const workout of workouts) {
+    const started = new Date(workout.started_at)
+    const start = thisWeek(started.getTime())[0]
+    let week = weeks.at(-1)
+    if (week === undefined || week.start.getTime() !== start.getTime()) {
+      week = { start, days: [] }
+      weeks.push(week)
+    }
+    const key = dayKey(started)
+    let day = week.days.at(-1)
+    if (day === undefined || day.key !== key) {
+      day = { key, date: started, workouts: [] }
+      week.days.push(day)
+    }
+    day.workouts.push(workout)
+  }
+  return weeks
+}
+
+// What a coach sees of one trainee: a row for every day they trained, under the week it was in
+function TraineeScreen({ traineeId, request }: TraineeScreenProps) {
+  const { t, i18n } = useTranslation()
+  // undefined until the server answers. null means this trainee isn't linked to the coach (any more)
+  const [link, setLink] = useState<CoachLink | null | undefined>(undefined)
+  const [days, setDays] = useState(STEP_DAYS)
+  // The list remembers how many days it was asked for, so "show more" can wait for its own answer
+  const [loaded, setLoaded] = useState<{ days: number; workouts: TraineeWorkout[] } | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  const loadLink = useCallback(() => {
+    request("/coach-links")
+      .then((response) => response.json())
+      .then((links: CoachLink[]) =>
+        setLink(links.find((item) => item.trainee_id === traineeId && item.accepted_at !== null) ?? null))
+      .catch(() => setFailed(true))
+  }, [request, traineeId])
+
+  // Asked together with the link. If the trainee isn't linked, the server answers 404 and the link decides what shows
+  const loadWorkouts = useCallback(() => {
+    const since = new Date(Date.now() - days * DAY_MS).toISOString()
+    request(`/trainees/${traineeId}/workouts?since=${encodeURIComponent(since)}`)
+      .then((response) => response.json())
+      .then((workouts: TraineeWorkout[]) => setLoaded({ days, workouts }))
+      .catch((caught: Error) => {
+        if (caught.message !== "404") {
+          setFailed(true)
+        }
+      })
+  }, [request, traineeId, days])
+
+  useEffect(loadLink, [loadLink])
+  useEffect(loadWorkouts, [loadWorkouts])
+
+  const back = <Link className="trainee-back" to="/">{t("back")}</Link>
+
+  if (link === null) {
+    return (
+      <section className="trainee-screen">
+        {back}
+        <h1>{t("traineeNotLinked")}</h1>
+      </section>
+    )
+  }
+
+  if (failed) {
+    return (
+      <section className="trainee-screen">
+        {back}
+        <p className="error" role="alert">{t("traineeLoadError")}</p>
+        <button className="primary-button" onClick={() => { setFailed(false); loadLink(); loadWorkouts() }}>{t("retry")}</button>
+      </section>
+    )
+  }
+
+  if (link === undefined || loaded === null) {
+    return <p className="status">{t("loading")}</p>
+  }
+
+  const dayFormat = new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric", month: "numeric" })
+  const shortDate = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "numeric" })
+
+  return (
+    <section className="trainee-screen">
+      {back}
+      <h1><Email address={link.email} /></h1>
+      {link.injuries.length > 0 && (
+        <p className="trainee-injuries">
+          <span>{t("injuriesList")}</span>
+          {link.injuries.map((area) => <AreaTag key={area} area={area} />)}
+        </p>
+      )}
+      {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
+      {groupByWeek(loaded.workouts).map((week) => {
+        const saturday = new Date(week.start)
+        saturday.setDate(saturday.getDate() + 6)
+        return (
+          <section key={week.start.getTime()} className="workout-week">
+            <h2>{shortDate.format(week.start)} – {shortDate.format(saturday)}</h2>
+            <ul className="workout-list">
+              {week.days.map((day) => {
+                const sets = day.workouts.reduce((sum, workout) => sum + workout.set_count, 0)
+                const kg = day.workouts.reduce((sum, workout) => sum + workout.volume_kg, 0)
+                const readiness = READINESS_BY_SEVERITY.find((value) => day.workouts.some((workout) => workout.readiness === value))
+                return (
+                  <li key={day.key}>
+                    <Link className="workout-row" to={`/trainee/${traineeId}/day/${day.key}`}>
+                      <span>{dayFormat.format(day.date)}</span>
+                      <small>
+                        {describeTotals(t, sets, kg)}
+                        {day.workouts.some((workout) => workout.ended_at === null) && ` · ${t("workoutRunning")}`}
+                      </small>
+                      {readiness !== undefined && <ReadinessTag value={readiness} />}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )
+      })}
+      <p className="status">{t("workoutsRange", { count: loaded.days })}</p>
+      <button className="primary-button" disabled={loaded.days !== days} onClick={() => setDays(days + STEP_DAYS)}>
+        {t("showMoreDays", { days: STEP_DAYS })}
+      </button>
+    </section>
+  )
+}
+
+export default TraineeScreen

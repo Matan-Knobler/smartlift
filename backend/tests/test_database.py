@@ -52,3 +52,32 @@ def test_database_file_uses_wal(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'wal.db'}")
     with engine.connect() as connection:
         assert connection.exec_driver_sql("PRAGMA journal_mode").scalar() == "wal"
+
+
+def test_migration_turns_slept_badly_into_tired():
+    """"poor_sleep" is gone as a choice, so the workouts that have it become "tired" and the others stay as they were."""
+    import importlib.util
+    from pathlib import Path
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    path = Path(__file__).parent.parent / "migrations" / "versions" / "a9c3e5b7d1f4_merge_poor_sleep_into_tired.py"
+    spec = importlib.util.spec_from_file_location("merge_poor_sleep", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+
+    engine = create_engine("sqlite://")
+    SQLModel.metadata.create_all(engine)
+    now = datetime.now(timezone.utc)
+    with Session(engine) as session:
+        session.add(User(email="a@example.com", hashed_password="x", role="trainee"))
+        session.commit()
+        for readiness in ["poor_sleep", "tired", "injured", None]:
+            session.add(Workout(user_id=1, started_at=now, ended_at=now, readiness=readiness))
+        session.commit()
+    with engine.begin() as connection:
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.upgrade()
+    with Session(engine) as session:
+        assert [w.readiness for w in session.query(Workout).order_by(Workout.id)] == ["tired", "tired", "injured", None]

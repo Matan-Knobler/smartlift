@@ -1,19 +1,54 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useLocation } from 'react-router'
 
 type AccountMenuProps = {
   email: string
+  role: string
   onLogout: () => void
 }
 
-// One round button with the first letter of the email, opening language and log out
-function AccountMenu({ email, onLogout }: AccountMenuProps) {
+// One round button with the first letter of the email, opening my coach (trainees), language and log out
+function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  // The page the menu was opened on. On any other page it counts as closed, so nothing has to reset it
+  const [openedOn, setOpenedOn] = useState<string | null>(null)
+  const open = openedOn === pathname
+  // Leaving the page forgets it, so coming back to the same address doesn't find the menu open again
+  if (openedOn !== null && !open) {
+    setOpenedOn(null)
+  }
+  const setOpen = (value: boolean) => setOpenedOn(value ? pathname : null)
+  // The button and the menu together, so a tap on the button is not a tap "outside"
+  const account = useRef<HTMLDivElement>(null)
   const nextLanguage = i18n.language === "he" ? "en" : "he"
 
+  // While open, a tap anywhere outside or Escape closes it
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    const closeOutside = (event: PointerEvent) => {
+      if (!account.current?.contains(event.target as Node)) {
+        setOpenedOn(null)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenedOn(null)
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside)
+    document.addEventListener("keydown", closeOnEscape)
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside)
+      document.removeEventListener("keydown", closeOnEscape)
+    }
+  }, [open])
+
   return (
-    <div className="account">
+    <div className="account" ref={account}>
       <button
         className="avatar"
         onClick={() => setOpen(!open)}
@@ -25,6 +60,17 @@ function AccountMenu({ email, onLogout }: AccountMenuProps) {
       {open && (
         <div className="account-menu">
           <div className="account-email">{email}</div>
+          {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
+          {role === "trainee" && (
+            <Link to="/my-coach" onClick={() => setOpen(false)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+              </svg>
+              {t("myCoach")}
+            </Link>
+          )}
           {/* Each language is named in itself, so people who can't read the current one still find it */}
           <button onClick={() => { i18n.changeLanguage(nextLanguage); setOpen(false) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"

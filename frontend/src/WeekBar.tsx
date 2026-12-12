@@ -6,7 +6,7 @@ type WeekBarProps = {
   now: number
 }
 
-// The last seven days as a barbell: a plate on each day with a workout
+// This week, Sunday first, as a barbell: a plate on each day with a workout
 function WeekBar({ workouts, now }: WeekBarProps) {
   const { t } = useTranslation()
   const days = trainedDays(workouts, now)

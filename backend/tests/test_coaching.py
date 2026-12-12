@@ -12,7 +12,7 @@ import database  # noqa: F401
 import coaching
 import main
 from helpers import VALID_SET, count_queries, log_in
-from models import CoachLink, User, Workout
+from models import CoachLink, Exercise, User, Workout, WorkoutSet
 
 NOW = datetime(2026, 12, 10, tzinfo=timezone.utc)
 DANA, RON, YOSSI, NOA = 1, 2, 3, 4
@@ -271,11 +271,18 @@ def test_coach_sees_the_workout_and_its_sets(dana, yossi):
     assert set(sets[0]) == {"id", "exercise_id", "weight_kg", "reps", "created_at", "is_record"}
 
 
-def test_workout_without_sets_still_shows(dana, yossi):
+def test_workout_without_sets_or_readiness_is_left_out(dana, yossi):
     link_up(yossi, dana)
     yossi.post("/workouts")
+    assert dana.get(f"/trainees/{my_id(yossi)}/workouts", params={"since": SINCE}).json() == []
+
+
+def test_workout_with_only_a_readiness_mark_still_shows(dana, yossi):
+    link_up(yossi, dana)
+    workout_id = yossi.post("/workouts").json()["id"]
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "sick"})
     [workout] = dana.get(f"/trainees/{my_id(yossi)}/workouts", params={"since": SINCE}).json()
-    assert (workout["set_count"], workout["volume_kg"]) == (0, 0)
+    assert (workout["set_count"], workout["volume_kg"], workout["readiness"]) == (0, 0, "sick")
 
 
 def test_since_leaves_out_older_workouts(dana, yossi):
@@ -288,6 +295,17 @@ def test_since_leaves_out_older_workouts(dana, yossi):
     in_a_minute = datetime.now(israel) + timedelta(minutes=1)
     assert len(dana.get(address, params={"since": minute_ago.isoformat()}).json()) == 1
     assert dana.get(address, params={"since": in_a_minute.isoformat()}).json() == []
+
+
+def test_until_leaves_out_newer_workouts(dana, yossi):
+    link_up(yossi, dana)
+    train(yossi)
+    address = f"/trainees/{my_id(yossi)}/workouts"
+    minute_ago = datetime.now(timezone.utc) - timedelta(minutes=1)
+    in_a_minute = datetime.now(timezone.utc) + timedelta(minutes=1)
+    # A day on the coach's screen is the span between two midnights, so the end must not count
+    assert dana.get(address, params={"since": minute_ago.isoformat(), "until": minute_ago.isoformat()}).json() == []
+    assert len(dana.get(address, params={"since": minute_ago.isoformat(), "until": in_a_minute.isoformat()}).json()) == 1
 
 
 def test_coach_cannot_open_one_trainees_workout_through_another(dana, yossi, noa):
@@ -308,33 +326,44 @@ def test_looking_does_not_end_a_forgotten_workout(dana, yossi, monkeypatch):
 
 def test_training_shows_in_the_list_only_after_accepting(dana, yossi):
     workout_id = train(yossi)
-    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "injured"})
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "sick"})
     link_id = request_link(yossi, dana)
     [waiting] = dana.get("/coach-links").json()
-    assert (waiting["last_workout_at"], waiting["last_readiness"], waiting["recent_workouts"]) == (None, None, [])
+    assert (waiting["last_workout_at"], waiting["recent_workouts"]) == (None, [])
     dana.post(f"/coach-links/{link_id}/accept")
     [link] = dana.get("/coach-links").json()
-    assert link["last_readiness"] == "injured"
+    assert link["last_workout_at"] is not None
     assert link["recent_workouts"] == [link["last_workout_at"]]
 
 
-def test_readiness_in_the_list_is_from_the_newest_workout(dana, yossi):
+def test_a_started_workout_without_sets_does_not_count_as_training(dana, yossi):
     link_up(yossi, dana)
-    injured = train(yossi)
-    yossi.patch(f"/workouts/{injured}", json={"readiness": "injured"})
-    yossi.post(f"/workouts/{injured}/end")
-    train(yossi)
-    # The newest one is a normal day, so the old injury is no longer news
-    assert dana.get("/coach-links").json()[0]["last_readiness"] is None
+    yossi.post("/workouts")
+    [link] = dana.get("/coach-links").json()
+    assert (link["last_workout_at"], link["recent_workouts"]) == (None, [])
+
+
+def test_a_readiness_mark_counts_even_before_the_first_set(dana, yossi):
+    link_up(yossi, dana)
+    workout_id = yossi.post("/workouts").json()["id"]
+    yossi.patch(f"/workouts/{workout_id}", json={"readiness": "sick"})
+    [link] = dana.get("/coach-links").json()
+    assert link["last_workout_at"] is not None
+    assert link["recent_workouts"] == [link["last_workout_at"]]
 
 
 def test_recent_workouts_go_to_the_right_trainee_and_stop_after_a_week(session):
     for trainee_id in (YOSSI, NOA):
         session.add(CoachLink(coach_id=DANA, trainee_id=trainee_id, created_at=NOW, accepted_at=NOW))
+    session.add(Exercise(id=1, name="Squat", primary_muscle="quadriceps", category="strength", level="beginner"))
     now = datetime.now(timezone.utc)
     for trainee_id, days_ago in [(YOSSI, 1), (YOSSI, 3), (YOSSI, 8), (NOA, 2), (RON, 1)]:
         started = now - timedelta(days=days_ago)
-        session.add(Workout(user_id=trainee_id, started_at=started, ended_at=started))
+        workout = Workout(user_id=trainee_id, started_at=started, ended_at=started)
+        session.add(workout)
+        session.flush()
+        # A workout counts as training once it has a set
+        session.add(WorkoutSet(exercise_id=1, weight_kg=80, reps=5, user_id=trainee_id, workout_id=workout.id, created_at=started))
     session.commit()
     links = coaching.list_links(user=session.get(User, DANA), session=session)
     assert {link.trainee_id: len(link.recent_workouts) for link in links} == {YOSSI: 2, NOA: 1}

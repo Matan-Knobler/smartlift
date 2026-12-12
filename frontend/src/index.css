@@ -863,7 +863,9 @@ button:disabled {
   flex: 1;
   min-width: 0;
   height: 100%;
-  object-fit: cover;
+  /* Show the whole photo so the person is never cropped; the bars take the paper colour */
+  object-fit: contain;
+  background: var(--bg);
 }
 
 /* The back button floats over the photos */
@@ -1195,18 +1197,21 @@ button:disabled {
   border-radius: 16px;
 }
 
-.account-menu button {
+.account-menu button,
+.account-menu a {
   min-height: 44px;
   padding: 0 14px;
   font-weight: 600;
   text-align: start;
   color: var(--text);
+  text-decoration: none;
   background: transparent;
   border: none;
   border-radius: 10px;
 }
 
-.account-menu button:hover {
+.account-menu button:hover,
+.account-menu a:hover {
   background: var(--surface);
 }
 
@@ -1613,7 +1618,8 @@ button:disabled {
   text-align: start;
 }
 
-.account-menu button {
+.account-menu button,
+.account-menu a {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1972,10 +1978,25 @@ button:disabled {
 
 .area-photo {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset-block: 0;
+  inset-inline-start: 0;
   height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  /* A little wider than the photo itself, cropped from the bottom so the head always stays in view */
   object-fit: cover;
+  object-position: 50% 20%;
+}
+
+/* The wide card holds two photos side by side, each the size of a normal card's photo */
+.area-card-wide .area-photo {
+  width: 50%;
+  max-width: none;
+}
+
+.area-card-wide .area-photo-end {
+  inset-inline-start: 50%;
 }
 
 /* The name sits on a small white label in the corner, so the photo shows whole around it */
@@ -1984,6 +2005,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   margin: 10px;
+  margin-inline-start: auto;
   padding: 6px 12px;
   background: #ffffff;
   border-radius: 12px;
@@ -2275,9 +2297,37 @@ button:disabled {
   .add-form { grid-row: 4; }
   .readiness { grid-row: 5; align-self: start; }
 
+  /* The injuries share row 3 with the rest timer, one beside the other, so they never add a row.
+     A row of their own pushed the page 7px past the screen. They sit at the start of the exercises' column
+     and the button to mark a new one at its end. Many injuries scroll sideways in one line */
+  .workout-layout .injury-tags,
+  .workout-layout .injury-add {
+    grid-column: 2;
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .workout-layout .injury-tags {
+    justify-self: start;
+    max-width: calc(100% - 200px);
+    overflow-x: auto;
+  }
+
+  .workout-layout .injury-list {
+    flex-wrap: nowrap;
+  }
+
+  /* A mouse needs less than a finger, and the button doesn't need the full width */
+  .workout-layout .injury-add {
+    justify-self: end;
+    width: auto;
+    min-height: 40px;
+    padding: 0 18px;
+  }
+
   .workout-sets {
     grid-column: 2;
-    grid-row: 3 / -1;
+    grid-row: 4 / -1;
     align-self: stretch;
     min-height: 0;
     margin: 0;
@@ -2578,4 +2628,50 @@ input:focus-visible {
 }
 .set-row.pending .delete-button {
   visibility: hidden;
+}
+
+/* Why a sign-up form opened from a coach's link */
+.auth-invite {
+  margin: 0 0 16px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Phone: the page itself never scrolls. The header stays on top and the floating menu at the bottom,
+   and the workout screen scrolls inside its own area, like the exercise list does on a laptop */
+@media (max-width: 899px) {
+  #root:has(.workout-layout) {
+    height: 100svh;
+    /* Room for the floating menu below */
+    padding-bottom: 96px;
+    overflow: hidden;
+  }
+
+  main:has(> .workout-layout) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* Everything but the workout screen keeps its own height */
+  main:has(> .workout-layout) > :not(.workout-layout) {
+    flex: none;
+  }
+
+  main:has(> .workout-layout) > .workout-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 24px;
+    overflow-y: auto;
+    /* A fast scroll stops at the edge instead of pulling the page along */
+    overscroll-behavior: contain;
+    /* No system gray bar, as with the list on a laptop */
+    scrollbar-width: none;
+    /* Fades out at the bottom edge, so it's clear there is more above the floating menu */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  }
+
+  main:has(> .workout-layout) > .workout-layout::-webkit-scrollbar {
+    display: none;
+  }
 }
