@@ -1,0 +1,70 @@
+# Render setup for SmartLift, kept in code so it is reviewable and can be rebuilt.
+#
+# Both services were created by hand in the Render dashboard, and the dashboard
+# is what Render actually uses today. This file mirrors it. It is NOT synced as
+# a Blueprint: syncing could create duplicate services. If you ever move to a
+# Blueprint, check that names and settings below still match the dashboard.
+#
+# Secrets (DATABASE_URL, SECRET_KEY) are never stored here: `sync: false`
+# means the value lives only in the dashboard.
+
+services:
+  # React frontend (static files built by Vite)
+  - type: web
+    runtime: static
+    name: smartlift
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: /api
+      - key: NODE_VERSION
+        sync: false
+    routes:
+      # Order matters: the /api rule must stay above the catch-all.
+      - type: rewrite
+        source: /api/*
+        destination: https://smartlift-api.onrender.com/*
+      # Client-side routes (/join/<code>, /my-coach, /workout, ...) are served
+      # by the React app. Real files (assets, /welcome/...) are served as is.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      # Keeps the site out of search engines while it is not launched.
+      # REMOVE AT LAUNCH, together with frontend/public/robots.txt.
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
+
+  # FastAPI backend
+  - type: web
+    runtime: python
+    name: smartlift-api
+    region: frankfurt
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: fastapi run main.py --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: FRONTEND_URL
+        value: https://smartlift-vt9d.onrender.com
+      - key: PYTHON_VERSION
+        sync: false

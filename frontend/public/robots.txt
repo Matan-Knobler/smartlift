@@ -1,0 +1,4 @@
+# Not launched yet: keep search engines out.
+# REMOVE AT LAUNCH, together with the X-Robots-Tag header in render.yaml.
+User-agent: *
+Disallow: /
