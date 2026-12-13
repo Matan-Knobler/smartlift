@@ -109,6 +109,14 @@ def test_code_works_the_way_people_type_it(dana, yossi):
     assert yossi.get(f"/coaches/{typed}").json() == {"email": "dana@example.com"}
 
 
+def test_code_with_a_nul_character_is_refused(dana, yossi):
+    """PostgreSQL text can't hold the NUL character (code 0), so a code with one is a 422,
+    not a database error."""
+    new_code(dana)
+    assert yossi.get("/coaches/AB%00CD").status_code == 422
+    assert yossi.post("/coach-links", json={"code": "AB\u0000CD"}).status_code == 422
+
+
 def test_replacing_the_code_stops_the_old_one_but_keeps_trainees(dana, yossi):
     old_code = new_code(dana)
     yossi.post("/coach-links", json={"code": old_code})

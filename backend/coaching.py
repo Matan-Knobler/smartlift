@@ -13,6 +13,7 @@ from auth import get_current_user
 from database import MAX_ID, get_session
 from models import CoachLink, User, Workout, WorkoutSet
 from schemas import (
+    NO_NUL,
     CoachLinkCreate,
     CoachLinkPublic,
     CoachPublic,
@@ -98,7 +99,7 @@ def replace_coach_code(
 
 @router.get("/coaches/{code}", response_model=CoachPublic)
 def read_coach(
-    code: str = Path(max_length=20),
+    code: str = Path(max_length=20, pattern=NO_NUL),
     trainee: User = Depends(require_role("trainee")),
     session: Session = Depends(get_session),
 ):
