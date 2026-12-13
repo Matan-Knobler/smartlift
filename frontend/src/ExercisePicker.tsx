@@ -156,6 +156,15 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                 >
                   {/* A real photo of a well-known exercise from the area, behind a dark strip with the name */}
                   <img className="area-photo" src={IMAGE_BASE + AREA_PHOTOS[item.key]} alt="" loading="lazy" />
+                  {/* The wide card is twice as wide, so it shows the end of the movement next to the start */}
+                  {item.wide && (
+                    <img
+                      className="area-photo area-photo-end"
+                      src={IMAGE_BASE + AREA_PHOTOS[item.key].replace("/0.jpg", "/1.jpg")}
+                      alt=""
+                      loading="lazy"
+                    />
+                  )}
                   <span className="area-text">
                     <span className="area-name">{t(`area_${item.key}`)}</span>
                     <span className="area-count">{t("exerciseCount", { count: countIn(item) })}</span>

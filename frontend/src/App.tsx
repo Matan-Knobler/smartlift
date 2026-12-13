@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
@@ -13,13 +14,24 @@ import BottomNav from './BottomNav'
 import RecordTile from './RecordTile'
 import AccountMenu from './AccountMenu'
 import WorkoutBar from './WorkoutBar'
+import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
 import SetGroups from './SetGroups'
 import RecordToast from './RecordToast'
 import { useRest } from './useRest'
-import { greetingKey, startOfWeek } from './time'
+import { dayFromKey, greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
+
+// Its own file, downloaded only by coaches
+const CoachHome = lazy(() => import('./CoachHome'))
+// Opened once, from a coach's link
+const JoinCoach = lazy(() => import('./JoinCoach'))
+// A trainee's own view of the link with their coach
+const MyCoach = lazy(() => import('./MyCoach'))
+// A coach's view of one trainee's workouts
+const TraineeScreen = lazy(() => import('./TraineeScreen'))
+const TraineeDay = lazy(() => import('./TraineeDay'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -31,6 +43,11 @@ const MAX_REPS = 300
 
 function App() {
   const { t, i18n } = useTranslation()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  // The coach's code when the page was opened from their link, /join/K7M4-PX2R. undefined on every other address.
+  // It stays only in the address: a saved copy would have to be deleted at the right moment
+  const joinCode = matchPath("/join/:code", pathname)?.params.code
   // null means nobody is logged in, so a login or sign-up form is shown
   const [user, setUser] = useState<User | null>(null)
   // This week's workouts, for the day rings at the top and the week summary
@@ -46,8 +63,10 @@ function App() {
   // which is an answer, so a logged-in person isn't sent to the landing page just because the server is down
   const [serverDown, setServerDown] = useState(false)
   // The landing page sends visitors here with ?auth=signup or ?auth=login. Without it,
-  // a logged-out visitor is sent to the landing page (public/welcome)
-  const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).get("auth"))
+  // a logged-out visitor is sent to the landing page (public/welcome). A coach's link opens sign-up by itself
+  const [authMode, setAuthMode] = useState(
+    () => new URLSearchParams(window.location.search).get("auth") ?? (joinCode === undefined ? null : "signup")
+  )
   // Which form a logged-out visitor sees
   const [showSignUp, setShowSignUp] = useState(authMode === "signup")
   const [sets, setSets] = useState<WorkoutSet[]>([])
@@ -135,6 +154,8 @@ function App() {
     // With a message (session expired) the login form stays, so the message can be read
     if (message !== null) {
       setAuthMode("login")
+      // They have an account, even if this visit began with the sign-up form
+      setShowSignUp(false)
     }
   }, [stopRest])
 
@@ -148,18 +169,25 @@ function App() {
       }
       // fetch only fails on network errors, so a 4xx/5xx answer must be turned into an error here
       if (!response.ok) {
-        throw new Error()
+        // The status tells a screen why it was refused, e.g. "404"
+        throw new Error(String(response.status))
       }
       return response
     },
     [resetToLoggedOut]
   )
 
+  // Sends a request as the logged-in user, and fails on any answer that isn't a success
+  const request = useCallback(
+    (path: string, options?: RequestInit) => apiFetch(path, options).then(checkResponse),
+    [checkResponse]
+  )
+
   // Reads a list or object from the server. Checked before reading: an error answer is an object,
   // not a list, and using it as a list crashed the whole page
   const getJson = useCallback(
-    (path: string) => apiFetch(path).then(checkResponse).then((response) => response.json()),
-    [checkResponse]
+    (path: string) => request(path).then((response) => response.json()),
+    [request]
   )
 
   // Builds a .catch handler that shows the given message,
@@ -175,13 +203,14 @@ function App() {
 
   // Asks the server which workout is running. Used after login, and whenever the server
   // may have started one by itself (the first set of a workout starts it)
+  // Returns the promise, so the first load can wait for it
   const loadCurrentWorkout = useCallback(() => {
-    getJson("/workouts/current").then(setWorkout).catch(showError("loadError"))
+    return getJson("/workouts/current").then(setWorkout).catch(showError("loadError"))
   }, [getJson, showError])
 
   // This week's workouts, from Sunday. Asked again whenever a workout ends, so its day gets its ring
   const loadWeek = useCallback(() => {
-    getJson(`/workouts?since=${encodeURIComponent(startOfWeek())}`)
+    return getJson(`/workouts?since=${encodeURIComponent(startOfWeek())}`)
       .then(setWeekWorkouts)
       .catch(showError("loadError"))
   }, [getJson, showError])
@@ -192,10 +221,15 @@ function App() {
     if (user === null) {
       return
     }
-    getJson("/sets").then(setSets).catch(showError("loadError")).finally(() => setLoading(false))
-    getJson("/exercises").then(setExercises).catch(showError("loadError"))
-    loadCurrentWorkout()
-    loadWeek()
+    // All four are asked together. The screen waits for all of them, so it never shows
+    // "no workout" or an empty week just because the answer hasn't arrived yet.
+    // Each one catches its own error, so none of them rejects
+    Promise.all([
+      getJson("/sets").then(setSets).catch(showError("loadError")),
+      getJson("/exercises").then(setExercises).catch(showError("loadError")),
+      loadCurrentWorkout(),
+      loadWeek(),
+    ]).then(() => setLoading(false))
   }, [user, getJson, showError, loadCurrentWorkout, loadWeek])
 
   function startWorkout() {
@@ -275,8 +309,11 @@ function App() {
     setLoading(true)
     setUser(loggedInUser)
     setError(null)
-    // The ?auth=... came from the landing page and means nothing once logged in
-    window.history.replaceState(null, "", "/")
+    // The ?auth=... came from the landing page and means nothing once logged in.
+    // Someone who came from a coach's link stays there, because the address holds the code
+    if (joinCode === undefined) {
+      navigate("/", { replace: true })
+    }
   }
 
   // Stops the Undo countdown without deleting anything
@@ -487,6 +524,20 @@ function App() {
     setTimeout(() => form.classList.remove("nudge"), 700)
   }
 
+  // A coach lands on their trainees, and their own workouts are one tab away.
+  // For a trainee every address but a coach's link is the workout screen
+  // Only a coach looks at a trainee. A trainee who types this address gets their own workout screen
+  const dayPage = user?.role === "coach" ? matchPath("/trainee/:id/day/:date", pathname) : null
+  const traineePage = dayPage ?? (user?.role === "coach" ? matchPath("/trainee/:id", pathname) : null)
+  const traineeId = traineePage?.params.id
+  const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
+  // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
+  const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !onTrainee && joinCode === undefined
+  // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
+  const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && joinCode === undefined
+
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
@@ -494,9 +545,15 @@ function App() {
         <h1>
           <Logo />
         </h1>
+        {user?.role === "coach" && (
+          <nav className="coach-tabs" aria-label={t("coachTabs")}>
+            <NavLink to="/" end>{t("myTrainees")}</NavLink>
+            <NavLink to="/workout">{t("myWorkouts")}</NavLink>
+          </nav>
+        )}
         <div className="header-actions">
           {user ? (
-            <AccountMenu email={user.email} onLogout={handleLogout} />
+            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout} />
           ) : (
             <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
               {nextLanguage === "he" ? "עברית" : "English"}
@@ -510,10 +567,11 @@ function App() {
           <button className="primary-button" onClick={retryLogin}>{t("retry")}</button>
         </section>
       )}
-      {error && <p className="error">{t(error)}</p>}
+      {error && (user === null || onWorkout) && <p className="error">{t(error)}</p>}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && authMode !== null && (
         <section className="auth">
+          {joinCode !== undefined && <p className="auth-invite">{t("joinInvite")}</p>}
           {/* Both forms report the same way, so App doesn't care which one was used */}
           {showSignUp ? <SignUpForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
           <button className="switch-form" onClick={() => setShowSignUp(!showSignUp)}>
@@ -522,7 +580,30 @@ function App() {
           <a className="switch-form" href={landingPage}>{t("backToHome")}</a>
         </section>
       )}
-      {user && (
+      {onCoachHome && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <CoachHome code={user.coach_code} request={request} onUserChange={setUser} />
+        </Suspense>
+      )}
+      {onTrainee && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          {dayStart === undefined
+            ? <TraineeScreen traineeId={Number(traineeId)} request={request} />
+            : <TraineeDay key={dayStart} traineeId={Number(traineeId)} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request} />}
+        </Suspense>
+      )}
+      {user && joinCode !== undefined && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <JoinCoach code={joinCode} request={request} />
+        </Suspense>
+      )}
+      {onMyCoach && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <MyCoach request={request} />
+        </Suspense>
+      )}
+      {onWorkout && loading && <p className="status">{t("loading")}</p>}
+      {onWorkout && !loading && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
         // and a wide main column with adding a set and the exercises
         <div className="workout-layout">
@@ -544,14 +625,17 @@ function App() {
               </h2>
             </div>
             <WeekStrip workouts={weekWorkouts} />
-            <WorkoutBar
-              workout={workout}
-              busy={workoutBusy}
-              volume={volume}
-              setsDone={workoutSets.length}
-              onStart={startWorkout}
-              onEnd={() => endWorkout(false)}
-            />
+            {/* What hurts shows above the start button, and marking a new injury is right below it */}
+            <InjuryStrip request={request}>
+              <WorkoutBar
+                workout={workout}
+                busy={workoutBusy}
+                volume={volume}
+                setsDone={workoutSets.length}
+                onStart={startWorkout}
+                onEnd={() => endWorkout(false)}
+              />
+            </InjuryStrip>
             <WeekSummary workouts={weekWorkouts} />
             {recordTile}
           </div>
@@ -583,8 +667,7 @@ function App() {
               </div>
             )}
             <div className="workout-sets">
-              {loading && <p className="status">{t("loading")}</p>}
-              {!loading && !error && workoutSets.length === 0 && (
+              {!error && workoutSets.length === 0 && (
                 <p className="status">{workout === null ? t("noWorkout") : t("empty")}</p>
               )}
               {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
@@ -604,7 +687,7 @@ function App() {
           </div>
         </div>
       )}
-      {user && <BottomNav onAdd={goToAdd} />}
+      {onWorkout && <BottomNav onAdd={goToAdd} />}
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">
