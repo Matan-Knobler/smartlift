@@ -25,7 +25,8 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        # SQLite can't change most columns in place. Batch mode copies the table instead
+        # SQLite can't change most columns in place. Batch mode copies the table instead.
+        # On PostgreSQL it changes the table in place as usual
         render_as_batch=True,
     )
 
@@ -36,11 +37,13 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     """Run the migration on the database, with the same engine the server uses."""
     with engine.connect() as connection:
-        # Batch mode rebuilds a table by copying it, dropping the old one and renaming the copy.
+        # Batch mode rebuilds a SQLite table by copying it, dropping the old one and renaming the copy.
         # With foreign keys on, dropping a table that others point to could fail or delete rows,
-        # so they are off while migrating. This is SQLite's own advice for changing tables
-        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
-        connection.commit()
+        # so they are off while migrating. This is SQLite's own advice for changing tables.
+        # PostgreSQL changes tables in place, so it needs none of this (and has no PRAGMA)
+        if connection.dialect.name == "sqlite":
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
         context.configure(
             connection=connection,
             target_metadata=target_metadata,

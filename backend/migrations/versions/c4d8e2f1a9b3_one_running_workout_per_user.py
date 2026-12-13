@@ -40,6 +40,7 @@ def upgrade() -> None:
         ['user_id'],
         unique=True,
         sqlite_where=sa.text('ended_at IS NULL'),
+        postgresql_where=sa.text('ended_at IS NULL'),
     )
 
 

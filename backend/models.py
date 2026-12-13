@@ -15,6 +15,7 @@ class WorkoutSet(SQLModel, table=True):
             "client_id",
             unique=True,
             sqlite_where=text("client_id IS NOT NULL"),
+            postgresql_where=text("client_id IS NOT NULL"),
         ),
         # The record check looks up a user's sets of one exercise and takes the best weight, then the best reps
         Index("ix_workoutset_user_exercise_weight_reps", "user_id", "exercise_id", "weight_kg", "reps"),
@@ -50,7 +51,14 @@ class Workout(SQLModel, table=True):
     # any number of finished workouts but at most one running. The database enforces what the
     # code only checks, which matters when two requests arrive at the same moment
     __table_args__ = (
-        Index("uq_one_running_workout_per_user", "user_id", unique=True, sqlite_where=text("ended_at IS NULL")),
+        # Each database reads only its own *_where, so both are given
+        Index(
+            "uq_one_running_workout_per_user",
+            "user_id",
+            unique=True,
+            sqlite_where=text("ended_at IS NULL"),
+            postgresql_where=text("ended_at IS NULL"),
+        ),
         # The week strip asks for one user's workouts since a date, oldest first
         Index("ix_workout_user_started", "user_id", "started_at"),
     )
