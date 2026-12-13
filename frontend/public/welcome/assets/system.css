@@ -756,7 +756,8 @@ html:not([data-tone="dark"]) :is(.frame--cta, .frame--lit, .footer--statement) {
 @media (max-width: 1023px) {
   .nav__bar { gap: var(--s-3); }
   .nav:not(.is-open) .nav__actions { display: flex; margin-left: auto; }
-  .nav:not(.is-open) .nav__actions > :not(.btn--primary) { display: none; }
+  /* the sign-in link stays in the bar beside the main button, so a returning user finds it without the menu */
+  .nav:not(.is-open) .nav__actions > :not(.btn--primary):not(.nav__login) { display: none; }
   .nav:not(.is-open) .nav__actions + .nav__toggle { margin-left: 0; }
 }
 @media (max-width: 639px) {
@@ -767,6 +768,11 @@ html:not([data-tone="dark"]) :is(.frame--cta, .frame--lit, .footer--statement) {
   .nav__logo { font-size: clamp(16px, 4.6vw, 20px); gap: 6px; white-space: nowrap; }
   .nav__logo .mark:not(.mark--initial) { width: 20px; height: 20px; }
   .nav:not(.is-open) .nav__actions .btn { height: 44px; padding-inline: var(--s-3); font-size: var(--t-small); }
+  /* on a phone the bar holds sign-in, not sign-up: sign-up is already on the first screen (the hero), at the foot
+     and in the menu, while sign-in is nowhere else on the page and a returning user needs it every visit */
+  .nav:not(.is-open) .nav__actions > .btn--primary { display: none; }
+  .nav:not(.is-open) .nav__login { height: 44px; padding-inline: var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-btn); }
+  .nav:not(.is-open) .nav__login::before { display: none; }
   /* with the phone action bar the bar's button is the action's copy at the foot: the nav's goes into the sheet, so
      the first screen shows it once, the hero's (the bar waits until that has scrolled away; without script, twice
      at most, the hero's and the bar's; copy.md rule 5, action-repeat) */
