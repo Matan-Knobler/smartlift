@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from auth import get_current_user
-from database import MAX_SQLITE_ID, get_session
+from database import MAX_ID, get_session
 from models import CoachLink, User, Workout, WorkoutSet
 from schemas import (
     CoachLinkCreate,
@@ -58,7 +58,7 @@ def get_open_link(session: Session, user: User, link_id: int) -> CoachLink:
 
 
 def get_coached_trainee(
-    trainee_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    trainee_id: int = Path(ge=1, le=MAX_ID),
     coach: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> User:
@@ -159,7 +159,7 @@ def list_links(
 
 @router.post("/coach-links/{link_id}/accept", status_code=204)
 def accept_link(
-    link_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    link_id: int = Path(ge=1, le=MAX_ID),
     coach: User = Depends(require_role("coach")),
     session: Session = Depends(get_session),
 ):
@@ -175,7 +175,7 @@ def accept_link(
 # The row stays as history
 @router.delete("/coach-links/{link_id}", status_code=204)
 def end_link(
-    link_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    link_id: int = Path(ge=1, le=MAX_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -211,7 +211,7 @@ def list_trainee_workouts(
 
 @router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=TraineeWorkoutDetail)
 def read_trainee_workout(
-    workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    workout_id: int = Path(ge=1, le=MAX_ID),
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):
