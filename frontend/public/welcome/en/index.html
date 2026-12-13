@@ -313,7 +313,26 @@ footer.closing.closing { --ground-bg: var(--p-bg); --ground-ink: var(--p-ink); -
   };
   b.addEventListener('click', () => { v.paused ? v.play() : v.pause() });
   v.addEventListener('play', () => set(true)); v.addEventListener('pause', () => set(false));
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {});
+  // when the film can't load (a missing file, a failed or stalled download), the poster takes its place as a plain
+  // picture and the play button goes, so the box never shows empty grey (Safari on iPhone drops the poster on an error)
+  let replaced = false;
+  const fallback = () => {
+    if (replaced || !v.isConnected) return; replaced = true;
+    const img = document.createElement('img');
+    img.src = v.getAttribute('poster'); img.alt = v.getAttribute('aria-label') || '';
+    v.replaceWith(img); b.hidden = true;
+  };
+  // a media error does not bubble: listen on the video and on each source it may hold
+  v.addEventListener('error', fallback);
+  v.querySelectorAll('source').forEach((s) => s.addEventListener('error', fallback));
+  // the download may already have failed before this script ran
+  if (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) fallback();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // a refused autoplay (low power mode) keeps the film and its button; a film that can't play at all does not
+    v.play().catch(() => { if (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) fallback(); });
+    // a film that has sent nothing after 8 seconds counts as missing too
+    setTimeout(() => { if (v.readyState === HTMLMediaElement.HAVE_NOTHING) fallback(); }, 8000);
+  }
 })();
 </script>
 <script>
