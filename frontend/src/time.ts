@@ -21,8 +21,8 @@ export function greetingKey(hour: number) {
 }
 
 // The seven days of this week, Sunday first, as local midnights
-export function thisWeek() {
-  const sunday = new Date()
+export function thisWeek(now = Date.now()) {
+  const sunday = new Date(now)
   sunday.setHours(0, 0, 0, 0)
   sunday.setDate(sunday.getDate() - sunday.getDay())
   return Array.from({ length: 7 }, (_, index) => {
@@ -37,6 +37,24 @@ export function startOfWeek() {
   return thisWeek()[0].toISOString()
 }
 
+// A local day as 2026-12-11, the form the day screen has in its address
+export function dayKey(moment: string | Date) {
+  const day = new Date(moment)
+  const twoDigits = (value: number) => String(value).padStart(2, "0")
+  return `${day.getFullYear()}-${twoDigits(day.getMonth() + 1)}-${twoDigits(day.getDate())}`
+}
+
+// The address back to the local midnight that day starts at. null for anything that isn't a real day,
+// 2026-02-31 included, because a typed address can say anything
+export function dayFromKey(key: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key)
+  if (match === null) {
+    return null
+  }
+  const [year, month, date] = match.slice(1).map(Number)
+  const day = new Date(year, month - 1, date)
+  return dayKey(day) === key ? day : null
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

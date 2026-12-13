@@ -4,20 +4,14 @@ import type { CoachLink } from './types'
 // A trainee who hasn't trained for this many days is shown as someone to contact
 const AWAY_DAYS = 7
 
-// The last seven days, oldest first and today last. Unlike the trainee's own week, which starts
-// on Sunday, this never goes empty just because a new week began
-export function lastSevenDays(now: number) {
-  return Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(now)
-    day.setDate(day.getDate() - (6 - index))
-    return day
-  })
-}
-
-// For each of those days, whether there was a workout on it
+// For each day of this week, Sunday first: whether there was a workout on it.
+// The coach plans by the week, so the days stay in place and a day that hasn't come yet stays empty
 export function trainedDays(workouts: string[], now: number) {
   const daysAgo = new Set(workouts.map((workout) => calendarDaysAgo(workout, now)))
-  return Array.from({ length: 7 }, (_, index) => daysAgo.has(6 - index))
+  const today = new Date(now).getDay()
+  // Sunday is `today` days ago, Monday one less, and so on. A day ahead is a negative number,
+  // which calendarDaysAgo never returns, so it can't match
+  return Array.from({ length: 7 }, (_, index) => daysAgo.has(today - index))
 }
 
 // Days since the last workout. Someone who hasn't trained yet is counted from the day they joined
@@ -32,7 +26,7 @@ export function sortTrainees(links: CoachLink[], now: number) {
   const requests = links.filter((link) => link.accepted_at === null)
   const trainees = links
     .filter((link) => link.accepted_at !== null)
-    .map((link) => ({ link, injured: link.last_readiness === "injured", days: daysAway(link, now) }))
+    .map((link) => ({ link, injured: link.injuries.length > 0, days: daysAway(link, now) }))
   const isContact = (trainee: Contact) => trainee.injured || trainee.days >= AWAY_DAYS
   return {
     requests,

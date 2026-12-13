@@ -9,6 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+import sqlmodel
 
 
 # revision identifiers, used by Alembic.
@@ -22,14 +23,15 @@ def upgrade() -> None:
     """Upgrade schema."""
     op.add_column('user', sa.Column('coach_code', sa.String(), nullable=True))
     op.create_index('ix_user_coach_code', 'user', ['coach_code'], unique=True)
+    # The times are UTCDateTime, like the model: time zone aware in PostgreSQL, plain in SQLite
     op.create_table(
         'coachlink',
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('coach_id', sa.Integer(), nullable=False),
         sa.Column('trainee_id', sa.Integer(), nullable=False),
-        sa.Column('created_at', sa.DateTime(), nullable=False),
-        sa.Column('accepted_at', sa.DateTime(), nullable=True),
-        sa.Column('ended_at', sa.DateTime(), nullable=True),
+        sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
+        sa.Column('accepted_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=True),
+        sa.Column('ended_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=True),
         sa.ForeignKeyConstraint(['coach_id'], ['user.id']),
         sa.ForeignKeyConstraint(['trainee_id'], ['user.id']),
         sa.PrimaryKeyConstraint('id'),

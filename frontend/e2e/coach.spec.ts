@@ -1,7 +1,8 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expectReadableButtons } from './readable'
 
 // A coach's first day: make a code, get a request, accept it, and see the trainee's week.
-// The trainee has no screen for this yet, so their side goes straight to the server
+// The trainee's side goes straight to the server here. Their screen is tested in join.spec.ts
 const API = 'http://localhost:8000'
 
 async function signUpTrainee(request: APIRequestContext, name: string) {
@@ -10,32 +11,6 @@ async function signUpTrainee(request: APIRequestContext, name: string) {
   await request.post(`${API}/users`, { data: { ...credentials, role: 'trainee' } })
   await request.post(`${API}/login`, { data: credentials })
   return email
-}
-
-// Text in the color of its own button is there for every other check, but nobody can read it
-async function expectReadableButtons(page: Page) {
-  const unreadable = await page.locator('button:visible').evaluateAll((buttons) => {
-    const luminance = (color: string) => {
-      const [r, g, b] = color.match(/[\d.]+/g)!.map((part) => {
-        const value = Number(part) / 255
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-    // A see-through button shows whatever is behind it
-    const background = (element: Element | null): string => {
-      if (element === null) return 'rgb(255, 255, 255)'
-      const color = getComputedStyle(element).backgroundColor
-      return color === 'rgba(0, 0, 0, 0)' ? background(element.parentElement) : color
-    }
-    return buttons
-      .filter((button) => {
-        const [light, dark] = [luminance(getComputedStyle(button).color), luminance(background(button))].sort((a, b) => b - a)
-        return (light + 0.05) / (dark + 0.05) < 4.5
-      })
-      .map((button) => button.textContent)
-  })
-  expect(unreadable).toEqual([])
 }
 
 test('a coach accepts a trainee and sees their week', async ({ page, playwright }) => {
@@ -56,6 +31,9 @@ test('a coach accepts a trainee and sees their week', async ({ page, playwright 
   const trainee = await playwright.request.newContext()
   const email = await signUpTrainee(trainee, 'yossi')
   await trainee.post(`${API}/workouts`)
+  // An empty workout is not a training day. A set makes it one
+  const [exercise] = await (await trainee.get(`${API}/exercises`)).json()
+  await trainee.post(`${API}/sets`, { data: { exercise_id: exercise.id, weight_kg: 60, reps: 8 } })
   expect((await trainee.post(`${API}/coach-links`, { data: { code } })).status()).toBe(201)
 
   await page.reload()
@@ -71,7 +49,7 @@ test('a coach accepts a trainee and sees their week', async ({ page, playwright 
   // The window closes after the last request, and today's plate is on the bar
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.locator('.trainee')).toContainText(email)
-  await expect(page.getByRole('img', { name: 'יום אימון אחד ב-7 הימים האחרונים' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'יום אימון אחד השבוע' })).toBeVisible()
 
   // The coach's own workouts have an address of their own, so a refresh and "back" work
   await page.getByRole('link', { name: 'האימונים שלי' }).click()

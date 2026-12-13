@@ -15,8 +15,22 @@ export type WorkoutSet = {
 }
 
 // The same values the server accepts. Nothing marked means a normal day
-export type Readiness = "tired" | "sick" | "poor_sleep" | "injured"
-export const READINESS_OPTIONS: Readiness[] = ["tired", "sick", "poor_sleep", "injured"]
+export type Readiness = "tired" | "sick"
+// An injury is not here: it is marked by area, in the injury strip
+export const READINESS_OPTIONS: Readiness[] = ["tired", "sick"]
+// The one a coach should notice first comes first. A day with two marks shows the first one found here
+export const READINESS_BY_SEVERITY: Readiness[] = ["sick", "tired"]
+
+// Where it can hurt: the same values the server accepts
+export type BodyArea = "neck" | "shoulder" | "elbow" | "wrist" | "back" | "hip" | "knee" | "ankle"
+export const BODY_AREAS: BodyArea[] = ["neck", "shoulder", "elbow", "wrist", "back", "hip", "knee", "ankle"]
+
+// Something that still hurts. The server sends only open ones
+export type Injury = {
+  id: number
+  area: BodyArea
+  started_at: string
+}
 
 export type Workout = {
   id: number
@@ -46,9 +60,32 @@ export type CoachLink = {
   // null while the coach hasn't accepted yet. Until then the three below are empty
   accepted_at: string | null
   last_workout_at: string | null
-  last_readiness: Readiness | null
+  // Where it hurts now, oldest first
+  injuries: BodyArea[]
   // When each workout of the last seven days started
   recent_workouts: string[]
+}
+
+// One row in the coach's list of a trainee's workouts
+export type TraineeWorkout = {
+  id: number
+  started_at: string
+  // null while the workout is still going
+  ended_at: string | null
+  readiness: Readiness | null
+  set_count: number
+  // Weight times reps, over all the sets
+  volume_kg: number
+}
+
+// A set as the coach sees it
+export type TraineeSet = {
+  id: number
+  exercise_id: number
+  weight_kg: number
+  reps: number
+  created_at: string
+  is_record: boolean
 }
 
 // An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen

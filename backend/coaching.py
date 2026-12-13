@@ -6,14 +6,16 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import AwareDatetime
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from auth import get_current_user
-from database import MAX_SQLITE_ID, get_session
-from models import CoachLink, User, Workout, WorkoutSet
+from database import MAX_ID, get_session
+from models import CoachLink, Injury, User, Workout, WorkoutSet
 from schemas import (
+    NO_NUL,
     CoachLinkCreate,
     CoachLinkPublic,
     CoachPublic,
@@ -23,6 +25,17 @@ from schemas import (
 )
 
 router = APIRouter()
+
+
+def counts_as_training():
+    """Whether a workout tells the coach anything: it has a set, or the trainee marked how they feel.
+
+    A workout that was only started has neither, so it is not a day of training and not news.
+    One place decides, so the list, the week bar and "days since the last workout" always agree."""
+    # Its own copy of the sets table, because the list query joins the real one for counting
+    sets = aliased(WorkoutSet)
+    has_a_set = select(sets.id).where(col(sets.workout_id) == Workout.id).correlate(Workout).exists()
+    return or_(col(Workout.readiness).is_not(None), has_a_set)
 
 # Without 0/O and 1/I/L, which are easy to mix up when reading a code aloud
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -59,7 +72,7 @@ def get_open_link(session: Session, user: User, link_id: int) -> CoachLink:
 
 
 def get_coached_trainee(
-    trainee_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    trainee_id: int = Path(ge=1, le=MAX_ID),
     coach: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> User:
@@ -99,7 +112,7 @@ def replace_coach_code(
 
 @router.get("/coaches/{code}", response_model=CoachPublic)
 def read_coach(
-    code: str = Path(max_length=20),
+    code: str = Path(max_length=20, pattern=NO_NUL),
     trainee: User = Depends(require_role("trainee")),
     session: Session = Depends(get_session),
 ):
@@ -140,14 +153,14 @@ def list_links(
         """One column of the trainee's newest workout, or null while the request is waiting."""
         return (
             select(column)
-            .where(Workout.user_id == CoachLink.trainee_id, col(CoachLink.accepted_at).is_not(None))
+            .where(Workout.user_id == CoachLink.trainee_id, col(CoachLink.accepted_at).is_not(None), counts_as_training())
             .order_by(col(Workout.started_at).desc())
             .limit(1)
             .correlate(CoachLink)
             .scalar_subquery()
         )
 
-    # Two queries in all, however many trainees there are: the links, then everyone's recent workouts
+    # Three queries in all, however many trainees there are: the links, everyone's recent workouts, their open injuries
     links = session.exec(
         select(
             CoachLink.id,
@@ -156,7 +169,6 @@ def list_links(
             CoachLink.created_at,
             CoachLink.accepted_at,
             of_last_workout(Workout.started_at).label("last_workout_at"),
-            of_last_workout(Workout.readiness).label("last_readiness"),
         )
         .join(User, col(User.id) == other_side)
         .where(my_side == user.id, col(CoachLink.ended_at).is_(None))
@@ -167,16 +179,26 @@ def list_links(
     recent = defaultdict(list)
     for trainee_id, started_at in session.exec(
         select(Workout.user_id, Workout.started_at)
-        .where(col(Workout.user_id).in_(accepted), Workout.started_at >= week_ago)
+        .where(col(Workout.user_id).in_(accepted), Workout.started_at >= week_ago, counts_as_training())
         .order_by(col(Workout.started_at))
     ):
         recent[trainee_id].append(started_at)
-    return [CoachLinkPublic(**link._mapping, recent_workouts=recent[link.trainee_id]) for link in links]
+    hurting = defaultdict(list)
+    for trainee_id, area in session.exec(
+        select(Injury.user_id, Injury.area)
+        .where(col(Injury.user_id).in_(accepted), col(Injury.resolved_at).is_(None))
+        .order_by(col(Injury.started_at), col(Injury.id))
+    ):
+        hurting[trainee_id].append(area)
+    return [
+        CoachLinkPublic(**link._mapping, recent_workouts=recent[link.trainee_id], injuries=hurting[link.trainee_id])
+        for link in links
+    ]
 
 
 @router.post("/coach-links/{link_id}/accept", status_code=204)
 def accept_link(
-    link_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    link_id: int = Path(ge=1, le=MAX_ID),
     coach: User = Depends(require_role("coach")),
     session: Session = Depends(get_session),
 ):
@@ -192,7 +214,7 @@ def accept_link(
 # The row stays as history
 @router.delete("/coach-links/{link_id}", status_code=204)
 def end_link(
-    link_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    link_id: int = Path(ge=1, le=MAX_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -206,10 +228,12 @@ def end_link(
 @router.get("/trainees/{trainee_id}/workouts", response_model=list[TraineeWorkout])
 def list_trainee_workouts(
     since: AwareDatetime,
+    # Where the list stops: the coach's day screen asks for one day, not for everything after it
+    until: AwareDatetime | None = None,
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):
-    return session.exec(
+    workouts = (
         select(
             Workout.id,
             Workout.started_at,
@@ -218,17 +242,20 @@ def list_trainee_workouts(
             func.count(WorkoutSet.id).label("set_count"),
             func.coalesce(func.sum(WorkoutSet.weight_kg * WorkoutSet.reps), 0).label("volume_kg"),
         )
-        # outer: a workout with no sets yet still shows, with zeros
+        # outer: a workout with only a readiness mark shows too, with zeros
         .join(WorkoutSet, col(WorkoutSet.workout_id) == Workout.id, isouter=True)
-        .where(Workout.user_id == trainee.id, Workout.started_at >= since)
+        .where(Workout.user_id == trainee.id, Workout.started_at >= since, counts_as_training())
         .group_by(Workout.id)
         .order_by(col(Workout.started_at).desc())
-    ).all()
+    )
+    if until is not None:
+        workouts = workouts.where(Workout.started_at < until)
+    return session.exec(workouts).all()
 
 
 @router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=TraineeWorkoutDetail)
 def read_trainee_workout(
-    workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    workout_id: int = Path(ge=1, le=MAX_ID),
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):

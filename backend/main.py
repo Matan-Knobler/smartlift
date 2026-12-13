@@ -12,9 +12,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 import coaching
+import injuries
 from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from config import COOKIE_SECURE, FRONTEND_URL
-from database import MAX_SQLITE_ID, engine, get_session, run_migrations
+from database import MAX_ID, engine, get_session, run_migrations
 from login_limiter import LoginLimiter
 from models import Exercise, User, Workout, WorkoutSet
 from schemas import (
@@ -72,6 +73,7 @@ app.add_middleware(
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.include_router(coaching.router)
+app.include_router(injuries.router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -259,7 +261,7 @@ def get_own_workout(session: Session, user: User, workout_id: int) -> Workout:
     },
 )
 def end_workout(
-    workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    workout_id: int = Path(ge=1, le=MAX_ID),
     # From the "Still training?" question: the workout really ended at its last set, not now.
     # A plain End button press leaves it False
     at_last_set: bool = False,
@@ -284,7 +286,7 @@ def end_workout(
 )
 def update_workout(
     changes: WorkoutUpdate,
-    workout_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    workout_id: int = Path(ge=1, le=MAX_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -381,7 +383,7 @@ def create_set(
     responses={404: {"description": "Set not found"}},
 )
 def delete_set(
-    set_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    set_id: int = Path(ge=1, le=MAX_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -519,7 +521,7 @@ def get_exercises(
 )
 def get_exercise(
     response: Response,
-    exercise_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    exercise_id: int = Path(ge=1, le=MAX_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):

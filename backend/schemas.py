@@ -3,6 +3,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from database import MAX_ID
+
+# Any text without the NUL character (code 0). SQLite accepts it, PostgreSQL text can't hold it
+NO_NUL = r"^[^\x00]*$"
+
 
 class WorkoutSetCreate(BaseModel):
     """What a client may send to create a set. No id: the database assigns it."""
@@ -11,13 +16,15 @@ class WorkoutSetCreate(BaseModel):
     # forbid: unknown fields like "id" are rejected, not silently ignored
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
 
-    # Only the shape is checked here. Whether the exercise exists is checked against the database
-    exercise_id: int = Field(ge=1)
+    # Only the shape is checked here. Whether the exercise exists is checked against the database.
+    # le: the same limit as ids in an address, so a huge number is a 422, not a database error
+    exercise_id: int = Field(ge=1, le=MAX_ID)
     # NaN and Infinity are not valid JSON, so they can't appear in a response
     weight_kg: float = Field(ge=0, le=600, allow_inf_nan=False)
     reps: int = Field(ge=1, le=300)
     # A random id from the browser (a UUID), so sending the same set twice saves it once
-    client_id: str | None = Field(default=None, min_length=8, max_length=64)
+    # No NUL character: PostgreSQL can't store one and would fail the request
+    client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
 
     @field_validator("weight_kg")
     @classmethod
@@ -29,7 +36,27 @@ class WorkoutSetCreate(BaseModel):
 
 
 # Days that aren't normal. Marked days will be left out of plateau checks and get a softer weight suggestion
-Readiness = Literal["tired", "sick", "poor_sleep", "injured"]
+Readiness = Literal["tired", "sick"]
+
+
+# Where it hurts. Coarse on purpose: the coach reads it as "no exercises that load this", not as a diagnosis
+BodyArea = Literal["neck", "shoulder", "elbow", "wrist", "back", "hip", "knee", "ankle"]
+
+
+class InjuryCreate(BaseModel):
+    """What a client sends to say something hurts. The owner and the time are set by the server."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    area: BodyArea
+
+
+class InjuryPublic(BaseModel):
+    """An injury as its owner sees it."""
+
+    id: int
+    area: BodyArea
+    started_at: datetime
 
 
 class WorkoutUpdate(BaseModel):
@@ -115,7 +142,8 @@ class CoachLinkCreate(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    code: str = Field(min_length=1, max_length=20)
+    # No NUL character: PostgreSQL can't compare with one and would fail the request
+    code: str = Field(min_length=1, max_length=20, pattern=NO_NUL)
 
 
 class CoachLinkPublic(BaseModel):
@@ -129,8 +157,8 @@ class CoachLinkPublic(BaseModel):
     accepted_at: datetime | None
     # null until the coach accepts, so a waiting request tells them nothing about the trainee's training
     last_workout_at: datetime | None = None
-    # How they marked their last workout, such as "injured". null is a normal day
-    last_readiness: str | None = None
+    # Where it hurts right now, oldest first. Empty until the coach accepts, like the rest of the training
+    injuries: list[BodyArea] = []
     # When each workout of the last seven days started. The browser sorts them into days, since
     # only it knows where the person's midnight is
     recent_workouts: list[datetime] = []
