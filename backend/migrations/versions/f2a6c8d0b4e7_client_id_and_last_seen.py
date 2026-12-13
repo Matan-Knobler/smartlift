@@ -26,13 +26,15 @@ def upgrade() -> None:
     with op.batch_alter_table('workoutset', schema=None) as batch_op:
         batch_op.add_column(sa.Column('client_id', sqlmodel.sql.sqltypes.AutoString(), nullable=True))
     with op.batch_alter_table('workout', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('last_seen_at', sa.DateTime(), nullable=True))
+        # UTCDateTime, like the model: a time zone aware column in PostgreSQL, a plain one in SQLite
+        batch_op.add_column(sa.Column('last_seen_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=True))
     op.create_index(
         'uq_set_client_id_per_user',
         'workoutset',
         ['user_id', 'client_id'],
         unique=True,
         sqlite_where=sa.text('client_id IS NOT NULL'),
+        postgresql_where=sa.text('client_id IS NOT NULL'),
     )
 
 

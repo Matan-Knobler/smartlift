@@ -105,6 +105,31 @@ def test_delete_huge_id(client):
     assert response.status_code == 422
 
 
+def test_id_limit_is_postgres_integer_limit(client):
+    """PostgreSQL's INTEGER stops at 2147483647. One more must be refused before it reaches the
+    database, where it would be a 500. The largest allowed id is simply not found."""
+    log_in(client)
+    assert client.delete("/sets/2147483648").status_code == 422
+    assert client.delete("/sets/2147483647").status_code == 404
+
+
+def test_exercise_id_in_body_has_the_same_limit(client):
+    """A huge exercise_id in a new set is refused with a 422 too, not sent to the database."""
+    log_in(client)
+    response = client.post("/sets", json={**VALID_SET, "exercise_id": 2147483648})
+    assert response.status_code == 422
+    response = client.post("/sets", json={**VALID_SET, "exercise_id": 2147483647})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Unknown exercise"
+
+
+def test_client_id_with_a_nul_character_is_refused(client):
+    """PostgreSQL text can't hold the NUL character (code 0): a 422, not a database error."""
+    log_in(client)
+    response = client.post("/sets", json={**VALID_SET, "client_id": "abcd\u0000efgh"})
+    assert response.status_code == 422
+
+
 # Each user only reaches their own sets
 
 

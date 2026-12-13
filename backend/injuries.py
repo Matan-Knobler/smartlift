@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from auth import get_current_user
-from database import MAX_SQLITE_ID, get_session
+from database import MAX_ID, get_session
 from models import Injury, User
 from schemas import InjuryCreate, InjuryPublic
 
@@ -46,7 +46,7 @@ def list_injuries(
 
 @router.post("/injuries/{injury_id}/resolve", status_code=204)
 def resolve_injury(
-    injury_id: int = Path(ge=1, le=MAX_SQLITE_ID),
+    injury_id: int = Path(ge=1, le=MAX_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
