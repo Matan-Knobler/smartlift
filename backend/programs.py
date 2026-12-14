@@ -1,0 +1,163 @@
+"""Training programs: a coach sends one to a linked trainee, and a trainee can build their own."""
+
+from collections import defaultdict
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import or_, update
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col, select
+
+from coaching import get_coached_trainee, require_role
+from database import get_session
+from models import CoachLink, Exercise, Program, ProgramDay, ProgramExercise, User
+from schemas import ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramPublic
+
+router = APIRouter()
+
+
+def replace_program(session: Session, trainee_id: int, coach_id: int | None, body: ProgramIn) -> Program:
+    """Saves a plan as the current one of this trainee from this coach, or their own when coach_id is None.
+
+    The old current plan is marked as replaced and the new one saved in the same transaction,
+    so nobody sees a plan that is half changed, and a failure leaves the old plan as it was."""
+    wanted = {item.exercise_id for day in body.days for item in day.exercises}
+    # One query for all the exercises, however many there are
+    found = set(session.exec(select(Exercise.id).where(col(Exercise.id).in_(wanted))))
+    if found != wanted:
+        raise HTTPException(status_code=422, detail="Unknown exercise")
+
+    now = datetime.now(timezone.utc)
+    # An empty coach is not equal to an empty coach in SQL, so "no coach" is asked with is_(None)
+    same_side = col(Program.coach_id).is_(None) if coach_id is None else Program.coach_id == coach_id
+    try:
+        # One statement, no matter whether there is an old plan. It runs before the insert below,
+        # because the index allows only one current plan
+        session.exec(
+            update(Program)
+            .where(Program.trainee_id == trainee_id, same_side, col(Program.replaced_at).is_(None))
+            .values(replaced_at=now)
+        )
+        program = Program(trainee_id=trainee_id, coach_id=coach_id, name=body.name, created_at=now)
+        session.add(program)
+        session.flush()  # gives the program its id
+        days = [ProgramDay(program_id=program.id, position=i, name=day.name) for i, day in enumerate(body.days)]
+        session.add_all(days)
+        session.flush()  # gives the days their ids
+        session.add_all(
+            ProgramExercise(
+                day_id=saved_day.id,
+                position=position,
+                exercise_id=item.exercise_id,
+                sets=item.sets,
+                reps=item.reps,
+                weight_kg=item.weight_kg,
+                note=item.note,
+            )
+            for saved_day, day in zip(days, body.days)
+            for position, item in enumerate(day.exercises)
+        )
+        session.commit()
+    except IntegrityError:
+        # The index on current plans refused it, so this is right even for two requests at the same moment
+        session.rollback()
+        raise HTTPException(status_code=409, detail="The program was changed at the same time, try again")
+    return program
+
+
+def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
+    """Adds the days and exercises to these plans. Three queries in all, however many plans or days."""
+    if not programs:
+        return []
+    days = session.exec(
+        select(ProgramDay)
+        .where(col(ProgramDay.program_id).in_([program.id for program in programs]))
+        .order_by(col(ProgramDay.program_id), col(ProgramDay.position))
+    ).all()
+    items = session.exec(
+        select(ProgramExercise)
+        .where(col(ProgramExercise.day_id).in_([day.id for day in days]))
+        .order_by(col(ProgramExercise.day_id), col(ProgramExercise.position))
+    ).all()
+    items_of_day = defaultdict(list)
+    for item in items:
+        items_of_day[item.day_id].append(ProgramExercisePublic.model_validate(item, from_attributes=True))
+    days_of_program = defaultdict(list)
+    for day in days:
+        days_of_program[day.program_id].append(ProgramDayPublic(name=day.name, exercises=items_of_day[day.id]))
+    return [
+        ProgramPublic(
+            id=program.id,
+            name=program.name,
+            created_at=program.created_at,
+            by_coach=program.coach_id is not None,
+            days=days_of_program[program.id],
+        )
+        for program in programs
+    ]
+
+
+# The coach's side: only for a trainee this coach is linked to, like everything under /trainees
+@router.post("/trainees/{trainee_id}/programs", status_code=201, response_model=ProgramPublic)
+def send_program(
+    body: ProgramIn,
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    program = replace_program(session, trainee.id, coach.id, body)
+    return fill_in(session, [program])[0]
+
+
+@router.get("/trainees/{trainee_id}/programs/current", response_model=ProgramPublic | None)
+def read_trainee_program(
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    """The plan this coach sent. Empty (not 404) when there is none yet, since the link itself is fine."""
+    program = session.exec(
+        select(Program).where(
+            Program.trainee_id == trainee.id,
+            Program.coach_id == coach.id,
+            col(Program.replaced_at).is_(None),
+        )
+    ).first()
+    return fill_in(session, [program])[0] if program else None
+
+
+# The trainee's side
+@router.post("/programs", status_code=201, response_model=ProgramPublic)
+def save_own_program(
+    body: ProgramIn,
+    trainee: User = Depends(require_role("trainee")),
+    session: Session = Depends(get_session),
+):
+    program = replace_program(session, trainee.id, None, body)
+    return fill_in(session, [program])[0]
+
+
+@router.get("/programs/current", response_model=list[ProgramPublic])
+def list_current_programs(
+    trainee: User = Depends(require_role("trainee")),
+    session: Session = Depends(get_session),
+):
+    """The trainee's own plan, and the one from their coach while the link is open.
+
+    The link is asked on every request, so a coach's plan is gone the moment either side
+    disconnects. The rows stay, so it is back if the same coach links again."""
+    link = session.exec(
+        select(CoachLink).where(
+            CoachLink.trainee_id == trainee.id,
+            col(CoachLink.accepted_at).is_not(None),
+            col(CoachLink.ended_at).is_(None),
+        )
+    ).first()
+    own = col(Program.coach_id).is_(None)
+    sides = or_(own, Program.coach_id == link.coach_id) if link else own
+    programs = session.exec(
+        select(Program)
+        .where(Program.trainee_id == trainee.id, col(Program.replaced_at).is_(None), sides)
+        .order_by(col(Program.id))
+    ).all()
+    return fill_in(session, list(programs))

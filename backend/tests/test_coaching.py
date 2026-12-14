@@ -11,7 +11,7 @@ from sqlmodel import Session, SQLModel, create_engine
 import database  # noqa: F401
 import coaching
 import main
-from helpers import VALID_SET, count_queries, log_in
+from helpers import VALID_PROGRAM, VALID_SET, count_queries, log_in
 from models import CoachLink, Exercise, User, Workout, WorkoutSet
 
 NOW = datetime(2026, 12, 10, tzinfo=timezone.utc)
@@ -221,6 +221,8 @@ def train(trainee) -> int:
 TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/workouts"),
     ("GET", "/trainees/{trainee_id}/workouts/{workout_id}"),
+    ("POST", "/trainees/{trainee_id}/programs"),
+    ("GET", "/trainees/{trainee_id}/programs/current"),
 ]
 
 
@@ -232,7 +234,7 @@ def test_every_trainee_address_is_in_the_list(client):
 
 @pytest.mark.parametrize("method, address", TRAINEE_ADDRESSES)
 @pytest.mark.parametrize("situation, status", [
-    ("accepted", 200),
+    ("accepted", "ok"),
     ("no link", 404),
     ("waiting", 404),
     ("declined", 404),
@@ -261,7 +263,12 @@ def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, 
         visitor = yossi
     elif situation == "not logged in":
         visitor = client
-    assert visitor.request(method, path, params={"since": SINCE}).status_code == status
+    if status == "ok":
+        # A POST that works answers 201, a GET 200
+        status = 201 if method == "POST" else 200
+    # The body is only used by the POST. A refusal comes before it is read, so it is the same for every situation
+    answer = visitor.request(method, path, params={"since": SINCE}, json=VALID_PROGRAM if method == "POST" else None)
+    assert answer.status_code == status
 
 
 def test_coach_sees_the_workout_and_its_sets(dana, yossi):

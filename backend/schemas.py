@@ -191,3 +191,56 @@ class TraineeWorkoutDetail(BaseModel):
     """What opens when the coach taps a workout."""
 
     sets: list[TraineeSet]
+
+
+class ProgramExerciseIn(BaseModel):
+    """One exercise in a plan, as a client sends it."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    # Only the shape is checked here. Whether the exercise exists is checked against the database
+    exercise_id: int = Field(ge=1, le=MAX_ID)
+    sets: int = Field(ge=1, le=20)
+    reps: int = Field(ge=1, le=300)
+    weight_kg: float | None = Field(default=None, ge=0, le=600, allow_inf_nan=False)
+    note: str | None = Field(default=None, min_length=1, max_length=200, pattern=NO_NUL)
+
+
+class ProgramDayIn(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=40, pattern=NO_NUL)
+    exercises: list[ProgramExerciseIn] = Field(min_length=1, max_length=15)
+
+
+class ProgramIn(BaseModel):
+    """A whole plan in one request, so it is saved in one piece or not at all."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=60, pattern=NO_NUL)
+    days: list[ProgramDayIn] = Field(min_length=1, max_length=7)
+
+
+class ProgramExercisePublic(BaseModel):
+    exercise_id: int
+    sets: int
+    reps: int
+    weight_kg: float | None
+    note: str | None
+
+
+class ProgramDayPublic(BaseModel):
+    name: str
+    exercises: list[ProgramExercisePublic]
+
+
+class ProgramPublic(BaseModel):
+    """A plan as the trainee or the coach sees it. Who the coach is stays out: the trainee needs
+    only to know whether it came from a coach."""
+
+    id: int
+    name: str
+    created_at: datetime
+    by_coach: bool
+    days: list[ProgramDayPublic]

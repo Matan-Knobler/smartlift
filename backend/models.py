@@ -174,3 +174,68 @@ class Injury(SQLModel, table=True):
     started_at: datetime
     # Empty while it still hurts
     resolved_at: datetime | None = None
+
+
+class Program(SQLModel, table=True):
+    """A training plan for one trainee: from a coach, or built by the trainee (no coach).
+
+    A new plan replaces the old one by giving the old one a replaced_at, so the history stays and
+    the trainee never sees a plan that is half changed. The dates are the state, like on a coach link."""
+
+    # Two partial unique indexes, like on running workouts and open links: only the current plans
+    # are counted. Two, because in an index two empty values are never equal, so a plan with no
+    # coach needs an index of its own. Each database reads only its own *_where, so both are given
+    __table_args__ = (
+        Index(
+            "uq_one_current_program_per_coach",
+            "trainee_id",
+            "coach_id",
+            unique=True,
+            sqlite_where=text("replaced_at IS NULL AND coach_id IS NOT NULL"),
+            postgresql_where=text("replaced_at IS NULL AND coach_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_one_current_own_program",
+            "trainee_id",
+            unique=True,
+            sqlite_where=text("replaced_at IS NULL AND coach_id IS NULL"),
+            postgresql_where=text("replaced_at IS NULL AND coach_id IS NULL"),
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    # Who trains with it
+    trainee_id: int = Field(foreign_key="user.id", index=True)
+    # The coach who sent it. Empty for a plan the trainee built for themself
+    coach_id: int | None = Field(default=None, foreign_key="user.id")
+    name: str
+    # When it was saved (UTC)
+    created_at: datetime
+    # Filled when a newer plan from the same side took its place. Empty = the current one
+    replaced_at: datetime | None = None
+
+
+class ProgramDay(SQLModel, table=True):
+    """One training day of a plan, for example "Legs"."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    program_id: int = Field(foreign_key="program.id", index=True)
+    # The order of the days in the plan, from 0
+    position: int
+    name: str
+
+
+class ProgramExercise(SQLModel, table=True):
+    """One exercise in a plan's day, with how much to do of it."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    day_id: int = Field(foreign_key="programday.id", index=True)
+    # The order inside the day, from 0
+    position: int
+    # Points to the library, like a set does, so the database refuses an exercise that doesn't exist
+    exercise_id: int = Field(foreign_key="exercise.id")
+    sets: int
+    reps: int
+    # Empty when the plan leaves the weight to the trainee
+    weight_kg: float | None = None
+    note: str | None = None
