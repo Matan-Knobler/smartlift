@@ -1,10 +1,11 @@
-// The SmartLift logo: a rounded tile with the S, then the name. The same mark as on the landing page,
-// so the site and the app look like one product. Every screen uses this component
+import mark from './assets/smartlift-mark.png'
+
+// The SmartLift logo: the S with the barbell, then the name. Every screen uses this component
 function Logo() {
   return (
-    // Read as one picture named SmartLift, not as a letter and a word
+    // Read as one picture named SmartLift, not as an image and a word
     <span className="logo" dir="ltr" role="img" aria-label="SmartLift">
-      <span className="logo-mark" aria-hidden="true">S</span>
+      <img className="logo-mark" src={mark} alt="" aria-hidden="true" />
       <span aria-hidden="true">SmartLift</span>
     </span>
   )

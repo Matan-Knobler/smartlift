@@ -99,7 +99,7 @@ h1 {
   unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
 }
 
-/* Logo: the S tile and the name, as on the landing page. Its size follows the font size around it */
+/* Logo: the S mark and the name. Its size follows the font size around it */
 .logo {
   display: inline-flex;
   align-items: center;
@@ -112,16 +112,8 @@ h1 {
 }
 
 .logo-mark {
-  display: grid;
-  place-items: center;
-  width: 1.1em;
-  height: 1.1em;
-  font-size: 0.85em;
-  font-weight: 600;
-  /* The letter in the page color on a tile in the text color, so it works on a dark or a light page */
-  color: var(--bg);
-  background: var(--text);
-  border-radius: 0.28em;
+  height:2.2em;
+  width: auto;
 }
 
 .header-actions {
