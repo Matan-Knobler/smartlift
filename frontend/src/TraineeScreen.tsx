@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { describeTotals } from './describeSet'
 import AreaTag from './AreaTag'
 import Email from './Email'
+import ExerciseDetails from './ExerciseDetails'
+import ProgramCard from './ProgramCard'
+import ProgramEditor from './ProgramEditor'
 import ReadinessTag from './ReadinessTag'
 import { dayKey, thisWeek } from './time'
-import { READINESS_BY_SEVERITY, type CoachLink, type TraineeWorkout } from './types'
+import { READINESS_BY_SEVERITY, type CoachLink, type Exercise, type Program, type ProgramBody, type TraineeWorkout } from './types'
 import './coach.css'
 
 // The coach sees this many days at first, and this many more each time they ask
@@ -15,6 +18,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 type TraineeScreenProps = {
   traineeId: number
+  exercises: Exercise[]
+  nameOf: (exercise: Exercise) => string
   request: (path: string, options?: RequestInit) => Promise<Response>
 }
 
@@ -44,7 +49,7 @@ function groupByWeek(workouts: TraineeWorkout[]) {
 }
 
 // What a coach sees of one trainee: a row for every day they trained, under the week it was in
-function TraineeScreen({ traineeId, request }: TraineeScreenProps) {
+function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenProps) {
   const { t, i18n } = useTranslation()
   // undefined until the server answers. null means this trainee isn't linked to the coach (any more)
   const [link, setLink] = useState<CoachLink | null | undefined>(undefined)
@@ -52,6 +57,13 @@ function TraineeScreen({ traineeId, request }: TraineeScreenProps) {
   // The list remembers how many days it was asked for, so "show more" can wait for its own answer
   const [loaded, setLoaded] = useState<{ days: number; workouts: TraineeWorkout[] } | null>(null)
   const [failed, setFailed] = useState(false)
+  // The plan this coach sent to the trainee. undefined until the server answers, null when none was sent yet
+  const [program, setProgram] = useState<Program | null | undefined>(undefined)
+  const [editing, setEditing] = useState(false)
+  // The exercise whose details screen is open. null means none
+  const [viewing, setViewing] = useState<Exercise | null>(null)
+
+  const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
 
   const loadLink = useCallback(() => {
     request("/coach-links")
@@ -74,7 +86,32 @@ function TraineeScreen({ traineeId, request }: TraineeScreenProps) {
       })
   }, [request, traineeId, days])
 
+  const loadProgram = useCallback(() => {
+    return request(`/trainees/${traineeId}/programs/current`)
+      .then((response) => response.json())
+      .then((found: Program | null) => setProgram(found))
+  }, [request, traineeId])
+
+  // The same call replaces the plan this coach sent before: the server keeps the old one as history
+  function saveProgram(body: ProgramBody) {
+    return request(`/trainees/${traineeId}/programs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then(() => loadProgram())
+      .then(() => setEditing(false))
+  }
+
   useEffect(loadLink, [loadLink])
+  useEffect(() => {
+    loadProgram().catch((caught: Error) => {
+      // 404 means the trainee isn't linked, and the link decides what shows
+      if (caught.message !== "404") {
+        setFailed(true)
+      }
+    })
+  }, [loadProgram])
   useEffect(loadWorkouts, [loadWorkouts])
 
   const back = <Link className="trainee-back" to="/">{t("back")}</Link>
@@ -93,7 +130,7 @@ function TraineeScreen({ traineeId, request }: TraineeScreenProps) {
       <section className="trainee-screen">
         {back}
         <p className="error" role="alert">{t("traineeLoadError")}</p>
-        <button className="primary-button" onClick={() => { setFailed(false); loadLink(); loadWorkouts() }}>{t("retry")}</button>
+        <button className="primary-button" onClick={() => { setFailed(false); loadLink(); loadWorkouts(); loadProgram().catch(() => setFailed(true)) }}>{t("retry")}</button>
       </section>
     )
   }
@@ -115,6 +152,30 @@ function TraineeScreen({ traineeId, request }: TraineeScreenProps) {
           {link.injuries.map((area) => <AreaTag key={area} area={area} />)}
         </p>
       )}
+      <section className="programs trainee-program">
+        <h2>{t("coachProgramTitle")}</h2>
+        {editing ? (
+          <ProgramEditor
+            initial={program ? { name: program.name, days: program.days } : null}
+            exercises={exercises}
+            nameOf={nameOf}
+            onSave={saveProgram}
+            onClose={() => setEditing(false)}
+          />
+        ) : program === undefined ? (
+          <p className="status">{t("loading")}</p>
+        ) : (
+          <>
+            {program === null
+              ? <p>{t("coachProgramNone")}</p>
+              : <ProgramCard program={program} exercises={byId} nameOf={nameOf} onOpen={setViewing} showTag={false} />}
+            <button className="primary-button" onClick={() => setEditing(true)}>
+              {program === null ? t("coachProgramBuild") : t("programEdit")}
+            </button>
+          </>
+        )}
+      </section>
+      {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
       {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
       {groupByWeek(loaded.workouts).map((week) => {
         const saturday = new Date(week.start)

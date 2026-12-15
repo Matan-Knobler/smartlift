@@ -287,5 +287,8 @@
   "programNeedDayName": "Give every day a name",
   "programNeedExercise": "Every day needs at least one exercise",
   "programNeedNumbers": "Fill in sets and reps for every exercise",
-  "programNeedWeight": "The weight must be between 0 and 600"
+  "programNeedWeight": "The weight must be between 0 and 600",
+  "coachProgramTitle": "Your program for this trainee",
+  "coachProgramNone": "You haven't sent this trainee a program yet",
+  "coachProgramBuild": "Build a program for this trainee"
 }

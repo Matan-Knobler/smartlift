@@ -592,7 +592,7 @@ function App() {
       {onTrainee && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {dayStart === undefined
-            ? <TraineeScreen traineeId={Number(traineeId)} request={request} />
+            ? <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
             : <TraineeDay key={dayStart} traineeId={Number(traineeId)} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}

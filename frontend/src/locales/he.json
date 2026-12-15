@@ -298,5 +298,8 @@
     "programNeedDayName": "תן שם לכל יום",
     "programNeedExercise": "לכל יום צריך לפחות תרגיל אחד",
     "programNeedNumbers": "מלא סטים וחזרות לכל תרגיל",
-    "programNeedWeight": "המשקל חייב להיות בין 0 ל-600"
+    "programNeedWeight": "המשקל חייב להיות בין 0 ל-600",
+    "coachProgramTitle": "התוכנית שלך למתאמן",
+    "coachProgramNone": "עוד לא שלחת תוכנית למתאמן הזה",
+    "coachProgramBuild": "בנה תוכנית למתאמן"
 }

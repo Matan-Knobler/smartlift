@@ -154,3 +154,5 @@
 .trainee-screen h1 .email { flex-wrap: wrap; line-height: 1.35; }
 .trainee-screen h1 .email :is(b, span) { overflow-wrap: anywhere; white-space: normal; }
 [dir="rtl"] .trainee-screen h1 .email { justify-content: flex-end; text-align: right; }
+.programs.trainee-program { max-width: none; margin: 4px 0 20px; }
+.programs.trainee-program h2 { font-size: 18px; font-weight: 600; letter-spacing: 0; }
