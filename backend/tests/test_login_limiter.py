@@ -3,7 +3,6 @@ import threading
 from login_limiter import (
     CLEANUP_EVERY_SECONDS,
     MAX_FAILURES,
-    MAX_FAILURES_PER_IP,
     WINDOW_SECONDS,
     LoginLimiter,
 )
@@ -77,25 +76,12 @@ def test_other_ip_is_not_blocked():
     assert limiter.start_attempt("matan@example.com", "1.2.3.4") == 0
 
 
-def test_one_ip_cannot_spray_many_emails():
+def test_many_emails_from_one_ip_do_not_lock_the_site():
+    """Behind Render's proxy everyone shares one IP. Failures on many emails must not block a new user."""
     limiter = LoginLimiter(FakeClock())
-    for number in range(MAX_FAILURES_PER_IP):
-        assert limiter.start_attempt(f"user{number}@example.com", "6.6.6.6") == 0
-    assert limiter.start_attempt("fresh@example.com", "6.6.6.6") > 0
-    # Other addresses are not affected
-    assert limiter.start_attempt("fresh@example.com", "1.2.3.4") == 0
-
-
-def test_success_does_not_clear_the_ip_failures():
-    """An attacker can't wipe their IP's failures by logging into their own account."""
-    limiter = LoginLimiter(FakeClock())
-    for number in range(MAX_FAILURES_PER_IP - 1):
-        limiter.start_attempt(f"user{number}@example.com", "6.6.6.6")
-    limiter.start_attempt("attacker@example.com", "6.6.6.6")
-    limiter.login_succeeded("attacker@example.com", "6.6.6.6")
-    # The successful attempt was given back, the failures were not: one more try, then blocked
-    assert limiter.start_attempt("victim@example.com", "6.6.6.6") == 0
-    assert limiter.start_attempt("victim@example.com", "6.6.6.6") > 0
+    for number in range(100):
+        fail(limiter, MAX_FAILURES, email=f"user{number}@example.com", ip="10.0.0.1")
+    assert limiter.start_attempt("new@example.com", "10.0.0.1") == 0
 
 
 def test_old_counts_are_forgotten():
@@ -105,7 +91,7 @@ def test_old_counts_are_forgotten():
     clock.now += max(WINDOW_SECONDS, CLEANUP_EVERY_SECONDS)
     # Any later attempt triggers the cleanup. Only the new attempt's counts are left
     limiter.start_attempt("other@example.com", "5.5.5.5")
-    assert len(limiter._counts) == 2
+    assert len(limiter._counts) == 1
 
 
 def test_parallel_attempts_cannot_slip_past_the_limit():

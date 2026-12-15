@@ -903,3 +903,10 @@ def test_listing_workouts_sends_the_same_queries_for_one_workout_or_many(client)
         client.post(f"/workouts/{running['id']}/end")
         client.post("/workouts")
     assert count_queries(client, "/workouts", since=since) == with_one
+
+
+def test_api_replies_carry_security_headers(client):
+    response = client.get("/exercises")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
