@@ -4,14 +4,14 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_, update
+from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from coaching import get_coached_trainee, require_role
 from database import get_session
-from models import CoachLink, Exercise, Program, ProgramDay, ProgramExercise, User
-from schemas import ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramPublic
+from models import CoachLink, Exercise, Program, ProgramDay, ProgramExercise, User, WorkoutSet
+from schemas import ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramProgress, ProgramPublic
 
 router = APIRouter()
 
@@ -97,6 +97,22 @@ def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
     ]
 
 
+def count_done(session: Session, trainee_id: int, programs: list[Program]) -> list[ProgramProgress]:
+    """For each plan: how many sets of each exercise the trainee logged since the plan was saved.
+
+    One query per plan (a trainee has two at most). The screen compares this with the sets the
+    plan asks for, so the server does not decide what "done" means."""
+    result = []
+    for program in programs:
+        rows = session.exec(
+            select(WorkoutSet.exercise_id, func.count())
+            .where(WorkoutSet.user_id == trainee_id, WorkoutSet.created_at >= program.created_at)
+            .group_by(col(WorkoutSet.exercise_id))
+        ).all()
+        result.append(ProgramProgress(program_id=program.id, done={exercise_id: n for exercise_id, n in rows}))
+    return result
+
+
 # The coach's side: only for a trainee this coach is linked to, like everything under /trainees
 @router.post("/trainees/{trainee_id}/programs", status_code=201, response_model=ProgramPublic)
 def send_program(
@@ -126,6 +142,23 @@ def read_trainee_program(
     return fill_in(session, [program])[0] if program else None
 
 
+@router.get("/trainees/{trainee_id}/programs/current/progress", response_model=list[ProgramProgress])
+def read_trainee_progress(
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    """How far the trainee is in the plan this coach sent. Empty when there is no plan yet."""
+    program = session.exec(
+        select(Program).where(
+            Program.trainee_id == trainee.id,
+            Program.coach_id == coach.id,
+            col(Program.replaced_at).is_(None),
+        )
+    ).first()
+    return count_done(session, trainee.id, [program]) if program else []
+
+
 # The trainee's side
 @router.post("/programs", status_code=201, response_model=ProgramPublic)
 def save_own_program(
@@ -137,11 +170,7 @@ def save_own_program(
     return fill_in(session, [program])[0]
 
 
-@router.get("/programs/current", response_model=list[ProgramPublic])
-def list_current_programs(
-    trainee: User = Depends(require_role("trainee")),
-    session: Session = Depends(get_session),
-):
+def current_programs(session: Session, trainee: User) -> list[Program]:
     """The trainee's own plan, and the one from their coach while the link is open.
 
     The link is asked on every request, so a coach's plan is gone the moment either side
@@ -155,9 +184,27 @@ def list_current_programs(
     ).first()
     own = col(Program.coach_id).is_(None)
     sides = or_(own, Program.coach_id == link.coach_id) if link else own
-    programs = session.exec(
-        select(Program)
-        .where(Program.trainee_id == trainee.id, col(Program.replaced_at).is_(None), sides)
-        .order_by(col(Program.id))
-    ).all()
-    return fill_in(session, list(programs))
+    return list(
+        session.exec(
+            select(Program)
+            .where(Program.trainee_id == trainee.id, col(Program.replaced_at).is_(None), sides)
+            .order_by(col(Program.id))
+        ).all()
+    )
+
+
+@router.get("/programs/current", response_model=list[ProgramPublic])
+def list_current_programs(
+    trainee: User = Depends(require_role("trainee")),
+    session: Session = Depends(get_session),
+):
+    return fill_in(session, current_programs(session, trainee))
+
+
+@router.get("/programs/progress", response_model=list[ProgramProgress])
+def list_my_progress(
+    trainee: User = Depends(require_role("trainee")),
+    session: Session = Depends(get_session),
+):
+    """Progress in each plan the trainee sees on /programs/current, the same plans in the same order."""
+    return count_done(session, trainee.id, current_programs(session, trainee))

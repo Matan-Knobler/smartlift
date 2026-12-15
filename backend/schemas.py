@@ -21,7 +21,7 @@ class WorkoutSetCreate(BaseModel):
     exercise_id: int = Field(ge=1, le=MAX_ID)
     # NaN and Infinity are not valid JSON, so they can't appear in a response
     weight_kg: float = Field(ge=0, le=600, allow_inf_nan=False)
-    reps: int = Field(ge=1, le=300)
+    reps: int = Field(ge=1, le=100)
     # A random id from the browser (a UUID), so sending the same set twice saves it once
     # No NUL character: PostgreSQL can't store one and would fail the request
     client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
@@ -202,7 +202,7 @@ class ProgramExerciseIn(BaseModel):
     # Only the shape is checked here. Whether the exercise exists is checked against the database
     exercise_id: int = Field(ge=1, le=MAX_ID)
     sets: int = Field(ge=1, le=8)
-    reps: int = Field(ge=1, le=300)
+    reps: int = Field(ge=1, le=150)
     weight_kg: float | None = Field(default=None, ge=0, le=600, allow_inf_nan=False)
     note: str | None = Field(default=None, min_length=1, max_length=200, pattern=NO_NUL)
 
@@ -245,3 +245,31 @@ class ProgramPublic(BaseModel):
     created_at: datetime
     by_coach: bool
     days: list[ProgramDayPublic]
+
+
+class NoteIn(BaseModel):
+    """A new coach note. The targets are optional, and a note may have one, both or none."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    text: str = Field(min_length=1, max_length=500, pattern=NO_NUL)
+    workout_id: int | None = Field(default=None, ge=1, le=MAX_ID)
+    exercise_id: int | None = Field(default=None, ge=1, le=MAX_ID)
+
+
+class NotePublic(BaseModel):
+    """A note as the coach or the trainee sees it. Who wrote it stays out, like on a program."""
+
+    id: int
+    text: str
+    created_at: datetime
+    workout_id: int | None
+    exercise_id: int | None
+
+
+class ProgramProgress(BaseModel):
+    """How many sets of each exercise were logged since a plan was saved, by exercise id.
+    Exercises with no sets are not listed. The screen compares this with what the plan asks for."""
+
+    program_id: int
+    done: dict[int, int]

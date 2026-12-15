@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import type { Exercise, Program, ProgramBody } from './types'
+import type { CoachNote, Exercise, Program, ProgramBody, ProgramProgress } from './types'
 import ExerciseDetails from './ExerciseDetails'
+import NotesList from './NotesList'
 import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
 import './join.css'
@@ -21,6 +22,10 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
   const [programs, setPrograms] = useState<Program[] | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
+  // Sets logged since each plan was saved, by plan id
+  const [progress, setProgress] = useState<Map<number, Record<number, number>>>(new Map())
+  // Notes from the coach the trainee is linked to. A failure here must not hide the plans, so it stays empty
+  const [notes, setNotes] = useState<CoachNote[]>([])
   // The exercise whose details screen is open. null means none
   const [viewing, setViewing] = useState<Exercise | null>(null)
 
@@ -30,11 +35,18 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
     return request("/programs/current")
       .then((response) => response.json())
       .then((list: Program[]) => setPrograms(list))
+      .then(() => request("/programs/progress"))
+      .then((response) => response.json())
+      .then((list: ProgramProgress[]) => setProgress(new Map(list.map((item) => [item.program_id, item.done]))))
   }, [request])
 
   useEffect(() => {
     load().catch(() => setFailed(true))
-  }, [load])
+    request("/notes")
+      .then((response) => response.json())
+      .then((found: CoachNote[]) => setNotes(found))
+      .catch(() => setNotes([]))
+  }, [load, request])
 
   // The same call replaces the old plan of this trainee: the server keeps the old one as history
   function save(body: ProgramBody) {
@@ -86,7 +98,7 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
       <h2>{t("programsTitle")}</h2>
       {fromCoach !== undefined && (
         <>
-          <ProgramCard program={fromCoach} exercises={byId} nameOf={nameOf} onOpen={setViewing} />
+          <ProgramCard program={fromCoach} exercises={byId} nameOf={nameOf} onOpen={setViewing} done={progress.get(fromCoach.id)} />
           <p className="program-hint">{t("programCoachReadOnly")}</p>
         </>
       )}
@@ -97,8 +109,14 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
         </>
       ) : (
         <>
-          <ProgramCard program={own} exercises={byId} nameOf={nameOf} onOpen={setViewing} />
+          <ProgramCard program={own} exercises={byId} nameOf={nameOf} onOpen={setViewing} done={progress.get(own.id)} />
           <button className="primary-button" onClick={() => setEditing(true)}>{t("programEdit")}</button>
+        </>
+      )}
+      {notes.length > 0 && (
+        <>
+          <h2>{t("notesFromCoach")}</h2>
+          <NotesList notes={notes} workoutDate={() => null} />
         </>
       )}
       {toWorkouts}

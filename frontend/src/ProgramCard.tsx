@@ -10,10 +10,23 @@ type ProgramCardProps = {
   onOpen: (exercise: Exercise) => void
   // The coach's screen already says whose plan this is, so it turns the tag off
   showTag?: boolean
+  // Sets logged since the plan was saved, by exercise id. Left out, the card shows no progress
+  done?: Record<number, number>
+}
+
+// A check when all the planned sets were logged, else how far it got. Nothing logged yet says so
+function ProgressMark({ done, planned }: { done: number; planned: number }) {
+  const { t } = useTranslation()
+  const complete = done >= planned
+  return (
+    <em className={complete ? "program-status complete" : "program-status"}>
+      {complete ? t("programDone") : done === 0 ? t("programNotStarted") : t("programSetsDone", { done, sets: planned })}
+    </em>
+  )
 }
 
 // One plan, read only: its days, and in each day the exercises with sets times reps
-function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true }: ProgramCardProps) {
+function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true, done }: ProgramCardProps) {
   const { t } = useTranslation()
   return (
     <div className="program-card">
@@ -43,6 +56,7 @@ function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true }: Pro
                       {exercise.sets} × {exercise.reps}
                       {exercise.weight_kg !== null && ` · ${exercise.weight_kg} ${t("kg")}`}
                     </small>
+                    {done !== undefined && <ProgressMark done={done[exercise.exercise_id] ?? 0} planned={exercise.sets} />}
                   </button>
                 </li>
               )

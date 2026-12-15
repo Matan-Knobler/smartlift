@@ -115,7 +115,7 @@
     "readinessSaved": "היום סומן: {{state}}",
     "sessionExpired": "ההתחברות פגה. צריך להתחבר שוב",
     "hintChooseExercise": "בחר תרגיל כדי להוסיף סט",
-    "hintReps": "הוסף מספר חזרות (מספר שלם, עד 300)",
+    "hintReps": "הוסף מספר חזרות (מספר שלם, עד 100)",
     "hintWeight": "המשקל חייב להיות בין 0 ל-600 ק״ג",
     "loggingIn": "מתחבר...",
     "signingUp": "נרשם...",
@@ -301,5 +301,18 @@
     "programNeedWeight": "המשקל חייב להיות בין 0 ל-600",
     "coachProgramTitle": "התוכנית שלך למתאמן",
     "coachProgramNone": "עוד לא שלחת תוכנית למתאמן הזה",
-    "coachProgramBuild": "בנה תוכנית למתאמן"
+    "coachProgramBuild": "בנה תוכנית למתאמן",
+    "notesTitle": "הערות למתאמן",
+    "noteGeneralAdd": "הערה כללית",
+    "noteAdd": "הערה",
+    "notePlaceholder": "כתוב הערה למתאמן",
+    "noteSave": "שלח הערה",
+    "noteError": "לא הצלחנו לשלוח את ההערה, נסה שוב",
+    "notesNone": "עוד אין הערות",
+    "noteAboutWorkout": "על האימון מ-{{date}}",
+    "noteAboutWorkoutPlain": "על אימון",
+    "notesFromCoach": "הערות מהמאמן",
+    "programDone": "✓ הושלם",
+    "programNotStarted": "עוד לא התחיל",
+    "programSetsDone": "{{done}} מתוך {{sets}} סטים"
 }

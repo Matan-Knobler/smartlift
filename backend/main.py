@@ -13,6 +13,7 @@ from sqlmodel import Session, col, select
 
 import coaching
 import injuries
+import notes
 import programs
 from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from config import COOKIE_SECURE, FRONTEND_URL
@@ -95,6 +96,7 @@ async def security_headers(request: Request, call_next):
 app.include_router(coaching.router)
 app.include_router(injuries.router)
 app.include_router(programs.router)
+app.include_router(notes.router)
 
 
 @app.exception_handler(RequestValidationError)

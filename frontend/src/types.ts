@@ -138,7 +138,22 @@ export const PROGRAM_LIMITS = {
   days: 7,
   exercisesPerDay: 10,
   sets: 8,
-  reps: 300,
+  reps: 150,
   weightKg: 600,
   note: 200,
 } as const
+
+// A note from a coach. Both targets are null for a general note
+export type CoachNote = {
+  id: number
+  text: string
+  created_at: string
+  workout_id: number | null
+  exercise_id: number | null
+}
+
+// Sets logged since a plan was saved, by exercise id. Exercises with none are missing
+export type ProgramProgress = {
+  program_id: number
+  done: Record<number, number>
+}

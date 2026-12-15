@@ -41,7 +41,7 @@ const SESSION_EXPIRED = "sessionExpired"
 
 // The most the server accepts for one set. The steppers stop here, and typing past it shows a hint
 const MAX_WEIGHT_KG = 600
-const MAX_REPS = 300
+const MAX_REPS = 100
 
 function App() {
   const { t, i18n } = useTranslation()

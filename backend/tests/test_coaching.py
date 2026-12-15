@@ -223,7 +223,16 @@ TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/workouts/{workout_id}"),
     ("POST", "/trainees/{trainee_id}/programs"),
     ("GET", "/trainees/{trainee_id}/programs/current"),
+    ("GET", "/trainees/{trainee_id}/programs/current/progress"),
+    ("POST", "/trainees/{trainee_id}/notes"),
+    ("GET", "/trainees/{trainee_id}/notes"),
 ]
+
+# What each POST address is sent. A refusal comes before the body is read, so only "accepted" needs it right
+POST_BODIES = {
+    "/trainees/{trainee_id}/programs": VALID_PROGRAM,
+    "/trainees/{trainee_id}/notes": {"text": "Keep your back straight"},
+}
 
 
 def test_every_trainee_address_is_in_the_list(client):
@@ -267,7 +276,7 @@ def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, 
         # A POST that works answers 201, a GET 200
         status = 201 if method == "POST" else 200
     # The body is only used by the POST. A refusal comes before it is read, so it is the same for every situation
-    answer = visitor.request(method, path, params={"since": SINCE}, json=VALID_PROGRAM if method == "POST" else None)
+    answer = visitor.request(method, path, params={"since": SINCE}, json=POST_BODIES.get(address) if method == "POST" else None)
     assert answer.status_code == status
 
 

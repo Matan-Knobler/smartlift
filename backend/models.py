@@ -243,3 +243,20 @@ class ProgramExercise(SQLModel, table=True):
     # Empty when the plan leaves the weight to the trainee
     weight_kg: float | None = None
     note: str | None = None
+
+
+class CoachNote(SQLModel, table=True):
+    """A note from a coach to a trainee, optionally about one workout or one exercise.
+
+    Both targets empty means a general note. The trainee sees the notes of the coach they are
+    linked to right now; after a disconnect the rows stay, like a coach's program does."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    trainee_id: int = Field(foreign_key="user.id", index=True)
+    coach_id: int = Field(foreign_key="user.id")
+    text: str
+    # When it was written (UTC)
+    created_at: datetime
+    # What the note is about. Both empty = a general note
+    workout_id: int | None = Field(default=None, foreign_key="workout.id")
+    exercise_id: int | None = Field(default=None, foreign_key="exercise.id")

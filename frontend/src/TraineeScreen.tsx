@@ -5,11 +5,13 @@ import { describeTotals } from './describeSet'
 import AreaTag from './AreaTag'
 import Email from './Email'
 import ExerciseDetails from './ExerciseDetails'
+import NoteForm from './NoteForm'
+import NotesList from './NotesList'
 import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
 import ReadinessTag from './ReadinessTag'
 import { dayKey, thisWeek } from './time'
-import { READINESS_BY_SEVERITY, type CoachLink, type Exercise, type Program, type ProgramBody, type TraineeWorkout } from './types'
+import { READINESS_BY_SEVERITY, type CoachLink, type CoachNote, type Exercise, type Program, type ProgramBody, type ProgramProgress, type TraineeWorkout } from './types'
 import './coach.css'
 
 // The coach sees this many days at first, and this many more each time they ask
@@ -60,8 +62,14 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
   // The plan this coach sent to the trainee. undefined until the server answers, null when none was sent yet
   const [program, setProgram] = useState<Program | null | undefined>(undefined)
   const [editing, setEditing] = useState(false)
+  // Sets the trainee logged since this plan was saved. Empty until the server answers, so no check shows early
+  const [done, setDone] = useState<Record<number, number> | undefined>(undefined)
   // The exercise whose details screen is open. null means none
   const [viewing, setViewing] = useState<Exercise | null>(null)
+  // The notes this coach wrote to this trainee, newest first. undefined until the server answers
+  const [notes, setNotes] = useState<CoachNote[] | undefined>(undefined)
+  // Which note box is open: "general", the id of the workout it is about, or null for none
+  const [noteFor, setNoteFor] = useState<"general" | number | null>(null)
 
   const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
 
@@ -90,7 +98,24 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
     return request(`/trainees/${traineeId}/programs/current`)
       .then((response) => response.json())
       .then((found: Program | null) => setProgram(found))
+      .then(() => request(`/trainees/${traineeId}/programs/current/progress`))
+      .then((response) => response.json())
+      .then((list: ProgramProgress[]) => setDone(list[0]?.done ?? {}))
   }, [request, traineeId])
+
+  const loadNotes = useCallback(() => {
+    return request(`/trainees/${traineeId}/notes`)
+      .then((response) => response.json())
+      .then((found: CoachNote[]) => setNotes(found))
+  }, [request, traineeId])
+
+  function saveNote(text: string, workoutId: number | null) {
+    return request(`/trainees/${traineeId}/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, workout_id: workoutId }),
+    }).then(() => loadNotes())
+  }
 
   // The same call replaces the plan this coach sent before: the server keeps the old one as history
   function saveProgram(body: ProgramBody) {
@@ -112,6 +137,13 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       }
     })
   }, [loadProgram])
+  useEffect(() => {
+    loadNotes().catch((caught: Error) => {
+      if (caught.message !== "404") {
+        setFailed(true)
+      }
+    })
+  }, [loadNotes])
   useEffect(loadWorkouts, [loadWorkouts])
 
   const back = <Link className="trainee-back" to="/">{t("back")}</Link>
@@ -130,7 +162,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       <section className="trainee-screen">
         {back}
         <p className="error" role="alert">{t("traineeLoadError")}</p>
-        <button className="primary-button" onClick={() => { setFailed(false); loadLink(); loadWorkouts(); loadProgram().catch(() => setFailed(true)) }}>{t("retry")}</button>
+        <button className="primary-button" onClick={() => { setFailed(false); loadLink(); loadWorkouts(); loadProgram().catch(() => setFailed(true)); loadNotes().catch(() => setFailed(true)) }}>{t("retry")}</button>
       </section>
     )
   }
@@ -141,6 +173,11 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
 
   const dayFormat = new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric", month: "numeric" })
   const shortDate = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "numeric" })
+  // The day of a workout a note points to. Null when it is older than the days loaded
+  const workoutDate = (workoutId: number) => {
+    const found = loaded.workouts.find((workout) => workout.id === workoutId)
+    return found === undefined ? null : shortDate.format(new Date(found.started_at))
+  }
 
   return (
     <section className="trainee-screen">
@@ -168,12 +205,23 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
           <>
             {program === null
               ? <p>{t("coachProgramNone")}</p>
-              : <ProgramCard program={program} exercises={byId} nameOf={nameOf} onOpen={setViewing} showTag={false} />}
+              : <ProgramCard program={program} exercises={byId} nameOf={nameOf} onOpen={setViewing} showTag={false} done={done} />}
             <button className="primary-button" onClick={() => setEditing(true)}>
               {program === null ? t("coachProgramBuild") : t("programEdit")}
             </button>
           </>
         )}
+      </section>
+      <section className="programs trainee-program trainee-notes">
+        <h2>{t("notesTitle")}</h2>
+        {noteFor === "general" ? (
+          <NoteForm onSave={(text) => saveNote(text, null)} onClose={() => setNoteFor(null)} />
+        ) : (
+          <button className="secondary-button" onClick={() => setNoteFor("general")}>{t("noteGeneralAdd")}</button>
+        )}
+        {notes === undefined ? null : notes.length === 0
+          ? <p className="status">{t("notesNone")}</p>
+          : <NotesList notes={notes} workoutDate={workoutDate} />}
       </section>
       {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
       {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
@@ -198,6 +246,11 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
                       </small>
                       {readiness !== undefined && <ReadinessTag value={readiness} />}
                     </Link>
+                    {noteFor === day.workouts[0].id ? (
+                      <NoteForm onSave={(text) => saveNote(text, day.workouts[0].id)} onClose={() => setNoteFor(null)} />
+                    ) : (
+                      <button className="link-button" onClick={() => setNoteFor(day.workouts[0].id)}>{t("noteAdd")}</button>
+                    )}
                   </li>
                 )
               })}
