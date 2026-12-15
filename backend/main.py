@@ -73,6 +73,23 @@ app.add_middleware(
 # Big replies (the exercise list is a few hundred KB of JSON) are sent compressed. Small ones are left alone
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
+
+# Added after GZip so it wraps it: headers are set on the final reply, and GZip still sees
+# the reply's real size and leaves small ones alone
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Headers that tell the browser to be strict with our replies. The static site sets the same
+    ones for the pages (render.yaml); these cover the API's own replies."""
+    response = await call_next(request)
+    # Don't guess the type: a reply is only ever read as what Content-Type says
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    # No other site may show an API reply inside a frame
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    # Links followed from an API reply don't tell the other site which address they came from
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+
 app.include_router(coaching.router)
 app.include_router(injuries.router)
 app.include_router(programs.router)
@@ -441,7 +458,7 @@ def login(
     response: Response,
     session: Session = Depends(get_session),
 ):
-    # The address that connected to us. Behind a reverse proxy this needs proxy settings,
+    # The address that connected to us. On Render it is the proxy's, the same for everyone;
     # see login_limiter.py. X-Forwarded-For isn't read here: any client can fake it
     ip = request.client.host if request.client is not None else UNKNOWN_IP
     # Checked before the database and before the slow password check: a blocked guess costs
