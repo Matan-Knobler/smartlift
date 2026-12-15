@@ -2362,16 +2362,21 @@ button:disabled {
     padding-top: 16px;
   }
 
-  /* The page is exactly one screen: everything above the floating menu */
+  /* The page is exactly one screen: everything above the floating menu. The room for the menu is the page's own
+     padding, so on a window too short for the form the page scrolls and its end still stops above the menu */
   #root {
     padding-bottom: 0;
+  }
+
+  #root:has(.workout-layout) {
+    padding-bottom: 64px;
   }
 
   .workout-layout {
     row-gap: 12px;
     /* The screen's height minus the header above and the menu below.
        Never less than 440px, so a very short window still shows the whole form */
-    height: max(440px, calc(100svh - 84px - 64px));
+    min-height: max(440px, calc(100svh - 84px - 64px));
     grid-template-rows: auto auto auto auto minmax(0, 1fr);
   }
 
@@ -2667,3 +2672,8 @@ input:focus-visible {
     display: none;
   }
 }
+
+/* The way in from the workout screen to the trainee's programs */
+.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-top: 12px; padding: 0 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
+/* On a computer the workout screen is a grid that fits one screen exactly, so the card stays out of it. The account menu has the way in */
+@media (min-width: 900px) { .program-link { display: none; } }

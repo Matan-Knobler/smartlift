@@ -101,3 +101,44 @@ export type Exercise = {
   image_start: string | null
   image_end: string | null
 }
+
+// One exercise in a plan. weight_kg is null when the plan leaves the weight to the trainee
+export type ProgramExercise = {
+  exercise_id: number
+  sets: number
+  reps: number
+  weight_kg: number | null
+  note: string | null
+}
+
+export type ProgramDay = {
+  name: string
+  exercises: ProgramExercise[]
+}
+
+// A plan as the server sends it. by_coach is false for a plan the trainee built for themself
+export type Program = {
+  id: number
+  name: string
+  created_at: string
+  by_coach: boolean
+  days: ProgramDay[]
+}
+
+// What the editor sends: the same as a plan, without the fields the server fills in
+export type ProgramBody = {
+  name: string
+  days: ProgramDay[]
+}
+
+// The same limits the server checks (schemas.py), so the buttons can't build a plan it will refuse
+export const PROGRAM_LIMITS = {
+  planName: 30,
+  dayName: 25,
+  days: 7,
+  exercisesPerDay: 10,
+  sets: 8,
+  reps: 300,
+  weightKg: 600,
+  note: 200,
+} as const

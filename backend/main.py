@@ -35,7 +35,7 @@ from security import (
     hash_password,
     verify_password,
 )
-from seed import seed_exercises
+from seed import fill_hebrew_instructions, fill_hebrew_names, seed_exercises
 
 
 @asynccontextmanager
@@ -45,6 +45,8 @@ async def lifespan(app: FastAPI):
     run_migrations()
     with Session(engine) as session:
         seed_exercises(session)
+        fill_hebrew_names(session)
+        fill_hebrew_instructions(session)
     yield
 
 

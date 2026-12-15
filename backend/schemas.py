@@ -129,6 +129,7 @@ class ExerciseDetail(ExerciseSummary):
     secondary_muscles: list[str]
     level: str
     instructions: list[str]
+    instructions_he: list[str]
 
 
 class CoachPublic(BaseModel):
@@ -200,7 +201,7 @@ class ProgramExerciseIn(BaseModel):
 
     # Only the shape is checked here. Whether the exercise exists is checked against the database
     exercise_id: int = Field(ge=1, le=MAX_ID)
-    sets: int = Field(ge=1, le=20)
+    sets: int = Field(ge=1, le=8)
     reps: int = Field(ge=1, le=300)
     weight_kg: float | None = Field(default=None, ge=0, le=600, allow_inf_nan=False)
     note: str | None = Field(default=None, min_length=1, max_length=200, pattern=NO_NUL)
@@ -209,8 +210,8 @@ class ProgramExerciseIn(BaseModel):
 class ProgramDayIn(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
 
-    name: str = Field(min_length=1, max_length=40, pattern=NO_NUL)
-    exercises: list[ProgramExerciseIn] = Field(min_length=1, max_length=15)
+    name: str = Field(min_length=1, max_length=25, pattern=NO_NUL)
+    exercises: list[ProgramExerciseIn] = Field(min_length=1, max_length=10)
 
 
 class ProgramIn(BaseModel):
@@ -218,7 +219,7 @@ class ProgramIn(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
 
-    name: str = Field(min_length=1, max_length=60, pattern=NO_NUL)
+    name: str = Field(min_length=1, max_length=30, pattern=NO_NUL)
     days: list[ProgramDayIn] = Field(min_length=1, max_length=7)
 
 

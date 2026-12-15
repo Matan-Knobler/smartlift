@@ -1,0 +1,40 @@
+/* The trainee's plans: reading them, and the editor that builds one */
+.programs, .program-editor { display: flex; flex-direction: column; gap: 12px; max-width: 440px; margin: 28px auto 0; }
+.programs h2 { margin: 0 0 4px; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
+.programs p { margin: 0; color: var(--muted); }
+/* Saving is the one big button. "Build a program" is a smaller one, so the empty screen isn't a block of teal */
+.program-editor .primary-button { min-height: 52px; border-radius: 26px; font-size: 18px; }
+.programs > .primary-button { align-self: flex-start; min-height: 48px; padding: 0 28px; border-radius: 24px; font-size: 16px; }
+
+.program-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.program-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.program-card-head h3 { margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.program-card-day ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.program-card-day li { border-top: 1px solid var(--border); }
+.program-exercise-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.program-exercise-open img { width: 44px; height: 44px; flex: none; border-radius: 10px; object-fit: cover; background: var(--surface-raised); }
+.program-exercise-open span { flex: 1; overflow-wrap: anywhere; }
+.program-card-day small { color: var(--muted); font-size: 15px; white-space: nowrap; }
+/* Green says it came from a coach, like the other consistency marks. The trainee's own plan is plain */
+.program-tag { flex: none; padding: 4px 10px; border-radius: 12px; background: var(--surface-raised); color: var(--muted); font-size: 13px; font-weight: 600; }
+.program-tag.coach { color: var(--purple-text); }
+.program-hint { font-size: 14px; }
+
+.program-input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
+.program-title { font-size: 20px; font-weight: 600; }
+.program-day { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.program-day-head, .program-exercise-head { display: flex; align-items: center; gap: 10px; }
+.program-exercise { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.program-exercise-head b { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+.program-exercise-head img { width: 44px; height: 44px; flex: none; border-radius: 10px; object-fit: cover; background: var(--surface-raised); }
+.program-note { min-height: 44px; font-size: 15px; }
+/* Red only on what takes something away, like everywhere in the app */
+.program-remove { flex: none; width: 44px; height: 44px; border: 1px solid var(--danger); border-radius: 22px; background: var(--surface); color: var(--danger); font-size: 24px; line-height: 1; cursor: pointer; }
+.program-remove:disabled { border-color: var(--border); color: var(--muted); opacity: 0.5; cursor: default; }
+/* Teal outline = an action that adds, so it reads as a button and not as an empty box */
+.program-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1.5px solid var(--accent); border-radius: 14px; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.program-add span { font-size: 20px; line-height: 1; }
+.program-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.program-cancel { min-height: 48px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.program-editor .error { margin: 0; color: var(--danger); }
+.program-missing { margin: 0; color: var(--muted); font-size: 15px; }

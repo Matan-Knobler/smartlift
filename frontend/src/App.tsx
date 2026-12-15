@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { matchPath, NavLink, useLocation, useNavigate } from 'react-router'
+import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
@@ -29,6 +29,8 @@ const CoachHome = lazy(() => import('./CoachHome'))
 const JoinCoach = lazy(() => import('./JoinCoach'))
 // A trainee's own view of the link with their coach
 const MyCoach = lazy(() => import('./MyCoach'))
+// A trainee's training programs: their own, which they edit, and the coach's
+const Programs = lazy(() => import('./Programs'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
 const TraineeDay = lazy(() => import('./TraineeDay'))
@@ -536,7 +538,9 @@ function App() {
   const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && joinCode === undefined
+  // Only a trainee has programs. A coach who types this address lands on their trainees
+  const onPrograms = user?.role === "trainee" && matchPath("/programs", pathname) !== null
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && joinCode === undefined
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -602,6 +606,11 @@ function App() {
           <MyCoach request={request} />
         </Suspense>
       )}
+      {onPrograms && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <Programs request={request} exercises={exercises} nameOf={displayName} />
+        </Suspense>
+      )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}
       {onWorkout && !loading && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
@@ -637,6 +646,15 @@ function App() {
               />
             </InjuryStrip>
             <WeekSummary workouts={weekWorkouts} />
+            {user?.role === "trainee" && (
+              <Link className="program-link" to="/programs">
+                <span>{t("myProgram")}</span>
+                {/* The same arrow as the exercise choice: this opens another screen */}
+                <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 6l-6 6 6 6" />
+                </svg>
+              </Link>
+            )}
             {recordTile}
           </div>
           <div className="workout-main">

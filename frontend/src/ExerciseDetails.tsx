@@ -9,12 +9,15 @@ type ExerciseDetail = Exercise & {
   secondary_muscles: string[]
   level: string
   instructions: string[]
+  // Empty for exercises that were not translated yet
+  instructions_he: string[]
 }
 
 type ExerciseDetailsProps = {
   exercise: Exercise
   nameOf: (exercise: Exercise) => string
-  onAdd: () => void
+  // Missing when there is nothing to add the exercise to, like when it is opened from a plan
+  onAdd?: () => void
   onBack: () => void
 }
 
@@ -82,28 +85,35 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsPro
               </div>
             </section>
 
-            {details.instructions.length > 0 && (
-              <section>
-                <h2>{t("howTo")}</h2>
-                {/* The library's instructions are English only for now, so say so instead of surprising */}
-                {i18n.language === "he" && <p className="details-note">{t("instructionsEnglishOnly")}</p>}
-                <ol className="steps" dir="ltr" lang="en">
-                  {details.instructions.map((step, index) => (
-                    <li key={index}>{step}</li>
-                  ))}
-                </ol>
-              </section>
-            )}
+            {details.instructions.length > 0 && (() => {
+              // Hebrew steps when the app is in Hebrew and this exercise has them. Otherwise the English ones,
+              // with a note, so the screen never shows a language the person didn't expect without saying so
+              const hebrew = i18n.language === "he" && details.instructions_he.length > 0
+              const steps = hebrew ? details.instructions_he : details.instructions
+              return (
+                <section>
+                  <h2>{t("howTo")}</h2>
+                  {i18n.language === "he" && !hebrew && <p className="details-note">{t("instructionsEnglishOnly")}</p>}
+                  <ol className="steps" dir={hebrew ? "rtl" : "ltr"} lang={hebrew ? "he" : "en"}>
+                    {steps.map((step, index) => (
+                      <li key={index}>{step}</li>
+                    ))}
+                  </ol>
+                </section>
+              )
+            })()}
           </>
         )}
       </div>
 
       {/* Stays at the bottom of the screen while the instructions scroll */}
-      <div className="details-action">
-        <button className="primary-button" onClick={onAdd}>
-          {t("addToWorkout")}
-        </button>
-      </div>
+      {onAdd && (
+        <div className="details-action">
+          <button className="primary-button" onClick={onAdd}>
+            {t("addToWorkout")}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

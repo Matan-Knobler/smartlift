@@ -239,12 +239,14 @@ EXERCISE = {"exercise_id": 1, "sets": 3, "reps": 8}
 @pytest.mark.parametrize("change", [
     {"name": ""},
     {"name": "   "},
-    {"name": "a" * 61},
+    {"name": "a" * 31},
     {"name": "bad\x00name"},
     {"days": []},
     {"days": [{"name": "Day", "exercises": [EXERCISE]}] * 8},
     {"days": [{"name": "Day", "exercises": []}]},
-    {"days": [{"name": "Day", "exercises": [EXERCISE] * 16}]},
+    {"days": [{"name": "Day", "exercises": [EXERCISE] * 11}]},
+    {"days": [{"name": "a" * 26, "exercises": [EXERCISE]}]},
+    {"days": [{"name": "Day", "exercises": [{**EXERCISE, "sets": 9}]}]},
     {"days": [{"name": "", "exercises": [EXERCISE]}]},
     {"days": [{"name": "Day", "exercises": [{**EXERCISE, "sets": 0}]}]},
     {"days": [{"name": "Day", "exercises": [{**EXERCISE, "reps": 0}]}]},
@@ -260,10 +262,10 @@ def test_a_badly_shaped_program_is_refused(dana, yossi, change):
 
 def test_the_largest_allowed_program_is_accepted(dana, yossi):
     link_up(yossi, dana)
-    days = [{"name": f"Day {n}", "exercises": [EXERCISE] * 15} for n in range(7)]
+    days = [{"name": f"Day {n}", "exercises": [EXERCISE] * 10} for n in range(7)]
     assert send(dana, yossi, days=days).status_code == 201
     [seen] = yossi.get("/programs/current").json()
-    assert sum(len(day["exercises"]) for day in seen["days"]) == 105
+    assert sum(len(day["exercises"]) for day in seen["days"]) == 70
 
 
 def test_each_role_has_its_own_side(dana, yossi):
@@ -272,6 +274,20 @@ def test_each_role_has_its_own_side(dana, yossi):
     assert dana.post("/programs", json=VALID_PROGRAM).status_code == 403
     assert dana.get("/programs/current").status_code == 403
     assert send(yossi, yossi).status_code == 404
+
+
+@pytest.mark.parametrize("method, path", [
+    ("POST", "/trainees/{id}/programs"),
+    ("GET", "/trainees/{id}/programs/current"),
+])
+def test_a_coach_gets_404_for_a_trainee_they_are_not_linked_to(dana, yossi, method, path):
+    # dana and yossi have no link, so dana must not even learn that yossi exists
+    answer = dana.request(
+        method,
+        path.format(id=my_id(yossi)),
+        json=VALID_PROGRAM if method == "POST" else None,
+    )
+    assert answer.status_code == 404
 
 
 @pytest.mark.parametrize("method, path", [
@@ -296,6 +312,6 @@ def test_two_sends_at_the_same_moment_end_as_a_409(dana, yossi, monkeypatch):
 def test_reading_programs_sends_the_same_queries_for_one_day_or_seven(yossi):
     yossi.post("/programs", json=VALID_PROGRAM)
     few = count_queries(yossi, "/programs/current")
-    days = [{"name": f"Day {n}", "exercises": [EXERCISE] * 15} for n in range(7)]
+    days = [{"name": f"Day {n}", "exercises": [EXERCISE] * 10} for n in range(7)]
     yossi.post("/programs", json={**VALID_PROGRAM, "days": days})
     assert count_queries(yossi, "/programs/current") == few

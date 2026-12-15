@@ -145,6 +145,10 @@ class Exercise(SQLModel, table=True):
     image_end: str | None = None
     # How to do it, one step per item. English for now
     instructions: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    # The same steps in Hebrew, for the exercises that were translated. Empty means "show the English ones"
+    instructions_he: list[str] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'"))
+    )
 
 
 class Injury(SQLModel, table=True):
