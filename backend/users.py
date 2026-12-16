@@ -1,0 +1,125 @@
+"""Accounts and sessions: signing up, logging in and out, and who is logged in now."""
+
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
+from sqlmodel import Session, select
+
+from auth import COOKIE_OPTIONS, get_current_user, user_from_token
+from database import get_session
+from login_limiter import LoginLimiter
+from models import User
+from schemas import (
+    LoginRequest,
+    UserCreate,
+    UserPublic,
+)
+from security import (
+    DUMMY_HASH,
+    TOKEN_LIFETIME,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
+
+router = APIRouter()
+
+
+# response_model filters the reply to UserPublic's fields, so the hash can never leak
+@router.post(
+    "/users",
+    status_code=201,
+    response_model=UserPublic,
+    responses={409: {"description": "Email already registered"}},
+)
+def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
+    # Checked here for a clear 409. The unique column still guards against two sign-ups at once
+    existing = session.exec(select(User).where(User.email == new_user.email)).first()
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Email already registered")
+    user = User(
+        email=new_user.email,
+        hashed_password=hash_password(new_user.password),
+        role=new_user.role,
+    )
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
+
+
+# Counts failed logins in this process's memory. Its limits are explained in login_limiter.py
+login_limiter = LoginLimiter()
+
+# Used when the connection has no address, e.g. in some test clients
+UNKNOWN_IP = "unknown"
+
+
+@router.post(
+    "/login",
+    response_model=UserPublic,
+    responses={
+        401: {"description": "Wrong email or password"},
+        429: {"description": "Too many failed logins, try again later"},
+    },
+)
+def login(
+    credentials: LoginRequest,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_session),
+):
+    # The address that connected to us. On Render it is the proxy's, the same for everyone;
+    # see login_limiter.py. X-Forwarded-For isn't read here: any client can fake it
+    ip = request.client.host if request.client is not None else UNKNOWN_IP
+    # Checked before the database and before the slow password check: a blocked guess costs
+    # almost nothing, and the answer is the same whether the email has an account or not
+    wait_seconds = login_limiter.start_attempt(credentials.email, ip)
+    if wait_seconds > 0:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed logins, try again later",
+            headers={"Retry-After": str(wait_seconds)},
+        )
+    user = session.exec(select(User).where(User.email == credentials.email)).first()
+    # The password is always checked, against a dummy hash when the email has no account,
+    # so both cases take the same time and the timing can't tell who has an account
+    hashed = user.hashed_password if user is not None else DUMMY_HASH
+    password_ok = verify_password(credentials.password, hashed)
+    # The same answer for an unknown email and a wrong password,
+    # so nobody can use this endpoint to find out who has an account
+    if user is None or not password_ok:
+        raise HTTPException(status_code=401, detail="Wrong email or password")
+    login_limiter.login_succeeded(credentials.email, ip)
+    response.set_cookie(
+        **COOKIE_OPTIONS,
+        value=create_access_token(user.id, user.token_version),
+        max_age=int(TOKEN_LIFETIME.total_seconds()),
+    )
+    return user
+
+
+# Logging out ends the session on every device, not only this one: a token doesn't know which
+# device it is on, so the only way to kill this one is to kill all of them. Works without a
+# valid cookie too, so the button never fails: there is just nothing to end
+@router.post("/logout", status_code=204)
+def logout(
+    response: Response,
+    access_token: str | None = Cookie(default=None),
+    session: Session = Depends(get_session),
+):
+    user = user_from_token(session, access_token)
+    # Only a still-valid token can end the sessions. An old, already dead token can't,
+    # so someone holding one can't keep logging the owner out
+    if user is not None:
+        user.token_version += 1
+        session.add(user)
+        session.commit()
+    response.delete_cookie(**COOKIE_OPTIONS)
+
+
+@router.get(
+    "/me",
+    response_model=UserPublic,
+    responses={401: {"description": "Not logged in"}},
+)
+def read_me(user: User = Depends(get_current_user)):
+    return user

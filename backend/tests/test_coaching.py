@@ -10,7 +10,7 @@ from sqlmodel import Session, SQLModel, create_engine
 # Importing database registers the switch that turns foreign keys on
 import database  # noqa: F401
 import coaching
-import main
+import workouts
 from helpers import VALID_PROGRAM, VALID_SET, count_queries, log_in
 from models import CoachLink, Exercise, User, Workout, WorkoutSet
 
@@ -349,7 +349,7 @@ def test_looking_does_not_end_a_forgotten_workout(dana, yossi, monkeypatch):
     link_up(yossi, dana)
     train(yossi)
     # From now on every workout counts as forgotten
-    monkeypatch.setattr(main, "FORGOTTEN_AFTER", timedelta(seconds=-1))
+    monkeypatch.setattr(workouts, "FORGOTTEN_AFTER", timedelta(seconds=-1))
     address = f"/trainees/{my_id(yossi)}/workouts"
     dana.get(address, params={"since": SINCE})
     assert dana.get(address, params={"since": SINCE}).json()[0]["ended_at"] is None

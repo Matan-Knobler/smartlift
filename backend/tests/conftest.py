@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
-import main
+import users
 from database import get_session
 from login_limiter import LoginLimiter
 from main import app
@@ -16,7 +16,7 @@ from seed import seed_exercises
 def fresh_login_limiter(monkeypatch):
     """Every test starts with no failed logins. All test requests come from the same address,
     so without this, failures from earlier tests would add up and block later ones."""
-    monkeypatch.setattr(main, "login_limiter", LoginLimiter())
+    monkeypatch.setattr(users, "login_limiter", LoginLimiter())
 
 
 @pytest.fixture
