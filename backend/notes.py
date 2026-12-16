@@ -2,7 +2,8 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
 
 from coaching import get_coached_trainee, require_role
@@ -42,13 +43,30 @@ def public_notes(session: Session, *conditions, limit: int | None = None) -> lis
             for note, started_at in rows]
 
 
+def find_note_by_client_id(session: Session, coach_id: int, trainee_id: int, client_id: str | None) -> NotePublic | None:
+    """The note this coach already saved for this trainee with this client_id, if there is one."""
+    if client_id is None:
+        return None
+    notes = public_notes(session, CoachNote.coach_id == coach_id, CoachNote.trainee_id == trainee_id,
+                         CoachNote.client_id == client_id)
+    return notes[0] if notes else None
+
+
 @router.post("/trainees/{trainee_id}/notes", status_code=201, response_model=NotePublic)
 def add_note(
     body: NoteIn,
+    response: Response,
     trainee: User = Depends(get_coached_trainee),
     coach: User = Depends(require_role("coach")),
     session: Session = Depends(get_session),
 ):
+    # Read now: after a rollback these objects would have to be loaded again
+    coach_id, trainee_id = coach.id, trainee.id
+    # Sent again because the answer got lost: return the note from the first time, with 200
+    already_saved = find_note_by_client_id(session, coach_id, trainee_id, body.client_id)
+    if already_saved is not None:
+        response.status_code = 200
+        return already_saved
     # The workout must be this trainee's, so a coach cannot point a note at somebody else's data
     if body.workout_id is not None:
         workout = session.get(Workout, body.workout_id)
@@ -63,9 +81,19 @@ def add_note(
         created_at=datetime.now(timezone.utc),
         workout_id=body.workout_id,
         exercise_id=body.exercise_id,
+        client_id=body.client_id,
     )
     session.add(note)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # Two requests with the same client_id at the same moment: the other one won
+        session.rollback()
+        winner = find_note_by_client_id(session, coach_id, trainee_id, body.client_id)
+        if winner is None:
+            raise
+        response.status_code = 200
+        return winner
     return public_notes(session, CoachNote.id == note.id)[0]
 
 

@@ -623,10 +623,10 @@ function App() {
             ? <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
             : <DayView key={dayStart} path={`/trainees/${traineeId}/workouts`} backTo={`/trainee/${traineeId}`}
                 notFoundMessage={t("traineeNotLinked")} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request}
-                onNote={(text, workoutId, exerciseId) => request(`/trainees/${traineeId}/notes`, {
+                onNote={(text, clientId, workoutId, exerciseId) => request(`/trainees/${traineeId}/notes`, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ text, workout_id: workoutId, exercise_id: exerciseId }),
+                  body: JSON.stringify({ text, workout_id: workoutId, exercise_id: exerciseId, client_id: clientId }),
                 })} />}
         </Suspense>
       )}

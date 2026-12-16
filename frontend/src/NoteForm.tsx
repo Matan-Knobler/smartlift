@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { newClientId } from './api'
 
 const MAX_NOTE = 500
 
 type NoteFormProps = {
-  onSave: (text: string) => Promise<unknown>
+  onSave: (text: string, clientId: string) => Promise<unknown>
   onClose: () => void
 }
 
@@ -15,11 +16,14 @@ function NoteForm({ onSave, onClose }: NoteFormProps) {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const ready = text.trim().length > 0
+  // Saving the same text again after an error keeps the id, so the server saves it once
+  const attempt = useRef({ text: "", id: "" })
 
   function save() {
     setSaving(true)
     setFailed(false)
-    onSave(text.trim())
+    if (attempt.current.text !== text.trim()) attempt.current = { text: text.trim(), id: newClientId() }
+    onSave(attempt.current.text, attempt.current.id)
       .then(onClose)
       .catch(() => { setFailed(true); setSaving(false) })
   }

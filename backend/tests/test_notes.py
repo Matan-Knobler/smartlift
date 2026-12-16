@@ -145,3 +145,19 @@ def test_a_coach_deletes_their_own_note_only(dana, ron, yossi):
     yossi.delete(f"/coach-links/{link_id}")
     link_up(yossi, ron)
     assert ron.delete(f"/trainees/{my_id(yossi)}/notes/{note_id}").status_code == 404
+
+
+def test_the_same_note_sent_twice_is_saved_once(dana, yossi):
+    link_up(yossi, dana)
+    first = write(dana, yossi, client_id="note-attempt-1")
+    again = write(dana, yossi, client_id="note-attempt-1")
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert again.json()["id"] == first.json()["id"]
+    assert len(yossi.get("/notes").json()) == 1
+
+
+def test_the_same_text_with_a_new_client_id_is_a_new_note(dana, yossi):
+    link_up(yossi, dana)
+    write(dana, yossi, client_id="note-attempt-1")
+    assert write(dana, yossi, client_id="note-attempt-2").status_code == 201
+    assert len(yossi.get("/notes").json()) == 2

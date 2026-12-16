@@ -22,7 +22,7 @@ type DayViewProps = {
   nameOf: (exercise: Exercise) => string
   request: (path: string, options?: RequestInit) => Promise<Response>
   // Sends a note about one exercise of one workout. Only a coach's view has it
-  onNote?: (text: string, workoutId: number, exerciseId: number) => Promise<unknown>
+  onNote?: (text: string, clientId: string, workoutId: number, exerciseId: number) => Promise<unknown>
 }
 
 // The sets of one workout, each exercise with its sets, in the order the trainee did them
@@ -154,7 +154,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                   </ul>
                   {onNote && (noteFor === noteKey ? (
                     <NoteForm
-                      onSave={(text) => onNote(text, workout.id, exerciseId).then(() => setSent((keys) => [...keys, noteKey]))}
+                      onSave={(text, clientId) => onNote(text, clientId, workout.id, exerciseId).then(() => setSent((keys) => [...keys, noteKey]))}
                       onClose={() => setNoteFor(null)}
                     />
                   ) : (

@@ -275,6 +275,8 @@ class NoteIn(BaseModel):
     text: str = Field(min_length=1, max_length=500, pattern=NO_NUL)
     workout_id: int | None = Field(default=None, ge=1, le=MAX_ID)
     exercise_id: int | None = Field(default=None, ge=1, le=MAX_ID)
+    # Like on a set: sending the same note twice saves it once
+    client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
 
 
 class NotePublic(BaseModel):

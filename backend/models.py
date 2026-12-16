@@ -251,6 +251,19 @@ class CoachNote(SQLModel, table=True):
     Both targets empty means a general note. The trainee sees the notes of the coach they are
     linked to right now; after a disconnect the rows stay, like a coach's program does."""
 
+    # The same client_id sent twice to one trainee is the same note, like with sets
+    __table_args__ = (
+        Index(
+            "uq_note_client_id",
+            "coach_id",
+            "trainee_id",
+            "client_id",
+            unique=True,
+            sqlite_where=text("client_id IS NOT NULL"),
+            postgresql_where=text("client_id IS NOT NULL"),
+        ),
+    )
+
     id: int | None = Field(default=None, primary_key=True)
     trainee_id: int = Field(foreign_key="user.id", index=True)
     coach_id: int = Field(foreign_key="user.id")
@@ -262,3 +275,5 @@ class CoachNote(SQLModel, table=True):
     # What the note is about. Both empty = a general note
     workout_id: int | None = Field(default=None, foreign_key="workout.id")
     exercise_id: int | None = Field(default=None, foreign_key="exercise.id")
+    # A random id from the browser, the same when it retries one note
+    client_id: str | None = None

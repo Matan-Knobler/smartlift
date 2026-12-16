@@ -84,11 +84,11 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       .then((found: CoachNote[]) => setNotes(found))
   }, [request, traineeId])
 
-  function saveNote(text: string, workoutId: number | null) {
+  function saveNote(text: string, clientId: string, workoutId: number | null) {
     return request(`/trainees/${traineeId}/notes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, workout_id: workoutId }),
+      body: JSON.stringify({ text, workout_id: workoutId, client_id: clientId }),
     }).then(() => loadNotes())
   }
 
@@ -190,7 +190,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       <section className="programs trainee-program trainee-notes">
         <h2>{t("notesTitle")}</h2>
         {noteFor === "general" ? (
-          <NoteForm onSave={(text) => saveNote(text, null)} onClose={() => setNoteFor(null)} />
+          <NoteForm onSave={(text, clientId) => saveNote(text, clientId, null)} onClose={() => setNoteFor(null)} />
         ) : (
           <button className="secondary-button" onClick={() => setNoteFor("general")}>{t("noteGeneralAdd")}</button>
         )}
@@ -205,7 +205,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
         workouts={loaded.workouts}
         dayLink={(key) => `/trainee/${traineeId}/day/${key}`}
         renderBelow={(day) => noteFor === day.workouts[0].id ? (
-          <NoteForm onSave={(text) => saveNote(text, day.workouts[0].id)} onClose={() => setNoteFor(null)} />
+          <NoteForm onSave={(text, clientId) => saveNote(text, clientId, day.workouts[0].id)} onClose={() => setNoteFor(null)} />
         ) : (
           <button className="link-button" onClick={() => setNoteFor(day.workouts[0].id)}>{t("noteAdd")}</button>
         )}
