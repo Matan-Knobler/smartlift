@@ -1,4 +1,6 @@
-"""Training programs: a coach sends one to a linked trainee, and a trainee can build their own."""
+"""Training programs: a coach sends one to a linked trainee, and every user can build their own.
+
+A coach trains too, so their own plan is saved like anyone's: trainee_id means "who trains by this plan"."""
 
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -8,6 +10,7 @@ from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from auth import get_current_user
 from coaching import get_coached_trainee, require_role
 from database import get_session
 from models import CoachLink, Exercise, Program, ProgramDay, ProgramExercise, User, WorkoutSet
@@ -159,14 +162,15 @@ def read_trainee_progress(
     return count_done(session, trainee.id, [program]) if program else []
 
 
-# The trainee's side
+# The user's own side. Coaches train too, so these are open to both roles,
+# and each request reads and writes only the logged-in user's own plans
 @router.post("/programs", status_code=201, response_model=ProgramPublic)
 def save_own_program(
     body: ProgramIn,
-    trainee: User = Depends(require_role("trainee")),
+    user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    program = replace_program(session, trainee.id, None, body)
+    program = replace_program(session, user.id, None, body)
     return fill_in(session, [program])[0]
 
 
@@ -195,16 +199,16 @@ def current_programs(session: Session, trainee: User) -> list[Program]:
 
 @router.get("/programs/current", response_model=list[ProgramPublic])
 def list_current_programs(
-    trainee: User = Depends(require_role("trainee")),
+    user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    return fill_in(session, current_programs(session, trainee))
+    return fill_in(session, current_programs(session, user))
 
 
 @router.get("/programs/progress", response_model=list[ProgramProgress])
 def list_my_progress(
-    trainee: User = Depends(require_role("trainee")),
+    user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     """Progress in each plan the trainee sees on /programs/current, the same plans in the same order."""
-    return count_done(session, trainee.id, current_programs(session, trainee))
+    return count_done(session, user.id, current_programs(session, user))

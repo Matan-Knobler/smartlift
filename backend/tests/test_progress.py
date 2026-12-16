@@ -46,5 +46,5 @@ def test_trainee_sees_progress_in_both_plans_in_the_order_of_the_plans(dana, yos
     assert [p["program_id"] for p in (own, coach)] == [p["id"] for p in yossi.get("/programs/current").json()]
 
 
-def test_a_coach_cannot_read_the_trainee_side(dana):
-    assert dana.get("/programs/progress").status_code == 403
+def test_a_coach_with_no_plan_of_their_own_has_no_progress(dana):
+    assert dana.get("/programs/progress").json() == []

@@ -71,17 +71,15 @@ function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
               {t("myCoach")}
             </Link>
           )}
-          {/* The trainee's programs. On a computer this is the only way in: the workout screen there is one exact
+          {/* The user's program. On a computer this is the only way in: the workout screen there is one exact
               screen of grid cells, and an extra card would push it past the floating menu */}
-          {role === "trainee" && (
-            <Link to="/programs" onClick={() => setOpen(false)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
-                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
-              </svg>
-              {t("myProgram")}
-            </Link>
-          )}
+          <Link to="/programs" onClick={() => setOpen(false)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+            </svg>
+            {t("myProgram")}
+          </Link>
           {/* Each language is named in itself, so people who can't read the current one still find it */}
           <button onClick={() => { i18n.changeLanguage(nextLanguage); setOpen(false) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"

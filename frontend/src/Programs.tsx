@@ -13,10 +13,14 @@ type ProgramsProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   exercises: Exercise[]
   nameOf: (exercise: Exercise) => string
+  // A coach has no coach, so there are no notes to ask for
+  hasCoachNotes: boolean
+  // Where the back button leads: the workout screen
+  backTo: string
 }
 
-// The trainee's plans: their own, which they can edit, and the coach's, which they can only read
-function Programs({ request, exercises, nameOf }: ProgramsProps) {
+// The user's plans: their own, which they can edit, and for a trainee also the coach's, which they can only read
+function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: ProgramsProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [programs, setPrograms] = useState<Program[] | undefined>(undefined)
@@ -42,11 +46,12 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
 
   useEffect(() => {
     load().catch(() => setFailed(true))
+    if (!hasCoachNotes) return
     request("/notes")
       .then((response) => response.json())
       .then((found: CoachNote[]) => setNotes(found))
       .catch(() => setNotes([]))
-  }, [load, request])
+  }, [load, request, hasCoachNotes])
 
   // The same call replaces the old plan of this trainee: the server keeps the old one as history
   function save(body: ProgramBody) {
@@ -62,7 +67,7 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
   if (failed) {
     return (
       <section className="programs">
-        <BackLink />
+        <BackLink to={backTo} />
         <h2 role="alert">{t("programLoadFailed")}</h2>
         <button className="primary-button" onClick={() => { setFailed(false); load().catch(() => setFailed(true)) }}>{t("retry")}</button>
       </section>
@@ -93,7 +98,7 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
 
   return (
     <section className="programs">
-      <BackLink />
+      <BackLink to={backTo} />
       <h2>{t("programsTitle")}</h2>
       {fromCoach !== undefined && (
         <>

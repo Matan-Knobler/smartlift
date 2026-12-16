@@ -538,11 +538,11 @@ function App() {
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
   // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
   const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
-  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
-  // Only a trainee has programs. A coach who types this address lands on their trainees
-  const onPrograms = user?.role === "trainee" && matchPath("/programs", pathname) !== null
+  // Trainees and coaches both train, so both have their own program
+  const onPrograms = user !== null && matchPath("/programs", pathname) !== null
   // Trainees and coaches both train, so both have a history
   const historyDayPage = user !== null ? matchPath("/history/:date", pathname) : null
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
@@ -615,9 +615,10 @@ function App() {
           <MyCoach request={request} />
         </Suspense>
       )}
-      {onPrograms && (
+      {onPrograms && user && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <Programs request={request} exercises={exercises} nameOf={displayName} />
+          <Programs request={request} exercises={exercises} nameOf={displayName}
+            hasCoachNotes={user.role === "trainee"} backTo={user.role === "coach" ? "/workout" : "/"} />
         </Suspense>
       )}
       {onHistory && user && (
@@ -663,15 +664,13 @@ function App() {
               />
             </InjuryStrip>
             <WeekSummary workouts={weekWorkouts} />
-            {user?.role === "trainee" && (
-              <Link className="program-link" to="/programs">
-                <span>{t("myProgram")}</span>
-                {/* The same arrow as the exercise choice: this opens another screen */}
-                <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M15 6l-6 6 6 6" />
-                </svg>
-              </Link>
-            )}
+            <Link className="program-link" to="/programs">
+              <span>{t("myProgram")}</span>
+              {/* The same arrow as the exercise choice: this opens another screen */}
+              <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+            </Link>
             {recordTile}
           </div>
           <div className="workout-main">

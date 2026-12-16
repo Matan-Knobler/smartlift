@@ -270,10 +270,18 @@ def test_the_largest_allowed_program_is_accepted(dana, yossi):
 
 def test_each_role_has_its_own_side(dana, yossi):
     link_up(yossi, dana)
-    # A coach has no program of their own, and a trainee cannot send one to someone
-    assert dana.post("/programs", json=VALID_PROGRAM).status_code == 403
-    assert dana.get("/programs/current").status_code == 403
+    # A trainee cannot send a program to someone
     assert send(yossi, yossi).status_code == 404
+
+
+def test_a_coach_has_a_program_of_their_own_that_stays_private(dana, yossi):
+    link_up(yossi, dana)
+    assert dana.post("/programs", json=VALID_PROGRAM).status_code == 201
+    [own] = dana.get("/programs/current").json()
+    assert own["by_coach"] is False
+    assert [row["program_id"] for row in dana.get("/programs/progress").json()] == [own["id"]]
+    # The linked trainee does not get the coach's own plan
+    assert yossi.get("/programs/current").json() == []
 
 
 @pytest.mark.parametrize("method, path", [
