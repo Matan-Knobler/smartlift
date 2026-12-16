@@ -31,6 +31,8 @@ const CoachHome = lazy(() => import('./CoachHome'))
 const JoinCoach = lazy(() => import('./JoinCoach'))
 // A trainee's own view of the link with their coach
 const MyCoach = lazy(() => import('./MyCoach'))
+// Rarely opened, so it isn't downloaded until it is
+const DeleteAccountDialog = lazy(() => import('./DeleteAccountDialog'))
 // A trainee's training programs: their own, which they edit, and the coach's
 const Programs = lazy(() => import('./Programs'))
 // The user's own past workouts
@@ -104,6 +106,8 @@ function App() {
   const [workoutBusy, setWorkoutBusy] = useState(false)
   const { endsAt: restEndsAt, start: startRest, stop: stopRest, adjust: adjustRest } = useRest()
 
+  const [deletingAccount, setDeletingAccount] = useState(false)
+
   const nextLanguage = i18n.language === "he" ? "en" : "he"
   const landingPage = i18n.language === "en" ? "/welcome/en/index.html" : "/welcome/index.html"
 
@@ -146,6 +150,7 @@ function App() {
       deleteTimer.current = null
     }
     setPendingDelete(null)
+    setDeletingAccount(false)
     setNewRecord(null)
     setUser(null)
     setSets([])
@@ -364,6 +369,12 @@ function App() {
         setAuthMode(null)
         resetToLoggedOut(null)
       })
+  }
+
+  // The login form stays open and says the account is gone
+  function handleAccountDeleted() {
+    navigate("/", { replace: true })
+    resetToLoggedOut("accountDeleted")
   }
 
   // Enough to send: a chosen exercise and a whole number of reps.
@@ -585,7 +596,8 @@ function App() {
         )}
         <div className="header-actions">
           {user ? (
-            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout} />
+            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout}
+              onDeleteAccount={() => setDeletingAccount(true)} />
           ) : (
             <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
               {nextLanguage === "he" ? "עברית" : "English"}
@@ -593,13 +605,27 @@ function App() {
           )}
         </div>
       </header>
+      {user && deletingAccount && (
+        <Suspense fallback={null}>
+          <DeleteAccountDialog
+            email={user.email}
+            role={user.role}
+            onDeleted={handleAccountDeleted}
+            onSessionExpired={() => resetToLoggedOut(SESSION_EXPIRED)}
+            onClose={() => setDeletingAccount(false)}
+          />
+        </Suspense>
+      )}
       {serverDown && user === null && (
         <section className="server-down" role="alert">
           <p className="error">{t("serverDown")}</p>
           <button className="primary-button" onClick={retryLogin}>{t("retry")}</button>
         </section>
       )}
-      {error && (user === null || onWorkout) && <p className="error">{t(error)}</p>}
+      {/* A deleted account is news, not a failure, so it isn't red */}
+      {error && (user === null || onWorkout) && (
+        <p className={error === "accountDeleted" ? "notice" : "error"} role="status">{t(error)}</p>
+      )}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && authMode !== null && (
         <section className="auth">

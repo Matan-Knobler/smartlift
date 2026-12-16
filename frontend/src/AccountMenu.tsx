@@ -6,10 +6,11 @@ type AccountMenuProps = {
   email: string
   role: string
   onLogout: () => void
+  onDeleteAccount: () => void
 }
 
-// One round button with the first letter of the email, opening my coach (trainees), language and log out
-function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
+// One round button with the first letter of the email, opening my coach (trainees), language, log out and account deletion
+function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
   const { pathname } = useLocation()
   // The page the menu was opened on. On any other page it counts as closed, so nothing has to reset it
@@ -94,6 +95,13 @@ function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
               <path d="M14 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3M10 12h11M18 9l3 3-3 3" />
             </svg>
             {t("logoutButton")}
+          </button>
+          <button className="account-delete" onClick={() => { setOpen(false); onDeleteAccount() }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>
+            {t("deleteAccount")}
           </button>
         </div>
       )}

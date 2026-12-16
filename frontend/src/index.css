@@ -264,6 +264,14 @@ h1 {
   background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
+.notice {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  text-align: center;
+}
+
 .status {
   color: var(--muted);
   text-align: center;
@@ -1618,6 +1626,15 @@ button:disabled {
 }
 
 .account-menu .account-logout {
+  color: var(--danger);
+}
+
+/* Set apart from log out, so one isn't tapped instead of the other */
+.account-menu .account-delete {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 10px 10px;
+  font-size: 13px;
   color: var(--danger);
 }
 
