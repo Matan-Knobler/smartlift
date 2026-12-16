@@ -267,6 +267,9 @@ class NotePublic(BaseModel):
     created_at: datetime
     workout_id: int | None
     exercise_id: int | None
+    read_at: datetime | None
+    # The day of that workout, so the note can name it without loading the workouts
+    workout_started_at: datetime | None
 
 
 class ProgramProgress(BaseModel):

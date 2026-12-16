@@ -53,6 +53,13 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
       .catch(() => setNotes([]))
   }, [load, request, hasCoachNotes])
 
+  // Shows as read at once the server agrees. On a failure it stays new, and another tap tries again
+  function markRead(noteId: number) {
+    request(`/notes/${noteId}/read`, { method: "POST" })
+      .then(() => setNotes((list) => list.map((note) => note.id === noteId ? { ...note, read_at: new Date().toISOString() } : note)))
+      .catch(() => {})
+  }
+
   // The same call replaces the old plan of this trainee: the server keeps the old one as history
   function save(body: ProgramBody) {
     return request("/programs", {
@@ -120,7 +127,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
       {notes.length > 0 && (
         <>
           <h2>{t("notesFromCoach")}</h2>
-          <NotesList notes={notes} workoutDate={() => null}
+          <NotesList notes={notes} onRead={markRead}
             exerciseName={(id) => { const found = byId.get(id); return found ? nameOf(found) : null }} />
         </>
       )}

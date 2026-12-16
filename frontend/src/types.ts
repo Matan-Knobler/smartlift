@@ -150,6 +150,9 @@ export type CoachNote = {
   created_at: string
   workout_id: number | null
   exercise_id: number | null
+  // null until the trainee taps the note
+  read_at: string | null
+  workout_started_at: string | null
 }
 
 // Sets logged since a plan was saved, by exercise id. Exercises with none are missing

@@ -25,7 +25,7 @@ type TraineeScreenProps = {
 
 // What a coach sees of one trainee: a row for every day they trained, under the week it was in
 function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   // undefined until the server answers. null means this trainee isn't linked to the coach (any more)
   const [link, setLink] = useState<CoachLink | null | undefined>(undefined)
   const [days, setDays] = useState(STEP_DAYS)
@@ -90,6 +90,10 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
     }).then(() => loadNotes())
   }
 
+  function deleteNote(noteId: number) {
+    return request(`/trainees/${traineeId}/notes/${noteId}`, { method: "DELETE" }).then(() => loadNotes())
+  }
+
   // The same call replaces the plan this coach sent before: the server keeps the old one as history
   function saveProgram(body: ProgramBody) {
     return request(`/trainees/${traineeId}/programs`, {
@@ -144,13 +148,6 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
     return <p className="status">{t("loading")}</p>
   }
 
-  const shortDate = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "numeric" })
-  // The day of a workout a note points to. Null when it is older than the days loaded
-  const workoutDate = (workoutId: number) => {
-    const found = loaded.workouts.find((workout) => workout.id === workoutId)
-    return found === undefined ? null : shortDate.format(new Date(found.started_at))
-  }
-
   return (
     <section className="trainee-screen">
       {back}
@@ -193,7 +190,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
         )}
         {notes === undefined ? null : notes.length === 0
           ? <p className="status">{t("notesNone")}</p>
-          : <NotesList notes={notes} workoutDate={workoutDate}
+          : <NotesList notes={notes} onDelete={deleteNote}
               exerciseName={(id) => { const found = byId.get(id); return found ? nameOf(found) : null }} />}
       </section>
       {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}

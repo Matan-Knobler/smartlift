@@ -226,6 +226,7 @@ TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/programs/current/progress"),
     ("POST", "/trainees/{trainee_id}/notes"),
     ("GET", "/trainees/{trainee_id}/notes"),
+    ("DELETE", "/trainees/{trainee_id}/notes/{note_id}"),
 ]
 
 # What each POST address is sent. A refusal comes before the body is read, so only "accepted" needs it right
@@ -254,7 +255,13 @@ def test_every_trainee_address_is_in_the_list(client):
     ("not logged in", 401),
 ])
 def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, status):
-    path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi))
+    # A real note to delete: Dana wrote it, then the link ended, so each situation starts clean
+    note_id = 1
+    if method == "DELETE":
+        link_id = link_up(yossi, dana)
+        note_id = dana.post(f"/trainees/{my_id(yossi)}/notes", json={"text": "old"}).json()["id"]
+        yossi.delete(f"/coach-links/{link_id}")
+    path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi), note_id=note_id)
     visitor = dana
     if situation == "accepted":
         link_up(yossi, dana)
@@ -274,7 +281,7 @@ def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, 
         visitor = client
     if status == "ok":
         # A POST that works answers 201, a GET 200
-        status = 201 if method == "POST" else 200
+        status = {"POST": 201, "DELETE": 204}.get(method, 200)
     # The body is only used by the POST. A refusal comes before it is read, so it is the same for every situation
     answer = visitor.request(method, path, params={"since": SINCE}, json=POST_BODIES.get(address) if method == "POST" else None)
     assert answer.status_code == status

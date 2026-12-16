@@ -18,22 +18,31 @@ function ExerciseNote({ request, exerciseId }: ExerciseNoteProps) {
 
   // An extra: if it fails, logging sets works as always
   useEffect(() => {
-    request("/notes")
+    request("/notes/exercises")
       .then((response) => response.json())
       .then((found: CoachNote[]) => setNotes(found))
       .catch(() => setNotes([]))
   }, [request])
 
-  // The server sends the newest first
+  // The server sends one note per exercise, the latest
   const note = notes.find((item) => item.exercise_id === exerciseId)
   if (note === undefined) {
     return null
   }
 
   const open = openId === note.id
+  // Opening the note counts as reading it
+  function toggle(tapped: CoachNote) {
+    setOpenId(open ? null : tapped.id)
+    if (tapped.read_at !== null) return
+    request(`/notes/${tapped.id}/read`, { method: "POST" })
+      .then(() => setNotes((list) => list.map((item) => item.id === tapped.id ? { ...item, read_at: new Date().toISOString() } : item)))
+      .catch(() => {})
+  }
+
   return (
     <button type="button" className={open ? "exercise-tip open" : "exercise-tip"} aria-expanded={open}
-      onClick={() => setOpenId(open ? null : note.id)}>
+      onClick={() => toggle(note)}>
       <strong>{t("coachTip")}</strong> <bdi>{note.text}</bdi>
     </button>
   )

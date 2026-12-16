@@ -117,7 +117,7 @@ test('a coach writes a note on one exercise, and the trainee reads which exercis
   expect(note.workout_id).not.toBeNull()
 
   await page.getByRole('link', { name: 'חזור' }).click()
-  await expect(page.locator('.notes-list small')).toContainText('על התרגיל')
+  await expect(page.locator('.notes-list li > small')).toContainText('מהאימון של')
 })
 
 test('the trainee sees the note while doing that exercise', async ({ page, playwright, browser }) => {
@@ -259,4 +259,28 @@ test('a trainee with no injuries is not shown as hurt', async ({ page, playwrigh
   await page.goto(`/trainee/${traineeId}`)
   await expect(page.locator('.workout-row')).toBeVisible()
   await expect(page.locator('.trainee-injuries')).toHaveCount(0)
+})
+
+test('the trainee reads a note, the coach sees that and can delete it', async ({ page, playwright, browser }) => {
+  const { trainee, traineeId } = await coachWithTrainee(page, playwright)
+  await api(page.request.post(`${API}/trainees/${traineeId}/notes`, { data: { text: 'כל הכבוד' } }))
+
+  await page.goto(`/trainee/${traineeId}`)
+  await expect(page.locator('.note-footer')).toContainText('עוד לא נקראה')
+
+  const context = await browser.newContext({ storageState: await trainee.storageState(), viewport: { width: 390, height: 844 } })
+  const screen = await context.newPage()
+  await screen.goto('/programs')
+  await expect(screen.locator('.note-new')).toBeVisible()
+  await screen.locator('.notes-list').screenshot({ path: 'test-results/note-new.png' })
+  await screen.locator('.note-open').click()
+  await expect(screen.locator('.note-new')).toHaveCount(0)
+  await context.close()
+
+  await page.reload()
+  await expect(page.locator('.note-footer')).toContainText('✓ נקראה')
+  await page.getByRole('button', { name: 'מחק', exact: true }).click()
+  await page.locator('.notes-list').screenshot({ path: 'test-results/note-delete.png' })
+  await page.getByRole('button', { name: 'למחוק?' }).click()
+  await expect(page.locator('.notes-list')).toHaveCount(0)
 })

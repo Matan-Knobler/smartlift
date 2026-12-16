@@ -1,0 +1,12 @@
+/* The list of coach notes, on both sides: the coach's trainee screen and the trainee's programs */
+.notes-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.notes-list li { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.notes-list small { color: var(--muted); font-size: 13px; }
+.notes-list li.unread { border-color: var(--accent); border-width: 2px; }
+.note-text { display: block; margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.note-open { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.note-new { margin-inline-start: 8px; color: var(--accent); }
+.note-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.note-footer > small:first-child { margin-inline-end: auto; }
+.note-footer .link-button { min-height: 44px; }
+.note-footer .note-danger { color: var(--danger); }

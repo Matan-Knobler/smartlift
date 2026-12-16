@@ -257,6 +257,8 @@ class CoachNote(SQLModel, table=True):
     text: str
     # When it was written (UTC)
     created_at: datetime
+    # When the trainee tapped it (UTC). None = not read yet
+    read_at: datetime | None = None
     # What the note is about. Both empty = a general note
     workout_id: int | None = Field(default=None, foreign_key="workout.id")
     exercise_id: int | None = Field(default=None, foreign_key="exercise.id")

@@ -87,6 +87,7 @@ function JoinCoach({ code, request }: JoinCoachProps) {
       <ul>
         <li>{t("joinSeesWorkouts")}<small>{t("joinSeesWorkoutsHint")}</small></li>
         <li>{t("joinSeesReadiness")}<small>{t("joinSeesReadinessHint")}</small></li>
+        <li>{t("joinSeesNotes")}<small>{t("joinSeesNotesHint")}</small></li>
       </ul>
       <p className="join-leave">{t("joinLeave")}</p>
       {error && <p className="error" role="alert">{t(error)}</p>}

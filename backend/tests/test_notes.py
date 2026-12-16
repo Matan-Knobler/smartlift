@@ -79,3 +79,69 @@ def test_a_coach_does_not_see_notes_of_another_coach(dana, ron, yossi):
     link_up(yossi, ron)
     assert yossi.get("/notes").json() == []
     assert ron.get(f"/trainees/{my_id(yossi)}/notes").json() == []
+
+
+def test_a_trainee_marks_a_note_read_and_the_coach_sees_it(dana, yossi):
+    link_up(yossi, dana)
+    note_id = write(dana, yossi).json()["id"]
+    assert yossi.get("/notes").json()[0]["read_at"] is None
+    assert yossi.post(f"/notes/{note_id}/read").status_code == 204
+    first = yossi.get("/notes").json()[0]["read_at"]
+    assert first is not None
+    # A second tap changes nothing
+    assert yossi.post(f"/notes/{note_id}/read").status_code == 204
+    assert dana.get(f"/trainees/{my_id(yossi)}/notes").json()[0]["read_at"] == first
+
+
+def test_only_the_trainee_of_a_note_can_mark_it(client, dana, yossi):
+    link_id = link_up(yossi, dana)
+    note_id = write(dana, yossi).json()["id"]
+    other = browser(client, "other@example.com")
+    assert other.post(f"/notes/{note_id}/read").status_code == 404
+    assert dana.post(f"/notes/{note_id}/read").status_code == 403
+    yossi.delete(f"/coach-links/{link_id}")
+    assert yossi.post(f"/notes/{note_id}/read").status_code == 404
+
+
+def test_a_trainee_gets_every_unread_note_and_only_three_read_ones(dana, yossi):
+    link_up(yossi, dana)
+    ids = [write(dana, yossi, str(number)).json()["id"] for number in range(6)]
+    for note_id in ids[:5]:
+        yossi.post(f"/notes/{note_id}/read")
+    assert [note["text"] for note in yossi.get("/notes").json()] == ["5", "4", "3", "2"]
+    assert len(dana.get(f"/trainees/{my_id(yossi)}/notes").json()) == 6
+
+
+def test_the_latest_note_of_each_exercise_stays_after_newer_ones_were_read(dana, yossi):
+    link_up(yossi, dana)
+    write(dana, yossi, "old squat", exercise_id=1)
+    write(dana, yossi, "new squat", exercise_id=1)
+    write(dana, yossi, "bench", exercise_id=2)
+    for number in range(4):
+        write(dana, yossi, str(number))
+    for note in yossi.get("/notes").json():
+        yossi.post(f"/notes/{note['id']}/read")
+    assert [note["text"] for note in yossi.get("/notes/exercises").json()] == ["bench", "new squat"]
+    assert dana.get("/notes/exercises").status_code == 403
+
+
+def test_a_note_names_the_day_of_its_workout(dana, yossi):
+    link_up(yossi, dana)
+    workout = yossi.post("/workouts").json()
+    write(dana, yossi, workout_id=workout["id"])
+    assert yossi.get("/notes").json()[0]["workout_started_at"] == workout["started_at"]
+
+
+def test_a_coach_deletes_their_own_note_only(dana, ron, yossi):
+    link_id = link_up(yossi, dana)
+    note_id = write(dana, yossi).json()["id"]
+    path = f"/trainees/{my_id(yossi)}/notes/{note_id}"
+    assert ron.delete(path).status_code == 404
+    assert yossi.delete(path).status_code in (403, 404)
+    assert dana.delete(path).status_code == 204
+    assert dana.delete(path).status_code == 404
+    assert yossi.get("/notes").json() == []
+    note_id = write(dana, yossi).json()["id"]
+    yossi.delete(f"/coach-links/{link_id}")
+    link_up(yossi, ron)
+    assert ron.delete(f"/trainees/{my_id(yossi)}/notes/{note_id}").status_code == 404
