@@ -17,6 +17,7 @@ import WorkoutBar from './WorkoutBar'
 import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
 import SetGroups from './SetGroups'
+import LastTime from './LastTime'
 import RecordToast from './RecordToast'
 import { useRest } from './useRest'
 import { dayFromKey, greetingKey, startOfWeek } from './time'
@@ -669,6 +670,15 @@ function App() {
                   <path d="M15 6l-6 6 6 6" />
                 </svg>
               </button>
+              {exerciseId !== "" && (
+                <LastTime request={request} exerciseId={exerciseId} workoutId={workout?.id ?? null}
+                  weight={weight}
+                  reps={reps}
+                  onPick={(set) => {
+                    setWeight(String(set.weight_kg))
+                    setReps(String(set.reps))
+                  }} />
+              )}
               <div className="stepper-row">
                 <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
                 <Stepper label={t("repsLabel")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
