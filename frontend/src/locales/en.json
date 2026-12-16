@@ -305,5 +305,11 @@
   "notesFromCoach": "Notes from your coach",
   "programDone": "✓ Done",
   "programNotStarted": "Not started yet",
+  "planChoose": "Which program are you training by today?",
+  "planNone": "Without a program",
+  "planUse": "Train by a program",
+  "planNext": "Next",
+  "planAllDone": "✓ Today's program is done",
+  "planChange": "Change day or program",
   "programSetsDone": "{{done}} of {{sets}} sets"
 }

@@ -316,5 +316,11 @@
     "notesFromCoach": "הערות מהמאמן",
     "programDone": "✓ הושלם",
     "programNotStarted": "עוד לא התחיל",
+    "planChoose": "לפי איזו תוכנית מתאמנים היום?",
+    "planNone": "בלי תוכנית",
+    "planUse": "להתאמן לפי תוכנית",
+    "planNext": "הבא בתור",
+    "planAllDone": "✓ התוכנית להיום הושלמה",
+    "planChange": "להחליף יום או תוכנית",
     "programSetsDone": "{{done}} מתוך {{sets}} סטים"
 }

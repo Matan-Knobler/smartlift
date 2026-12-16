@@ -37,6 +37,7 @@ const History = lazy(() => import('./History'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
 const DayView = lazy(() => import('./DayView'))
+const PlanCard = lazy(() => import('./PlanCard'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -308,6 +309,13 @@ function App() {
     setExerciseId(String(exercise.id))
     setPickerOpen(false)
   }
+
+  // Stable, so the program card can list it as a dependency
+  const fillForm = useCallback((id: number, plannedWeight: number | null, plannedReps: number) => {
+    setExerciseId(String(id))
+    setWeight(plannedWeight === null ? "" : String(plannedWeight))
+    setReps(String(plannedReps))
+  }, [])
 
   function handleLogin(loggedInUser: User) {
     // Shows "loading" until the new user's sets arrive
@@ -677,6 +685,12 @@ function App() {
             {/* Shown after each set until it's closed or the next set is added */}
             {restEndsAt !== null && <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={stopRest} />}
             <div className="add-form">
+              {workout && (
+                <Suspense fallback={null}>
+                  <PlanCard key={workout.id} request={request} workoutId={workout.id} sets={workoutSets} exercises={exercises}
+                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} />
+                </Suspense>
+              )}
               {/* Looks like a field, but opens the full exercise list */}
               <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
                 <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>

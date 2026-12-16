@@ -1,0 +1,26 @@
+/* The program of the running workout, at the top of the add-set form. Closed, it is one row */
+.plan-card { position: relative; display: grid; gap: 8px; min-width: 0; }
+.plan-panel { display: grid; gap: 8px; min-width: 0; }
+.plan-title { margin: 0; font-weight: 600; }
+.plan-program { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.plan-days { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-day,
+.plan-head,
+.plan-item { min-height: 44px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.plan-day { padding: 0 18px; border-radius: 22px; font-weight: 600; }
+.plan-day.suggested { border-color: var(--accent); border-width: 2px; }
+.plan-head,
+.plan-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 14px; border-radius: 14px; text-align: start; }
+.plan-label,
+.plan-card small { color: var(--muted); font-size: 13px; }
+.plan-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long day scrolls inside the card, so the form below stays within reach */
+.plan-list { display: grid; gap: 6px; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; list-style: none; }
+.plan-item { flex-wrap: wrap; padding-block: 6px; }
+.plan-item.done .plan-name { color: var(--muted); }
+.plan-note { flex-basis: 100%; }
+.plan-link { min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+/* The laptop screen must not scroll, so there the open day floats over the form */
+@media (min-width: 900px) {
+  .plan-panel { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 4; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: 0 16px 40px rgb(6 40 46 / 0.25); }
+}
