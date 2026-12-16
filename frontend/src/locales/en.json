@@ -236,6 +236,7 @@
   "coachCodeContinue": "Continue",
   "traineeNotLinked": "This trainee isn't connected to you",
   "traineeLoadError": "Couldn't load this trainee.",
+  "historyLoadError": "Couldn't load your history.",
   "workoutLoadError": "Couldn't load this workout.",
   "workoutNoSets": "No sets in this workout yet",
   "workoutRunning": "in progress",

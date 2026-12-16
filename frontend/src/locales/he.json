@@ -246,6 +246,7 @@
     "coachCodeContinue": "המשך",
     "traineeNotLinked": "המתאמן הזה לא מחובר אליך",
     "traineeLoadError": "לא הצלחנו לטעון את המתאמן.",
+    "historyLoadError": "לא הצלחנו לטעון את ההיסטוריה.",
     "workoutLoadError": "לא הצלחנו לטעון את האימון.",
     "workoutNoSets": "עוד לא נרשמו סטים באימון הזה",
     "workoutRunning": "מתבצע",

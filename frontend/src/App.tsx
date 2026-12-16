@@ -32,6 +32,8 @@ const JoinCoach = lazy(() => import('./JoinCoach'))
 const MyCoach = lazy(() => import('./MyCoach'))
 // A trainee's training programs: their own, which they edit, and the coach's
 const Programs = lazy(() => import('./Programs'))
+// The user's own past workouts
+const History = lazy(() => import('./History'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
 const TraineeDay = lazy(() => import('./TraineeDay'))
@@ -536,12 +538,14 @@ function App() {
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
   // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
   const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
-  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && pathname !== "/history" && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
   // Only a trainee has programs. A coach who types this address lands on their trainees
   const onPrograms = user?.role === "trainee" && matchPath("/programs", pathname) !== null
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && joinCode === undefined
+  // Trainees and coaches both train, so both have a history
+  const onHistory = user !== null && matchPath("/history", pathname) !== null
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && joinCode === undefined
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -610,6 +614,11 @@ function App() {
       {onPrograms && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           <Programs request={request} exercises={exercises} nameOf={displayName} />
+        </Suspense>
+      )}
+      {onHistory && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <History request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
         </Suspense>
       )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}

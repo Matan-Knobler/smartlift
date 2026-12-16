@@ -146,6 +146,8 @@
 /* The arrow that says a row opens something. It points toward the end of the line, and down once a line is open */
 .workout-row::after, .exercise-line summary::after { content: "›"; grid-column: 3; grid-row: 1 / span 2; color: var(--muted); font-size: 24px; line-height: 1; }
 [dir="rtl"] .workout-row::after, [dir="rtl"] .exercise-line summary::after { content: "‹"; }
+/* A row that opens nothing has no arrow */
+.workout-row.is-static::after { content: none; }
 .exercise-line[open] summary::after { transform: rotate(90deg); }
 [dir="rtl"] .exercise-line[open] summary::after { transform: rotate(90deg); }
 .exercise-line li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
