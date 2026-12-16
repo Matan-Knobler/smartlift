@@ -146,11 +146,23 @@
 /* The arrow that says a row opens something. It points toward the end of the line, and down once a line is open */
 .workout-row::after, .exercise-line summary::after { content: "›"; grid-column: 3; grid-row: 1 / span 2; color: var(--muted); font-size: 24px; line-height: 1; }
 [dir="rtl"] .workout-row::after, [dir="rtl"] .exercise-line summary::after { content: "‹"; }
+/* A row that opens nothing has no arrow */
+.workout-row.is-static::after { content: none; }
 .exercise-line[open] summary::after { transform: rotate(90deg); }
 [dir="rtl"] .exercise-line[open] summary::after { transform: rotate(90deg); }
 .exercise-line li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.exercise-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 14px; }
+.exercise-note .link-button { min-height: 44px; margin-inline-start: auto; }
 .trainee-screen > .primary-button { width: 100%; margin-top: 8px; }
 /* The title is the only place the whole address shows, so it wraps instead of being cut */
 .trainee-screen h1 .email { flex-wrap: wrap; line-height: 1.35; }
 .trainee-screen h1 .email :is(b, span) { overflow-wrap: anywhere; white-space: normal; }
 [dir="rtl"] .trainee-screen h1 .email { justify-content: flex-end; text-align: right; }
+.programs.trainee-program { max-width: none; margin: 4px 0 20px; }
+.programs.trainee-program h2 { font-size: 18px; font-weight: 600; letter-spacing: 0; }
+
+/* Coach notes: the box, the list, and the small button under a day */
+.note-form { display: grid; gap: 8px; margin: 8px 0 12px; }
+.note-form textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font: inherit; resize: vertical; }
+.note-form-buttons { display: flex; gap: 8px; }
+.workout-list > li > .link-button { margin: 0 0 8px; font-size: 14px; }

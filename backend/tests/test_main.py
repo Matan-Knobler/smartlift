@@ -9,6 +9,8 @@ from auth import COOKIE_NAME
 from config import SECRET_KEY
 from database import get_session
 import main
+import users
+import workouts
 from helpers import VALID_SET, VALID_USER, count_queries, log_in
 from login_limiter import MAX_FAILURES
 from main import app
@@ -308,13 +310,13 @@ def test_token_without_version(client):
 def test_unknown_email_still_checks_a_password(client, monkeypatch):
     """The slow password check runs even without an account, so the timing is the same."""
     checked = []
-    real_verify = main.verify_password
+    real_verify = users.verify_password
 
     def spy(password, hashed):
         checked.append(hashed)
         return real_verify(password, hashed)
 
-    monkeypatch.setattr(main, "verify_password", spy)
+    monkeypatch.setattr(users, "verify_password", spy)
     response = client.post("/login", json={"email": "nobody@example.com", "password": "mypassword1"})
     assert response.status_code == 401
     assert checked == [DUMMY_HASH]
@@ -366,7 +368,7 @@ def test_blocked_login_skips_the_password_check(client, monkeypatch):
     client.post("/users", json=VALID_USER)
     for _ in range(MAX_FAILURES):
         fail_login(client)
-    monkeypatch.setattr(main, "verify_password", lambda password, hashed: pytest.fail("password was checked"))
+    monkeypatch.setattr(users, "verify_password", lambda password, hashed: pytest.fail("password was checked"))
     assert fail_login(client).status_code == 429
 
 
@@ -767,10 +769,10 @@ def test_two_requests_at_once_share_one_running_workout(client, monkeypatch):
     """Simulates a race: the check says "nothing is running" although another request just started one."""
     log_in(client)
     first = client.post("/workouts").json()
-    real_find = main.find_active_workout
+    real_find = workouts.find_active_workout
     answers = iter([None])
     # The first call (the check) misses the running workout, like a request that checked a moment too early
-    monkeypatch.setattr(main, "find_active_workout", lambda session, user: next(answers, None) or real_find(session, user))
+    monkeypatch.setattr(workouts, "find_active_workout", lambda session, user: next(answers, None) or real_find(session, user))
     response = client.post("/sets", json=VALID_SET)
     assert response.status_code == 201
     assert response.json()["workout_id"] == first["id"]

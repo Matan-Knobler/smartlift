@@ -346,5 +346,7 @@ document.querySelectorAll('[data-lang]').forEach((a) => a.addEventListener('clic
 <script type="module" src="../assets/system.js"></script>
 <script type="module" src="../assets/motion/motion.js"></script>
 <script type="module" src="../assets/layout/layout.js"></script>
+<!-- Wakes the sleeping free server while the visitor reads this page. The answer is not needed -->
+<script>fetch('/api/').catch(function(){})</script>
 </body>
 </html>

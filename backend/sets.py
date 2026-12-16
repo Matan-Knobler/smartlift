@@ -1,0 +1,149 @@
+"""Sets: logging one (which starts a workout if none is running), deleting one, and reading them back."""
+
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col, select
+
+import workouts
+from auth import get_current_user
+from database import MAX_ID, get_session
+from models import Exercise, User, Workout, WorkoutSet
+from schemas import WorkoutSetCreate
+
+router = APIRouter()
+
+
+@router.get("/sets")
+def get_sets(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    # Ordered by id, so "the last set" on the screen is the last one saved, not whatever order SQLite picks
+    return session.exec(
+        select(WorkoutSet).where(WorkoutSet.user_id == user.id).order_by(col(WorkoutSet.id))
+    ).all()
+
+
+@router.get("/sets/last")
+def get_last_sets(
+    exercise_id: int = Query(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The user's sets of one exercise, from the last finished workout that had it."""
+    mine = (
+        select(WorkoutSet)
+        .join(Workout)
+        .where(WorkoutSet.user_id == user.id)
+        .where(WorkoutSet.exercise_id == exercise_id)
+        .where(col(Workout.ended_at).is_not(None))
+    )
+    # A query inside the query: which workout had the newest of those sets. With none it is NULL,
+    # which matches no set, so the answer is an empty list
+    last_workout_id = (
+        mine.with_only_columns(WorkoutSet.workout_id)
+        .order_by(col(WorkoutSet.id).desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    same_workout = mine.where(WorkoutSet.workout_id == last_workout_id)
+    return session.exec(same_workout.order_by(col(WorkoutSet.id))).all()
+
+
+def is_new_record(session: Session, user: User, exercise_id: int, weight_kg: float, reps: int) -> bool:
+    """Whether a new set beats the user's best in this exercise:
+
+    - a weight heavier than ever, or
+    - the heaviest weight ever, for more reps than ever at it (100 kg x 5 after 100 kg x 3).
+    Bodyweight-only exercises (always 0 kg) work the same way: more reps is a record.
+    The first set of an exercise is never a record: there is nothing to beat.
+    """
+    # The database finds the best values itself and returns one number each,
+    # instead of sending every earlier set to Python just to take a maximum
+    mine = (WorkoutSet.user_id == user.id, WorkoutSet.exercise_id == exercise_id)
+    top_weight = session.exec(select(func.max(WorkoutSet.weight_kg)).where(*mine)).one()
+    if top_weight is None:
+        return False
+    if weight_kg != top_weight:
+        return weight_kg > top_weight
+    top_reps = session.exec(
+        select(func.max(WorkoutSet.reps)).where(*mine, WorkoutSet.weight_kg == top_weight)
+    ).one()
+    return reps > top_reps
+
+
+def find_set_by_client_id(session: Session, user: User, client_id: str | None) -> WorkoutSet | None:
+    """The user's set that was saved with this client_id, if there is one."""
+    if client_id is None:
+        return None
+    return session.exec(
+        select(WorkoutSet).where(WorkoutSet.user_id == user.id, WorkoutSet.client_id == client_id)
+    ).first()
+
+
+@router.post("/sets", status_code=201)
+def create_set(
+    new_set: WorkoutSetCreate,
+    response: Response,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    # The same tap sent again (the answer was lost, so the browser retried): return the set that
+    # was saved the first time, with 200 instead of 201, and save nothing
+    already_saved = find_set_by_client_id(session, user, new_set.client_id)
+    if already_saved is not None:
+        response.status_code = 200
+        return already_saved
+    # The database would refuse a missing exercise too, but checking first gives a clear 422
+    # instead of a database error
+    if session.get(Exercise, new_set.exercise_id) is None:
+        raise HTTPException(status_code=422, detail="Unknown exercise")
+    # The first set starts a workout by itself, in case Start was forgotten
+    workout = workouts.find_active_workout(session, user) or workouts.start_workout(session, user)
+    record = is_new_record(session, user, new_set.exercise_id, new_set.weight_kg, new_set.reps)
+    # The owner comes from the token, never from the request body
+    db_set = WorkoutSet.model_validate(
+        new_set,
+        update={
+            "user_id": user.id,
+            "workout_id": workout.id,
+            # Set by the server, like the owner: a client's clock can be wrong
+            "created_at": datetime.now(timezone.utc),
+            "is_record": record,
+        },
+    )
+    session.add(db_set)
+    try:
+        session.commit()
+    except IntegrityError:
+        # Two requests with the same client_id at the same moment: the other one won
+        session.rollback()
+        winner = find_set_by_client_id(session, user, new_set.client_id)
+        if winner is None:
+            raise
+        response.status_code = 200
+        return winner
+    # Reload from the database to get the id it assigned
+    session.refresh(db_set)
+    return db_set
+
+
+@router.delete(
+    "/sets/{set_id}",
+    status_code=204,
+    responses={404: {"description": "Set not found"}},
+)
+def delete_set(
+    set_id: int = Path(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    set_to_delete = session.get(WorkoutSet, set_id)
+    # Someone else's set gets the same 404 as a missing one, so ids can't be probed
+    if set_to_delete is None or set_to_delete.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Set not found")
+    session.delete(set_to_delete)
+    session.commit()

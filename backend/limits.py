@@ -1,0 +1,74 @@
+"""Limits that keep one user from filling the free database or the server's memory.
+
+The checks on each field (lengths, ranges) stop one bad request. These stop many good-looking ones."""
+
+from datetime import datetime, timedelta, timezone
+
+from fastapi import HTTPException
+from sqlmodel import Session, func, select
+
+# The biggest real request, a plan of 7 days with 10 exercises each, is about 15 KB
+MAX_BODY_BYTES = 64 * 1024
+
+# Far more than a person ever needs in one day, far less than a script would send
+PROGRAM_SAVES_PER_DAY = 50
+NOTES_PER_DAY = 200
+
+
+def check_daily_limit(session: Session, model, *conditions, limit: int) -> None:
+    """Refuses with 429 when the rows matching the conditions, saved in the last 24 hours, reached the limit.
+
+    It counts rows that are already in the database, so there is nothing to keep in memory,
+    and a restart of the server doesn't reset it."""
+    since = datetime.now(timezone.utc) - timedelta(days=1)
+    saved = session.exec(
+        select(func.count()).select_from(model).where(model.created_at >= since, *conditions)
+    ).one()
+    if saved >= limit:
+        raise HTTPException(status_code=429, detail="Daily limit reached, try again tomorrow")
+
+
+class BodySizeLimit:
+    """Refuses a request whose body is bigger than MAX_BODY_BYTES with 413, before it is all read.
+
+    It checks the declared size first. A request that doesn't declare one (sent in chunks)
+    is counted while it arrives and stopped as soon as it goes over."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        declared = dict(scope["headers"]).get(b"content-length")
+        if declared is not None and (not declared.isdigit() or int(declared) > MAX_BODY_BYTES):
+            return await too_large(send)
+
+        received = 0
+
+        async def counted_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > MAX_BODY_BYTES:
+                    raise BodyTooLarge()
+            return message
+
+        try:
+            await self.app(scope, counted_receive, send)
+        except BodyTooLarge:
+            await too_large(send)
+
+
+class BodyTooLarge(HTTPException):
+    """An HTTPException, so FastAPI passes it on as 413 instead of calling it a broken body (400)."""
+
+    def __init__(self):
+        super().__init__(status_code=413, detail="Request too large")
+
+
+async def too_large(send):
+    await send({"type": "http.response.start", "status": 413,
+                "headers": [(b"content-type", b"application/json")]})
+    await send({"type": "http.response.body", "body": b'{"detail":"Request too large"}'})

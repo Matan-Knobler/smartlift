@@ -10,8 +10,8 @@ from sqlmodel import Session, SQLModel, create_engine
 # Importing database registers the switch that turns foreign keys on
 import database  # noqa: F401
 import coaching
-import main
-from helpers import VALID_SET, count_queries, log_in
+import workouts
+from helpers import VALID_PROGRAM, VALID_SET, count_queries, log_in
 from models import CoachLink, Exercise, User, Workout, WorkoutSet
 
 NOW = datetime(2026, 12, 10, tzinfo=timezone.utc)
@@ -221,7 +221,19 @@ def train(trainee) -> int:
 TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/workouts"),
     ("GET", "/trainees/{trainee_id}/workouts/{workout_id}"),
+    ("POST", "/trainees/{trainee_id}/programs"),
+    ("GET", "/trainees/{trainee_id}/programs/current"),
+    ("GET", "/trainees/{trainee_id}/programs/current/progress"),
+    ("POST", "/trainees/{trainee_id}/notes"),
+    ("GET", "/trainees/{trainee_id}/notes"),
+    ("DELETE", "/trainees/{trainee_id}/notes/{note_id}"),
 ]
+
+# What each POST address is sent. A refusal comes before the body is read, so only "accepted" needs it right
+POST_BODIES = {
+    "/trainees/{trainee_id}/programs": VALID_PROGRAM,
+    "/trainees/{trainee_id}/notes": {"text": "Keep your back straight"},
+}
 
 
 def test_every_trainee_address_is_in_the_list(client):
@@ -232,7 +244,7 @@ def test_every_trainee_address_is_in_the_list(client):
 
 @pytest.mark.parametrize("method, address", TRAINEE_ADDRESSES)
 @pytest.mark.parametrize("situation, status", [
-    ("accepted", 200),
+    ("accepted", "ok"),
     ("no link", 404),
     ("waiting", 404),
     ("declined", 404),
@@ -243,7 +255,13 @@ def test_every_trainee_address_is_in_the_list(client):
     ("not logged in", 401),
 ])
 def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, status):
-    path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi))
+    # A real note to delete: Dana wrote it, then the link ended, so each situation starts clean
+    note_id = 1
+    if method == "DELETE":
+        link_id = link_up(yossi, dana)
+        note_id = dana.post(f"/trainees/{my_id(yossi)}/notes", json={"text": "old"}).json()["id"]
+        yossi.delete(f"/coach-links/{link_id}")
+    path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi), note_id=note_id)
     visitor = dana
     if situation == "accepted":
         link_up(yossi, dana)
@@ -261,7 +279,12 @@ def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, 
         visitor = yossi
     elif situation == "not logged in":
         visitor = client
-    assert visitor.request(method, path, params={"since": SINCE}).status_code == status
+    if status == "ok":
+        # A POST that works answers 201, a GET 200
+        status = {"POST": 201, "DELETE": 204}.get(method, 200)
+    # The body is only used by the POST. A refusal comes before it is read, so it is the same for every situation
+    answer = visitor.request(method, path, params={"since": SINCE}, json=POST_BODIES.get(address) if method == "POST" else None)
+    assert answer.status_code == status
 
 
 def test_coach_sees_the_workout_and_its_sets(dana, yossi):
@@ -326,7 +349,7 @@ def test_looking_does_not_end_a_forgotten_workout(dana, yossi, monkeypatch):
     link_up(yossi, dana)
     train(yossi)
     # From now on every workout counts as forgotten
-    monkeypatch.setattr(main, "FORGOTTEN_AFTER", timedelta(seconds=-1))
+    monkeypatch.setattr(workouts, "FORGOTTEN_AFTER", timedelta(seconds=-1))
     address = f"/trainees/{my_id(yossi)}/workouts"
     dana.get(address, params={"since": SINCE})
     assert dana.get(address, params={"since": SINCE}).json()[0]["ended_at"] is None

@@ -5,6 +5,11 @@ from sqlalchemy.engine import Engine
 
 # Tests copy this and change one field, e.g. {**VALID_SET, "reps": "5"}
 VALID_SET = {"exercise_id": 1, "weight_kg": 80, "reps": 5}
+# One day with one exercise, the smallest plan that is allowed. Exercise 1 is in the starter library
+VALID_PROGRAM = {
+    "name": "Push",
+    "days": [{"name": "Chest", "exercises": [{"exercise_id": 1, "sets": 3, "reps": 8}]}],
+}
 VALID_USER = {
     "email": "Matan@Example.com",
     "password": "mypassword1",

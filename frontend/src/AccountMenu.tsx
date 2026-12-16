@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
+import { useLeaveGuard } from './leaveGuard'
 
 type AccountMenuProps = {
   email: string
   role: string
   onLogout: () => void
+  onDeleteAccount: () => void
 }
 
-// One round button with the first letter of the email, opening my coach (trainees), language and log out
-function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
+// One round button with the first letter of the email, opening my coach (trainees), language, log out and account deletion
+function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
+  const { askBeforeLeaving } = useLeaveGuard()
   const { pathname } = useLocation()
   // The page the menu was opened on. On any other page it counts as closed, so nothing has to reset it
   const [openedOn, setOpenedOn] = useState<string | null>(null)
@@ -62,7 +65,7 @@ function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
           <div className="account-email">{email}</div>
           {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
           {role === "trainee" && (
-            <Link to="/my-coach" onClick={() => setOpen(false)}>
+            <Link to="/my-coach" onClick={(event) => { setOpen(false); askBeforeLeaving("/my-coach")(event) }}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
                 strokeLinecap="round" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" />
@@ -71,6 +74,15 @@ function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
               {t("myCoach")}
             </Link>
           )}
+          {/* The user's program. On a computer this is the only way in: the workout screen there is one exact
+              screen of grid cells, and an extra card would push it past the floating menu */}
+          <Link to="/programs" onClick={(event) => { setOpen(false); askBeforeLeaving("/programs")(event) }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+            </svg>
+            {t("myProgram")}
+          </Link>
           {/* Each language is named in itself, so people who can't read the current one still find it */}
           <button onClick={() => { i18n.changeLanguage(nextLanguage); setOpen(false) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -85,6 +97,13 @@ function AccountMenu({ email, role, onLogout }: AccountMenuProps) {
               <path d="M14 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3M10 12h11M18 9l3 3-3 3" />
             </svg>
             {t("logoutButton")}
+          </button>
+          <button className="account-delete" onClick={() => { setOpen(false); onDeleteAccount() }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>
+            {t("deleteAccount")}
           </button>
         </div>
       )}

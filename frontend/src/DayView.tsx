@@ -3,18 +3,26 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { describeSet, describeTotals } from './describeSet'
 import { CHECK, TROPHY } from './icons'
+import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
 import type { Exercise, TraineeSet, TraineeWorkout } from './types'
 import './coach.css'
 
-type TraineeDayProps = {
-  traineeId: number
+type DayViewProps = {
+  // Where the day's workouts come from. One workout's sets are under the same address, at /{id}
+  path: string
+  // Where the back button leads: the list the day was opened from
+  backTo: string
+  // What to say when the server answers that there is nothing here for this user
+  notFoundMessage: string
   // Local midnight at the start of the day, in milliseconds. A number, so a new render never looks like a new day
   dayStart: number
   exercises: Exercise[]
   // An exercise's name in the current language
   nameOf: (exercise: Exercise) => string
   request: (path: string, options?: RequestInit) => Promise<Response>
+  // Sends a note about one exercise of one workout. Only a coach's view has it
+  onNote?: (text: string, clientId: string, workoutId: number, exerciseId: number) => Promise<unknown>
 }
 
 // The sets of one workout, each exercise with its sets, in the order the trainee did them
@@ -43,19 +51,22 @@ function SetMark({ record }: { record: boolean }) {
   )
 }
 
-// What a coach sees of one day: each workout of it on its own, earliest first, each exercise folded to one line
-function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: TraineeDayProps) {
+// One day, the same for a trainee looking back and for their coach: each workout of it on its own, earliest first, each exercise folded to one line
+function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request, onNote }: DayViewProps) {
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; sets: Record<number, TraineeSet[]> } | null>(null)
-  const [notLinked, setNotLinked] = useState(false)
+  const [notFound, setNotFound] = useState(false)
   const [failed, setFailed] = useState(false)
+  // The exercise a note is being written on, and the ones already written on. Keys are "workout:exercise"
+  const [noteFor, setNoteFor] = useState<string | null>(null)
+  const [sent, setSent] = useState<string[]>([])
 
   const load = useCallback(() => {
     const start = new Date(dayStart)
     const end = new Date(start)
     end.setDate(end.getDate() + 1)
     const range = `since=${encodeURIComponent(start.toISOString())}&until=${encodeURIComponent(end.toISOString())}`
-    request(`/trainees/${traineeId}/workouts?${range}`)
+    request(`${path}?${range}`)
       .then((response) => response.json())
       .then(async (workouts: TraineeWorkout[]) => {
         // The server sends the newest first, and a day reads from the morning on
@@ -63,24 +74,24 @@ function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: Trainee
         // All at once: the day is one screen, so there is no reason to wait for one workout before asking for the next
         const details: { sets: TraineeSet[] }[] = await Promise.all(
           earliestFirst.map((workout) =>
-            request(`/trainees/${traineeId}/workouts/${workout.id}`).then((response) => response.json())))
+            request(`${path}/${workout.id}`).then((response) => response.json())))
         setLoaded({
           workouts: earliestFirst,
           sets: Object.fromEntries(earliestFirst.map((workout, index) => [workout.id, details[index].sets])),
         })
       })
-      .catch((caught: Error) => (caught.message === "404" ? setNotLinked(true) : setFailed(true)))
-  }, [request, traineeId, dayStart])
+      .catch((caught: Error) => (caught.message === "404" ? setNotFound(true) : setFailed(true)))
+  }, [request, path, dayStart])
 
   useEffect(load, [load])
 
-  const back = <Link className="trainee-back" to={`/trainee/${traineeId}`}>{t("back")}</Link>
+  const back = <Link className="trainee-back" to={backTo}>{t("back")}</Link>
 
-  if (notLinked) {
+  if (notFound) {
     return (
       <section className="trainee-screen">
         {back}
-        <h1>{t("traineeNotLinked")}</h1>
+        <h1>{notFoundMessage}</h1>
       </section>
     )
   }
@@ -123,6 +134,7 @@ function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: Trainee
             {groupByExercise(sets).map(([exerciseId, exerciseSets]) => {
               const exercise = exercises.find((item) => item.id === exerciseId)
               const best = bestOf(exerciseSets)
+              const noteKey = `${workout.id}:${exerciseId}`
               return (
                 <details key={exerciseId} className="exercise-line">
                   <summary>
@@ -140,6 +152,17 @@ function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: Trainee
                       </li>
                     ))}
                   </ul>
+                  {onNote && (noteFor === noteKey ? (
+                    <NoteForm
+                      onSave={(text, clientId) => onNote(text, clientId, workout.id, exerciseId).then(() => setSent((keys) => [...keys, noteKey]))}
+                      onClose={() => setNoteFor(null)}
+                    />
+                  ) : (
+                    <div className="exercise-note">
+                      {sent.includes(noteKey) && <span role="status">{t("noteSent")}</span>}
+                      <button type="button" className="link-button" onClick={() => setNoteFor(noteKey)}>{t("noteExerciseAdd")}</button>
+                    </div>
+                  ))}
                 </details>
               )
             })}
@@ -150,4 +173,4 @@ function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: Trainee
   )
 }
 
-export default TraineeDay
+export default DayView

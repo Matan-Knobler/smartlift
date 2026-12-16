@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import BackLink from './BackLink'
 import type { CoachLink } from './types'
 import ConfirmDialog from './ConfirmDialog'
 import './join.css'
@@ -45,14 +46,12 @@ function MyCoach({ request }: MyCoachProps) {
     navigate(`/join/${encodeURIComponent(code.trim())}`)
   }
 
-  const toWorkouts = <Link className="join-skip" to="/">{t("toMyWorkouts")}</Link>
-
   if (failed) {
     return (
       <section className="join">
+        <BackLink />
         <h2 role="alert">{t("joinError")}</h2>
         <button className="primary-button" onClick={() => { setFailed(false); load() }}>{t("retry")}</button>
-        {toWorkouts}
       </section>
     )
   }
@@ -64,6 +63,7 @@ function MyCoach({ request }: MyCoachProps) {
   if (link === null) {
     return (
       <section className="join">
+        <BackLink />
         <h2>{t("noCoach")}</h2>
         <p>{t("noCoachHint")}</p>
         <form className="join-code" onSubmit={openJoin}>
@@ -78,13 +78,13 @@ function MyCoach({ request }: MyCoachProps) {
           />
           <button className="primary-button" disabled={code.trim() === ""}>{t("coachCodeContinue")}</button>
         </form>
-        {toWorkouts}
       </section>
     )
   }
 
   return (
     <section className="join">
+      <BackLink />
       {/* accepted_at is empty until the coach answers */}
       <h2>{link.accepted_at === null ? t("coachPending") : t("coachActive")}</h2>
       <p className="join-email" dir="ltr">{link.email}</p>
@@ -103,7 +103,6 @@ function MyCoach({ request }: MyCoachProps) {
           onClose={() => setAsking(false)}
         />
       )}
-      {toWorkouts}
     </section>
   )
 }

@@ -5,7 +5,6 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path
-from pydantic import AwareDatetime
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
@@ -15,13 +14,14 @@ from auth import get_current_user
 from database import MAX_ID, get_session
 from models import CoachLink, Injury, User, Workout, WorkoutSet
 from schemas import (
+    QueryTime,
     NO_NUL,
     CoachLinkCreate,
     CoachLinkPublic,
     CoachPublic,
-    TraineeWorkout,
-    TraineeWorkoutDetail,
+    WorkoutDetail,
     UserPublic,
+    WorkoutSummary,
 )
 
 router = APIRouter()
@@ -224,15 +224,23 @@ def end_link(
     session.commit()
 
 
-# Only reads. The trainee's own list also ends a forgotten workout, and a coach looking must not change anything
-@router.get("/trainees/{trainee_id}/workouts", response_model=list[TraineeWorkout])
-def list_trainee_workouts(
-    since: AwareDatetime,
-    # Where the list stops: the coach's day screen asks for one day, not for everything after it
-    until: AwareDatetime | None = None,
-    trainee: User = Depends(get_coached_trainee),
-    session: Session = Depends(get_session),
-):
+def workout_detail(session: Session, user_id: int, workout_id: int):
+    """One workout's sets, in the order they were done. Only for the user the workout belongs to.
+
+    Someone else's workout answers like one that doesn't exist, so ids can't be probed."""
+    workout = session.get(Workout, workout_id)
+    if workout is None or workout.user_id != user_id:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    sets = session.exec(
+        select(WorkoutSet).where(WorkoutSet.workout_id == workout.id).order_by(col(WorkoutSet.id))
+    ).all()
+    return {"sets": sets}
+
+
+def workout_summaries(session: Session, user_id: int, since: datetime, until: datetime | None = None):
+    """A user's workouts from `since`, newest first, each with its number of sets and total volume.
+
+    The coach's screen and the trainee's history both use it, so the two always show the same numbers."""
     workouts = (
         select(
             Workout.id,
@@ -244,26 +252,31 @@ def list_trainee_workouts(
         )
         # outer: a workout with only a readiness mark shows too, with zeros
         .join(WorkoutSet, col(WorkoutSet.workout_id) == Workout.id, isouter=True)
-        .where(Workout.user_id == trainee.id, Workout.started_at >= since, counts_as_training())
+        .where(Workout.user_id == user_id, Workout.started_at >= since.astimezone(timezone.utc), counts_as_training())
         .group_by(Workout.id)
         .order_by(col(Workout.started_at).desc())
     )
     if until is not None:
-        workouts = workouts.where(Workout.started_at < until)
+        workouts = workouts.where(Workout.started_at < until.astimezone(timezone.utc))
     return session.exec(workouts).all()
 
 
-@router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=TraineeWorkoutDetail)
+# Only reads. The trainee's own list also ends a forgotten workout, and a coach looking must not change anything
+@router.get("/trainees/{trainee_id}/workouts", response_model=list[WorkoutSummary])
+def list_trainee_workouts(
+    since: QueryTime,
+    # Where the list stops: the coach's day screen asks for one day, not for everything after it
+    until: QueryTime | None = None,
+    trainee: User = Depends(get_coached_trainee),
+    session: Session = Depends(get_session),
+):
+    return workout_summaries(session, trainee.id, since, until)
+
+
+@router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=WorkoutDetail)
 def read_trainee_workout(
     workout_id: int = Path(ge=1, le=MAX_ID),
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):
-    workout = session.get(Workout, workout_id)
-    # The link is with this trainee, so a workout of anyone else is refused even though the link is fine
-    if workout is None or workout.user_id != trainee.id:
-        raise HTTPException(status_code=404, detail="Workout not found")
-    sets = session.exec(
-        select(WorkoutSet).where(WorkoutSet.workout_id == workout.id).order_by(col(WorkoutSet.id))
-    ).all()
-    return {"sets": sets}
+    return workout_detail(session, trainee.id, workout_id)

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 type BottomNavProps = {
   // The green + in the middle: go to adding a set
@@ -21,8 +22,8 @@ const PROGRESS = "M4 19h16M5 15l4-5 4 3 6-7"
 const NUTRITION = "M12 8c-3-2-7 0-7 5s3 8 5 8c1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5zM12 8c0-2 1-4 3-5"
 const PLUS = "M12 5v14M5 12h14"
 
-// The floating menu at the bottom. Only Home and + work for now: the other screens
-// (history, progress, nutrition) come later, so their buttons say so instead of doing nothing
+// The floating menu at the bottom. Home, history and + work for now: the other screens
+// (progress, nutrition) come later, so their buttons say so instead of doing nothing
 function BottomNav({ onAdd }: BottomNavProps) {
   const { t } = useTranslation()
   const soon = (key: string) => ({ "aria-label": `${t(key)} (${t("comingSoon")})`, "aria-disabled": true, title: t("comingSoon") })
@@ -32,7 +33,7 @@ function BottomNav({ onAdd }: BottomNavProps) {
       <button className="nav-item active" aria-label={t("navHome")} aria-current="page">
         <Icon path={HOME} />
       </button>
-      <button className="nav-item" {...soon("navHistory")}><Icon path={CALENDAR} /></button>
+      <Link className="nav-item" to="/history" aria-label={t("navHistory")}><Icon path={CALENDAR} /></Link>
       <button className="nav-add" onClick={onAdd} aria-label={t("navAdd")}><Icon path={PLUS} /></button>
       <button className="nav-item" {...soon("navProgress")}><Icon path={PROGRESS} /></button>
       <button className="nav-item" {...soon("navNutrition")}><Icon path={NUTRITION} /></button>

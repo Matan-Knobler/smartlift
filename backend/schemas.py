@@ -1,12 +1,14 @@
-from datetime import datetime
-from typing import Literal
+from datetime import datetime, timezone
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from database import MAX_ID
 
 # Any text without the NUL character (code 0). SQLite accepts it, PostgreSQL text can't hold it
 NO_NUL = r"^[^\x00]*$"
+# A time from the address bar. A year like 1 or 9999 overflows when it is moved to UTC, and the server answered 500
+QueryTime = Annotated[AwareDatetime, Field(ge=datetime(1900, 1, 1, tzinfo=timezone.utc), le=datetime(9000, 1, 1, tzinfo=timezone.utc))]
 
 
 class WorkoutSetCreate(BaseModel):
@@ -21,7 +23,7 @@ class WorkoutSetCreate(BaseModel):
     exercise_id: int = Field(ge=1, le=MAX_ID)
     # NaN and Infinity are not valid JSON, so they can't appear in a response
     weight_kg: float = Field(ge=0, le=600, allow_inf_nan=False)
-    reps: int = Field(ge=1, le=300)
+    reps: int = Field(ge=1, le=100)
     # A random id from the browser (a UUID), so sending the same set twice saves it once
     # No NUL character: PostgreSQL can't store one and would fail the request
     client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
@@ -95,6 +97,14 @@ class UserPublic(BaseModel):
     coach_code: str | None
 
 
+class AccountDelete(BaseModel):
+    """What a client sends to delete the account: the password, to prove it is really the owner."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    password: str = Field(max_length=128)
+
+
 class LoginRequest(BaseModel):
     """What a client sends to log in."""
 
@@ -129,6 +139,7 @@ class ExerciseDetail(ExerciseSummary):
     secondary_muscles: list[str]
     level: str
     instructions: list[str]
+    instructions_he: list[str]
 
 
 class CoachPublic(BaseModel):
@@ -164,8 +175,8 @@ class CoachLinkPublic(BaseModel):
     recent_workouts: list[datetime] = []
 
 
-class TraineeWorkout(BaseModel):
-    """One row in the coach's list of a trainee's workouts."""
+class WorkoutSummary(BaseModel):
+    """One workout in a history list: the trainee's own, or the coach's view of it."""
 
     id: int
     started_at: datetime
@@ -187,7 +198,111 @@ class TraineeSet(BaseModel):
     is_record: bool
 
 
-class TraineeWorkoutDetail(BaseModel):
-    """What opens when the coach taps a workout."""
+class WorkoutDetail(BaseModel):
+    """What opens when a day is opened, by the trainee or by their coach."""
 
     sets: list[TraineeSet]
+
+
+class ProgramExerciseIn(BaseModel):
+    """One exercise in a plan, as a client sends it."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    # Only the shape is checked here. Whether the exercise exists is checked against the database
+    exercise_id: int = Field(ge=1, le=MAX_ID)
+    sets: int = Field(ge=1, le=8)
+    reps: int = Field(ge=1, le=150)
+    weight_kg: float | None = Field(default=None, ge=0, le=600, allow_inf_nan=False)
+    note: str | None = Field(default=None, min_length=1, max_length=200, pattern=NO_NUL)
+
+
+class ProgramDayIn(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=25, pattern=NO_NUL)
+    exercises: list[ProgramExerciseIn] = Field(min_length=1, max_length=10)
+
+
+class ProgramIn(BaseModel):
+    """A whole plan in one request, so it is saved in one piece or not at all."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=30, pattern=NO_NUL)
+    days: list[ProgramDayIn] = Field(min_length=1, max_length=7)
+
+
+class ProgramExercisePublic(BaseModel):
+    exercise_id: int
+    sets: int
+    reps: int
+    weight_kg: float | None
+    note: str | None
+
+
+class ProgramDayPublic(BaseModel):
+    name: str
+    exercises: list[ProgramExercisePublic]
+
+
+class ProgramPublic(BaseModel):
+    """A plan as the trainee or the coach sees it. Who the coach is stays out: the trainee needs
+    only to know whether it came from a coach."""
+
+    id: int
+    name: str
+    created_at: datetime
+    by_coach: bool
+    days: list[ProgramDayPublic]
+
+
+class TemplateExercisePublic(BaseModel):
+    exercise_id: int
+    sets: int
+    reps: int
+
+
+class TemplateDayPublic(BaseModel):
+    key: str
+    exercises: list[TemplateExercisePublic]
+
+
+class TemplatePublic(BaseModel):
+    """A ready made program. The keys are names the screen translates."""
+
+    key: str
+    days: list[TemplateDayPublic]
+
+
+class NoteIn(BaseModel):
+    """A new coach note. The targets are optional, and a note may have one, both or none."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    text: str = Field(min_length=1, max_length=500, pattern=NO_NUL)
+    workout_id: int | None = Field(default=None, ge=1, le=MAX_ID)
+    exercise_id: int | None = Field(default=None, ge=1, le=MAX_ID)
+    # Like on a set: sending the same note twice saves it once
+    client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
+
+
+class NotePublic(BaseModel):
+    """A note as the coach or the trainee sees it. Who wrote it stays out, like on a program."""
+
+    id: int
+    text: str
+    created_at: datetime
+    workout_id: int | None
+    exercise_id: int | None
+    read_at: datetime | None
+    # The day of that workout, so the note can name it without loading the workouts
+    workout_started_at: datetime | None
+
+
+class ProgramProgress(BaseModel):
+    """How many sets of each exercise were logged since a plan was saved, by exercise id.
+    Exercises with no sets are not listed. The screen compares this with what the plan asks for."""
+
+    program_id: int
+    done: dict[int, int]

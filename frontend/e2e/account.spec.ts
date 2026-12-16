@@ -1,0 +1,26 @@
+import { expect, test } from '@playwright/test'
+
+test('a user deletes the account with the password', async ({ page }) => {
+  const email = `delete${Date.now()}@example.com`
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(email)
+  await page.locator('input[type=password]').fill('password123')
+  await page.locator('button[type=submit]').click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+
+  await page.locator('.avatar').click()
+  await page.locator('.account-delete').click()
+  const dialog = page.locator('.confirm-dialog')
+  await dialog.locator('input[type=password]').fill('wrongpassword')
+  await dialog.locator('.danger-button').click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+
+  await dialog.locator('input[type=password]').fill('password123')
+  await dialog.locator('.danger-button').click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('.notice')).toBeVisible()
+
+  // The account is really gone: the same login no longer works
+  const answer = await page.request.post('http://localhost:8000/login', { data: { email, password: 'password123' } })
+  expect(answer.status()).toBe(401)
+})

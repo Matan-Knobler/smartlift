@@ -101,3 +101,68 @@ export type Exercise = {
   image_start: string | null
   image_end: string | null
 }
+
+// One exercise in a plan. weight_kg is null when the plan leaves the weight to the trainee
+export type ProgramExercise = {
+  exercise_id: number
+  sets: number
+  reps: number
+  weight_kg: number | null
+  note: string | null
+}
+
+export type ProgramDay = {
+  name: string
+  exercises: ProgramExercise[]
+}
+
+// A plan as the server sends it. by_coach is false for a plan the trainee built for themself
+export type Program = {
+  id: number
+  name: string
+  created_at: string
+  by_coach: boolean
+  days: ProgramDay[]
+}
+
+// A ready made program. The keys are translated on the screen
+export type ProgramTemplate = {
+  key: string
+  days: { key: string; exercises: { exercise_id: number; sets: number; reps: number }[] }[]
+}
+
+// What the editor sends: the same as a plan, without the fields the server fills in
+export type ProgramBody = {
+  name: string
+  days: ProgramDay[]
+}
+
+// The same limits the server checks (schemas.py), so the buttons can't build a plan it will refuse
+export const PROGRAM_LIMITS = {
+  planName: 30,
+  dayName: 25,
+  days: 7,
+  exercisesPerDay: 10,
+  sets: 8,
+  reps: 150,
+  weightKg: 600,
+  note: 200,
+} as const
+
+// A note from a coach. Both targets are null for a general note
+export type CoachNote = {
+  id: number
+  text: string
+  created_at: string
+  workout_id: number | null
+  exercise_id: number | null
+  // null until the trainee taps the note
+  read_at: string | null
+  workout_started_at: string | null
+}
+
+// Sets logged since a plan was saved, by exercise id. Exercises with none are missing
+export type ProgramProgress = {
+  program_id: number
+  done: Record<number, number>
+}

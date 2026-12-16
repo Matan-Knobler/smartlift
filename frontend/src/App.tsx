@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { matchPath, NavLink, useLocation, useNavigate } from 'react-router'
+import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
 import SignUpForm from './SignUpForm'
+import { useLeaveGuard } from './leaveGuard'
 import Logo from './Logo'
 import Stepper from './Stepper'
 import RestTimer from './RestTimer'
@@ -17,6 +18,8 @@ import WorkoutBar from './WorkoutBar'
 import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
 import SetGroups from './SetGroups'
+import LastTime from './LastTime'
+import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
 import { useRest } from './useRest'
 import { dayFromKey, greetingKey, startOfWeek } from './time'
@@ -29,9 +32,16 @@ const CoachHome = lazy(() => import('./CoachHome'))
 const JoinCoach = lazy(() => import('./JoinCoach'))
 // A trainee's own view of the link with their coach
 const MyCoach = lazy(() => import('./MyCoach'))
+// Rarely opened, so it isn't downloaded until it is
+const DeleteAccountDialog = lazy(() => import('./DeleteAccountDialog'))
+// A trainee's training programs: their own, which they edit, and the coach's
+const Programs = lazy(() => import('./Programs'))
+// The user's own past workouts
+const History = lazy(() => import('./History'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
-const TraineeDay = lazy(() => import('./TraineeDay'))
+const DayView = lazy(() => import('./DayView'))
+const PlanCard = lazy(() => import('./PlanCard'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -39,10 +49,11 @@ const SESSION_EXPIRED = "sessionExpired"
 
 // The most the server accepts for one set. The steppers stop here, and typing past it shows a hint
 const MAX_WEIGHT_KG = 600
-const MAX_REPS = 300
+const MAX_REPS = 100
 
 function App() {
   const { t, i18n } = useTranslation()
+  const { askBeforeLeaving } = useLeaveGuard()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   // The coach's code when the page was opened from their link, /join/K7M4-PX2R. undefined on every other address.
@@ -97,6 +108,8 @@ function App() {
   const [workoutBusy, setWorkoutBusy] = useState(false)
   const { endsAt: restEndsAt, start: startRest, stop: stopRest, adjust: adjustRest } = useRest()
 
+  const [deletingAccount, setDeletingAccount] = useState(false)
+
   const nextLanguage = i18n.language === "he" ? "en" : "he"
   const landingPage = i18n.language === "en" ? "/welcome/en/index.html" : "/welcome/index.html"
 
@@ -139,6 +152,7 @@ function App() {
       deleteTimer.current = null
     }
     setPendingDelete(null)
+    setDeletingAccount(false)
     setNewRecord(null)
     setUser(null)
     setSets([])
@@ -304,6 +318,24 @@ function App() {
     setPickerOpen(false)
   }
 
+  // Stable, so the program card can list it as a dependency
+  const fillForm = useCallback((id: number, plannedWeight: number | null, plannedReps: number) => {
+    setExerciseId(String(id))
+    setWeight(plannedWeight === null ? "" : String(plannedWeight))
+    setReps(String(plannedReps))
+  }, [])
+
+  const addButton = useRef<HTMLButtonElement>(null)
+
+  // Brings the add button into view, only if it is off screen
+  const showAddButton = useCallback(() => {
+    // Waits a frame: the list that was tapped closes first, and that moves the button
+    requestAnimationFrame(() => {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      addButton.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest" })
+    })
+  }, [])
+
   function handleLogin(loggedInUser: User) {
     // Shows "loading" until the new user's sets arrive
     setLoading(true)
@@ -339,6 +371,12 @@ function App() {
         setAuthMode(null)
         resetToLoggedOut(null)
       })
+  }
+
+  // The login form stays open and says the account is gone
+  function handleAccountDeleted() {
+    navigate("/", { replace: true })
+    resetToLoggedOut("accountDeleted")
   }
 
   // Enough to send: a chosen exercise and a whole number of reps.
@@ -533,27 +571,40 @@ function App() {
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
   // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
   const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
-  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && joinCode === undefined
+  // Trainees and coaches both train, so both have their own program
+  const onPrograms = user !== null && matchPath("/programs", pathname) !== null
+  // Trainees and coaches both train, so both have a history
+  const historyDayPage = user !== null ? matchPath("/history/:date", pathname) : null
+  const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
+  // Like the coach's day screen: a day that doesn't exist shows the list instead
+  const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && joinCode === undefined
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
       <header className="header">
         <h1>
-          <Logo />
+          {/* A logged in user: the logo leads to the first screen, like on most sites */}
+          {user ? (
+            <Link className="logo-link" to="/" onClick={askBeforeLeaving("/")}><Logo /></Link>
+          ) : (
+            <Logo />
+          )}
         </h1>
         {user?.role === "coach" && (
           <nav className="coach-tabs" aria-label={t("coachTabs")}>
-            <NavLink to="/" end>{t("myTrainees")}</NavLink>
-            <NavLink to="/workout">{t("myWorkouts")}</NavLink>
+            <NavLink to="/" end onClick={askBeforeLeaving("/")}>{t("myTrainees")}</NavLink>
+            <NavLink to="/workout" onClick={askBeforeLeaving("/workout")}>{t("myWorkouts")}</NavLink>
           </nav>
         )}
         <div className="header-actions">
           {user ? (
-            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout} />
+            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout}
+              onDeleteAccount={() => setDeletingAccount(true)} />
           ) : (
             <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
               {nextLanguage === "he" ? "עברית" : "English"}
@@ -561,13 +612,27 @@ function App() {
           )}
         </div>
       </header>
+      {user && deletingAccount && (
+        <Suspense fallback={null}>
+          <DeleteAccountDialog
+            email={user.email}
+            role={user.role}
+            onDeleted={handleAccountDeleted}
+            onSessionExpired={() => resetToLoggedOut(SESSION_EXPIRED)}
+            onClose={() => setDeletingAccount(false)}
+          />
+        </Suspense>
+      )}
       {serverDown && user === null && (
         <section className="server-down" role="alert">
           <p className="error">{t("serverDown")}</p>
           <button className="primary-button" onClick={retryLogin}>{t("retry")}</button>
         </section>
       )}
-      {error && (user === null || onWorkout) && <p className="error">{t(error)}</p>}
+      {/* A deleted account is news, not a failure, so it isn't red */}
+      {error && (user === null || onWorkout) && (
+        <p className={error === "accountDeleted" ? "notice" : "error"} role="status">{t(error)}</p>
+      )}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && authMode !== null && (
         <section className="auth">
@@ -588,8 +653,14 @@ function App() {
       {onTrainee && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {dayStart === undefined
-            ? <TraineeScreen traineeId={Number(traineeId)} request={request} />
-            : <TraineeDay key={dayStart} traineeId={Number(traineeId)} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request} />}
+            ? <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
+            : <DayView key={dayStart} path={`/trainees/${traineeId}/workouts`} backTo={`/trainee/${traineeId}`}
+                notFoundMessage={t("traineeNotLinked")} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request}
+                onNote={(text, clientId, workoutId, exerciseId) => request(`/trainees/${traineeId}/notes`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text, workout_id: workoutId, exercise_id: exerciseId, client_id: clientId }),
+                })} />}
         </Suspense>
       )}
       {user && joinCode !== undefined && (
@@ -600,6 +671,20 @@ function App() {
       {onMyCoach && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           <MyCoach request={request} />
+        </Suspense>
+      )}
+      {onPrograms && user && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <Programs request={request} exercises={exercises} nameOf={displayName}
+            hasCoachNotes={user.role === "trainee"} backTo={user.role === "coach" ? "/workout" : "/"} />
+        </Suspense>
+      )}
+      {onHistory && user && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          {historyDayStart === undefined
+            ? <History request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
+            : <DayView key={historyDayStart} path="/workouts/history" backTo="/history"
+                notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}
@@ -637,12 +722,25 @@ function App() {
               />
             </InjuryStrip>
             <WeekSummary workouts={weekWorkouts} />
+            <Link className="program-link" to="/programs">
+              <span>{t("myProgram")}</span>
+              {/* The same arrow as the exercise choice: this opens another screen */}
+              <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+            </Link>
             {recordTile}
           </div>
           <div className="workout-main">
             {/* Shown after each set until it's closed or the next set is added */}
             {restEndsAt !== null && <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={stopRest} />}
             <div className="add-form">
+              {workout && (
+                <Suspense fallback={null}>
+                  <PlanCard key={workout.id} request={request} workoutId={workout.id} sets={workoutSets} exercises={exercises}
+                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} onPicked={showAddButton} />
+                </Suspense>
+              )}
               {/* Looks like a field, but opens the full exercise list */}
               <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
                 <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
@@ -651,11 +749,23 @@ function App() {
                   <path d="M15 6l-6 6 6 6" />
                 </svg>
               </button>
+              {workout && user.role === "trainee" && (
+                <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
+              )}
+              {exerciseId !== "" && (
+                <LastTime request={request} exerciseId={exerciseId} workoutId={workout?.id ?? null}
+                  weight={weight}
+                  reps={reps}
+                  onPick={(set) => {
+                    setWeight(String(set.weight_kg))
+                    setReps(String(set.reps))
+                  }} />
+              )}
               <div className="stepper-row">
                 <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
                 <Stepper label={t("repsLabel")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
               </div>
-              <button className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
+              <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
                 {t("addButton")}
               </button>
               {/* Says what is still missing, so a grayed-out button never looks broken */}
