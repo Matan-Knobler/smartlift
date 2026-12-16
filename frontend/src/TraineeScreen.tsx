@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import AreaTag from './AreaTag'
 import Email from './Email'
 import ExerciseDetails from './ExerciseDetails'
+import { useLeaveGuard } from './leaveGuard'
 import NoteForm from './NoteForm'
 import NotesList from './NotesList'
 import ProgramCard from './ProgramCard'
@@ -27,6 +28,7 @@ type TraineeScreenProps = {
 // What a coach sees of one trainee: a row for every day they trained, under the week it was in
 function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenProps) {
   const { t } = useTranslation()
+  const { askBeforeLeaving } = useLeaveGuard()
   // undefined until the server answers. null means this trainee isn't linked to the coach (any more)
   const [link, setLink] = useState<CoachLink | null | undefined>(undefined)
   const [days, setDays] = useState(STEP_DAYS)
@@ -125,7 +127,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
   }, [loadNotes])
   useEffect(loadWorkouts, [loadWorkouts])
 
-  const back = <Link className="trainee-back" to="/">{t("back")}</Link>
+  const back = <Link className="trainee-back" to="/" onClick={askBeforeLeaving("/")}>{t("back")}</Link>
 
   if (link === null) {
     return (

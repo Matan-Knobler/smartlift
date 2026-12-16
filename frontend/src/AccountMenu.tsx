@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
+import { useLeaveGuard } from './leaveGuard'
 
 type AccountMenuProps = {
   email: string
@@ -12,6 +13,7 @@ type AccountMenuProps = {
 // One round button with the first letter of the email, opening my coach (trainees), language, log out and account deletion
 function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
+  const { askBeforeLeaving } = useLeaveGuard()
   const { pathname } = useLocation()
   // The page the menu was opened on. On any other page it counts as closed, so nothing has to reset it
   const [openedOn, setOpenedOn] = useState<string | null>(null)
@@ -63,7 +65,7 @@ function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProp
           <div className="account-email">{email}</div>
           {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
           {role === "trainee" && (
-            <Link to="/my-coach" onClick={() => setOpen(false)}>
+            <Link to="/my-coach" onClick={(event) => { setOpen(false); askBeforeLeaving("/my-coach")(event) }}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
                 strokeLinecap="round" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" />
@@ -74,7 +76,7 @@ function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProp
           )}
           {/* The user's program. On a computer this is the only way in: the workout screen there is one exact
               screen of grid cells, and an extra card would push it past the floating menu */}
-          <Link to="/programs" onClick={() => setOpen(false)}>
+          <Link to="/programs" onClick={(event) => { setOpen(false); askBeforeLeaving("/programs")(event) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />

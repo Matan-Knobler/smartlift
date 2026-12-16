@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE, newClientId } from './api'
 import { PROGRAM_LIMITS, type Exercise, type ProgramBody } from './types'
+import { useUnsavedChanges } from './leaveGuard'
 import ConfirmDialog from './ConfirmDialog'
 import ExercisePicker from './ExercisePicker'
 import Stepper from './Stepper'
@@ -105,6 +106,8 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose }: ProgramE
   const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
   const body = toBody(draft)
   const changed = JSON.stringify(body) !== opened
+  // Every way out of the screen asks first while something is not saved
+  useUnsavedChanges(changed)
   const missing = missingOf(body)
 
   function changeDay(key: string, change: (day: DraftDay) => DraftDay) {

@@ -5,6 +5,7 @@ import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
 import LoginForm from './LoginForm'
 import SignUpForm from './SignUpForm'
+import { useLeaveGuard } from './leaveGuard'
 import Logo from './Logo'
 import Stepper from './Stepper'
 import RestTimer from './RestTimer'
@@ -52,6 +53,7 @@ const MAX_REPS = 100
 
 function App() {
   const { t, i18n } = useTranslation()
+  const { askBeforeLeaving } = useLeaveGuard()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   // The coach's code when the page was opened from their link, /join/K7M4-PX2R. undefined on every other address.
@@ -586,12 +588,17 @@ function App() {
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
       <header className="header">
         <h1>
-          <Logo />
+          {/* A logged in user: the logo leads to the first screen, like on most sites */}
+          {user ? (
+            <Link className="logo-link" to="/" onClick={askBeforeLeaving("/")}><Logo /></Link>
+          ) : (
+            <Logo />
+          )}
         </h1>
         {user?.role === "coach" && (
           <nav className="coach-tabs" aria-label={t("coachTabs")}>
-            <NavLink to="/" end>{t("myTrainees")}</NavLink>
-            <NavLink to="/workout">{t("myWorkouts")}</NavLink>
+            <NavLink to="/" end onClick={askBeforeLeaving("/")}>{t("myTrainees")}</NavLink>
+            <NavLink to="/workout" onClick={askBeforeLeaving("/workout")}>{t("myWorkouts")}</NavLink>
           </nav>
         )}
         <div className="header-actions">
