@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Request, Response
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -123,6 +123,32 @@ def get_sets(
     return session.exec(
         select(WorkoutSet).where(WorkoutSet.user_id == user.id).order_by(col(WorkoutSet.id))
     ).all()
+
+
+@app.get("/sets/last")
+def get_last_sets(
+    exercise_id: int = Query(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The user's sets of one exercise, from the last finished workout that had it."""
+    mine = (
+        select(WorkoutSet)
+        .join(Workout)
+        .where(WorkoutSet.user_id == user.id)
+        .where(WorkoutSet.exercise_id == exercise_id)
+        .where(col(Workout.ended_at).is_not(None))
+    )
+    # A query inside the query: which workout had the newest of those sets. With none it is NULL,
+    # which matches no set, so the answer is an empty list
+    last_workout_id = (
+        mine.with_only_columns(WorkoutSet.workout_id)
+        .order_by(col(WorkoutSet.id).desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    same_workout = mine.where(WorkoutSet.workout_id == last_workout_id)
+    return session.exec(same_workout.order_by(col(WorkoutSet.id))).all()
 
 
 # A workout with no new set for this long was forgotten, and the server ends it by itself.
