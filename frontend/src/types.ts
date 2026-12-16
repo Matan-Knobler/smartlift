@@ -125,6 +125,12 @@ export type Program = {
   days: ProgramDay[]
 }
 
+// A ready made program. The keys are translated on the screen
+export type ProgramTemplate = {
+  key: string
+  days: { key: string; exercises: { exercise_id: number; sets: number; reps: number }[] }[]
+}
+
 // What the editor sends: the same as a plan, without the fields the server fills in
 export type ProgramBody = {
   name: string

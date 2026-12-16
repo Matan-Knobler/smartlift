@@ -249,6 +249,24 @@ class ProgramPublic(BaseModel):
     days: list[ProgramDayPublic]
 
 
+class TemplateExercisePublic(BaseModel):
+    exercise_id: int
+    sets: int
+    reps: int
+
+
+class TemplateDayPublic(BaseModel):
+    key: str
+    exercises: list[TemplateExercisePublic]
+
+
+class TemplatePublic(BaseModel):
+    """A ready made program. The keys are names the screen translates."""
+
+    key: str
+    days: list[TemplateDayPublic]
+
+
 class NoteIn(BaseModel):
     """A new coach note. The targets are optional, and a note may have one, both or none."""
 

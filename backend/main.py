@@ -15,6 +15,7 @@ import coaching
 import injuries
 import notes
 import programs
+import templates
 from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import MAX_ID, engine, get_session, run_migrations
@@ -99,6 +100,7 @@ async def security_headers(request: Request, call_next):
 app.include_router(coaching.router)
 app.include_router(injuries.router)
 app.include_router(programs.router)
+app.include_router(templates.router)
 app.include_router(notes.router)
 
 

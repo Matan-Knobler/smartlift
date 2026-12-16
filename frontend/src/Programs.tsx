@@ -6,6 +6,7 @@ import ExerciseDetails from './ExerciseDetails'
 import NotesList from './NotesList'
 import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
+import TemplatePicker from './TemplatePicker'
 import './join.css'
 import './programs.css'
 
@@ -26,6 +27,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
   const [programs, setPrograms] = useState<Program[] | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [picking, setPicking] = useState(false)
   // Sets logged since each plan was saved, by plan id
   const [progress, setProgress] = useState<Map<number, Record<number, number>>>(new Map())
   // Notes from the coach the trainee is linked to. A failure here must not hide the plans, so it stays empty
@@ -68,7 +70,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
       body: JSON.stringify(body),
     })
       .then(() => load())
-      .then(() => setEditing(false))
+      .then(() => { setEditing(false); setPicking(false) })
   }
 
   if (failed) {
@@ -103,6 +105,17 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
     )
   }
 
+  if (picking) {
+    return (
+      <section className="programs">
+        <h2>{t("templatesTitle")}</h2>
+        <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}
+          replaces={own !== undefined} onSave={save} onClose={() => setPicking(false)} />
+        {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
+      </section>
+    )
+  }
+
   return (
     <section className="programs">
       <BackLink to={backTo} />
@@ -124,6 +137,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
           <button className="primary-button" onClick={() => setEditing(true)}>{t("programEdit")}</button>
         </>
       )}
+      <button className="secondary-button" onClick={() => setPicking(true)}>{t("templatesOpen")}</button>
       {notes.length > 0 && (
         <>
           <h2>{t("notesFromCoach")}</h2>

@@ -8,6 +8,7 @@ import NoteForm from './NoteForm'
 import NotesList from './NotesList'
 import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
+import TemplatePicker from './TemplatePicker'
 import WeekList from './WeekList'
 import { type CoachLink, type CoachNote, type Exercise, type Program, type ProgramBody, type ProgramProgress, type TraineeWorkout } from './types'
 import './coach.css'
@@ -35,6 +36,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
   // The plan this coach sent to the trainee. undefined until the server answers, null when none was sent yet
   const [program, setProgram] = useState<Program | null | undefined>(undefined)
   const [editing, setEditing] = useState(false)
+  const [picking, setPicking] = useState(false)
   // Sets the trainee logged since this plan was saved. Empty until the server answers, so no check shows early
   const [done, setDone] = useState<Record<number, number> | undefined>(undefined)
   // The exercise whose details screen is open. null means none
@@ -102,7 +104,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       body: JSON.stringify(body),
     })
       .then(() => loadProgram())
-      .then(() => setEditing(false))
+      .then(() => { setEditing(false); setPicking(false) })
   }
 
   useEffect(loadLink, [loadLink])
@@ -168,6 +170,9 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
             onSave={saveProgram}
             onClose={() => setEditing(false)}
           />
+        ) : picking ? (
+          <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}
+            replaces={program !== null && program !== undefined} onSave={saveProgram} onClose={() => setPicking(false)} />
         ) : program === undefined ? (
           <p className="status">{t("loading")}</p>
         ) : (
@@ -178,6 +183,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
             <button className="primary-button" onClick={() => setEditing(true)}>
               {program === null ? t("coachProgramBuild") : t("programEdit")}
             </button>
+            <button className="secondary-button" onClick={() => setPicking(true)}>{t("templatesOpen")}</button>
           </>
         )}
       </section>

@@ -40,3 +40,27 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
   await page.locator('.plan-item').nth(1).click()
   await expect(page.locator('.add-form .primary-button')).toBeInViewport({ ratio: 1 })
 })
+
+test('a ready program is previewed, chosen, and asks before replacing', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`ready${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('password123')
+  await page.locator('button[type=submit]').click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/programs')
+
+  await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+  await page.getByRole('button', { name: /דחיפה, משיכה, רגליים/ }).click()
+  await expect(page.locator('.program-card-day')).toHaveCount(3)
+  await page.screenshot({ path: 'test-results/template-preview.png' })
+  await page.getByRole('button', { name: 'לבחור בתוכנית הזאת' }).click()
+  await expect(page.locator('.program-card h3')).toHaveText('דחיפה, משיכה, רגליים')
+
+  await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+  await page.getByRole('button', { name: /A\/B/ }).click()
+  await page.getByRole('button', { name: 'לבחור בתוכנית הזאת' }).click()
+  await page.getByRole('button', { name: 'להחליף' }).click()
+  await expect(page.locator('.program-card h3')).toHaveText('A/B')
+  await expect(page.locator('.program-card-day')).toHaveCount(2)
+})
