@@ -19,9 +19,9 @@ from schemas import (
     CoachLinkCreate,
     CoachLinkPublic,
     CoachPublic,
-    TraineeWorkout,
     TraineeWorkoutDetail,
     UserPublic,
+    WorkoutSummary,
 )
 
 router = APIRouter()
@@ -224,15 +224,10 @@ def end_link(
     session.commit()
 
 
-# Only reads. The trainee's own list also ends a forgotten workout, and a coach looking must not change anything
-@router.get("/trainees/{trainee_id}/workouts", response_model=list[TraineeWorkout])
-def list_trainee_workouts(
-    since: AwareDatetime,
-    # Where the list stops: the coach's day screen asks for one day, not for everything after it
-    until: AwareDatetime | None = None,
-    trainee: User = Depends(get_coached_trainee),
-    session: Session = Depends(get_session),
-):
+def workout_summaries(session: Session, user_id: int, since: datetime, until: datetime | None = None):
+    """A user's workouts from `since`, newest first, each with its number of sets and total volume.
+
+    The coach's screen and the trainee's history both use it, so the two always show the same numbers."""
     workouts = (
         select(
             Workout.id,
@@ -244,13 +239,25 @@ def list_trainee_workouts(
         )
         # outer: a workout with only a readiness mark shows too, with zeros
         .join(WorkoutSet, col(WorkoutSet.workout_id) == Workout.id, isouter=True)
-        .where(Workout.user_id == trainee.id, Workout.started_at >= since, counts_as_training())
+        .where(Workout.user_id == user_id, Workout.started_at >= since.astimezone(timezone.utc), counts_as_training())
         .group_by(Workout.id)
         .order_by(col(Workout.started_at).desc())
     )
     if until is not None:
-        workouts = workouts.where(Workout.started_at < until)
+        workouts = workouts.where(Workout.started_at < until.astimezone(timezone.utc))
     return session.exec(workouts).all()
+
+
+# Only reads. The trainee's own list also ends a forgotten workout, and a coach looking must not change anything
+@router.get("/trainees/{trainee_id}/workouts", response_model=list[WorkoutSummary])
+def list_trainee_workouts(
+    since: AwareDatetime,
+    # Where the list stops: the coach's day screen asks for one day, not for everything after it
+    until: AwareDatetime | None = None,
+    trainee: User = Depends(get_coached_trainee),
+    session: Session = Depends(get_session),
+):
+    return workout_summaries(session, trainee.id, since, until)
 
 
 @router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=TraineeWorkoutDetail)

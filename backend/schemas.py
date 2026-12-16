@@ -165,8 +165,8 @@ class CoachLinkPublic(BaseModel):
     recent_workouts: list[datetime] = []
 
 
-class TraineeWorkout(BaseModel):
-    """One row in the coach's list of a trainee's workouts."""
+class WorkoutSummary(BaseModel):
+    """One workout in a history list: the trainee's own, or the coach's view of it."""
 
     id: int
     started_at: datetime

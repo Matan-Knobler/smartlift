@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import AwareDatetime
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
@@ -27,6 +28,7 @@ from schemas import (
     UserCreate,
     UserPublic,
     WorkoutSetCreate,
+    WorkoutSummary,
     WorkoutUpdate,
 )
 from security import (
@@ -264,6 +266,17 @@ def list_workouts(
         .where(Workout.user_id == user.id, Workout.started_at >= as_utc(since))
         .order_by(col(Workout.started_at))
     ).all()
+
+
+# The history screen: the user's own workouts with their totals, newest first
+@app.get("/workouts/history", response_model=list[WorkoutSummary])
+def list_workout_history(
+    since: AwareDatetime,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    find_active_workout(session, user)
+    return coaching.workout_summaries(session, user.id, since)
 
 
 # null when nothing is running, so the screen knows to show the Start button
