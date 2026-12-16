@@ -1,0 +1,118 @@
+"""Deleting an account: it takes everything of that user, and nothing of anyone else."""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, SQLModel, func, select
+
+import account
+from database import get_session
+from helpers import VALID_PROGRAM, VALID_SET, log_in
+from login_limiter import LoginLimiter
+from main import app
+
+# Every table delete_user_data knows about, plus the shared exercise library, which stays
+KNOWN_TABLES = {
+    "user", "exercise", "workout", "workoutset", "injury", "coachlink",
+    "coachnote", "program", "programday", "programexercise",
+}
+PASSWORD = {"password": "mypassword1"}
+
+
+@pytest.fixture(autouse=True)
+def fresh_delete_limiter(monkeypatch):
+    """Every test starts with no wrong passwords counted."""
+    monkeypatch.setattr(account, "delete_limiter", LoginLimiter())
+
+
+def count_rows() -> dict[str, int]:
+    """How many rows each table of the test database has."""
+    sessions = app.dependency_overrides[get_session]()
+    session: Session = next(sessions)
+    counts = {
+        name: session.exec(select(func.count()).select_from(table)).one()
+        for name, table in SQLModel.metadata.tables.items()
+    }
+    sessions.close()
+    return counts
+
+
+def linked_pair(coach: TestClient) -> TestClient:
+    """A coach and a trainee with something in every table. Returns the trainee's client."""
+    trainee = TestClient(app)
+    log_in(coach, "dana@example.com", "coach")
+    log_in(trainee)
+    code = coach.post("/coach-code").json()["coach_code"]
+    link_id = trainee.post("/coach-links", json={"code": code}).json()["id"]
+    coach.post(f"/coach-links/{link_id}/accept")
+    trainee_id = trainee.get("/me").json()["id"]
+
+    for person in (coach, trainee):
+        assert person.post("/sets", json=VALID_SET).status_code == 201
+        assert person.post("/injuries", json={"area": "knee"}).status_code == 201
+    assert trainee.post("/programs", json=VALID_PROGRAM).status_code == 201
+    assert coach.post(f"/trainees/{trainee_id}/programs", json=VALID_PROGRAM).status_code == 201
+    workout_id = trainee.get("/workouts/current").json()["id"]
+    note = {"text": "Good", "workout_id": workout_id}
+    assert coach.post(f"/trainees/{trainee_id}/notes", json=note).status_code == 201
+    return trainee
+
+
+def test_every_table_is_known():
+    # Fails when a new table is added and account deletion doesn't know about it
+    assert set(SQLModel.metadata.tables) == KNOWN_TABLES
+
+
+def test_trainee_delete_removes_all_their_rows(client):
+    trainee = linked_pair(client)
+    before = count_rows()
+    assert all(before.values()), before
+
+    assert trainee.post("/me/delete", json=PASSWORD).status_code == 204
+
+    # Only the coach's own set, workout and injury are left
+    assert count_rows() == {
+        **{name: 0 for name in KNOWN_TABLES},
+        "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1,
+    }
+    assert trainee.get("/me").status_code == 401
+    assert client.get("/coach-links").json() == []
+
+
+def test_coach_delete_takes_their_notes_and_plans_only(client):
+    trainee = linked_pair(client)
+
+    assert client.post("/me/delete", json=PASSWORD).status_code == 204
+
+    counts = count_rows()
+    assert (counts["user"], counts["coachlink"], counts["coachnote"]) == (1, 0, 0)
+    # The trainee's own plan and training stay
+    assert (counts["program"], counts["programday"], counts["programexercise"]) == (1, 1, 1)
+    assert (counts["workout"], counts["workoutset"], counts["injury"]) == (1, 1, 1)
+    assert trainee.get("/programs/current").status_code == 200
+
+
+def test_wrong_password_deletes_nothing(client):
+    log_in(client)
+    assert client.post("/me/delete", json={"password": "wrongpassword"}).status_code == 403
+    assert count_rows()["user"] == 1
+
+
+def test_too_many_wrong_passwords_are_blocked(client):
+    log_in(client)
+    for _ in range(5):
+        client.post("/me/delete", json={"password": "wrongpassword"})
+    answer = client.post("/me/delete", json=PASSWORD)
+    assert answer.status_code == 429
+    assert "Retry-After" in answer.headers
+    assert count_rows()["user"] == 1
+
+
+def test_needs_a_logged_in_user(client):
+    assert client.post("/me/delete", json=PASSWORD).status_code == 401
+
+
+def test_the_email_can_sign_up_again(client):
+    log_in(client)
+    client.post("/me/delete", json=PASSWORD)
+    log_in(client)
+    assert client.get("/me").status_code == 200

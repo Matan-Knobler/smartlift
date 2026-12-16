@@ -97,6 +97,14 @@ class UserPublic(BaseModel):
     coach_code: str | None
 
 
+class AccountDelete(BaseModel):
+    """What a client sends to delete the account: the password, to prove it is really the owner."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    password: str = Field(max_length=128)
+
+
 class LoginRequest(BaseModel):
     """What a client sends to log in."""
 

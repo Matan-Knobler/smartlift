@@ -11,6 +11,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+import account
 import coaching
 import injuries
 import notes
@@ -102,6 +103,7 @@ app.include_router(injuries.router)
 app.include_router(programs.router)
 app.include_router(templates.router)
 app.include_router(notes.router)
+app.include_router(account.router)
 
 
 @app.exception_handler(RequestValidationError)
