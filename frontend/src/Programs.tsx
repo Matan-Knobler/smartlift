@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import type { CoachNote, Exercise, Program, ProgramBody, ProgramProgress } from './types'
+import BackLink from './BackLink'
 import ExerciseDetails from './ExerciseDetails'
 import NotesList from './NotesList'
 import ProgramCard from './ProgramCard'
@@ -59,14 +59,12 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
       .then(() => setEditing(false))
   }
 
-  const toWorkouts = <Link className="join-skip" to="/">{t("toMyWorkouts")}</Link>
-
   if (failed) {
     return (
       <section className="programs">
+        <BackLink />
         <h2 role="alert">{t("programLoadFailed")}</h2>
         <button className="primary-button" onClick={() => { setFailed(false); load().catch(() => setFailed(true)) }}>{t("retry")}</button>
-        {toWorkouts}
       </section>
     )
   }
@@ -95,6 +93,7 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
 
   return (
     <section className="programs">
+      <BackLink />
       <h2>{t("programsTitle")}</h2>
       {fromCoach !== undefined && (
         <>
@@ -119,7 +118,6 @@ function Programs({ request, exercises, nameOf }: ProgramsProps) {
           <NotesList notes={notes} workoutDate={() => null} />
         </>
       )}
-      {toWorkouts}
       {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
     </section>
   )

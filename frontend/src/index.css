@@ -2677,3 +2677,10 @@ input:focus-visible {
 .program-link { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-top: 12px; padding: 0 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
 /* On a computer the workout screen is a grid that fits one screen exactly, so the card stays out of it. The account menu has the way in */
 @media (min-width: 900px) { .program-link { display: none; } }
+
+/* A link that looks like a button and doesn't stretch across the column */
+.back-link {
+  align-self: flex-start;
+  margin-bottom: 8px;
+  text-decoration: none;
+}
