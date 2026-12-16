@@ -5,7 +5,6 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path
-from pydantic import AwareDatetime
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
@@ -15,6 +14,7 @@ from auth import get_current_user
 from database import MAX_ID, get_session
 from models import CoachLink, Injury, User, Workout, WorkoutSet
 from schemas import (
+    QueryTime,
     NO_NUL,
     CoachLinkCreate,
     CoachLinkPublic,
@@ -264,9 +264,9 @@ def workout_summaries(session: Session, user_id: int, since: datetime, until: da
 # Only reads. The trainee's own list also ends a forgotten workout, and a coach looking must not change anything
 @router.get("/trainees/{trainee_id}/workouts", response_model=list[WorkoutSummary])
 def list_trainee_workouts(
-    since: AwareDatetime,
+    since: QueryTime,
     # Where the list stops: the coach's day screen asks for one day, not for everything after it
-    until: AwareDatetime | None = None,
+    until: QueryTime | None = None,
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):

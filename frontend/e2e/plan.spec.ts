@@ -32,4 +32,11 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
   await page.locator('.plan-head').click()
   await expect(page.locator('.plan-item')).toHaveCount(2)
   await expect(page.locator('.plan-item.done')).toHaveCount(1)
+
+  // On a short screen a tap on an exercise brings the add button into view
+  await page.setViewportSize({ width: 390, height: 420 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(page.locator('.add-form .primary-button')).not.toBeInViewport()
+  await page.locator('.plan-item').nth(1).click()
+  await expect(page.locator('.add-form .primary-button')).toBeInViewport({ ratio: 1 })
 })

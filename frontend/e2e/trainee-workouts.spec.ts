@@ -100,6 +100,45 @@ test('a coach goes from a trainee\'s week to one day of it', async ({ page, play
   await expect(page.locator('.workout-row')).toBeVisible()
 })
 
+test('a coach writes a note on one exercise, and the trainee reads which exercise it is about', async ({ page, playwright }) => {
+  const { trainee, traineeId } = await coachWithTrainee(page, playwright)
+
+  await page.goto(`/trainee/${traineeId}/day/${today()}`)
+  const line = page.locator('.day-workout').nth(0).locator('.exercise-line').nth(0)
+  await line.locator('summary').click()
+  await line.getByRole('button', { name: 'הערה על התרגיל' }).click()
+  await line.locator('textarea').fill('גב ישר')
+  await line.getByRole('button', { name: 'שלח הערה' }).click()
+  await expect(line.getByRole('status')).toHaveText('✓ ההערה נשלחה')
+
+  const [note] = await (await trainee.get(`${API}/notes`)).json()
+  expect(note.text).toBe('גב ישר')
+  expect(note.exercise_id).not.toBeNull()
+  expect(note.workout_id).not.toBeNull()
+
+  await page.getByRole('link', { name: 'חזור' }).click()
+  await expect(page.locator('.notes-list small')).toContainText('על התרגיל')
+})
+
+test('the trainee sees the note while doing that exercise', async ({ page, playwright, browser }) => {
+  const { trainee, traineeId } = await coachWithTrainee(page, playwright)
+  const [squat] = await (await trainee.get(`${API}/exercises`)).json()
+  await api(page.request.post(`${API}/trainees/${traineeId}/notes`, { data: { text: 'גב ישר', exercise_id: squat.id } }))
+
+  // The trainee's own browser, with their login. Their second workout is still running
+  const context = await browser.newContext({ storageState: await trainee.storageState() })
+  const screen = await context.newPage()
+  await screen.goto('/')
+  await expect(screen.locator('.exercise-choice')).toBeVisible()
+  await expect(screen.locator('.exercise-tip')).toHaveCount(0)
+  await screen.locator('.exercise-choice').click()
+  await screen.locator('.search-input').fill(squat.name_he ?? squat.name)
+  await screen.locator('.picker-option').first().click()
+  await screen.locator('.details-action .primary-button').click()
+  await expect(screen.locator('.exercise-tip')).toContainText('גב ישר')
+  await context.close()
+})
+
 test('an address that is not a day, or not a trainee of this coach, is handled', async ({ page, playwright }) => {
   const { traineeId } = await coachWithTrainee(page, playwright)
 

@@ -120,7 +120,8 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
       {notes.length > 0 && (
         <>
           <h2>{t("notesFromCoach")}</h2>
-          <NotesList notes={notes} workoutDate={() => null} />
+          <NotesList notes={notes} workoutDate={() => null}
+            exerciseName={(id) => { const found = byId.get(id); return found ? nameOf(found) : null }} />
         </>
       )}
       {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}

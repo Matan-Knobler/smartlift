@@ -1,12 +1,14 @@
-from datetime import datetime
-from typing import Literal
+from datetime import datetime, timezone
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from database import MAX_ID
 
 # Any text without the NUL character (code 0). SQLite accepts it, PostgreSQL text can't hold it
 NO_NUL = r"^[^\x00]*$"
+# A time from the address bar. A year like 1 or 9999 overflows when it is moved to UTC, and the server answered 500
+QueryTime = Annotated[AwareDatetime, Field(ge=datetime(1900, 1, 1, tzinfo=timezone.utc), le=datetime(9000, 1, 1, tzinfo=timezone.utc))]
 
 
 class WorkoutSetCreate(BaseModel):

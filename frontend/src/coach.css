@@ -151,6 +151,8 @@
 .exercise-line[open] summary::after { transform: rotate(90deg); }
 [dir="rtl"] .exercise-line[open] summary::after { transform: rotate(90deg); }
 .exercise-line li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.exercise-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 14px; }
+.exercise-note .link-button { min-height: 44px; margin-inline-start: auto; }
 .trainee-screen > .primary-button { width: 100%; margin-top: 8px; }
 /* The title is the only place the whole address shows, so it wraps instead of being cut */
 .trainee-screen h1 .email { flex-wrap: wrap; line-height: 1.35; }

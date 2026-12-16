@@ -2685,6 +2685,11 @@ input:focus-visible {
   text-decoration: none;
 }
 
+/* The coach's note on this exercise. Two lines at most until tapped, so the form stays in reach */
+.exercise-tip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; width: 100%; padding: 4px 6px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.exercise-tip.open { display: block; }
+.exercise-tip strong { color: var(--accent); }
+
 /* What was done in this exercise the previous time, under the exercise choice */
 .last-time { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; color: var(--muted); }
 .last-time-label { flex: none; }
@@ -2695,3 +2700,6 @@ input:focus-visible {
 .last-time-set[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-raised); }
 .last-time-set:active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) { .last-time-set:active { transform: none; } }
+
+/* Floats above the screen, so it moves nothing when it comes and goes */
+.server-waking { position: fixed; top: 12px; inset-inline: 16px; z-index: 30; max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgb(6 40 46 / 0.25); text-align: center; }

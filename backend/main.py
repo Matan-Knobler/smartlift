@@ -7,7 +7,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import AwareDatetime
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
@@ -25,6 +24,7 @@ from schemas import (
     ExerciseDetail,
     ExerciseSummary,
     LoginRequest,
+    QueryTime,
     UserCreate,
     UserPublic,
     WorkoutDetail,
@@ -272,9 +272,9 @@ def list_workouts(
 # The history screen: the user's own workouts with their totals, newest first
 @app.get("/workouts/history", response_model=list[WorkoutSummary])
 def list_workout_history(
-    since: AwareDatetime,
+    since: QueryTime,
     # The day screen asks for one day, so it also says where to stop
-    until: AwareDatetime | None = None,
+    until: QueryTime | None = None,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):

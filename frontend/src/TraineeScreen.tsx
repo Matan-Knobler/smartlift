@@ -193,7 +193,8 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
         )}
         {notes === undefined ? null : notes.length === 0
           ? <p className="status">{t("notesNone")}</p>
-          : <NotesList notes={notes} workoutDate={workoutDate} />}
+          : <NotesList notes={notes} workoutDate={workoutDate}
+              exerciseName={(id) => { const found = byId.get(id); return found ? nameOf(found) : null }} />}
       </section>
       {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
       {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}

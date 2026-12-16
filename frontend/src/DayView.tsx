@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { describeSet, describeTotals } from './describeSet'
 import { CHECK, TROPHY } from './icons'
+import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
 import type { Exercise, TraineeSet, TraineeWorkout } from './types'
 import './coach.css'
@@ -20,6 +21,8 @@ type DayViewProps = {
   // An exercise's name in the current language
   nameOf: (exercise: Exercise) => string
   request: (path: string, options?: RequestInit) => Promise<Response>
+  // Sends a note about one exercise of one workout. Only a coach's view has it
+  onNote?: (text: string, workoutId: number, exerciseId: number) => Promise<unknown>
 }
 
 // The sets of one workout, each exercise with its sets, in the order the trainee did them
@@ -49,11 +52,14 @@ function SetMark({ record }: { record: boolean }) {
 }
 
 // One day, the same for a trainee looking back and for their coach: each workout of it on its own, earliest first, each exercise folded to one line
-function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request }: DayViewProps) {
+function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request, onNote }: DayViewProps) {
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; sets: Record<number, TraineeSet[]> } | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [failed, setFailed] = useState(false)
+  // The exercise a note is being written on, and the ones already written on. Keys are "workout:exercise"
+  const [noteFor, setNoteFor] = useState<string | null>(null)
+  const [sent, setSent] = useState<string[]>([])
 
   const load = useCallback(() => {
     const start = new Date(dayStart)
@@ -128,6 +134,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
             {groupByExercise(sets).map(([exerciseId, exerciseSets]) => {
               const exercise = exercises.find((item) => item.id === exerciseId)
               const best = bestOf(exerciseSets)
+              const noteKey = `${workout.id}:${exerciseId}`
               return (
                 <details key={exerciseId} className="exercise-line">
                   <summary>
@@ -145,6 +152,17 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                       </li>
                     ))}
                   </ul>
+                  {onNote && (noteFor === noteKey ? (
+                    <NoteForm
+                      onSave={(text) => onNote(text, workout.id, exerciseId).then(() => setSent((keys) => [...keys, noteKey]))}
+                      onClose={() => setNoteFor(null)}
+                    />
+                  ) : (
+                    <div className="exercise-note">
+                      {sent.includes(noteKey) && <span role="status">{t("noteSent")}</span>}
+                      <button type="button" className="link-button" onClick={() => setNoteFor(noteKey)}>{t("noteExerciseAdd")}</button>
+                    </div>
+                  ))}
                 </details>
               )
             })}

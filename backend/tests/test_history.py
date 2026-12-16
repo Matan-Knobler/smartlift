@@ -71,3 +71,11 @@ def test_the_sets_of_another_users_workout_are_refused(client):
     log_in(other, "ron@example.com")
     assert other.get(f"/workouts/history/{workout_id}").status_code == 404
     assert client.get("/workouts/history/999999").status_code == 404
+
+
+def test_a_date_far_outside_the_calendar_is_refused_not_a_crash(client):
+    log_in(client)
+    # Moving either of these to UTC leaves the years Python can hold
+    for extreme in ["0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-14:00"]:
+        assert client.get("/workouts/history", params={"since": extreme}).status_code == 422
+        assert client.get("/workouts/history", params={"since": LONG_AGO, "until": extreme}).status_code == 422

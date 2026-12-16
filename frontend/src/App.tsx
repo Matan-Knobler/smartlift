@@ -18,6 +18,7 @@ import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
 import SetGroups from './SetGroups'
 import LastTime from './LastTime'
+import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
 import { useRest } from './useRest'
 import { dayFromKey, greetingKey, startOfWeek } from './time'
@@ -317,6 +318,17 @@ function App() {
     setReps(String(plannedReps))
   }, [])
 
+  const addButton = useRef<HTMLButtonElement>(null)
+
+  // Brings the add button into view, only if it is off screen
+  const showAddButton = useCallback(() => {
+    // Waits a frame: the list that was tapped closes first, and that moves the button
+    requestAnimationFrame(() => {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      addButton.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest" })
+    })
+  }, [])
+
   function handleLogin(loggedInUser: User) {
     // Shows "loading" until the new user's sets arrive
     setLoading(true)
@@ -610,7 +622,12 @@ function App() {
           {dayStart === undefined
             ? <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
             : <DayView key={dayStart} path={`/trainees/${traineeId}/workouts`} backTo={`/trainee/${traineeId}`}
-                notFoundMessage={t("traineeNotLinked")} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request} />}
+                notFoundMessage={t("traineeNotLinked")} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request}
+                onNote={(text, workoutId, exerciseId) => request(`/trainees/${traineeId}/notes`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text, workout_id: workoutId, exercise_id: exerciseId }),
+                })} />}
         </Suspense>
       )}
       {user && joinCode !== undefined && (
@@ -688,7 +705,7 @@ function App() {
               {workout && (
                 <Suspense fallback={null}>
                   <PlanCard key={workout.id} request={request} workoutId={workout.id} sets={workoutSets} exercises={exercises}
-                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} />
+                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} onPicked={showAddButton} />
                 </Suspense>
               )}
               {/* Looks like a field, but opens the full exercise list */}
@@ -699,6 +716,9 @@ function App() {
                   <path d="M15 6l-6 6 6 6" />
                 </svg>
               </button>
+              {workout && user.role === "trainee" && (
+                <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
+              )}
               {exerciseId !== "" && (
                 <LastTime request={request} exerciseId={exerciseId} workoutId={workout?.id ?? null}
                   weight={weight}
@@ -712,7 +732,7 @@ function App() {
                 <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
                 <Stepper label={t("repsLabel")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
               </div>
-              <button className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
+              <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
                 {t("addButton")}
               </button>
               {/* Says what is still missing, so a grayed-out button never looks broken */}

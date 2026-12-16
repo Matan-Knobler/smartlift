@@ -15,11 +15,13 @@ type PlanCardProps = {
   formEmpty: boolean
   // Puts an exercise and its numbers in the form. Adding the set still takes a tap on the add button
   onFill: (exerciseId: number, weight: number | null, reps: number) => void
+  // The user tapped an exercise in the list, so the screen can show where the set is added
+  onPicked: () => void
 }
 
 // The program of the running workout: what is next, and on demand everything planned for the day.
 // It suggests an order and never forces one, so a taken machine only means tapping another exercise
-function PlanCard({ request, workoutId, sets, exercises, nameOf, formEmpty, onFill }: PlanCardProps) {
+function PlanCard({ request, workoutId, sets, exercises, nameOf, formEmpty, onFill, onPicked }: PlanCardProps) {
   const { t } = useTranslation()
   const [programs, setPrograms] = useState<Program[] | null>(null)
   const [choice, setChoice] = useState<PlanChoice | null>(() => loadChoice(workoutId))
@@ -149,7 +151,7 @@ function PlanCard({ request, workoutId, sets, exercises, nameOf, formEmpty, onFi
             {items.map((item, index) => (
               <li key={index}>
                 <button type="button" className={item.done >= item.sets ? "plan-item done" : "plan-item"}
-                  onClick={() => { fill(item); setOpen(false) }}>
+                  onClick={() => { fill(item); setOpen(false); onPicked() }}>
                   <span className="plan-name">{nameById(item.exercise_id)}</span>
                   <small>
                     {item.done >= item.sets ? t("programDone") : t("programSetsDone", { done: item.done, sets: item.sets })}

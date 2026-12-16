@@ -24,3 +24,8 @@
 @media (min-width: 900px) {
   .plan-panel { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 4; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: 0 16px 40px rgb(6 40 46 / 0.25); }
 }
+
+/* Room for the bottom bar when a tap in the plan scrolls to the button */
+.add-form > .primary-button {
+  scroll-margin-bottom: 110px;
+}

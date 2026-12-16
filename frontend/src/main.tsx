@@ -4,12 +4,14 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import './i18n'
 import App from './App.tsx'
+import ServerWaking from './ServerWaking'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* Gives each screen its own address, so the phone's back button and a refresh work */}
     <BrowserRouter>
       <App />
+      <ServerWaking />
     </BrowserRouter>
   </StrictMode>,
 )
