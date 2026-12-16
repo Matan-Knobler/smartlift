@@ -188,8 +188,8 @@ class TraineeSet(BaseModel):
     is_record: bool
 
 
-class TraineeWorkoutDetail(BaseModel):
-    """What opens when the coach taps a workout."""
+class WorkoutDetail(BaseModel):
+    """What opens when a day is opened, by the trainee or by their coach."""
 
     sets: list[TraineeSet]
 

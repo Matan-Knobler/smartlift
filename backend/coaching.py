@@ -19,7 +19,7 @@ from schemas import (
     CoachLinkCreate,
     CoachLinkPublic,
     CoachPublic,
-    TraineeWorkoutDetail,
+    WorkoutDetail,
     UserPublic,
     WorkoutSummary,
 )
@@ -224,6 +224,19 @@ def end_link(
     session.commit()
 
 
+def workout_detail(session: Session, user_id: int, workout_id: int):
+    """One workout's sets, in the order they were done. Only for the user the workout belongs to.
+
+    Someone else's workout answers like one that doesn't exist, so ids can't be probed."""
+    workout = session.get(Workout, workout_id)
+    if workout is None or workout.user_id != user_id:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    sets = session.exec(
+        select(WorkoutSet).where(WorkoutSet.workout_id == workout.id).order_by(col(WorkoutSet.id))
+    ).all()
+    return {"sets": sets}
+
+
 def workout_summaries(session: Session, user_id: int, since: datetime, until: datetime | None = None):
     """A user's workouts from `since`, newest first, each with its number of sets and total volume.
 
@@ -260,17 +273,10 @@ def list_trainee_workouts(
     return workout_summaries(session, trainee.id, since, until)
 
 
-@router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=TraineeWorkoutDetail)
+@router.get("/trainees/{trainee_id}/workouts/{workout_id}", response_model=WorkoutDetail)
 def read_trainee_workout(
     workout_id: int = Path(ge=1, le=MAX_ID),
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):
-    workout = session.get(Workout, workout_id)
-    # The link is with this trainee, so a workout of anyone else is refused even though the link is fine
-    if workout is None or workout.user_id != trainee.id:
-        raise HTTPException(status_code=404, detail="Workout not found")
-    sets = session.exec(
-        select(WorkoutSet).where(WorkoutSet.workout_id == workout.id).order_by(col(WorkoutSet.id))
-    ).all()
-    return {"sets": sets}
+    return workout_detail(session, trainee.id, workout_id)

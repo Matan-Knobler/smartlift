@@ -36,7 +36,7 @@ const Programs = lazy(() => import('./Programs'))
 const History = lazy(() => import('./History'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
-const TraineeDay = lazy(() => import('./TraineeDay'))
+const DayView = lazy(() => import('./DayView'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -538,13 +538,16 @@ function App() {
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
   // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
   const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
-  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && pathname !== "/history" && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
   // Only a trainee has programs. A coach who types this address lands on their trainees
   const onPrograms = user?.role === "trainee" && matchPath("/programs", pathname) !== null
   // Trainees and coaches both train, so both have a history
-  const onHistory = user !== null && matchPath("/history", pathname) !== null
+  const historyDayPage = user !== null ? matchPath("/history/:date", pathname) : null
+  const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
+  // Like the coach's day screen: a day that doesn't exist shows the list instead
+  const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
   const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && joinCode === undefined
 
   return (
@@ -598,7 +601,8 @@ function App() {
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {dayStart === undefined
             ? <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
-            : <TraineeDay key={dayStart} traineeId={Number(traineeId)} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request} />}
+            : <DayView key={dayStart} path={`/trainees/${traineeId}/workouts`} backTo={`/trainee/${traineeId}`}
+                notFoundMessage={t("traineeNotLinked")} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}
       {user && joinCode !== undefined && (
@@ -616,9 +620,12 @@ function App() {
           <Programs request={request} exercises={exercises} nameOf={displayName} />
         </Suspense>
       )}
-      {onHistory && (
+      {onHistory && user && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <History request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
+          {historyDayStart === undefined
+            ? <History request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
+            : <DayView key={historyDayStart} path="/workouts/history" backTo="/history"
+                notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}

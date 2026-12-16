@@ -51,3 +51,23 @@ def test_needs_a_login_and_a_time_with_a_zone(client):
     for bad in ("2026-01-01T00:00:00", "x"):
         assert client.get("/workouts/history", params={"since": bad}).status_code == 422
     assert client.get("/workouts/history").status_code == 422
+
+
+def test_one_day_and_its_sets(client):
+    log_in(client)
+    workout_id = workout(client, 50, 60)
+    response = client.get("/workouts/history", params={"since": LONG_AGO, "until": "2001-01-01T00:00:00Z"})
+    assert response.json() == []
+    detail = client.get(f"/workouts/history/{workout_id}")
+    assert detail.status_code == 200
+    assert [row["weight_kg"] for row in detail.json()["sets"]] == [50, 60]
+
+
+def test_the_sets_of_another_users_workout_are_refused(client):
+    log_in(client)
+    workout_id = workout(client, 50)
+    assert TestClient(app).get(f"/workouts/history/{workout_id}").status_code == 401
+    other = TestClient(app)
+    log_in(other, "ron@example.com")
+    assert other.get(f"/workouts/history/{workout_id}").status_code == 404
+    assert client.get("/workouts/history/999999").status_code == 404

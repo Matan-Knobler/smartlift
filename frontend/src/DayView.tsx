@@ -7,8 +7,13 @@ import ReadinessTag from './ReadinessTag'
 import type { Exercise, TraineeSet, TraineeWorkout } from './types'
 import './coach.css'
 
-type TraineeDayProps = {
-  traineeId: number
+type DayViewProps = {
+  // Where the day's workouts come from. One workout's sets are under the same address, at /{id}
+  path: string
+  // Where the back button leads: the list the day was opened from
+  backTo: string
+  // What to say when the server answers that there is nothing here for this user
+  notFoundMessage: string
   // Local midnight at the start of the day, in milliseconds. A number, so a new render never looks like a new day
   dayStart: number
   exercises: Exercise[]
@@ -43,11 +48,11 @@ function SetMark({ record }: { record: boolean }) {
   )
 }
 
-// What a coach sees of one day: each workout of it on its own, earliest first, each exercise folded to one line
-function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: TraineeDayProps) {
+// One day, the same for a trainee looking back and for their coach: each workout of it on its own, earliest first, each exercise folded to one line
+function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request }: DayViewProps) {
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; sets: Record<number, TraineeSet[]> } | null>(null)
-  const [notLinked, setNotLinked] = useState(false)
+  const [notFound, setNotFound] = useState(false)
   const [failed, setFailed] = useState(false)
 
   const load = useCallback(() => {
@@ -55,7 +60,7 @@ function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: Trainee
     const end = new Date(start)
     end.setDate(end.getDate() + 1)
     const range = `since=${encodeURIComponent(start.toISOString())}&until=${encodeURIComponent(end.toISOString())}`
-    request(`/trainees/${traineeId}/workouts?${range}`)
+    request(`${path}?${range}`)
       .then((response) => response.json())
       .then(async (workouts: TraineeWorkout[]) => {
         // The server sends the newest first, and a day reads from the morning on
@@ -63,24 +68,24 @@ function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: Trainee
         // All at once: the day is one screen, so there is no reason to wait for one workout before asking for the next
         const details: { sets: TraineeSet[] }[] = await Promise.all(
           earliestFirst.map((workout) =>
-            request(`/trainees/${traineeId}/workouts/${workout.id}`).then((response) => response.json())))
+            request(`${path}/${workout.id}`).then((response) => response.json())))
         setLoaded({
           workouts: earliestFirst,
           sets: Object.fromEntries(earliestFirst.map((workout, index) => [workout.id, details[index].sets])),
         })
       })
-      .catch((caught: Error) => (caught.message === "404" ? setNotLinked(true) : setFailed(true)))
-  }, [request, traineeId, dayStart])
+      .catch((caught: Error) => (caught.message === "404" ? setNotFound(true) : setFailed(true)))
+  }, [request, path, dayStart])
 
   useEffect(load, [load])
 
-  const back = <Link className="trainee-back" to={`/trainee/${traineeId}`}>{t("back")}</Link>
+  const back = <Link className="trainee-back" to={backTo}>{t("back")}</Link>
 
-  if (notLinked) {
+  if (notFound) {
     return (
       <section className="trainee-screen">
         {back}
-        <h1>{t("traineeNotLinked")}</h1>
+        <h1>{notFoundMessage}</h1>
       </section>
     )
   }
@@ -150,4 +155,4 @@ function TraineeDay({ traineeId, dayStart, exercises, nameOf, request }: Trainee
   )
 }
 
-export default TraineeDay
+export default DayView

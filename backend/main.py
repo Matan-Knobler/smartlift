@@ -27,6 +27,7 @@ from schemas import (
     LoginRequest,
     UserCreate,
     UserPublic,
+    WorkoutDetail,
     WorkoutSetCreate,
     WorkoutSummary,
     WorkoutUpdate,
@@ -272,11 +273,22 @@ def list_workouts(
 @app.get("/workouts/history", response_model=list[WorkoutSummary])
 def list_workout_history(
     since: AwareDatetime,
+    # The day screen asks for one day, so it also says where to stop
+    until: AwareDatetime | None = None,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     find_active_workout(session, user)
-    return coaching.workout_summaries(session, user.id, since)
+    return coaching.workout_summaries(session, user.id, since, until)
+
+
+@app.get("/workouts/history/{workout_id}", response_model=WorkoutDetail)
+def read_workout_history(
+    workout_id: int = Path(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    return coaching.workout_detail(session, user.id, workout_id)
 
 
 # null when nothing is running, so the screen knows to show the Start button
