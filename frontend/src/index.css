@@ -1773,7 +1773,7 @@ button:disabled {
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--orange);
+  color: #9a3412; /* darker than --orange: 5.4:1 or more on the tag's tinted background on every surface */
   background: color-mix(in srgb, var(--orange) 12%, transparent);
   border-radius: 12px;
 }

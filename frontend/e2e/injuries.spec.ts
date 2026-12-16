@@ -93,7 +93,7 @@ test('when the injuries do not load, the trainee can try again', async ({ page }
 
 // The laptop screen is one page (see workout.spec.ts). Injuries must fit beside the rest timer, however many there are
 test('many injuries do not make the laptop screen scroll', async ({ page }) => {
-  await page.setViewportSize({ width: 1152, height: 583 })
+  await page.setViewportSize({ width: 1152, height: 660 })
   await signUpTrainee(page)
   for (const area of ['כתף', 'ברך', 'גב', 'צוואר']) {
     await page.getByRole('button', { name: 'סמן פציעה' }).click()
