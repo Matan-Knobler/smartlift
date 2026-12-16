@@ -8,6 +8,7 @@ from sqlmodel import Session, col, func, select
 
 from coaching import get_coached_trainee, require_role
 from database import MAX_ID, get_session
+from limits import NOTES_PER_DAY, check_daily_limit
 from models import CoachLink, CoachNote, Exercise, User, Workout
 from schemas import NoteIn, NotePublic
 
@@ -67,6 +68,8 @@ def add_note(
     if already_saved is not None:
         response.status_code = 200
         return already_saved
+    # Counted for the coach across all their trainees, so more trainees doesn't mean more notes
+    check_daily_limit(session, CoachNote, CoachNote.coach_id == coach_id, limit=NOTES_PER_DAY)
     # The workout must be this trainee's, so a coach cannot point a note at somebody else's data
     if body.workout_id is not None:
         workout = session.get(Workout, body.workout_id)

@@ -20,6 +20,7 @@ import templates
 from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import MAX_ID, engine, get_session, run_migrations
+from limits import BodySizeLimit
 from login_limiter import LoginLimiter
 from models import Exercise, User, Workout, WorkoutSet
 from schemas import (
@@ -67,6 +68,8 @@ def docs_settings(secure: bool) -> dict:
 # COOKIE_SECURE is false only on localhost, so it also tells us whether this is development
 app = FastAPI(lifespan=lifespan, **docs_settings(COOKIE_SECURE))
 
+# Added before CORS so CORS wraps it: a refused big request still gets the headers the browser needs to read the 413
+app.add_middleware(BodySizeLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL],

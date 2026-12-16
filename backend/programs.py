@@ -13,10 +13,18 @@ from sqlmodel import Session, col, select
 from auth import get_current_user
 from coaching import get_coached_trainee, require_role
 from database import get_session
+from limits import PROGRAM_SAVES_PER_DAY, check_daily_limit
 from models import CoachLink, Exercise, Program, ProgramDay, ProgramExercise, User, WorkoutSet
 from schemas import ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramProgress, ProgramPublic
 
 router = APIRouter()
+
+
+def same_side(coach_id: int | None):
+    """Plans from this coach, or the trainee's own when coach_id is None.
+
+    An empty coach is not equal to an empty coach in SQL, so "no coach" is asked with is_(None)."""
+    return col(Program.coach_id).is_(None) if coach_id is None else Program.coach_id == coach_id
 
 
 def replace_program(session: Session, trainee_id: int, coach_id: int | None, body: ProgramIn) -> Program:
@@ -29,16 +37,18 @@ def replace_program(session: Session, trainee_id: int, coach_id: int | None, bod
     found = set(session.exec(select(Exercise.id).where(col(Exercise.id).in_(wanted))))
     if found != wanted:
         raise HTTPException(status_code=422, detail="Unknown exercise")
+    # Every save keeps the old plan as history, so saving in a loop would fill the database.
+    # Counted per side: a coach's saves don't use up the trainee's own, or the other way round
+    check_daily_limit(session, Program, Program.trainee_id == trainee_id, same_side(coach_id),
+                      limit=PROGRAM_SAVES_PER_DAY)
 
     now = datetime.now(timezone.utc)
-    # An empty coach is not equal to an empty coach in SQL, so "no coach" is asked with is_(None)
-    same_side = col(Program.coach_id).is_(None) if coach_id is None else Program.coach_id == coach_id
     try:
         # One statement, no matter whether there is an old plan. It runs before the insert below,
         # because the index allows only one current plan
         session.exec(
             update(Program)
-            .where(Program.trainee_id == trainee_id, same_side, col(Program.replaced_at).is_(None))
+            .where(Program.trainee_id == trainee_id, same_side(coach_id), col(Program.replaced_at).is_(None))
             .values(replaced_at=now)
         )
         program = Program(trainee_id=trainee_id, coach_id=coach_id, name=body.name, created_at=now)
