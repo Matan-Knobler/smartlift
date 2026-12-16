@@ -15,6 +15,12 @@
 .program-exercise-open img { width: 44px; height: 44px; flex: none; border-radius: 10px; object-fit: cover; background: var(--surface-raised); }
 .program-exercise-open span { flex: 1; overflow-wrap: anywhere; }
 .program-card-day small { color: var(--muted); font-size: 15px; white-space: nowrap; }
+/* With progress there is no room for all of it in one line on a phone, so the name gets its own */
+.program-exercise-open:has(.program-status) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; row-gap: 2px; }
+.program-exercise-open:has(.program-status) img { grid-column: 1; grid-row: 1 / span 2; }
+.program-exercise-open:has(.program-status) span { grid-column: 2 / -1; }
+.program-exercise-open:has(.program-status) small { grid-column: 2; }
+.program-exercise-open:has(.program-status) .program-status { grid-column: 3; }
 /* Green says it came from a coach, like the other consistency marks. The trainee's own plan is plain */
 .program-tag { flex: none; padding: 4px 10px; border-radius: 12px; background: var(--surface-raised); color: var(--muted); font-size: 13px; font-weight: 600; }
 .program-tag.coach { color: var(--purple-text); }
