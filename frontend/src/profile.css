@@ -1,8 +1,18 @@
-.profile-form { display: grid; gap: 14px; max-width: 420px; margin: 24px auto; }
+.profile-form { display: grid; gap: 14px; max-width: 440px; margin: 24px auto; }
+.profile-form .back-link { justify-self: start; }
 .profile-form h2 { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; }
 .profile-intro { margin: 0; color: var(--muted); text-wrap: pretty; }
-.profile-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
-.profile-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.profile-form .primary-button { min-height: 52px; margin-top: 8px; font-size: 17px; border-radius: 999px; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
-.profile-form .primary-button:active { transform: scale(0.97); }
-.profile-skip { color: var(--muted); font-weight: 600; background: transparent; }
+/* A fieldset refuses to shrink below its content unless told to */
+.profile-card { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 8px 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+.profile-card legend { float: inline-start; width: 100%; padding: 8px 0 0; font-size: 17px; font-weight: 600; }
+.profile-form label, .profile-goal { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.profile-form input, .profile-form select { background: var(--bg); border-radius: 12px; }
+.profile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.profile-goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.profile-goals button { padding: 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 12px; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.profile-goals button[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.profile-goals button:active, .profile-form .primary-button:active { transform: scale(0.97); }
+.profile-form .primary-button { min-height: 52px; margin-top: 4px; font-size: 17px; border-radius: 999px; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.profile-saved { min-height: 20px; margin: -6px 0 0; text-align: center; font-weight: 600; color: var(--accent); }
+.profile-skip { min-height: 48px; color: var(--accent); font-weight: 600; background: transparent; border: 1px solid var(--border); border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .profile-form button { transition: none; } }

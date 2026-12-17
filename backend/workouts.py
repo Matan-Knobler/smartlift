@@ -121,7 +121,8 @@ def create_workout(
     return start_workout(session, user)
 
 
-# The user's workouts that started at or after `since`, oldest first.
+# The user's training since `since`, oldest first. A workout that was only started is left out,
+# so its day isn't marked and can't be opened to an empty screen.
 # The week strip asks from Sunday; a monthly summary will ask from the 1st
 @router.get("/workouts", response_model=list[Workout])
 def list_workouts(
@@ -133,7 +134,7 @@ def list_workouts(
     find_active_workout(session, user)
     return session.exec(
         select(Workout)
-        .where(Workout.user_id == user.id, Workout.started_at >= as_utc(since))
+        .where(Workout.user_id == user.id, Workout.started_at >= as_utc(since), coaching.counts_as_training())
         .order_by(col(Workout.started_at))
     ).all()
 

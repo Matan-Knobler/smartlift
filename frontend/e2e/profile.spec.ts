@@ -17,8 +17,8 @@ test('a new user fills in the profile and it is saved', async ({ page }) => {
   await page.getByLabel('מין').selectOption('undisclosed')
   await page.getByLabel('גובה').fill('178')
   await page.getByLabel('משקל').fill('80.5')
-  await page.getByLabel('מטרה').selectOption('bulk')
-  await page.getByRole('button', { name: 'שמירה' }).click()
+  await page.getByRole('button', { name: 'עלייה במסה' }).click()
+  await page.getByRole('button', { name: 'שמירה', exact: true }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
   const saved = await (await page.request.get(`${API}/profile`)).json()
@@ -32,4 +32,35 @@ test('a new user can skip the profile', async ({ page }) => {
 
   const saved = await (await page.request.get(`${API}/profile`)).json()
   expect(Object.values(saved).every((value) => value === null)).toBe(true)
+})
+
+test('my profile opens from the menu with the saved details, and changing one keeps the rest', async ({ page }) => {
+  await signUp(page)
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await page.request.put(`${API}/profile`, { data: { name: 'מתן', height_cm: 178, weight_kg: 80, goal: 'cut' } })
+
+  await page.getByRole('button', { name: 'חשבון' }).click()
+  await page.getByRole('link', { name: 'הפרופיל שלי' }).click()
+  await expect(page.getByLabel('שם')).toHaveValue('מתן')
+  await expect(page.getByLabel('משקל')).toHaveValue('80')
+  await expect(page.getByRole('button', { name: 'חיטוב' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'דלג' })).toHaveCount(0)
+
+  await page.getByLabel('גובה').fill('180')
+  await page.getByRole('button', { name: 'שמירה', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('הפרטים נשמרו')
+
+  const saved = await (await page.request.get(`${API}/profile`)).json()
+  expect(saved).toMatchObject({ name: 'מתן', height_cm: 180, weight_kg: 80, goal: 'cut' })
+})
+
+test('when the profile does not load, no empty form is shown that could erase it', async ({ page }) => {
+  await signUp(page)
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await page.route('**/profile', (route) =>
+    route.request().resourceType() === 'document' ? route.continue() : route.fulfill({ status: 500 }))
+  await page.getByRole('button', { name: 'חשבון' }).click()
+  await page.getByRole('link', { name: 'הפרופיל שלי' }).click()
+  await expect(page.getByRole('alert')).toContainText('לא הצלחנו לטעון את הפרופיל')
+  await expect(page.getByRole('button', { name: 'שמירה', exact: true })).toHaveCount(0)
 })

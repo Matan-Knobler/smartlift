@@ -363,7 +363,7 @@
     "planChange": "להחליף יום או תוכנית",
     "programSetsDone": "{{done}} מתוך {{sets}} סטים",
   "profileTitle": "כמה פרטים עליך",
-  "profileIntro": "ככל שנכיר אותך טוב יותר, נדייק את היעדים שלך ונעזור לך להגיע אליהם. הכל רשות.",
+  "profileIntro": "ככל שנכיר אותך טוב יותר, נדייק את היעדים שלך ונעזור לך להגיע אליהם.",
   "profileError": "לא הצלחנו לשמור. נסה שוב",
   "profileName": "שם",
   "profileBirthYear": "שנת לידה",
@@ -378,7 +378,12 @@
   "profileGoal": "מטרה",
   "goal_bulk": "עלייה במסה",
   "goal_cut": "חיטוב",
-  "goal_maintain": "שמירה",
+  "goal_maintain": "שמירה על משקל",
   "profileSave": "שמירה",
-  "profileSkip": "דלג"
+  "profileSkip": "דלג",
+  "myProfile": "הפרופיל שלי",
+  "profileAboutYou": "עליך",
+  "profileBody": "גוף ומטרה",
+  "profileSaved": "הפרטים נשמרו",
+  "profileLoadError": "לא הצלחנו לטעון את הפרופיל"
 }

@@ -687,15 +687,23 @@ def test_list_workouts_since(client):
     go_back_in_time(60 * 24 * 10)
     client.post("/workouts/2/end")
     client.post("/workouts")
+    client.post("/sets", json=VALID_SET)
     since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     response = client.get("/workouts", params={"since": since})
     assert response.status_code == 200
     assert [workout["id"] for workout in response.json()] == [3]
 
 
-def test_list_workouts_only_mine(client):
+def test_list_workouts_leaves_out_a_workout_with_nothing_in_it(client):
     log_in(client)
     client.post("/workouts")
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    assert client.get("/workouts", params={"since": since}).json() == []
+
+
+def test_list_workouts_only_mine(client):
+    log_in(client)
+    client.post("/sets", json=VALID_SET)
     client.cookies.clear()
     log_in(client, email="other@example.com")
     since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()

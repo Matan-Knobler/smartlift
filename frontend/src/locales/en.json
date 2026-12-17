@@ -352,7 +352,7 @@
   "planChange": "Change day or program",
   "programSetsDone": "{{done}} of {{sets}} sets",
   "profileTitle": "A bit about you",
-  "profileIntro": "The better we know you, the sharper your targets, and the easier they are to reach. All optional.",
+  "profileIntro": "The better we know you, the sharper your targets, and the easier they are to reach.",
   "profileError": "Could not save. Try again",
   "profileName": "Name",
   "profileBirthYear": "Birth year",
@@ -369,5 +369,10 @@
   "goal_cut": "Lose fat",
   "goal_maintain": "Maintain",
   "profileSave": "Save",
-  "profileSkip": "Skip"
+  "profileSkip": "Skip",
+  "myProfile": "My profile",
+  "profileAboutYou": "About you",
+  "profileBody": "Body and goal",
+  "profileSaved": "Saved",
+  "profileLoadError": "Could not load your profile"
 }
