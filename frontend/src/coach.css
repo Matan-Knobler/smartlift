@@ -136,9 +136,14 @@
 .trainee-injuries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 16px; color: var(--muted); font-size: 14px; }
 /* One workout of a day, and its exercises folded to a line each */
 .day-workout { margin-top: 20px; }
-.day-workout header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 8px; }
+.day-workout > header, .day-workout > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 8px; }
+/* A workout that folds: its heading is the button, with the arrow at its end */
+.day-workout > summary { position: relative; min-height: 44px; padding-inline-end: 44px; cursor: pointer; list-style: none; }
+.day-workout > summary::-webkit-details-marker { display: none; }
+.day-workout > summary::after { content: "⌄"; position: absolute; inset-inline-end: 10px; top: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-raised); color: var(--muted); font-size: 20px; line-height: 1; }
+.day-workout[open] > summary::after { transform: rotate(180deg); }
 .day-workout h2 { margin: 0; font-size: 20px; font-weight: 600; }
-.day-workout header small { flex-basis: 100%; color: var(--muted); font-size: 14px; }
+.day-workout > header small, .day-workout > summary small { flex-basis: 100%; color: var(--muted); font-size: 14px; }
 .exercise-line { margin-top: 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: 14px; }
 .exercise-line summary { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: 10px; min-height: 84px; padding: 10px 0; cursor: pointer; list-style: none; }
 .exercise-line summary::-webkit-details-marker { display: none; }
