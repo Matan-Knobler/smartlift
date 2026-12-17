@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
+import Thumb from './Thumb'
 import type { Exercise } from './types'
 
 // The photo on each area card: a well-known exercise of that area, from the library
@@ -14,20 +15,6 @@ const AREA_PHOTOS: Record<string, string> = {
   core: "Crunches/0.jpg",
   frontArm: "Barbell_Curl/0.jpg",
   rearArm: "Triceps_Pushdown/0.jpg",
-}
-
-function Thumb({ exercise }: { exercise: Exercise }) {
-  return (
-    <div className="thumb">
-      {/* lazy: only pictures that scroll into view are downloaded, not all 876 */}
-      {exercise.image_start && (
-        <img src={IMAGE_BASE + exercise.image_start} alt="" loading="lazy" />
-      )}
-      {exercise.image_end && (
-        <img className="thumb-end" src={IMAGE_BASE + exercise.image_end} alt="" loading="lazy" />
-      )}
-    </div>
-  )
 }
 
 type ExercisePickerProps = {

@@ -5,6 +5,7 @@ import { describeSet, describeTotals } from './describeSet'
 import { CHECK, TROPHY } from './icons'
 import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
+import Thumb from './Thumb'
 import type { Exercise, TraineeSet, TraineeWorkout } from './types'
 import './coach.css'
 
@@ -138,6 +139,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
               return (
                 <details key={exerciseId} className="exercise-line">
                   <summary>
+                    {exercise && <Thumb exercise={exercise} />}
                     <span className="exercise-name">{exercise ? nameOf(exercise) : ""}</span>
                     <small>
                       {t("setsCount", { count: exerciseSets.length })} · {t("bestSet", { set: describeSet(t, best.weight_kg, best.reps) })}

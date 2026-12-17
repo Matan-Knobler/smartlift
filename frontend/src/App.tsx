@@ -54,7 +54,7 @@ const MAX_REPS = 100
 function App() {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const navigate = useNavigate()
   // The coach's code when the page was opened from their link, /join/K7M4-PX2R. undefined on every other address.
   // It stays only in the address: a saved copy would have to be deleted at the right moment
@@ -683,7 +683,7 @@ function App() {
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {historyDayStart === undefined
             ? <History request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
-            : <DayView key={historyDayStart} path="/workouts/history" backTo="/history"
+            : <DayView key={historyDayStart} path="/workouts/history" backTo={state?.backTo ?? "/history"}
                 notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}

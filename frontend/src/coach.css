@@ -118,7 +118,10 @@
 .trainee-screen { max-width: 520px; margin: 16px auto 0; }
 .trainee-screen h1 { margin: 8px 0 12px; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
 .trainee-screen ul { list-style: none; margin: 0; padding: 0; }
-.trainee-back { color: var(--muted); font-size: 15px; }
+.trainee-back { display: inline-flex; align-items: center; align-self: flex-start; justify-self: start; gap: 6px; min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-size: 15px; font-weight: 500; text-decoration: none; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.trainee-back::before { content: "←"; }
+[dir="rtl"] .trainee-back::before { content: "→"; }
+.trainee-back:active { transform: scale(0.97); }
 .workout-week { margin-top: 20px; }
 .workout-week h2 { margin: 0 0 4px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .workout-list > li { border-top: 1px solid var(--border); }
@@ -136,20 +139,23 @@
 .day-workout header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 8px; }
 .day-workout h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .day-workout header small { flex-basis: 100%; color: var(--muted); font-size: 14px; }
-.exercise-line { border-top: 1px solid var(--border); }
-.exercise-line summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; }
+.exercise-line { margin-top: 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: 14px; }
+.exercise-line summary { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: 10px; min-height: 84px; padding: 10px 0; cursor: pointer; list-style: none; }
 .exercise-line summary::-webkit-details-marker { display: none; }
-.exercise-line .exercise-name { font-weight: 600; }
-.exercise-line summary small { grid-column: 1; color: var(--muted); font-size: 14px; }
-.exercise-line summary .set-check { grid-column: 2; grid-row: 1 / span 2; }
+.exercise-line summary .thumb { grid-column: 1; grid-row: 1 / span 2; width: 64px; height: 64px; border-radius: 12px; }
+.exercise-line .exercise-name { grid-column: 2; align-self: end; font-weight: 600; }
+.exercise-line summary small { grid-column: 2; align-self: start; color: var(--muted); font-size: 14px; }
+.exercise-line summary .set-check { grid-column: 3; grid-row: 1 / span 2; }
 .exercise-line ul { padding-bottom: 8px; }
 /* The arrow that says a row opens something. It points toward the end of the line, and down once a line is open */
 .workout-row::after, .exercise-line summary::after { content: "›"; grid-column: 3; grid-row: 1 / span 2; color: var(--muted); font-size: 24px; line-height: 1; }
 [dir="rtl"] .workout-row::after, [dir="rtl"] .exercise-line summary::after { content: "‹"; }
 /* A row that opens nothing has no arrow */
 .workout-row.is-static::after { content: none; }
+/* On an exercise card the arrow sits in a circle, so it reads as a button */
+.exercise-line summary::after { grid-column: 4; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-raised); }
 .exercise-line[open] summary::after { transform: rotate(90deg); }
-[dir="rtl"] .exercise-line[open] summary::after { transform: rotate(90deg); }
+[dir="rtl"] .exercise-line[open] summary::after { transform: rotate(-90deg); }
 .exercise-line li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .exercise-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 14px; }
 .exercise-note .link-button { min-height: 44px; margin-inline-start: auto; }
