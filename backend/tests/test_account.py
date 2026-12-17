@@ -9,11 +9,13 @@ from database import get_session
 from helpers import VALID_PROGRAM, VALID_SET, log_in
 from login_limiter import LoginLimiter
 from main import app
+from models import StrengthGoal, WeightGoal
 
 # Every table delete_user_data knows about, plus the shared exercise library, which stays
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
     "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
+    "weightgoal", "strengthgoal",
 }
 PASSWORD = {"password": "mypassword1"}
 
@@ -36,6 +38,16 @@ def count_rows() -> dict[str, int]:
     return counts
 
 
+def add_goals(user_id: int) -> None:
+    """Goals have no route yet, so the rows are written straight into the test database."""
+    sessions = app.dependency_overrides[get_session]()
+    session: Session = next(sessions)
+    session.add(WeightGoal(user_id=user_id, target_kg=75))
+    session.add(StrengthGoal(user_id=user_id, exercise_id=VALID_SET["exercise_id"], target_kg=80))
+    session.commit()
+    sessions.close()
+
+
 def linked_pair(coach: TestClient) -> TestClient:
     """A coach and a trainee with something in every table. Returns the trainee's client."""
     trainee = TestClient(app)
@@ -50,6 +62,7 @@ def linked_pair(coach: TestClient) -> TestClient:
         assert person.post("/sets", json=VALID_SET).status_code == 201
         assert person.post("/injuries", json={"area": "knee"}).status_code == 201
         assert person.put("/profile", json={"height_cm": 180, "weight_kg": 80}).status_code == 200
+        add_goals(person.get("/me").json()["id"])
     assert trainee.post("/programs", json=VALID_PROGRAM).status_code == 201
     assert coach.post(f"/trainees/{trainee_id}/programs", json=VALID_PROGRAM).status_code == 201
     workout_id = trainee.get("/workouts/current").json()["id"]
@@ -70,11 +83,11 @@ def test_trainee_delete_removes_all_their_rows(client):
 
     assert trainee.post("/me/delete", json=PASSWORD).status_code == 204
 
-    # Only the coach's own set, workout, injury and profile are left
+    # Only the coach's own set, workout, injury, profile and goals are left
     assert count_rows() == {
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1,
-        "profile": 1, "bodyweight": 1,
+        "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1,
     }
     assert trainee.get("/me").status_code == 401
     assert client.get("/coach-links").json() == []

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, Column, Index, text
+from sqlalchemy import JSON, Column, Index, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 
@@ -299,3 +299,27 @@ class BodyWeight(SQLModel, table=True):
     weight_kg: float
     # When the user was weighed (UTC)
     measured_at: datetime
+
+
+class WeightGoal(SQLModel, table=True):
+    """The body weight a user is aiming for. A new target replaces the old one."""
+
+    # The owner is also the key, so a user can't have two weight goals
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    # Where the user was when the goal was set, filled by the server. Empty if never weighed
+    start_kg: float | None = None
+    target_kg: float
+
+
+class StrengthGoal(SQLModel, table=True):
+    """The weight a user is aiming to lift in one exercise. A new target replaces the old one."""
+
+    # One goal per exercise for each user, enforced by the database
+    __table_args__ = (UniqueConstraint("user_id", "exercise_id", name="uq_strength_goal_per_exercise"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    exercise_id: int = Field(foreign_key="exercise.id")
+    # The heaviest set when the goal was set, filled by the server. Empty if never trained
+    start_kg: float | None = None
+    target_kg: float
