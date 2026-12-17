@@ -59,6 +59,8 @@ export type CoachLink = {
   created_at: string
   // null while the coach hasn't accepted yet. Until then the three below are empty
   accepted_at: string | null
+  // null while the trainee does not share their goal and weight
+  goals_shared_at: string | null
   last_workout_at: string | null
   // Where it hurts now, oldest first
   injuries: BodyArea[]

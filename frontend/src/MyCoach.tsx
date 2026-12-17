@@ -19,6 +19,7 @@ function MyCoach({ request }: MyCoachProps) {
   const [failed, setFailed] = useState(false)
   const [asking, setAsking] = useState(false)
   const [endFailed, setEndFailed] = useState(false)
+  const [shareFailed, setShareFailed] = useState(false)
   const [code, setCode] = useState("")
 
   const load = useCallback(() => {
@@ -38,6 +39,18 @@ function MyCoach({ request }: MyCoachProps) {
     request(`/coach-links/${id}`, { method: "DELETE" })
       .then(() => setLink(null))
       .catch(() => setEndFailed(true))
+  }
+
+  // The box follows what the server saved, so a failed request leaves it as it was
+  function share(id: number, shareGoals: boolean) {
+    setShareFailed(false)
+    request(`/coach-links/${id}/sharing`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ share_goals: shareGoals }),
+    })
+      .then(load)
+      .catch(() => setShareFailed(true))
   }
 
   // The coach's link opens the same screen, which shows who the coach is and asks before anything is sent
@@ -89,6 +102,17 @@ function MyCoach({ request }: MyCoachProps) {
       <h2>{link.accepted_at === null ? t("coachPending") : t("coachActive")}</h2>
       <p className="join-email" dir="ltr">{link.email}</p>
       {endFailed && <p role="alert" className="error">{t("endFailed")}</p>}
+      {link.accepted_at !== null && (
+        <label className="share-goals">
+          <span>
+            {t("shareGoals")}
+            <small>{t("shareGoalsHint")}</small>
+          </span>
+          <input type="checkbox" role="switch" checked={link.goals_shared_at !== null}
+            onChange={(event) => share(link.id, event.target.checked)} />
+        </label>
+      )}
+      {shareFailed && <p role="alert" className="error">{t("shareGoalsError")}</p>}
       {link.accepted_at === null ? (
         // Nothing was shared yet, so cancelling needs no question
         <button className="leave-button" onClick={() => end(link.id)}>{t("cancelRequest")}</button>

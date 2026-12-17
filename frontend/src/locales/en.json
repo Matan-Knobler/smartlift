@@ -382,5 +382,8 @@
   "goalDelete": "Delete goal",
   "goalAdd": "Add a strength goal",
   "goalError": "Not saved. A strength goal must be above what you already lifted",
-  "goalsLoadError": "Could not load your goals"
+  "goalsLoadError": "Could not load your goals",
+  "shareGoals": "Share my goal and weight",
+  "shareGoalsHint": "So your coach can see your progress",
+  "shareGoalsError": "Not saved. Try again"
 }

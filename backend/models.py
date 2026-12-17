@@ -119,6 +119,8 @@ class CoachLink(SQLModel, table=True):
     accepted_at: datetime | None = None
     # Filled when either side declines, cancels or disconnects. Access stops at that moment
     ended_at: datetime | None = None
+    # Since when the coach may see the trainee's goal and weight. null = not shared, the default
+    goals_shared_at: datetime | None = None
 
 
 class Exercise(SQLModel, table=True):

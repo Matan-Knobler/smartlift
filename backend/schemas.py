@@ -166,6 +166,8 @@ class CoachLinkPublic(BaseModel):
     created_at: datetime
     # null while the coach hasn't accepted yet
     accepted_at: datetime | None
+    # null while the trainee does not share their goal and weight
+    goals_shared_at: datetime | None = None
     # null until the coach accepts, so a waiting request tells them nothing about the trainee's training
     last_workout_at: datetime | None = None
     # Where it hurts right now, oldest first. Empty until the coach accepts, like the rest of the training
@@ -173,6 +175,14 @@ class CoachLinkPublic(BaseModel):
     # When each workout of the last seven days started. The browser sorts them into days, since
     # only it knows where the person's midnight is
     recent_workouts: list[datetime] = []
+
+
+class SharingIn(BaseModel):
+    """What a trainee agrees to let their coach see."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    share_goals: bool
 
 
 class WorkoutSummary(BaseModel):
