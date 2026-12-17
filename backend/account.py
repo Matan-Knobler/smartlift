@@ -7,7 +7,7 @@ from sqlmodel import Session, col, delete, or_, select
 from auth import COOKIE_OPTIONS, get_current_user
 from database import get_session
 from login_limiter import LoginLimiter
-from models import CoachLink, CoachNote, Injury, Program, ProgramDay, ProgramExercise, User, Workout, WorkoutSet
+from models import BodyWeight, CoachLink, CoachNote, Injury, Profile, Program, ProgramDay, ProgramExercise, User, Workout, WorkoutSet
 from schemas import AccountDelete
 from security import verify_password
 
@@ -32,6 +32,8 @@ def delete_user_data(session: Session, user_id: int) -> None:
         delete(WorkoutSet).where(WorkoutSet.user_id == user_id),
         delete(Workout).where(Workout.user_id == user_id),
         delete(Injury).where(Injury.user_id == user_id),
+        delete(Profile).where(Profile.user_id == user_id),
+        delete(BodyWeight).where(BodyWeight.user_id == user_id),
         delete(CoachLink).where(or_(CoachLink.trainee_id == user_id, CoachLink.coach_id == user_id)),
         delete(User).where(User.id == user_id),
     ]

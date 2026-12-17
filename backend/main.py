@@ -15,6 +15,7 @@ import coaching
 import exercises
 import injuries
 import notes
+import profiles
 import programs
 import sets
 import templates
@@ -54,7 +55,7 @@ app.add_middleware(BodySizeLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL],
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
     # Page scripts on another address can only read a few basic headers. The login form reads
     # this one to say how many minutes are left after too many wrong passwords
@@ -92,6 +93,7 @@ app.include_router(injuries.router)
 app.include_router(programs.router)
 app.include_router(templates.router)
 app.include_router(notes.router)
+app.include_router(profiles.router)
 app.include_router(account.router)
 
 

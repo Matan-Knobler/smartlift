@@ -13,7 +13,7 @@ from main import app
 # Every table delete_user_data knows about, plus the shared exercise library, which stays
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
-    "coachnote", "program", "programday", "programexercise",
+    "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
 }
 PASSWORD = {"password": "mypassword1"}
 
@@ -49,6 +49,7 @@ def linked_pair(coach: TestClient) -> TestClient:
     for person in (coach, trainee):
         assert person.post("/sets", json=VALID_SET).status_code == 201
         assert person.post("/injuries", json={"area": "knee"}).status_code == 201
+        assert person.put("/profile", json={"height_cm": 180, "weight_kg": 80}).status_code == 200
     assert trainee.post("/programs", json=VALID_PROGRAM).status_code == 201
     assert coach.post(f"/trainees/{trainee_id}/programs", json=VALID_PROGRAM).status_code == 201
     workout_id = trainee.get("/workouts/current").json()["id"]
@@ -69,10 +70,11 @@ def test_trainee_delete_removes_all_their_rows(client):
 
     assert trainee.post("/me/delete", json=PASSWORD).status_code == 204
 
-    # Only the coach's own set, workout and injury are left
+    # Only the coach's own set, workout, injury and profile are left
     assert count_rows() == {
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1,
+        "profile": 1, "bodyweight": 1,
     }
     assert trainee.get("/me").status_code == 401
     assert client.get("/coach-links").json() == []

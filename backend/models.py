@@ -277,3 +277,25 @@ class CoachNote(SQLModel, table=True):
     exercise_id: int | None = Field(default=None, foreign_key="exercise.id")
     # A random id from the browser, the same when it retries one note
     client_id: str | None = None
+
+
+class Profile(SQLModel, table=True):
+    """What a user chose to tell about themselves. Every field is optional."""
+
+    # The owner is also the key, so a user can't have two profiles
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    name: str | None = None
+    birth_year: int | None = None
+    sex: str | None = None
+    height_cm: int | None = None
+    goal: str | None = None
+
+
+class BodyWeight(SQLModel, table=True):
+    """One weighing. Old rows stay, because the calorie target follows how the weight changes."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    weight_kg: float
+    # When the user was weighed (UTC)
+    measured_at: datetime

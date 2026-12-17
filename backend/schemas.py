@@ -306,3 +306,19 @@ class ProgramProgress(BaseModel):
 
     program_id: int
     done: dict[int, int]
+
+
+class ProfileIn(BaseModel):
+    """What the profile form sends. Everything is optional, and there is no user id: that comes from the token."""
+
+    name: str | None = Field(default=None, max_length=40)
+    birth_year: int | None = Field(default=None, ge=1920, le=2012)
+    # "undisclosed" is an answer too: the user was asked and chose not to say
+    sex: Literal["male", "female", "non_binary", "undisclosed"] | None = None
+    height_cm: int | None = Field(default=None, ge=100, le=250)
+    weight_kg: float | None = Field(default=None, ge=30, le=300)
+    goal: Literal["bulk", "cut", "maintain"] | None = None
+
+
+class ProfilePublic(ProfileIn):
+    """The saved profile, with the latest weight."""
