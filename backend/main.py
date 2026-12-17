@@ -13,6 +13,7 @@ from sqlmodel import Session
 import account
 import coaching
 import exercises
+import goals
 import injuries
 import notes
 import profiles
@@ -94,6 +95,7 @@ app.include_router(programs.router)
 app.include_router(templates.router)
 app.include_router(notes.router)
 app.include_router(profiles.router)
+app.include_router(goals.router)
 app.include_router(account.router)
 
 

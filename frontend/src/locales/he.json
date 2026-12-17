@@ -385,5 +385,13 @@
   "profileAboutYou": "עליך",
   "profileBody": "גוף ומטרה",
   "profileSaved": "הפרטים נשמרו",
-  "profileLoadError": "לא הצלחנו לטעון את הפרופיל"
+  "profileLoadError": "לא הצלחנו לטעון את הפרופיל",
+  "myGoals": "המטרות שלי",
+  "goalBodyWeight": "משקל גוף",
+  "goalTarget": "יעד (ק\"ג)",
+  "goalStart": "התחלת מ-{{kg}} ק\"ג",
+  "goalDelete": "מחיקת המטרה",
+  "goalAdd": "הוספת מטרת כוח",
+  "goalError": "לא נשמר. יעד כוח צריך להיות גבוה ממה שכבר הרמת",
+  "goalsLoadError": "לא הצלחנו לטעון את המטרות"
 }

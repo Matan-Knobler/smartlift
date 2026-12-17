@@ -374,5 +374,13 @@
   "profileAboutYou": "About you",
   "profileBody": "Body and goal",
   "profileSaved": "Saved",
-  "profileLoadError": "Could not load your profile"
+  "profileLoadError": "Could not load your profile",
+  "myGoals": "My goals",
+  "goalBodyWeight": "Body weight",
+  "goalTarget": "Target (kg)",
+  "goalStart": "You started at {{kg}} kg",
+  "goalDelete": "Delete goal",
+  "goalAdd": "Add a strength goal",
+  "goalError": "Not saved. A strength goal must be above what you already lifted",
+  "goalsLoadError": "Could not load your goals"
 }

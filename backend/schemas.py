@@ -322,3 +322,40 @@ class ProfileIn(BaseModel):
 
 class ProfilePublic(ProfileIn):
     """The saved profile, with the latest weight."""
+
+
+class WeightGoalIn(BaseModel):
+    """The body weight to aim for. The same limits as the weight in the profile."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    target_kg: float = Field(ge=30, le=300, allow_inf_nan=False)
+
+
+class StrengthGoalIn(BaseModel):
+    """The weight to aim to lift. The same limits and rounding as the weight of a set."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    target_kg: float = Field(gt=0, le=600, allow_inf_nan=False)
+
+    @field_validator("target_kg")
+    @classmethod
+    def round_weight(cls, value: float) -> float:
+        return max(0.25, round(value * 4) / 4)
+
+
+class WeightGoalPublic(BaseModel):
+    start_kg: float | None
+    target_kg: float
+
+
+class StrengthGoalPublic(BaseModel):
+    exercise_id: int
+    start_kg: float | None
+    target_kg: float
+
+
+class GoalsPublic(BaseModel):
+    weight: WeightGoalPublic | None
+    strength: list[StrengthGoalPublic]

@@ -70,6 +70,13 @@ function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProp
             </svg>
             {t("myProfile")}
           </Link>
+          <Link to="/goals" onClick={(event) => { setOpen(false); askBeforeLeaving("/goals")(event) }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" aria-hidden="true">
+              <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01" />
+            </svg>
+            {t("myGoals")}
+          </Link>
           {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
           {role === "trainee" && (
             <Link to="/my-coach" onClick={(event) => { setOpen(false); askBeforeLeaving("/my-coach")(event) }}>
