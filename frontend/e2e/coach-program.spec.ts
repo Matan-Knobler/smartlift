@@ -7,6 +7,7 @@ test('a coach opens their own program from the menu and goes back to their worko
   await page.locator('input[type=password]').fill('password123')
   await page.getByRole('radio', { name: 'מאמן' }).click()
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.getByRole('heading', { name: 'עוד אין לך מתאמנים' })).toBeVisible()
 
   await page.getByRole('button', { name: 'חשבון' }).click()

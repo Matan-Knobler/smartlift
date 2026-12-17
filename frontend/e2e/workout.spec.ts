@@ -25,6 +25,7 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
   await page.locator('input[type=email]').fill(`e2e${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
   await chooseExercise(page, 'squat')
@@ -77,6 +78,7 @@ test('laptop screen does not scroll while the rest timer shows', async ({ page }
   await page.locator('input[type=email]').fill(`fit${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
   await chooseExercise(page, 'squat')
@@ -95,6 +97,7 @@ test('rest timer survives a reload', async ({ page }) => {
   await page.locator('input[type=email]').fill(`rest${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
   await chooseExercise(page, 'squat')
@@ -112,6 +115,7 @@ test('a new set shows before the server answers, and goes away if saving fails',
   await page.locator('input[type=email]').fill(`opt${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
   await chooseExercise(page, 'squat')

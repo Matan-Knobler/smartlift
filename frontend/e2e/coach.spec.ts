@@ -19,6 +19,7 @@ test('a coach accepts a trainee and sees their week', async ({ page, playwright 
   await page.locator('input[type=password]').fill('password123')
   await page.getByRole('radio', { name: 'מאמן' }).click()
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
 
   // No trainees yet, so the screen is about the code
   await expect(page.getByRole('heading', { name: 'עוד אין לך מתאמנים' })).toBeVisible()

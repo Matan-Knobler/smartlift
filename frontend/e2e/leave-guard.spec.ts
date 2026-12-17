@@ -5,6 +5,7 @@ test('the logo leads home, and asks first while a program has unsaved changes', 
   await page.locator('input[type=email]').fill(`guard${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
   // Nothing changed yet: the logo goes straight home

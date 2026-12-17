@@ -8,6 +8,7 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
   await page.locator('input[type=email]').fill(`plan${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
   const [first, second] = await (await page.request.get(`${API}/exercises`)).json()
@@ -46,6 +47,7 @@ test('a ready program is previewed, chosen, and asks before replacing', async ({
   await page.locator('input[type=email]').fill(`ready${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/programs')

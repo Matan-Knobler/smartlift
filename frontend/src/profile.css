@@ -1,0 +1,8 @@
+.profile-form { display: grid; gap: 14px; max-width: 420px; margin: 24px auto; }
+.profile-form h2 { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; }
+.profile-intro { margin: 0; color: var(--muted); text-wrap: pretty; }
+.profile-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.profile-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.profile-form .primary-button { min-height: 52px; margin-top: 8px; font-size: 17px; border-radius: 999px; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.profile-form .primary-button:active { transform: scale(0.97); }
+.profile-skip { color: var(--muted); font-weight: 600; background: transparent; }

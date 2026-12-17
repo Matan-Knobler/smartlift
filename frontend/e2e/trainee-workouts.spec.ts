@@ -20,6 +20,7 @@ async function coachWithTrainee(page: Page, playwright: PlaywrightTestArgs['play
   await page.locator('input[type=password]').fill('password123')
   await page.getByRole('radio', { name: 'מאמן' }).click()
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await page.getByRole('button', { name: 'צור קוד' }).click()
   const code = await page.locator('.coach-code b').innerText()
 
