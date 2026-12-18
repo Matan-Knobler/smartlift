@@ -6,6 +6,7 @@ test('a user deletes the account with the password', async ({ page }) => {
   await page.locator('input[type=email]').fill(email)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
   await page.locator('.avatar').click()

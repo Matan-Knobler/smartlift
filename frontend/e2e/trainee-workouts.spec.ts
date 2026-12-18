@@ -20,6 +20,7 @@ async function coachWithTrainee(page: Page, playwright: PlaywrightTestArgs['play
   await page.locator('input[type=password]').fill('password123')
   await page.getByRole('radio', { name: 'מאמן' }).click()
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await page.getByRole('button', { name: 'צור קוד' }).click()
   const code = await page.locator('.coach-code b').innerText()
 
@@ -85,6 +86,10 @@ test('a coach goes from a trainee\'s week to one day of it', async ({ page, play
   await expect(sections).toHaveCount(2)
   await expect(sections.nth(0)).toContainText('עייף')
   await expect(sections.nth(1)).toContainText('חולה')
+  // The latest workout starts open, the earlier one folded
+  await expect(sections.nth(0)).not.toHaveAttribute('open')
+  await expect(sections.nth(1)).toHaveAttribute('open')
+  await sections.nth(0).locator(':scope > summary').click()
   const lines = sections.nth(0).locator('.exercise-line')
   await expect(lines).toHaveCount(2)
   await expect(lines.nth(0)).toContainText('הטוב ביותר 65 ק״ג × 6 חזרות')
@@ -104,7 +109,9 @@ test('a coach writes a note on one exercise, and the trainee reads which exercis
   const { trainee, traineeId } = await coachWithTrainee(page, playwright)
 
   await page.goto(`/trainee/${traineeId}/day/${today()}`)
-  const line = page.locator('.day-workout').nth(0).locator('.exercise-line').nth(0)
+  const earlier = page.locator('.day-workout').nth(0)
+  await earlier.locator(':scope > summary').click()
+  const line = earlier.locator('.exercise-line').nth(0)
   await line.locator('summary').click()
   await line.getByRole('button', { name: 'הערה על התרגיל' }).click()
   await line.locator('textarea').fill('גב ישר')

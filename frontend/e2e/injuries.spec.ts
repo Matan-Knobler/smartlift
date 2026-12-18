@@ -8,6 +8,7 @@ async function signUpTrainee(page: Page) {
   await page.locator('input[type=password]').fill('password123')
   await page.getByRole('radio', { name: 'מתאמן', exact: true }).click()
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.getByRole('button', { name: 'סמן פציעה' })).toBeVisible()
 }
 
@@ -83,6 +84,7 @@ test('when the injuries do not load, the trainee can try again', async ({ page }
   await page.locator('input[type=password]').fill('password123')
   await page.getByRole('radio', { name: 'מתאמן', exact: true }).click()
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.getByRole('alert')).toContainText('לא הצלחנו לטעון את הפציעות')
   await expect(page.getByRole('button', { name: 'סמן פציעה' })).toHaveCount(0)
 

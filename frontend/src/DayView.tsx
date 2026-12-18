@@ -5,6 +5,7 @@ import { describeSet, describeTotals } from './describeSet'
 import { CHECK, TROPHY } from './icons'
 import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
+import Thumb from './Thumb'
 import type { Exercise, TraineeSet, TraineeWorkout } from './types'
 import './coach.css'
 
@@ -118,18 +119,22 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
       {back}
       <h1>{title.format(new Date(dayStart))}</h1>
       {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
-      {loaded.workouts.map((workout) => {
+      {loaded.workouts.map((workout, index) => {
         const sets = loaded.sets[workout.id]
+        // With more than one workout, each one folds and only the latest starts open
+        const folds = loaded.workouts.length > 1
+        const Box = folds ? "details" : "section"
+        const Heading = folds ? "summary" : "header"
         return (
-          <section key={workout.id} className="day-workout">
-            <header>
+          <Box key={workout.id} className="day-workout" {...(folds && { open: index === loaded.workouts.length - 1 })}>
+            <Heading>
               <h2>{clock.format(new Date(workout.started_at))}</h2>
               {workout.readiness !== null && <ReadinessTag value={workout.readiness} />}
               <small>
                 {describeTotals(t, workout.set_count, workout.volume_kg)}
                 {workout.ended_at === null && ` · ${t("workoutRunning")}`}
               </small>
-            </header>
+            </Heading>
             {sets.length === 0 && <p className="status">{t("workoutNoSets")}</p>}
             {groupByExercise(sets).map(([exerciseId, exerciseSets]) => {
               const exercise = exercises.find((item) => item.id === exerciseId)
@@ -138,6 +143,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
               return (
                 <details key={exerciseId} className="exercise-line">
                   <summary>
+                    {exercise && <Thumb exercise={exercise} />}
                     <span className="exercise-name">{exercise ? nameOf(exercise) : ""}</span>
                     <small>
                       {t("setsCount", { count: exerciseSets.length })} · {t("bestSet", { set: describeSet(t, best.weight_kg, best.reps) })}
@@ -166,7 +172,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                 </details>
               )
             })}
-          </section>
+          </Box>
         )
       })}
     </section>

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { thisWeek } from './time'
+import { Link, useLocation } from 'react-router'
+import { dayKey, thisWeek } from './time'
 
 export type WorkoutDay = {
   started_at: string
@@ -22,9 +23,11 @@ function minutesPerDay(workouts: WorkoutDay[]) {
   })
 }
 
-// The week at the top: a ring around each day with a workout, today filled in
+// The week at the top: a ring around each day with a workout, today filled in.
+// A day with a workout links to that day's screen
 export function WeekStrip({ workouts }: { workouts: WorkoutDay[] }) {
   const { t } = useTranslation()
+  const { pathname } = useLocation()
   const minutes = minutesPerDay(workouts)
   const today = new Date().getDay()
 
@@ -37,7 +40,13 @@ export function WeekStrip({ workouts }: { workouts: WorkoutDay[] }) {
         return (
           <li key={index} className="week-day">
             <span className="week-day-letter">{t(`weekday_${index}`)}</span>
-            <span className={classes.join(" ")}>{day.getDate()}</span>
+            {minutes[index] > 0 ? (
+              <Link to={`/history/${dayKey(day)}`} state={{ backTo: pathname }} className={classes.join(" ")}>
+                {day.getDate()}
+              </Link>
+            ) : (
+              <span className={classes.join(" ")}>{day.getDate()}</span>
+            )}
           </li>
         )
       })}

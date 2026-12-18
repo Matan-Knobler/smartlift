@@ -10,7 +10,7 @@ type AccountMenuProps = {
   onDeleteAccount: () => void
 }
 
-// One round button with the first letter of the email, opening my coach (trainees), language, log out and account deletion
+// One round button with the first letter of the email, opening my profile, my coach (trainees), language, log out and account deletion
 function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
@@ -63,6 +63,20 @@ function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProp
       {open && (
         <div className="account-menu">
           <div className="account-email">{email}</div>
+          <Link to="/profile" onClick={(event) => { setOpen(false); askBeforeLeaving("/profile")(event) }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 9h8M8 13h8M8 17h4" />
+            </svg>
+            {t("myProfile")}
+          </Link>
+          <Link to="/goals" onClick={(event) => { setOpen(false); askBeforeLeaving("/goals")(event) }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" aria-hidden="true">
+              <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01" />
+            </svg>
+            {t("myGoals")}
+          </Link>
           {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
           {role === "trainee" && (
             <Link to="/my-coach" onClick={(event) => { setOpen(false); askBeforeLeaving("/my-coach")(event) }}>

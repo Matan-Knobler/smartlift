@@ -42,6 +42,9 @@ const History = lazy(() => import('./History'))
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
 const DayView = lazy(() => import('./DayView'))
 const PlanCard = lazy(() => import('./PlanCard'))
+// Right after sign-up, and later from the account menu
+const ProfileForm = lazy(() => import('./ProfileForm'))
+const Goals = lazy(() => import('./Goals'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -54,7 +57,7 @@ const MAX_REPS = 100
 function App() {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const navigate = useNavigate()
   // The coach's code when the page was opened from their link, /join/K7M4-PX2R. undefined on every other address.
   // It stays only in the address: a saved copy would have to be deleted at the right moment
@@ -348,6 +351,14 @@ function App() {
     }
   }
 
+  // A new account goes on to the optional profile. Not from a coach's link: there the link comes first
+  function handleSignUp(newUser: User) {
+    handleLogin(newUser)
+    if (joinCode === undefined) {
+      navigate("/profile/setup", { replace: true })
+    }
+  }
+
   // Stops the Undo countdown without deleting anything
   function cancelDeleteTimer() {
     if (deleteTimer.current !== null) {
@@ -571,7 +582,10 @@ function App() {
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
   // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
   const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
-  const onCoachHome = user?.role === "coach" && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
+  const onProfileSetup = user !== null && matchPath("/profile/setup", pathname) !== null
+  const onProfile = onProfileSetup || (user !== null && matchPath("/profile", pathname) !== null)
+  const onGoals = user !== null && matchPath("/goals", pathname) !== null
+  const onCoachHome = user?.role === "coach" && !onProfile && !onGoals && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
   // Trainees and coaches both train, so both have their own program
@@ -581,7 +595,7 @@ function App() {
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && joinCode === undefined
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onGoals && joinCode === undefined
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -638,7 +652,7 @@ function App() {
         <section className="auth">
           {joinCode !== undefined && <p className="auth-invite">{t("joinInvite")}</p>}
           {/* Both forms report the same way, so App doesn't care which one was used */}
-          {showSignUp ? <SignUpForm onLogin={handleLogin} /> : <LoginForm onLogin={handleLogin} />}
+          {showSignUp ? <SignUpForm onLogin={handleSignUp} /> : <LoginForm onLogin={handleLogin} />}
           <button className="switch-form" onClick={() => setShowSignUp(!showSignUp)}>
             {showSignUp ? t("toLogin") : t("toSignUp")}
           </button>
@@ -668,6 +682,18 @@ function App() {
           <JoinCoach code={joinCode} request={request} />
         </Suspense>
       )}
+      {onProfile && user && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          {/* The key starts a fresh form when moving between the two addresses */}
+          <ProfileForm key={pathname} request={request} backTo={user.role === "coach" ? "/workout" : "/"}
+            onDone={onProfileSetup ? () => navigate("/", { replace: true }) : undefined} />
+        </Suspense>
+      )}
+      {onGoals && user && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <Goals request={request} exercises={exercises} nameOf={displayName} backTo={user.role === "coach" ? "/workout" : "/"} />
+        </Suspense>
+      )}
       {onMyCoach && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           <MyCoach request={request} />
@@ -683,7 +709,7 @@ function App() {
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {historyDayStart === undefined
             ? <History request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
-            : <DayView key={historyDayStart} path="/workouts/history" backTo="/history"
+            : <DayView key={historyDayStart} path="/workouts/history" backTo={state?.backTo ?? "/history"}
                 notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}

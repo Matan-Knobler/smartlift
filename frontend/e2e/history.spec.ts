@@ -8,6 +8,7 @@ test('a trainee opens a past day from the history and sees its sets', async ({ p
   await page.locator('input[type=email]').fill(`history${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('password123')
   await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
   await page.request.post(`${API}/workouts`)

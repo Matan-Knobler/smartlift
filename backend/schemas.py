@@ -166,6 +166,8 @@ class CoachLinkPublic(BaseModel):
     created_at: datetime
     # null while the coach hasn't accepted yet
     accepted_at: datetime | None
+    # null while the trainee does not share their goal and weight
+    goals_shared_at: datetime | None = None
     # null until the coach accepts, so a waiting request tells them nothing about the trainee's training
     last_workout_at: datetime | None = None
     # Where it hurts right now, oldest first. Empty until the coach accepts, like the rest of the training
@@ -173,6 +175,14 @@ class CoachLinkPublic(BaseModel):
     # When each workout of the last seven days started. The browser sorts them into days, since
     # only it knows where the person's midnight is
     recent_workouts: list[datetime] = []
+
+
+class SharingIn(BaseModel):
+    """What a trainee agrees to let their coach see."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    share_goals: bool
 
 
 class WorkoutSummary(BaseModel):
@@ -306,3 +316,56 @@ class ProgramProgress(BaseModel):
 
     program_id: int
     done: dict[int, int]
+
+
+class ProfileIn(BaseModel):
+    """What the profile form sends. Everything is optional, and there is no user id: that comes from the token."""
+
+    name: str | None = Field(default=None, max_length=40)
+    birth_year: int | None = Field(default=None, ge=1920, le=2012)
+    # "undisclosed" is an answer too: the user was asked and chose not to say
+    sex: Literal["male", "female", "non_binary", "undisclosed"] | None = None
+    height_cm: int | None = Field(default=None, ge=100, le=250)
+    weight_kg: float | None = Field(default=None, ge=30, le=300)
+    goal: Literal["bulk", "cut", "maintain"] | None = None
+
+
+class ProfilePublic(ProfileIn):
+    """The saved profile, with the latest weight."""
+
+
+class WeightGoalIn(BaseModel):
+    """The body weight to aim for. The same limits as the weight in the profile."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    target_kg: float = Field(ge=30, le=300, allow_inf_nan=False)
+
+
+class StrengthGoalIn(BaseModel):
+    """The weight to aim to lift. The same limits and rounding as the weight of a set."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    target_kg: float = Field(gt=0, le=600, allow_inf_nan=False)
+
+    @field_validator("target_kg")
+    @classmethod
+    def round_weight(cls, value: float) -> float:
+        return max(0.25, round(value * 4) / 4)
+
+
+class WeightGoalPublic(BaseModel):
+    start_kg: float | None
+    target_kg: float
+
+
+class StrengthGoalPublic(BaseModel):
+    exercise_id: int
+    start_kg: float | None
+    target_kg: float
+
+
+class GoalsPublic(BaseModel):
+    weight: WeightGoalPublic | None
+    strength: list[StrengthGoalPublic]

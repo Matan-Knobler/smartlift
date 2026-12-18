@@ -19,6 +19,7 @@ from schemas import (
     CoachLinkCreate,
     CoachLinkPublic,
     CoachPublic,
+    SharingIn,
     WorkoutDetail,
     UserPublic,
     WorkoutSummary,
@@ -168,6 +169,7 @@ def list_links(
             User.email,
             CoachLink.created_at,
             CoachLink.accepted_at,
+            CoachLink.goals_shared_at,
             of_last_workout(Workout.started_at).label("last_workout_at"),
         )
         .join(User, col(User.id) == other_side)
@@ -208,6 +210,25 @@ def accept_link(
         link.accepted_at = datetime.now(timezone.utc)
         session.add(link)
         session.commit()
+
+
+@router.put("/coach-links/{link_id}/sharing", status_code=204)
+def set_sharing(
+    data: SharingIn,
+    link_id: int = Path(ge=1, le=MAX_ID),
+    trainee: User = Depends(require_role("trainee")),
+    session: Session = Depends(get_session),
+):
+    """Only the trainee decides, and only for a coach who already accepted."""
+    link = get_open_link(session, trainee, link_id)
+    if link.accepted_at is None:
+        raise HTTPException(status_code=404, detail="Link not found")
+    if not data.share_goals:
+        link.goals_shared_at = None
+    elif link.goals_shared_at is None:
+        link.goals_shared_at = datetime.now(timezone.utc)
+    session.add(link)
+    session.commit()
 
 
 # Declining, canceling a request and disconnecting are the same thing: the link is over.

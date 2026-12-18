@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import BackLink from './BackLink'
+import ExercisePicker from './ExercisePicker'
+import type { Exercise } from './types'
+import './profile.css'
+import './goals.css'
+
+type Goal = { start_kg: number | null, target_kg: number }
+type StrengthGoal = Goal & { exercise_id: number }
+type SavedGoals = { weight: Goal | null, strength: StrengthGoal[] }
+
+type GoalsProps = {
+  request: (path: string, options?: RequestInit) => Promise<Response>
+  exercises: Exercise[]
+  nameOf: (exercise: Exercise) => string
+  backTo: string
+}
+
+type GoalCardProps = {
+  title: string
+  // The server's goal. null for one that wasn't saved yet
+  goal: Goal | null
+  min: number
+  max: number
+  step: number
+  busy: boolean
+  onSave: (targetKg: number) => void
+  onDelete?: () => void
+}
+
+// One target: its box, where the user started, saving and deleting
+function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
+  const { t } = useTranslation()
+  const [target, setTarget] = useState(goal ? String(goal.target_kg) : "")
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    onSave(Number(target))
+  }
+
+  return (
+    <form className="goal-card" onSubmit={handleSubmit}>
+      <h3>{title}</h3>
+      {goal?.start_kg != null && <p className="goal-start">{t("goalStart", { kg: goal.start_kg })}</p>}
+      <div className="goal-row">
+        <label>
+          {t("goalTarget")}
+          <input type="number" inputMode="decimal" required min={min} max={max} step={step} value={target}
+            onChange={(event) => setTarget(event.target.value)} />
+        </label>
+        <button type="submit" className="primary-button" disabled={busy}>{t("profileSave")}</button>
+      </div>
+      {onDelete && <button type="button" className="goal-delete" disabled={busy} onClick={onDelete}>{t("goalDelete")}</button>}
+    </form>
+  )
+}
+
+function Goals({ request, exercises, nameOf, backTo }: GoalsProps) {
+  const { t } = useTranslation()
+  // null until the saved goals arrive
+  const [goals, setGoals] = useState<SavedGoals | null>(null)
+  // An exercise that was picked and has no saved goal yet
+  const [adding, setAdding] = useState<number | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(
+    () => request("/goals")
+      .then((response) => response.json())
+      .then((saved: SavedGoals) => { setGoals(saved); setError(null) }),
+    [request]
+  )
+
+  useEffect(() => { load().catch(() => setError("goalsLoadError")) }, [load])
+
+  // Saving and deleting both end by reading the goals again, so the screen shows what the server keeps
+  function send(path: string, options: RequestInit) {
+    setBusy(true)
+    setError(null)
+    request(path, options)
+      .then(load)
+      .then(() => setAdding(null))
+      .catch(() => setError("goalError"))
+      .finally(() => setBusy(false))
+  }
+
+  function save(path: string, targetKg: number) {
+    send(path, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target_kg: targetKg }),
+    })
+  }
+
+  function titleOf(exerciseId: number) {
+    const exercise = exercises.find((item) => item.id === exerciseId)
+    return exercise ? nameOf(exercise) : ""
+  }
+
+  if (goals === null) {
+    return (
+      <section className="profile-form">
+        <BackLink to={backTo} />
+        {error ? <p role="alert" className="error">{t(error)}</p> : <p className="status">{t("loading")}</p>}
+      </section>
+    )
+  }
+
+  const isNew = adding !== null && !goals.strength.some((goal) => goal.exercise_id === adding)
+
+  return (
+    <section className="profile-form">
+      <BackLink to={backTo} />
+      <h2>{t("myGoals")}</h2>
+      {error && <p role="alert" className="error">{t(error)}</p>}
+
+      {/* The key starts a fresh box when the saved goal appears or disappears */}
+      <GoalCard key={goals.weight ? "saved" : "empty"} title={t("goalBodyWeight")} goal={goals.weight}
+        min={30} max={300} step={0.1} busy={busy}
+        onSave={(kg) => save("/goals/weight", kg)}
+        onDelete={goals.weight ? () => send("/goals/weight", { method: "DELETE" }) : undefined} />
+
+      {goals.strength.map((goal) => (
+        <GoalCard key={goal.exercise_id} title={titleOf(goal.exercise_id)} goal={goal}
+          min={0.25} max={600} step={0.25} busy={busy}
+          onSave={(kg) => save(`/goals/strength/${goal.exercise_id}`, kg)}
+          onDelete={() => send(`/goals/strength/${goal.exercise_id}`, { method: "DELETE" })} />
+      ))}
+
+      {isNew && (
+        <GoalCard key={adding} title={titleOf(adding)} goal={null} min={0.25} max={600} step={0.25} busy={busy}
+          onSave={(kg) => save(`/goals/strength/${adding}`, kg)} />
+      )}
+
+      <button type="button" className="goal-add" onClick={() => setPicking(true)}>{t("goalAdd")}</button>
+      {picking && (
+        <ExercisePicker exercises={exercises} nameOf={nameOf}
+          onSelect={(exercise) => { setAdding(exercise.id); setPicking(false) }}
+          onClose={() => setPicking(false)} />
+      )}
+    </section>
+  )
+}
+
+export default Goals

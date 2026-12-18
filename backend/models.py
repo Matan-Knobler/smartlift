@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, Column, Index, text
+from sqlalchemy import JSON, Column, Index, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 
@@ -119,6 +119,8 @@ class CoachLink(SQLModel, table=True):
     accepted_at: datetime | None = None
     # Filled when either side declines, cancels or disconnects. Access stops at that moment
     ended_at: datetime | None = None
+    # Since when the coach may see the trainee's goal and weight. null = not shared, the default
+    goals_shared_at: datetime | None = None
 
 
 class Exercise(SQLModel, table=True):
@@ -277,3 +279,49 @@ class CoachNote(SQLModel, table=True):
     exercise_id: int | None = Field(default=None, foreign_key="exercise.id")
     # A random id from the browser, the same when it retries one note
     client_id: str | None = None
+
+
+class Profile(SQLModel, table=True):
+    """What a user chose to tell about themselves. Every field is optional."""
+
+    # The owner is also the key, so a user can't have two profiles
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    name: str | None = None
+    birth_year: int | None = None
+    sex: str | None = None
+    height_cm: int | None = None
+    goal: str | None = None
+
+
+class BodyWeight(SQLModel, table=True):
+    """One weighing. Old rows stay, because the calorie target follows how the weight changes."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    weight_kg: float
+    # When the user was weighed (UTC)
+    measured_at: datetime
+
+
+class WeightGoal(SQLModel, table=True):
+    """The body weight a user is aiming for. A new target replaces the old one."""
+
+    # The owner is also the key, so a user can't have two weight goals
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    # Where the user was when the goal was set, filled by the server. Empty if never weighed
+    start_kg: float | None = None
+    target_kg: float
+
+
+class StrengthGoal(SQLModel, table=True):
+    """The weight a user is aiming to lift in one exercise. A new target replaces the old one."""
+
+    # One goal per exercise for each user, enforced by the database
+    __table_args__ = (UniqueConstraint("user_id", "exercise_id", name="uq_strength_goal_per_exercise"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    exercise_id: int = Field(foreign_key="exercise.id")
+    # The heaviest set when the goal was set, filled by the server. Empty if never trained
+    start_kg: float | None = None
+    target_kg: float
