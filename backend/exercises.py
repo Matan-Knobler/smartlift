@@ -6,6 +6,7 @@ from sqlmodel import Session, select
 from auth import get_current_user
 from database import MAX_ID, get_session
 from models import Exercise, User
+from seed import load_hebrew_aliases
 from schemas import (
     ExerciseDetail,
     ExerciseSummary,
@@ -27,8 +28,15 @@ def get_exercises(
     session: Session = Depends(get_session),
 ):
     response.headers["Cache-Control"] = LIBRARY_CACHE
+    aliases = load_hebrew_aliases()
     # Sorted, so the list reads the same every time
-    return session.exec(select(Exercise).order_by(Exercise.name)).all()
+    rows = session.exec(select(Exercise).order_by(Exercise.name)).all()
+    return [
+        ExerciseSummary.model_validate(row, from_attributes=True).model_copy(
+            update={"aliases_he": aliases.get(row.name, [])}
+        )
+        for row in rows
+    ]
 
 
 @router.get(
