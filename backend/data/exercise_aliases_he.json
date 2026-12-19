@@ -602,5 +602,894 @@
  "Ab Crunch Machine": [
   "מכונת בטן",
   "קראנץ' במכונה"
+ ],
+ "Sit-Up": [
+  "סיט אפ",
+  "כפיפות בטן"
+ ],
+ "3/4 Sit-Up": [
+  "סיט אפ",
+  "כפיפות בטן"
+ ],
+ "Dead Bug": [
+  "דד באג",
+  "חרק מת"
+ ],
+ "Russian Twist": [
+  "רוסיאן טוויסט",
+  "סיבוב רוסי",
+  "טוויסט"
+ ],
+ "Cable Russian Twists": [
+  "רוסיאן טוויסט בכבל",
+  "טוויסט בכבל"
+ ],
+ "Superman": [
+  "סופרמן",
+  "הרמות גב על הרצפה"
+ ],
+ "Flutter Kicks": [
+  "פלאטר קיקס",
+  "בעיטות מספריים",
+  "בעיטות"
+ ],
+ "Scissor Kick": [
+  "מספריים",
+  "בעיטות מספריים"
+ ],
+ "Jackknife Sit-Up": [
+  "אולר",
+  "סיט אפ אולר"
+ ],
+ "Pallof Press": [
+  "פאלוף",
+  "פלוף פרס",
+  "אנטי רוטציה"
+ ],
+ "Pallof Press With Rotation": [
+  "פאלוף עם סיבוב",
+  "פלוף פרס"
+ ],
+ "Standing Cable Wood Chop": [
+  "וודצ'ופ",
+  "חיתוך עץ",
+  "כריתת עץ בכבל"
+ ],
+ "Barbell Ab Rollout": [
+  "רולאאוט עם מוט",
+  "גלגל בטן עם מוט"
+ ],
+ "Cable Seated Crunch": [
+  "קראנץ' בכבל בישיבה",
+  "כפיפות בטן בכבל"
+ ],
+ "Rope Crunch": [
+  "קראנץ' בכבל עם חבל",
+  "בטן בכבל עם חבל"
+ ],
+ "Standing Rope Crunch": [
+  "קראנץ' בכבל עם חבל",
+  "בטן בכבל עם חבל"
+ ],
+ "Decline Crunch": [
+  "כפיפות בטן בשיפוע",
+  "קראנץ' בשיפוע שלילי"
+ ],
+ "Cross-Body Crunch": [
+  "קראנץ' אלכסוני",
+  "בטן אלכסונית"
+ ],
+ "Bent-Knee Hip Raise": [
+  "הרמות אגן",
+  "הרמת רגליים מכופפות"
+ ],
+ "Decline Reverse Crunch": [
+  "קראנץ' הפוך",
+  "הרמת אגן בשיפוע"
+ ],
+ "Cable Reverse Crunch": [
+  "קראנץ' הפוך בכבל"
+ ],
+ "Dumbbell Side Bend": [
+  "הטיות צד עם דאמבל",
+  "בטן צד"
+ ],
+ "Barbell Side Bend": [
+  "הטיות צד עם מוט",
+  "בטן צד"
+ ],
+ "Stomach Vacuum": [
+  "ואקום",
+  "שאיבת בטן"
+ ],
+ "Cable Chest Press": [
+  "צ'סט פרס בכבל",
+  "לחיצת חזה בכבל"
+ ],
+ "Standing Cable Chest Press": [
+  "לחיצת חזה בכבל בעמידה",
+  "צ'סט פרס בכבל"
+ ],
+ "Incline Cable Chest Press": [
+  "אינקליין בכבל",
+  "לחיצת חזה עליון בכבל"
+ ],
+ "Incline Cable Flye": [
+  "פליי עליון בכבל",
+  "קרוס אובר עליון"
+ ],
+ "Flat Bench Cable Flyes": [
+  "פליי בכבל על ספסל",
+  "פרפר בכבלים"
+ ],
+ "Single-Arm Cable Crossover": [
+  "קרוס אובר ביד אחת",
+  "קרוס אובר בכבל ביד"
+ ],
+ "Incline Dumbbell Press": [
+  "אינקליין דאמבלים",
+  "אינקליין עם דאמבלים",
+  "לחיצת חזה עליון"
+ ],
+ "Decline Dumbbell Bench Press": [
+  "דקליין דאמבלים",
+  "דקליין עם דאמבלים",
+  "חזה תחתון"
+ ],
+ "Decline Dumbbell Flyes": [
+  "פליי דקליין",
+  "פליי חזה תחתון"
+ ],
+ "Decline Smith Press": [
+  "דקליין בסמית",
+  "חזה תחתון בסמית"
+ ],
+ "Smith Machine Decline Press": [
+  "דקליין בסמית",
+  "חזה תחתון בסמית"
+ ],
+ "Smith Machine Close-Grip Bench Press": [
+  "בנץ' צר בסמית",
+  "אחיזה צרה בסמית"
+ ],
+ "One Arm Dumbbell Bench Press": [
+  "בנץ' ביד אחת",
+  "לחיצת חזה ביד אחת"
+ ],
+ "Leverage Chest Press": [
+  "צ'סט פרס במכונה",
+  "לחיצת חזה במכונה"
+ ],
+ "Leverage Incline Chest Press": [
+  "אינקליין במכונה",
+  "צ'סט פרס עליון במכונה"
+ ],
+ "Leverage Decline Chest Press": [
+  "דקליין במכונה",
+  "חזה תחתון במכונה"
+ ],
+ "Incline Push-Up": [
+  "שכיבות סמיכה בשיפוע",
+  "פוש אפ אינקליין"
+ ],
+ "Push-Ups With Feet Elevated": [
+  "שכיבות סמיכה רגליים למעלה",
+  "פוש אפ רגליים מוגבהות"
+ ],
+ "Single-Arm Push-Up": [
+  "שכיבות סמיכה ביד אחת",
+  "פוש אפ ביד אחת"
+ ],
+ "Clock Push-Up": [
+  "שכיבות סמיכה שעון"
+ ],
+ "Bent-Arm Dumbbell Pullover": [
+  "פולאובר",
+  "פולאובר דאמבל"
+ ],
+ "Straight-Arm Dumbbell Pullover": [
+  "פולאובר",
+  "פולאובר דאמבל"
+ ],
+ "Bent-Arm Barbell Pullover": [
+  "פולאובר עם מוט",
+  "פולאובר"
+ ],
+ "Rope Straight-Arm Pulldown": [
+  "משיכה בידיים ישרות",
+  "סטרייט ארם פולדאון",
+  "פולי עליון ידיים ישרות"
+ ],
+ "One Arm Lat Pulldown": [
+  "פולי עליון ביד אחת",
+  "לט פולדאון ביד אחת"
+ ],
+ "Wide-Grip Pulldown Behind The Neck": [
+  "פולי עליון מאחורה",
+  "משיכה מאחורי הראש"
+ ],
+ "V-Bar Pullup": [
+  "מתח V",
+  "מתח אחיזה צרה"
+ ],
+ "Wide-Grip Rear Pull-Up": [
+  "מתח רחב",
+  "מתח מאחורה"
+ ],
+ "Seated One-arm Cable Pulley Rows": [
+  "חתירה בכבל ביד אחת",
+  "רואו בכבל ביד אחת"
+ ],
+ "Elevated Cable Rows": [
+  "חתירה בכבל",
+  "רואו בכבל"
+ ],
+ "Smith Machine Bent Over Row": [
+  "חתירה בסמית",
+  "רואו בסמית"
+ ],
+ "Reverse Grip Bent-Over Rows": [
+  "חתירה אחיזה הפוכה",
+  "רואו אנדרהנד"
+ ],
+ "Leverage High Row": [
+  "חתירה גבוהה במכונה",
+  "רואו גבוה"
+ ],
+ "Leverage Iso Row": [
+  "חתירה במכונה",
+  "רואו במכונה"
+ ],
+ "One-Arm Long Bar Row": [
+  "חתירה עם מוט ארוך",
+  "לנדמיין רואו"
+ ],
+ "Bent Over One-Arm Long Bar Row": [
+  "חתירה עם מוט ארוך",
+  "לנדמיין רואו"
+ ],
+ "Incline Bench Pull": [
+  "חתירה על ספסל משופע",
+  "רואו על ספסל"
+ ],
+ "Dumbbell Incline Row": [
+  "חתירה על ספסל משופע",
+  "רואו על ספסל"
+ ],
+ "Shotgun Row": [
+  "חתירת שוטגאן",
+  "רואו שוטגאן"
+ ],
+ "Pull Through": [
+  "פול ת'רו",
+  "משיכה בין הרגליים"
+ ],
+ "Cable Shrugs": [
+  "שראגס בכבל",
+  "משיכת כתפיים בכבל"
+ ],
+ "Leverage Shrug": [
+  "שראגס במכונה",
+  "משיכת כתפיים במכונה"
+ ],
+ "Barbell Shrug Behind The Back": [
+  "שראגס מאחורי הגב",
+  "שראגס עם מוט מאחור"
+ ],
+ "Smith Machine Behind the Back Shrug": [
+  "שראגס בסמית",
+  "שראגס מאחורי הגב"
+ ],
+ "Cable Shoulder Press": [
+  "שולדר פרס בכבל",
+  "לחיצת כתפיים בכבל"
+ ],
+ "Seated Cable Shoulder Press": [
+  "שולדר פרס בכבל",
+  "לחיצת כתפיים בכבל"
+ ],
+ "Standing Dumbbell Press": [
+  "שולדר פרס בעמידה",
+  "לחיצת כתפיים בעמידה"
+ ],
+ "Standing Alternating Dumbbell Press": [
+  "שולדר פרס לסירוגין",
+  "לחיצת כתפיים לסירוגין"
+ ],
+ "Dumbbell One-Arm Shoulder Press": [
+  "שולדר פרס ביד אחת",
+  "לחיצת כתף ביד אחת"
+ ],
+ "Seated Dumbbell Press": [
+  "שולדר פרס בישיבה",
+  "לחיצת כתפיים בישיבה"
+ ],
+ "Smith Machine Overhead Shoulder Press": [
+  "שולדר פרס בסמית",
+  "לחיצת כתפיים בסמית"
+ ],
+ "Standing Barbell Press Behind Neck": [
+  "לחיצה מאחורי העורף",
+  "שולדר פרס מאחורה"
+ ],
+ "Clean and Press": [
+  "קלין ופרס",
+  "קלין אנד פרס"
+ ],
+ "Power Clean": [
+  "פאוור קלין",
+  "קלין"
+ ],
+ "Dumbbell Clean": [
+  "קלין עם דאמבל",
+  "קלין"
+ ],
+ "Snatch Pull": [
+  "משיכת סנאץ'",
+  "סנאץ' פול"
+ ],
+ "Cuban Press": [
+  "קובן פרס",
+  "לחיצה קובנית"
+ ],
+ "Front Cable Raise": [
+  "הרמה קדמית בכבל",
+  "פרונט רייז בכבל"
+ ],
+ "Front Two-Dumbbell Raise": [
+  "הרמה קדמית",
+  "פרונט רייז"
+ ],
+ "Single Dumbbell Raise": [
+  "הרמה קדמית עם דאמבל",
+  "פרונט רייז"
+ ],
+ "Dumbbell Raise": [
+  "הרמה קדמית",
+  "הרמות דאמבלים"
+ ],
+ "One-Arm Side Laterals": [
+  "הרמה צידית ביד אחת",
+  "לטרל רייז ביד אחת"
+ ],
+ "Side Laterals to Front Raise": [
+  "הרמה צידית וקדמית",
+  "לטרל רייז"
+ ],
+ "Cable Rear Delt Fly": [
+  "פליי הפוך בכבל",
+  "כתף אחורית בכבל"
+ ],
+ "Cable Rope Rear-Delt Rows": [
+  "כתף אחורית בכבל",
+  "פייס פול"
+ ],
+ "Bent Over Dumbbell Rear Delt Raise With Head On Bench": [
+  "כתף אחורית על ספסל",
+  "פליי הפוך על ספסל"
+ ],
+ "Seated Bent-Over Rear Delt Raise": [
+  "כתף אחורית בישיבה",
+  "פליי הפוך בישיבה"
+ ],
+ "Lying Rear Delt Raise": [
+  "כתף אחורית בשכיבה"
+ ],
+ "Dumbbell Lying Rear Lateral Raise": [
+  "כתף אחורית בשכיבה"
+ ],
+ "Dumbbell Scaption": [
+  "סקפשן",
+  "הרמה בזווית"
+ ],
+ "Upright Barbell Row": [
+  "אפרייט רואו עם מוט",
+  "חתירה זקופה",
+  "משיכה לסנטר"
+ ],
+ "Smith Machine Upright Row": [
+  "אפרייט רואו בסמית",
+  "חתירה זקופה"
+ ],
+ "Dumbbell One-Arm Upright Row": [
+  "אפרייט רואו ביד אחת",
+  "חתירה זקופה"
+ ],
+ "Machine Bicep Curl": [
+  "קרל במכונה",
+  "ביצפס במכונה"
+ ],
+ "Seated Dumbbell Curl": [
+  "קרל בישיבה",
+  "ביצפס עם דאמבלים בישיבה"
+ ],
+ "Alternate Incline Dumbbell Curl": [
+  "קרל אינקליין לסירוגין",
+  "ביצפס על ספסל משופע"
+ ],
+ "Incline Hammer Curls": [
+  "האמר קרל אינקליין",
+  "פטיש על ספסל משופע"
+ ],
+ "Close-Grip EZ Bar Curl": [
+  "קרל עם EZ צר",
+  "קרל אי זד"
+ ],
+ "Close-Grip EZ-Bar Curl with Band": [
+  "קרל עם EZ וגומייה",
+  "קרל אי זד"
+ ],
+ "Close-Grip Standing Barbell Curl": [
+  "קרל צר עם מוט",
+  "ביצפס עם מוט צר"
+ ],
+ "Wide-Grip Standing Barbell Curl": [
+  "קרל רחב עם מוט",
+  "ביצפס עם מוט רחב"
+ ],
+ "Cable Preacher Curl": [
+  "סקוט קרל בכבל",
+  "קרל על ספסל סקוט בכבל"
+ ],
+ "One Arm Dumbbell Preacher Curl": [
+  "סקוט קרל ביד אחת",
+  "קרל על ספסל סקוט"
+ ],
+ "Two-Arm Dumbbell Preacher Curl": [
+  "סקוט קרל עם דאמבלים",
+  "קרל על ספסל סקוט"
+ ],
+ "Preacher Hammer Dumbbell Curl": [
+  "האמר סקוט",
+  "פטיש על ספסל סקוט"
+ ],
+ "Reverse Barbell Preacher Curls": [
+  "סקוט קרל הפוך",
+  "קרל הפוך על ספסל סקוט"
+ ],
+ "Reverse Cable Curl": [
+  "קרל הפוך בכבל",
+  "ריוורס קרל בכבל"
+ ],
+ "Standing Dumbbell Reverse Curl": [
+  "קרל הפוך עם דאמבלים",
+  "ריוורס קרל"
+ ],
+ "Overhead Cable Curl": [
+  "קרל בכבל מעל הראש",
+  "ביצפס בכבל מעל הראש"
+ ],
+ "High Cable Curls": [
+  "קרל בכבל גבוה",
+  "ביצפס בכבל גבוה"
+ ],
+ "Standing Biceps Cable Curl": [
+  "קרל בכבל",
+  "ביצפס בכבל"
+ ],
+ "Standing One-Arm Cable Curl": [
+  "קרל בכבל ביד אחת",
+  "ביצפס בכבל ביד אחת"
+ ],
+ "Lying Cable Curl": [
+  "קרל בכבל בשכיבה"
+ ],
+ "Standing Concentration Curl": [
+  "קרל ריכוז",
+  "קונסנטריישן קרל"
+ ],
+ "Spider Curl": [
+  "ספיידר קרל",
+  "קרל עכביש"
+ ],
+ "Zottman Curl": [
+  "זוטמן קרל",
+  "זוטמן"
+ ],
+ "Zottman Preacher Curl": [
+  "זוטמן קרל על ספסל סקוט",
+  "זוטמן"
+ ],
+ "Cross Body Hammer Curl": [
+  "האמר קרל לכיוון הגוף",
+  "פטיש לרוחב"
+ ],
+ "Drag Curl": [
+  "דראג קרל",
+  "קרל גרירה"
+ ],
+ "Barbell Curls Lying Against An Incline": [
+  "קרל על ספסל משופע",
+  "קרל בשכיבה על ספסל"
+ ],
+ "Cable Lying Triceps Extension": [
+  "טריצפס בכבל בשכיבה",
+  "אקסטנשן בכבל"
+ ],
+ "Cable One Arm Tricep Extension": [
+  "טריצפס בכבל ביד אחת",
+  "אקסטנשן בכבל ביד אחת"
+ ],
+ "Low Cable Triceps Extension": [
+  "טריצפס בכבל תחתון",
+  "אקסטנשן בכבל"
+ ],
+ "Kneeling Cable Triceps Extension": [
+  "טריצפס בכבל בכריעה",
+  "אקסטנשן בכבל"
+ ],
+ "Dumbbell One-Arm Triceps Extension": [
+  "טריצפס ביד אחת",
+  "אקסטנשן ביד אחת"
+ ],
+ "Lying Dumbbell Tricep Extension": [
+  "טריצפס בשכיבה עם דאמבלים",
+  "סקאל קרשר דאמבלים"
+ ],
+ "Standing Dumbbell Triceps Extension": [
+  "טריצפס מעל הראש עם דאמבל",
+  "אקסטנשן מעל הראש"
+ ],
+ "Standing Overhead Barbell Triceps Extension": [
+  "טריצפס מעל הראש עם מוט",
+  "פרנץ' פרס בעמידה"
+ ],
+ "Incline Barbell Triceps Extension": [
+  "טריצפס בשיפוע עם מוט",
+  "סקאל קרשר אינקליין"
+ ],
+ "Decline EZ Bar Triceps Extension": [
+  "סקאל קרשר",
+  "טריצפס שכיבה עם מוט EZ"
+ ],
+ "Decline Dumbbell Triceps Extension": [
+  "סקאל קרשר דאמבלים",
+  "טריצפס בשיפוע שלילי"
+ ],
+ "Lying Triceps Press": [
+  "סקאל קרשר",
+  "טריצפס בשכיבה"
+ ],
+ "Lying Close-Grip Barbell Triceps Extension Behind The Head": [
+  "סקאל קרשר",
+  "טריצפס בשכיבה עם מוט"
+ ],
+ "Seated Triceps Press": [
+  "טריצפס בישיבה",
+  "פרנץ' פרס"
+ ],
+ "JM Press": [
+  "ג'יי אם פרס",
+  "JM פרס"
+ ],
+ "Tate Press": [
+  "טייט פרס",
+  "לחיצת טייט"
+ ],
+ "Close-Grip EZ-Bar Press": [
+  "לחיצה צרה עם EZ",
+  "קלוז גריפ EZ"
+ ],
+ "Close-Grip Dumbbell Press": [
+  "לחיצת חזה צרה עם דאמבלים",
+  "בנץ' צר דאמבלים"
+ ],
+ "Tricep Dumbbell Kickback": [
+  "קיקבק",
+  "קיק בק טריצפס",
+  "בעיטה לאחור"
+ ],
+ "Cable Incline Pushdown": [
+  "פשיטת מרפקים בכבל",
+  "פולי עליון לטריצפס"
+ ],
+ "Standing Low-Pulley One-Arm Triceps Extension": [
+  "טריצפס בכבל ביד אחת",
+  "אקסטנשן בכבל"
+ ],
+ "Reverse Triceps Bench Press": [
+  "בנץ' טריצפס הפוך",
+  "לחיצה הפוכה לטריצפס"
+ ],
+ "Body Tricep Press": [
+  "פשיטת מרפקים במשקל גוף",
+  "טריצפס במשקל גוף"
+ ],
+ "Palms-Up Barbell Wrist Curl Over A Bench": [
+  "קרל שורש כף יד",
+  "אמות עם מוט"
+ ],
+ "Palms-Up Dumbbell Wrist Curl Over A Bench": [
+  "קרל שורש כף יד",
+  "אמות עם דאמבלים"
+ ],
+ "Palms-Down Wrist Curl Over A Bench": [
+  "קרל שורש כף יד הפוך",
+  "אמות עליון"
+ ],
+ "Palms-Down Dumbbell Wrist Curl Over A Bench": [
+  "קרל שורש כף יד הפוך",
+  "אמות עליון"
+ ],
+ "Seated Palm-Up Barbell Wrist Curl": [
+  "קרל שורש כף יד",
+  "אמות עם מוט"
+ ],
+ "Seated Palms-Down Barbell Wrist Curl": [
+  "קרל שורש כף יד הפוך",
+  "אמות עליון"
+ ],
+ "Cable Wrist Curl": [
+  "קרל שורש כף יד בכבל",
+  "אמות בכבל"
+ ],
+ "Barbell Step Ups": [
+  "סטפ אפ עם מוט",
+  "עלייה על ספסל"
+ ],
+ "Dumbbell Step Ups": [
+  "סטפ אפ",
+  "עלייה על ספסל",
+  "סטפ אפס"
+ ],
+ "Step-up with Knee Raise": [
+  "סטפ אפ",
+  "עלייה על ספסל"
+ ],
+ "Dumbbell Rear Lunge": [
+  "לאנג' אחורי",
+  "לאנג' אחורה"
+ ],
+ "Elevated Back Lunge": [
+  "לאנג' אחורי מוגבה"
+ ],
+ "Lunge Pass Through": [
+  "לאנג' עם העברה"
+ ],
+ "Barbell Side Split Squat": [
+  "סקוואט צידי",
+  "לאנג' צידי"
+ ],
+ "Smith Single-Leg Split Squat": [
+  "ספליט סקוואט בסמית",
+  "בולגרי בסמית"
+ ],
+ "Smith Machine Pistol Squat": [
+  "פיסטול סקוואט בסמית",
+  "סקוואט אקדח"
+ ],
+ "Plie Dumbbell Squat": [
+  "סקוואט פליאה",
+  "סקוואט סומו עם דאמבל"
+ ],
+ "Wide Stance Barbell Squat": [
+  "סקוואט רחב",
+  "סקוואט סומו עם מוט"
+ ],
+ "Narrow Stance Squats": [
+  "סקוואט צר"
+ ],
+ "Narrow Stance Hack Squats": [
+  "האק סקוואט צר"
+ ],
+ "Chair Squat": [
+  "סקוואט כיסא",
+  "וול סיט"
+ ],
+ "Weighted Jump Squat": [
+  "סקוואט קפיצה",
+  "ג'אמפ סקוואט"
+ ],
+ "Freehand Jump Squat": [
+  "סקוואט קפיצה",
+  "ג'אמפ סקוואט"
+ ],
+ "Dumbbell Squat To A Bench": [
+  "סקוואט לספסל",
+  "בוקס סקוואט"
+ ],
+ "Barbell Squat To A Bench": [
+  "סקוואט לספסל",
+  "בוקס סקוואט"
+ ],
+ "Front Squat (Clean Grip)": [
+  "פרונט סקוואט",
+  "סקוואט קדמי"
+ ],
+ "Front Squats With Two Kettlebells": [
+  "פרונט סקוואט עם קטלבלים"
+ ],
+ "Lying Machine Squat": [
+  "סקוואט במכונה בשכיבה",
+  "לג פרס שכיבה"
+ ],
+ "Jefferson Squats": [
+  "ג'פרסון סקוואט",
+  "ג'פרסון"
+ ],
+ "Cable Deadlifts": [
+  "דדליפט בכבל"
+ ],
+ "Leverage Deadlift": [
+  "דדליפט במכונה"
+ ],
+ "Kettlebell One-Legged Deadlift": [
+  "דדליפט ברגל אחת",
+  "דדליפט רגל אחת עם קטלבל"
+ ],
+ "Smith Machine Stiff-Legged Deadlift": [
+  "סטיף לג בסמית",
+  "דדליפט רגליים ישרות בסמית"
+ ],
+ "Stiff Leg Barbell Good Morning": [
+  "גוד מורנינג",
+  "בוקר טוב עם מוט"
+ ],
+ "Natural Glute Ham Raise": [
+  "גלוט האם ריז",
+  "GHR"
+ ],
+ "Hyperextensions With No Hyperextension Bench": [
+  "פשיטת גב על הרצפה",
+  "הייפר על הרצפה"
+ ],
+ "Glute Kickback": [
+  "קיק בק לישבן",
+  "בעיטה לאחור"
+ ],
+ "One-Legged Cable Kickback": [
+  "קיק בק בכבל",
+  "בעיטה לאחור בכבל"
+ ],
+ "Cable Hip Adduction": [
+  "קירוב ירך בכבל",
+  "אדוקשן בכבל"
+ ],
+ "Smith Machine Calf Raise": [
+  "תאומים בסמית",
+  "הרמת עקבים בסמית"
+ ],
+ "Standing Barbell Calf Raise": [
+  "תאומים עם מוט",
+  "הרמת עקבים עם מוט"
+ ],
+ "Standing Dumbbell Calf Raise": [
+  "תאומים עם דאמבלים",
+  "הרמת עקבים עם דאמבלים"
+ ],
+ "Barbell Seated Calf Raise": [
+  "תאומים בישיבה עם מוט"
+ ],
+ "Calf Raise On A Dumbbell": [
+  "תאומים על דאמבל"
+ ],
+ "Rocking Standing Calf Raise": [
+  "תאומים בעמידה"
+ ],
+ "External Rotation with Cable": [
+  "רוטציה חיצונית בכבל",
+  "רוטציה חיצונית לכתף"
+ ],
+ "External Rotation": [
+  "רוטציה חיצונית",
+  "רוטציה חיצונית לכתף"
+ ],
+ "Cable Internal Rotation": [
+  "רוטציה פנימית בכבל",
+  "רוטציה פנימית לכתף"
+ ],
+ "Reverse Flyes With External Rotation": [
+  "פליי הפוך עם רוטציה",
+  "כתף אחורית ורוטציה"
+ ],
+ "Kettlebell Halo": [
+  "הילה עם קטלבל",
+  "האלו"
+ ],
+ "Kettlebell Windmill": [
+  "טחנת רוח",
+  "ווינדמיל"
+ ],
+ "Kettlebell Turkish Get-Up (Squat style)": [
+  "קימה טורקית",
+  "טורקיש גט אפ"
+ ],
+ "Kettlebell Turkish Get-Up (Lunge style)": [
+  "קימה טורקית",
+  "טורקיש גט אפ"
+ ],
+ "Kettlebell Hang Clean": [
+  "קלין עם קטלבל"
+ ],
+ "Kettlebell Thruster": [
+  "טראסטר",
+  "תראסטר עם קטלבל"
+ ],
+ "One-Arm Kettlebell Swings": [
+  "סווינג ביד אחת",
+  "סווינג קטלבל"
+ ],
+ "One-Arm Kettlebell Row": [
+  "חתירה עם קטלבל",
+  "רואו קטלבל"
+ ],
+ "Two-Arm Kettlebell Row": [
+  "חתירה עם קטלבלים",
+  "רואו קטלבל"
+ ],
+ "Alternating Kettlebell Row": [
+  "חתירה עם קטלבל לסירוגין",
+  "רואו קטלבל"
+ ],
+ "One-Arm Kettlebell Floor Press": [
+  "פלור פרס עם קטלבל",
+  "לחיצת רצפה"
+ ],
+ "One Arm Floor Press": [
+  "פלור פרס",
+  "לחיצת רצפה"
+ ],
+ "Alternating Floor Press": [
+  "פלור פרס לסירוגין",
+  "לחיצת רצפה"
+ ],
+ "Kettlebell Arnold Press": [
+  "ארנולד פרס עם קטלבל"
+ ],
+ "Alternating Kettlebell Press": [
+  "לחיצת קטלבל",
+  "שולדר פרס קטלבל"
+ ],
+ "Kettlebell Seated Press": [
+  "לחיצת קטלבל בישיבה",
+  "שולדר פרס קטלבל"
+ ],
+ "Double Kettlebell Push Press": [
+  "פוש פרס עם קטלבלים",
+  "פוש פרס"
+ ],
+ "One-Arm Kettlebell Push Press": [
+  "פוש פרס עם קטלבל",
+  "פוש פרס"
+ ],
+ "Landmine 180's": [
+  "לנדמיין",
+  "לנדמיין 180"
+ ],
+ "Landmine Linear Jammer": [
+  "לנדמיין ג'אמר",
+  "לנדמיין פרס"
+ ],
+ "Air Bike": [
+  "אופני אוויר",
+  "בייק אוויר"
+ ],
+ "Inchworm": [
+  "תולעת",
+  "אינצ'וורם"
+ ],
+ "Spider Crawl": [
+  "זחילת עכביש",
+  "ספיידרמן קרול"
+ ],
+ "Wind Sprints": [
+  "ספרינטים",
+  "ריצות קצרות"
+ ],
+ "Hip Circles (prone)": [
+  "סיבובי ירך",
+  "סיבובי אגן"
+ ],
+ "Standing Hip Circles": [
+  "סיבובי ירך",
+  "סיבובי אגן"
+ ],
+ "Wrist Circles": [
+  "סיבובי פרקי ידיים",
+  "חימום פרקי ידיים"
+ ],
+ "Knee Circles": [
+  "סיבובי ברכיים",
+  "חימום ברכיים"
  ]
 }

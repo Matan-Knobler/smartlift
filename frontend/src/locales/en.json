@@ -5,6 +5,7 @@
   "lastTime": "Last time:",
   "searchAll": "Search all exercises",
   "searchIn": "Search in {{area}}",
+  "foundBy": "Found by: {{word}}",
   "noResults": "No exercises found",
   "area_chest": "Chest",
   "area_back": "Back",
