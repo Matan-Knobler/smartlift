@@ -51,15 +51,21 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     // Most used first. "Other" says the least, so it always goes last
     .sort((a, b) => Number(a === "other") - Number(b === "other") || countWith(b) - countWith(a))
 
+  // Both names, since most exercises only have the English one
+  function nameMatches(exercise: Exercise) {
+    return exercise.name.toLowerCase().includes(search) || (exercise.name_he ?? "").includes(search)
+  }
+
+  // The muscle's own name too, so "back" or "גב" finds a back stretch whose name doesn't say "back"
+  function muscleMatches(exercise: Exercise) {
+    return t(`muscle_${exercise.primary_muscle}`).toLowerCase().includes(search)
+  }
+
   const shown = inChosenArea
     .filter((exercise) => equipment === null || exercise.equipment === equipment)
-    // Both names, since most exercises only have the English one
-    .filter(
-      (exercise) =>
-        exercise.name.toLowerCase().includes(search) ||
-        (exercise.name_he ?? "").includes(search)
-    )
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
+    .filter((exercise) => nameMatches(exercise) || muscleMatches(exercise))
+    // A name match comes before a match through the muscle only, then A to Z
+    .sort((a, b) => Number(!nameMatches(a)) - Number(!nameMatches(b)) || nameOf(a).localeCompare(nameOf(b)))
 
   function handleBack() {
     // From a list, go back to the areas. From the areas, leave the picker
@@ -180,7 +186,12 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                     <span className="picker-option-name">{nameOf(exercise)}</span>
                     {/* Muscle and equipment as small tags, like the tags on the workout screen */}
                     <span className="picker-option-tags">
-                      <span className="option-tag">{t(`muscle_${exercise.primary_muscle}`)}</span>
+                      {/* A stretch doesn't "work" a muscle, it stretches it: "Abs" on a stretch card was confusing */}
+                      <span className="option-tag">
+                        {exercise.category === "stretching"
+                          ? t("stretchOf", { muscle: t(`muscle_${exercise.primary_muscle}`) })
+                          : t(`muscle_${exercise.primary_muscle}`)}
+                      </span>
                       {exercise.equipment && (
                         <span className="option-tag">{t(`equipment_${exercise.equipment}`)}</span>
                       )}

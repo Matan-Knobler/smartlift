@@ -12,6 +12,9 @@ type InjuryStripProps = {
 
 const PLUS_ICON = "M12 5v14M5 12h14"
 
+// Long enough to read three lines
+const NOTICE_MS = 9000
+
 type AreaDialogProps = {
   // Areas that already hurt, so they aren't offered twice
   taken: BodyArea[]
@@ -69,6 +72,15 @@ function InjuryStrip({ request, children }: InjuryStripProps) {
   const [loadFailed, setLoadFailed] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const [choosing, setChoosing] = useState(false)
+  // The area just marked: a marking that changes nothing on screen feels dead, so we say what it does today
+  const [justMarked, setJustMarked] = useState<BodyArea | null>(null)
+
+  // The notice hides by itself, like the new-record notice. The timer is cancelled if another area is marked first
+  useEffect(() => {
+    if (justMarked === null) return
+    const id = setTimeout(() => setJustMarked(null), NOTICE_MS)
+    return () => clearTimeout(id)
+  }, [justMarked])
 
   const load = useCallback(() => {
     request("/injuries")
@@ -87,13 +99,17 @@ function InjuryStrip({ request, children }: InjuryStripProps) {
       body: JSON.stringify({ area }),
     })
       .then((response) => response.json())
-      .then((injury: Injury) => setInjuries((current) => [...(current ?? []), injury]))
+      .then((injury: Injury) => {
+        setInjuries((current) => [...(current ?? []), injury])
+        setJustMarked(injury.area)
+      })
       // 409: it was already marked, say on another phone. The server's list is the truth
       .catch((caught: Error) => (caught.message === "409" ? load() : setSaveFailed(true)))
   }
 
   function recover(id: number) {
     setSaveFailed(false)
+    setJustMarked(null)
     request(`/injuries/${id}/resolve`, { method: "POST" })
       .then(() => setInjuries((current) => current?.filter((injury) => injury.id !== id)))
       .catch(() => setSaveFailed(true))
@@ -132,6 +148,12 @@ function InjuryStrip({ request, children }: InjuryStripProps) {
         </div>
       )}
       {children}
+      {/* A notice over the screen, not a line in it: the home screen has no room for one more paragraph */}
+      {justMarked && (
+        <div className="injury-confirm" role="status">
+          {t("injuryMarked", { area: t(`injuryArea_${justMarked}`) })}
+        </div>
+      )}
       {injuries !== undefined && open.length < BODY_AREAS.length && (
         <button className="injury-add" onClick={() => setChoosing(true)}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2"
