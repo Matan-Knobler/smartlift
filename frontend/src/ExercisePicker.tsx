@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
+import { popularRank } from './popular'
 import Thumb from './Thumb'
 import type { Exercise } from './types'
 
@@ -26,7 +27,7 @@ type ExercisePickerProps = {
 }
 
 function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePickerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
   const [query, setQuery] = useState("")
@@ -71,8 +72,20 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
   const shown = inChosenArea
     .filter((exercise) => equipment === null || exercise.equipment === equipment)
     .filter((exercise) => nameMatches(exercise) || muscleMatches(exercise))
-    // A name match comes before a match through the muscle only, then A to Z
-    .sort((a, b) => Number(!nameMatches(a)) - Number(!nameMatches(b)) || nameOf(a).localeCompare(nameOf(b)))
+    // A name match comes before a match through the muscle only, then the common exercises, then A to Z
+    .sort(
+      (a, b) =>
+        Number(!nameMatches(a)) - Number(!nameMatches(b)) ||
+        popularRank(a.name) - popularRank(b.name) ||
+        nameOf(a).localeCompare(nameOf(b)),
+    )
+
+  // The gym word that found an exercise whose shown name doesn't have it, so it's clear why it is in the list
+  function foundBy(exercise: Exercise): string | null {
+    if (plainSearch === "" || !i18n.language.startsWith("he")) return null
+    if (plain(nameOf(exercise)).includes(plainSearch)) return null
+    return (exercise.aliases_he ?? []).find((alias) => plain(alias).includes(plainSearch)) ?? null
+  }
 
   function handleBack() {
     // From a list, go back to the areas. From the areas, leave the picker
@@ -185,12 +198,15 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           <ul className="picker-list">
             {/* Inside a list only <li> is allowed, so the message is one too */}
             {shown.length === 0 && <li className="status">{t("noResults")}</li>}
-            {shown.map((exercise) => (
+            {shown.map((exercise) => {
+              const alias = foundBy(exercise)
+              return (
               <li key={exercise.id}>
                 <button className="picker-option" onClick={() => setViewing(exercise)}>
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
                     <span className="picker-option-name">{nameOf(exercise)}</span>
+                    {alias && <span className="picker-option-found">{t("foundBy", { word: alias })}</span>}
                     {/* Muscle and equipment as small tags, like the tags on the workout screen */}
                     <span className="picker-option-tags">
                       {/* A stretch doesn't "work" a muscle, it stretches it: "Abs" on a stretch card was confusing */}
@@ -206,7 +222,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                   </span>
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </div>

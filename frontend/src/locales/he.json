@@ -5,6 +5,7 @@
     "lastTime": "פעם קודמת:",
     "searchAll": "חיפוש בכל התרגילים",
     "searchIn": "חיפוש ב{{area}}",
+    "foundBy": "נמצא לפי: {{word}}",
     "noResults": "לא נמצאו תרגילים",
     "area_chest": "חזה",
     "area_back": "גב",

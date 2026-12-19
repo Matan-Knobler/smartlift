@@ -20,7 +20,20 @@ depends_on: Union[str, Sequence[str], None] = None
 
 # English name (the key the library uses): (old Hebrew name, new Hebrew name)
 RENAMES = {
-    "Dumbbell Shoulder Press": ("לחיצת כתפיים עם דאמבלים בישיבה", "לחיצת כתפיים עם דאמבלים"),
+    "Seated Dumbbell Press": ("לחיצת כתפיים עם דאמבלים בישיבה", "לחיצת כתפיים עם דאמבלים בישיבה (למתחילים)"),
+    "Barbell Bench Press - Medium Grip": ("לחיצת חזה במוט, אחיזה בינונית", "בנץ' פרס עם מוט (לחיצת חזה)"),
+    "Wide-Grip Barbell Bench Press": ("לחיצת חזה עם מוט באחיזה רחבה", "בנץ' פרס עם מוט באחיזה רחבה"),
+    "Close-Grip Barbell Bench Press": ("לחיצת חזה במוט באחיזה צרה", "בנץ' פרס עם מוט באחיזה צרה"),
+    "Barbell Incline Bench Press - Medium Grip": ("לחיצת חזה עליון במוט, אחיזה בינונית", "אינקליין פרס עם מוט (לחיצת חזה עליון)"),
+    "Decline Barbell Bench Press": ("לחיצת חזה תחתון עם מוט", "דקליין פרס עם מוט (לחיצת חזה תחתון)"),
+    "Dumbbell Bench Press": ("לחיצת חזה עם דאמבלים", "בנץ' פרס עם דאמבלים (לחיצת חזה)"),
+    "Incline Dumbbell Press": ("לחיצת חזה עליון עם דאמבלים", "אינקליין פרס עם דאמבלים (חזה עליון)"),
+    "Hammer Grip Incline DB Bench Press": ("לחיצת חזה עליון עם דאמבלים באחיזת פטיש", "אינקליין פרס עם דאמבלים באחיזת פטיש"),
+    "Decline Dumbbell Bench Press": ("לחיצת חזה תחתון עם דאמבלים", "דקליין פרס עם דאמבלים (חזה תחתון)"),
+    "Smith Machine Bench Press": ("לחיצת חזה במכונת סמית'", "בנץ' פרס בסמית'"),
+    "Smith Machine Incline Bench Press": ("לחיצת חזה עליון במכונת סמית'", "אינקליין פרס בסמית'"),
+    "Smith Machine Decline Press": ("לחיצת חזה תחתון במכונת סמית'", "דקליין פרס בסמית'"),
+    "Machine Bench Press": ("לחיצת חזה במכונה", "צ'סט פרס (לחיצת חזה במכונה)"),
     "Heaving Snatch Balance": ("סנאץ' בלאנס", "סנאץ' בלאנס עם קפיצה (היבינג)"),
     "Squat with Bands": ("סקוואט עם גומיות", "סקוואט עם מוט וגומיות"),
     'Leg Press': ('מכונת רגליים', 'לג פרס (מכונת רגליים)'),

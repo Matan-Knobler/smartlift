@@ -30,7 +30,24 @@ test('the picker finds exercises by what people call them in the gym', async ({ 
   await search.fill('pull up')
   await expect(page.locator('.picker-option').first()).toBeVisible()
 
+  // A word that isn't in the shown name is shown under it, so it's clear why the exercise is in the list
+  await search.fill('לט פולדאון')
+  await expect(page.locator('.picker-option-found').first()).toContainText('לט פולדאון')
+
   // Nonsense finds nothing
   await search.fill('xqzzv')
   await expect(page.locator('.picker-option')).toHaveCount(0)
+})
+
+test('an area opens with the common exercises first', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`popular${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await page.locator('.workout-start').click()
+  await page.locator('.exercise-choice').click()
+
+  await page.locator('.area-card', { hasText: 'חזה' }).click()
+  await expect(page.locator('.picker-option-name').first()).toContainText("בנץ' פרס עם מוט")
 })
