@@ -45,12 +45,17 @@ function History({ request, backTo }: HistoryProps) {
         <p className="status">{t("loading")}</p>
       ) : (
         <>
-          {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
-          <WeekList workouts={loaded.workouts} dayLink={(key) => `/history/${key}`} />
-          <p className="status">{t("workoutsRange", { count: loaded.days })}</p>
-          <button className="primary-button" disabled={loaded.days !== days} onClick={() => setDays(days + STEP_DAYS)}>
-            {t("showMoreDays", { days: STEP_DAYS })}
-          </button>
+          {loaded.workouts.length === 0 ? (
+            <p className="empty-state">{t("noWorkoutsYet")}</p>
+          ) : (
+            <>
+              <WeekList workouts={loaded.workouts} dayLink={(key) => `/history/${key}`} />
+              <p className="status">{t("workoutsRange", { count: loaded.days })}</p>
+              <button className="primary-button" disabled={loaded.days !== days} onClick={() => setDays(days + STEP_DAYS)}>
+                {t("showMoreDays", { days: STEP_DAYS })}
+              </button>
+            </>
+          )}
         </>
       )}
     </section>

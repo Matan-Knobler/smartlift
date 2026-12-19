@@ -2777,3 +2777,12 @@ input:focus-visible {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* An empty list says so plainly: left-aligned like the page, no centered gray filler */
+.empty-state {
+  margin: 8px 0 0;
+  padding: 20px 0 20px 16px;
+  border-inline-start: 3px solid var(--border);
+  color: var(--muted);
+  font-size: 17px;
+}
