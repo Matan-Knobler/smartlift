@@ -797,16 +797,19 @@ button:disabled {
   width: auto;
   field-sizing: content;
   min-width: 2ch;
-  max-width: 5ch;
+  max-width: 5.2ch;
   min-height: 0;
   padding: 0 8px;
-  font-size: 44px;
-  font-weight: 600;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-align: center;
-  /* A visible box, so it is clear the number can be typed, not only changed with - and + */
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
+  /* An underline instead of a box: still clearly a field you can type in, but the number leads */
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--border);
+  border-radius: 0;
   /* Hides the browser's tiny arrows; our buttons replace them */
   appearance: textfield;
 }
@@ -1450,9 +1453,15 @@ button:disabled {
   display: grid;
   grid-template-columns: 26px 1fr 1fr 22px 34px;
   gap: 8px;
+  align-items: center;
   min-height: 0;
   padding: 4px 0;
   border: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.set-row:last-child {
+  border-bottom: 0;
 }
 
 .set-check {
@@ -1467,16 +1476,18 @@ button:disabled {
 }
 
 .set-pill {
-  padding: 8px;
+  padding: 8px 4px;
   font-size: 13px;
   text-align: center;
-  background: var(--surface-raised);
-  border-radius: var(--r-sm);
+  color: var(--muted);
 }
 
 .set-pill b {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 .set-number {
@@ -1515,8 +1526,11 @@ button:disabled {
 
 .week-summary-number {
   grid-column: 1;
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--purple-text);
 }
 
@@ -1821,8 +1835,11 @@ button:disabled {
 }
 
 .record-tile-number {
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--orange);
 }
 
