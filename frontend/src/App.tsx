@@ -136,6 +136,23 @@ function App() {
     fetchLogin()
   }
 
+  // After the first screen is up and the browser is idle, download the trainee's other screens in the background,
+  // so opening one later shows it at once instead of "loading". A failed download is ignored: the screen asks again when opened
+  useEffect(() => {
+    if (user?.role !== "trainee") return
+    const preload = () => {
+      for (const screen of [() => import('./Programs'), () => import('./History'), () => import('./Goals'), () => import('./ProfileForm')]) {
+        screen().catch(() => {})
+      }
+    }
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preload, { timeout: 4000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(preload, 2000)
+    return () => window.clearTimeout(id)
+  }, [user?.role])
+
   // Logged out and not on a form: the landing page is a separate static page, in the current language
   useEffect(() => {
     if (!checkingLogin && !serverDown && user === null && authMode === null) {
