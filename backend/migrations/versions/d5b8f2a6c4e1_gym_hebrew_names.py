@@ -20,6 +20,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 # English name (the key the library uses): (old Hebrew name, new Hebrew name)
 RENAMES = {
+    "Dumbbell Shoulder Press": ("לחיצת כתפיים עם דאמבלים בישיבה", "לחיצת כתפיים עם דאמבלים"),
+    "Heaving Snatch Balance": ("סנאץ' בלאנס", "סנאץ' בלאנס עם קפיצה (היבינג)"),
+    "Squat with Bands": ("סקוואט עם גומיות", "סקוואט עם מוט וגומיות"),
     'Leg Press': ('מכונת רגליים', 'לג פרס (מכונת רגליים)'),
     'Narrow Stance Leg Press': ('מכונת רגליים בעמידה צרה', 'לג פרס בעמידה צרה'),
     'Smith Machine Leg Press': ("מכונת רגליים במכונת סמית'", "לג פרס במכונת סמית'"),

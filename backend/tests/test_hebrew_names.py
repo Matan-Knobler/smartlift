@@ -23,3 +23,15 @@ def test_the_most_searched_exercises_have_hebrew_steps():
         name for name in load_hebrew_aliases() if english[name] and name not in load_hebrew_instructions()
     ]
     assert without == []
+
+
+def test_no_two_exercises_share_a_hebrew_name():
+    """Two rows with the same Hebrew name can't be told apart in the picker."""
+    import collections
+    import json
+
+    from seed import NAMES_HE_PATH  # noqa: PLC0415
+
+    names = json.loads(NAMES_HE_PATH.read_text(encoding="utf-8"))
+    counts = collections.Counter(names.values())
+    assert [n for n, c in counts.items() if c > 1] == []
