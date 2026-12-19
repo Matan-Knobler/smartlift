@@ -60,7 +60,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
 
   // The English name, the Hebrew name, and the words people say in the gym
   function nameMatches(exercise: Exercise) {
-    return [exercise.name, exercise.name_he ?? "", ...exercise.aliases_he].some((text) => plain(text).includes(plainSearch))
+    return [exercise.name, exercise.name_he ?? "", ...(exercise.aliases_he ?? [])].some((text) => plain(text).includes(plainSearch))
   }
 
   // The muscle's own name too, so "back" or "גב" finds a back stretch whose name doesn't say "back"
