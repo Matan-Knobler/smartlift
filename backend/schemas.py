@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from common_passwords import is_common_password
 from database import MAX_ID
 
 # Any text without the NUL character (code 0). SQLite accepts it, PostgreSQL text can't hold it
@@ -85,6 +86,14 @@ class UserCreate(BaseModel):
     def lowercase_email(cls, value: str) -> str:
         """Matan@Gmail.com and matan@gmail.com are the same person, so they must be one account."""
         return value.lower()
+
+    @field_validator("password")
+    @classmethod
+    def refuse_common_password(cls, value: str) -> str:
+        """Only at sign-up, so an old account with a weak password can still log in."""
+        if is_common_password(value):
+            raise ValueError("This password is too common")
+        return value
 
 
 class UserPublic(BaseModel):

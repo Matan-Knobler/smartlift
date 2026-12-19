@@ -1,5 +1,6 @@
 """The app itself: startup, middleware and error format. Every endpoint lives in its own file by topic."""
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -26,6 +27,10 @@ from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, run_migrations
 from limits import BodySizeLimit
 from seed import fill_hebrew_instructions, fill_hebrew_names, seed_exercises
+
+
+# Our own log lines (audit_log.py) go to the same place as the server's, so Render shows them
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
 @asynccontextmanager
