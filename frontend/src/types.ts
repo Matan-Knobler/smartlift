@@ -96,6 +96,8 @@ export type Exercise = {
   name: string
   // null until it's translated
   name_he: string | null
+  // What people call it in the gym, in Hebrew letters. Empty for most exercises, and missing in a list the browser saved before this existed
+  aliases_he?: string[]
   primary_muscle: string
   category: string
   // null for stretches and moves that need nothing

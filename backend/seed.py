@@ -1,4 +1,5 @@
 import json
+from functools import lru_cache
 from pathlib import Path
 
 from sqlmodel import Session, select
@@ -13,6 +14,17 @@ NAMES_HE_PATH = Path(__file__).parent / "data" / "exercise_names_he.json"
 
 def load_hebrew_names() -> dict[str, str]:
     with open(NAMES_HE_PATH, encoding="utf-8") as file:
+        return json.load(file)
+
+
+# English name -> the words people say in the gym, in Hebrew letters ("לג פרס"), for the search only
+ALIASES_HE_PATH = Path(__file__).parent / "data" / "exercise_aliases_he.json"
+
+
+@lru_cache
+def load_hebrew_aliases() -> dict[str, list[str]]:
+    """Read once: the file never changes while the server runs."""
+    with open(ALIASES_HE_PATH, encoding="utf-8") as file:
         return json.load(file)
 
 

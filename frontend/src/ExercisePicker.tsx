@@ -51,9 +51,16 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     // Most used first. "Other" says the least, so it always goes last
     .sort((a, b) => Number(a === "other") - Number(b === "other") || countWith(b) - countWith(a))
 
-  // Both names, since most exercises only have the English one
+  // The same text for the search and for what it looks in: capitals, quote marks (בנץ' and בנץ’ and בנץ) and double
+  // spaces don't matter, and a hyphen counts as a space, so "pull up" finds "Pull-Up" and "לג-פרס" finds "לג פרס"
+  function plain(text: string) {
+    return text.toLowerCase().replace(/['’׳"״`]/g, "").replace(/-/g, " ").replace(/\s+/g, " ").trim()
+  }
+  const plainSearch = plain(query)
+
+  // The English name, the Hebrew name, and the words people say in the gym
   function nameMatches(exercise: Exercise) {
-    return exercise.name.toLowerCase().includes(search) || (exercise.name_he ?? "").includes(search)
+    return [exercise.name, exercise.name_he ?? "", ...(exercise.aliases_he ?? [])].some((text) => plain(text).includes(plainSearch))
   }
 
   // The muscle's own name too, so "back" or "גב" finds a back stretch whose name doesn't say "back"
