@@ -2,24 +2,27 @@
 
 A strength training app I'm building as my semester project in the developer club at the College of Management. The idea is to log workouts, see real progress over time, and later let coaches follow and guide their trainees.
 
-It's still early. What works right now:
+It's still in progress. What works right now:
 
-- Sign-up and login as a trainee or a coach, with argon2 password hashing and a JWT in an httpOnly cookie
+- Sign-up and login as a trainee or a coach, with argon2 password hashing, a JWT in an httpOnly cookie, a login limiter, and a refusal of common passwords at sign-up
 - An exercise library of 876 exercises from the free-exercise-db, picked by body area and equipment, with a muscle map for each one
-- Workouts with a running timer. Sets belong to a workout, and the first set starts one if you forgot to
-- A daily readiness mark (tired, sick, slept badly) on each workout
+- Workouts with a running timer, a rest timer, personal records, and a "last time" for each exercise. A daily readiness mark (tired, sick) on each workout
 - Logging sets with weight and reps, with a 5 second undo when deleting
+- Coach and trainee linking: the coach shares a code, the trainee confirms, and can cancel at any moment. Permissions are checked on the server, not only in the screens
+- Programs: a coach builds and sends a plan, or a trainee builds their own. Notes from the coach on workouts and exercises
+- A profile, and weight and strength goals
+- A trainee can mark a body area that hurts
 - Hebrew and English, Hebrew by default with a right-to-left layout
 - A welcome page for people who aren't logged in yet
 - A responsive layout: one column on a phone, two columns on a laptop
-- Database changes managed with Alembic migrations, and foreign keys enforced by SQLite itself
-- 86 backend tests, run by GitHub Actions on every pull request together with the frontend lint and build, plus a browser test of a whole workout
+- Database changes managed with Alembic migrations. SQLite locally, PostgreSQL (Neon) in the cloud
+- About 400 backend tests and 13 browser test files. GitHub Actions runs the backend tests, `alembic check`, and the frontend lint and build on every pull request
 
-A rest timer and personal records are done. Coming next: coach and trainee linking, injuries and nutrition, and counting reps and bar speed with the phone's motion sensors (video analysis of the bar path is optional, later).
+Not built yet: nutrition, swapping exercises around an injury, and counting reps and bar speed with the phone's motion sensors (video analysis of the bar path is optional, later).
 
 ## Stack
 
-- **Backend:** Python, FastAPI, SQLModel with SQLite, Alembic, pytest
+- **Backend:** Python, FastAPI, SQLModel (SQLite locally, PostgreSQL in the cloud), Alembic, pytest
 - **Frontend:** React with TypeScript, Vite, react-i18next
 
 It runs in the phone browser, since the plan is to read the phone's motion sensors to measure lifts.

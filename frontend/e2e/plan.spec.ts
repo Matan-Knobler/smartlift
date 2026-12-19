@@ -6,7 +6,7 @@ const API = 'http://localhost:8000'
 test('a workout follows the program: choose a day, the form fills, and it moves to the next exercise', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`plan${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
@@ -45,7 +45,7 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
 test('a ready program is previewed, chosen, and asks before replacing', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`ready${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()

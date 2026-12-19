@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from sqlmodel import Session, select
 
+from audit_log import log_blocked_login, log_failed_login
 from auth import COOKIE_OPTIONS, get_current_user, user_from_token
 from database import get_session
 from login_limiter import LoginLimiter
@@ -74,6 +75,7 @@ def login(
     # almost nothing, and the answer is the same whether the email has an account or not
     wait_seconds = login_limiter.start_attempt(credentials.email, ip)
     if wait_seconds > 0:
+        log_blocked_login(credentials.email, ip, wait_seconds)
         raise HTTPException(
             status_code=429,
             detail="Too many failed logins, try again later",
@@ -87,6 +89,7 @@ def login(
     # The same answer for an unknown email and a wrong password,
     # so nobody can use this endpoint to find out who has an account
     if user is None or not password_ok:
+        log_failed_login(credentials.email, ip)
         raise HTTPException(status_code=401, detail="Wrong email or password")
     login_limiter.login_succeeded(credentials.email, ip)
     response.set_cookie(
