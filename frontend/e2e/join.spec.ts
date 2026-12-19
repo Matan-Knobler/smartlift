@@ -6,7 +6,7 @@ import { expectReadableButtons } from './readable'
 async function signUp(page: Page, name: string, role: 'מאמן' | 'מתאמן') {
   const email = `${name}${Date.now()}@example.com`
   await page.locator('input[type=email]').fill(email)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.getByRole('radio', { name: role, exact: true }).click()
   await page.locator('button[type=submit]').click()
   return email

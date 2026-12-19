@@ -5,7 +5,7 @@ const API = 'http://localhost:8000'
 async function signUp(page: Page) {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`profile${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await expect(page.getByRole('heading', { name: 'כמה פרטים עליך' })).toBeVisible()
 }
