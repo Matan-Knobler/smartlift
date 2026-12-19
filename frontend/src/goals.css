@@ -1,4 +1,4 @@
-.goal-card { display: grid; gap: 10px; min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+.goal-card { display: grid; gap: 10px; min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .goal-card h3 { margin: 0; font-size: 17px; font-weight: 600; }
 .goal-start { margin: 0; font-size: 14px; color: var(--muted); }
 .goal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }

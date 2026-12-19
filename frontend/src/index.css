@@ -1,9 +1,9 @@
 :root {
   /* Colors from the SmartLift design, the same as the landing page. Change one here and it updates everywhere */
   /* Paper and white: a gym is bright, and the app should read in daylight */
-  --bg: #f7f9f8;
+  --bg: #f5f3ee;
   --surface: #ffffff;
-  --surface-raised: #ebf0ee;
+  --surface-raised: #ebe8e0;
   /* A thin teal edge, so every card reads as its own block */
   --border: rgb(6 82 92 / 0.14);
   /* Two colors besides the teal, each with one meaning: green = consistency, orange = records */
@@ -18,7 +18,11 @@
   --accent-text: #f7f9f8;
   --danger: #b42318;
   /* The parts of the body picture that aren't highlighted */
-  --body-off: #d6dfdc;
+  --body-off: #dcd8cd;
+  /* Three corner sizes for the whole app: small (chips, fields), medium (cards), large (the big blocks) */
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 24px;
 
   color-scheme: light;
   /* Instrument Sans for Latin letters and numbers, IBM Plex Sans Hebrew for Hebrew, as on the landing page */
@@ -147,7 +151,7 @@ h1 {
   flex-basis: 100%;
   grid-column: 1 / -1;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--surface-raised);
 }
 
@@ -234,7 +238,7 @@ h1 {
   width: 100%;
   height: 52px;
   border: none;
-  border-radius: 26px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--accent);
   font-size: 17px;
@@ -263,7 +267,7 @@ h1 {
   height: 44px;
   padding: 0 18px;
   border: none;
-  border-radius: 22px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
@@ -272,7 +276,7 @@ h1 {
 .error {
   margin: 0 0 16px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   color: var(--danger);
   background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
@@ -281,7 +285,7 @@ h1 {
   margin: 0 0 16px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   text-align: center;
 }
 
@@ -326,7 +330,7 @@ select {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 }
 
 /* The clear (×) button inside a search box takes the app's color, not the browser's blue */
@@ -346,7 +350,7 @@ button {
   padding: 0 16px;
   font: inherit;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
 
@@ -403,7 +407,7 @@ button:disabled {
 .set-group {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--r-md);
   /* Keeps the rows inside the rounded corners */
   overflow: hidden;
 }
@@ -453,7 +457,7 @@ button:disabled {
   padding-block: 4px;
   padding-inline: 16px 4px;
   background: var(--surface-raised);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   box-shadow: 0 8px 24px rgb(6 40 46 / 0.4);
 }
 
@@ -538,7 +542,7 @@ button:disabled {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: var(--r-lg);
 }
 
 /* The arrow is drawn pointing right, which is back in Hebrew. English goes the other way */
@@ -554,7 +558,7 @@ button:disabled {
 .search-input {
   height: 52px;
   padding: 0 20px;
-  border-radius: 26px;
+  border-radius: var(--r-lg);
 }
 
 .picker-content {
@@ -580,7 +584,7 @@ button:disabled {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--r-md);
 }
 
 .area-card-wide {
@@ -632,7 +636,7 @@ button:disabled {
   color: var(--text);
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 26px;
+  border-radius: var(--r-lg);
 }
 
 .picker-list {
@@ -654,7 +658,7 @@ button:disabled {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 
 .area-card:active,
@@ -689,7 +693,7 @@ button:disabled {
   overflow: hidden;
   background: #ffffff;
   border: 2px solid var(--surface-raised);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 }
 
 .thumb img {
@@ -771,7 +775,7 @@ button:disabled {
   padding: 10px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 .stepper-label {
@@ -787,6 +791,7 @@ button:disabled {
 }
 
 .stepper-input {
+  font-variant-numeric: tabular-nums;
   /* As wide as the number in it, so the unit sits right next to it.
      max-width keeps it in the card in browsers without field-sizing (room for 102.5) */
   width: auto;
@@ -801,7 +806,7 @@ button:disabled {
   /* A visible box, so it is clear the number can be typed, not only changed with - and + */
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   /* Hides the browser's tiny arrows; our buttons replace them */
   appearance: textfield;
 }
@@ -931,7 +936,7 @@ button:disabled {
   padding: 14px 10px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 /* A short remark under a heading */
@@ -1055,7 +1060,7 @@ button:disabled {
   margin-bottom: 12px;
   padding: 12px 12px 12px 16px;
   background: var(--surface);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 .rest-text {
@@ -1090,7 +1095,7 @@ button:disabled {
   font-weight: 600;
   color: var(--text);
   background: var(--bg);
-  border-radius: 22px;
+  border-radius: var(--r-lg);
 }
 
 /* Rest is over: the bar turns the app's green, so it's noticed from across the room */
@@ -1137,7 +1142,7 @@ button:disabled {
   padding: 24px;
   text-align: center;
   background: var(--surface);
-  border-radius: 24px;
+  border-radius: var(--r-lg);
 }
 
 .prompt-title {
@@ -1159,7 +1164,7 @@ button:disabled {
 .prompt-buttons button {
   flex: 1;
   min-height: 52px;
-  border-radius: 26px;
+  border-radius: var(--r-lg);
 }
 
 /* The quieter of two choices: same shape as the main button, without its color */
@@ -1215,7 +1220,7 @@ button:disabled {
   min-width: 150px;
   padding: 6px;
   background: var(--surface-raised);
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 
 .account-menu button,
@@ -1228,7 +1233,7 @@ button:disabled {
   text-decoration: none;
   background: transparent;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 }
 
 .account-menu button:hover,
@@ -1305,7 +1310,7 @@ button:disabled {
   margin: 0 0 12px;
   padding: 16px;
   background: var(--surface);
-  border-radius: 26px;
+  border-radius: var(--r-lg);
 }
 
 /* No workout yet: the card is just the big Start button */
@@ -1319,7 +1324,7 @@ button:disabled {
   font-size: 19px;
   color: var(--accent-text);
   background: var(--accent);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 .workout-ring {
@@ -1410,14 +1415,14 @@ button:disabled {
   height: 40px;
   color: var(--text);
   background: var(--surface-raised);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 /* An exercise: its whole picture, its name, then its sets as rows */
 .set-group {
   background: var(--surface);
   border: none;
-  border-radius: 22px;
+  border-radius: var(--r-lg);
 }
 
 .set-group-image {
@@ -1466,7 +1471,7 @@ button:disabled {
   font-size: 13px;
   text-align: center;
   background: var(--surface-raised);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 
 .set-pill b {
@@ -1500,7 +1505,7 @@ button:disabled {
   margin-top: 12px;
   padding: 14px 16px;
   background: var(--surface);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 .week-summary-label {
@@ -1559,7 +1564,7 @@ button:disabled {
   width: 84px;
   height: 84px;
   object-fit: cover;
-  border-radius: 14px;
+  border-radius: var(--r-md);
 }
 
 .set-group-header .set-group-title {
@@ -1579,7 +1584,7 @@ button:disabled {
   color: var(--text);
   background: var(--surface);
   border: none;
-  border-radius: 18px;
+  border-radius: var(--r-md);
 }
 
 .set-group-folded-name {
@@ -1616,7 +1621,7 @@ button:disabled {
   color: var(--muted);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 /* The account menu: who is logged in, then actions with icons */
@@ -1624,7 +1629,7 @@ button:disabled {
   min-width: 220px;
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--r-md);
   box-shadow: 0 16px 40px rgb(6 40 46 / 0.5);
 }
 
@@ -1710,7 +1715,7 @@ button:disabled {
   color: var(--text);
   background: var(--surface);
   border: none;
-  border-radius: 18px;
+  border-radius: var(--r-md);
 }
 
 .readiness-button > svg:first-child {
@@ -1758,7 +1763,7 @@ button:disabled {
   font-weight: 600;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 
 /* "5 earlier sets": a quiet dashed row above the last three */
@@ -1771,7 +1776,7 @@ button:disabled {
   color: var(--muted);
   background: none;
   border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 
 /* "Normal day": closes the choices, so it looks like a chip with an ✕, a little quieter than the others */
@@ -1796,7 +1801,7 @@ button:disabled {
   font-weight: 600;
   color: #9a3412; /* darker than --orange: 5.4:1 or more on the tag's tinted background on every surface */
   background: color-mix(in srgb, var(--orange) 12%, transparent);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 
 .record-tile {
@@ -1806,7 +1811,7 @@ button:disabled {
   margin-top: 12px;
   padding: 14px 16px;
   background: var(--surface);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 .record-tile-label,
@@ -1843,7 +1848,7 @@ button:disabled {
   font-weight: 600;
   color: #fff;
   background: var(--orange);
-  border-radius: 18px;
+  border-radius: var(--r-md);
   animation: record-in 0.35s ease-out;
 }
 
@@ -1877,7 +1882,7 @@ button:disabled {
   min-height: 52px;
   padding: 0 16px;
   background: var(--bg);
-  border-radius: 14px;
+  border-radius: var(--r-md);
 }
 
 .login-form input:focus {
@@ -1895,7 +1900,7 @@ button:disabled {
   min-height: 52px;
   margin-top: 4px;
   font-size: 17px;
-  border-radius: 26px;
+  border-radius: var(--r-lg);
 }
 
 .login-form .form-hint {
@@ -1911,7 +1916,7 @@ button:disabled {
   padding: 4px;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 
 .role-option {
@@ -1920,7 +1925,7 @@ button:disabled {
   color: var(--muted);
   background: transparent;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 
 .role-option.active {
@@ -1957,7 +1962,7 @@ button:disabled {
 .area-card,
 .area-pill {
   border: 1px solid transparent;
-  border-radius: 22px;
+  border-radius: var(--r-lg);
   transition: border-color 0.15s ease;
 }
 
@@ -1977,7 +1982,7 @@ button:disabled {
 .picker-option {
   padding: 10px;
   border-color: transparent;
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 .picker-option-name {
@@ -1989,7 +1994,7 @@ button:disabled {
   width: 76px;
   height: 76px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 
 /* Area cards: a photo filling the card, the name on a label at the bottom */
@@ -2038,7 +2043,7 @@ button:disabled {
   margin-inline-start: auto;
   padding: 6px 12px;
   background: #ffffff;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 
 .area-card .area-name {
@@ -2064,7 +2069,7 @@ button:disabled {
   font-weight: 600;
   color: var(--muted);
   background: var(--surface-raised);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 }
 
 .picker-option-name {
@@ -2114,7 +2119,7 @@ button:disabled {
 .details-card {
   background: var(--surface);
   border: none;
-  border-radius: 22px;
+  border-radius: var(--r-lg);
 }
 
 /* How to: each step its own small card, its number in a green circle */
@@ -2123,7 +2128,7 @@ button:disabled {
   padding: 14px 16px;
   line-height: 1.5;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 
 .steps li::before {
@@ -2150,7 +2155,7 @@ button:disabled {
   font-weight: 600;
   color: var(--purple-text);
   background: color-mix(in srgb, var(--purple) 12%, transparent);
-  border-radius: 20px;
+  border-radius: var(--r-md);
 }
 
 .readiness-clear {
@@ -2177,7 +2182,7 @@ button:disabled {
   color: var(--accent);
   background: transparent;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: 22px;
+  border-radius: var(--r-lg);
 }
 
 /* Undo, in the notice after a delete: a small green button */
@@ -2192,12 +2197,12 @@ button:disabled {
 .toast {
   background: var(--surface-raised);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--r-md);
 }
 
 .error {
   border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
-  border-radius: 14px;
+  border-radius: var(--r-md);
 }
 
 /* The floating menu at the bottom, with the green + in the middle for the thumb */
@@ -2545,7 +2550,7 @@ button:disabled {
     margin: 0;
     padding: 56px 24px;
     background: var(--surface);
-    border-radius: 20px;
+    border-radius: var(--r-md);
   }
 
   /* The exercise picker gets four area cards per row instead of two */
@@ -2556,6 +2561,12 @@ button:disabled {
 
   .area-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Two exercises per row, so a card isn't a long strip with the picture far from its name */
+  .picker-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .details-photos,
@@ -2638,8 +2649,8 @@ input:focus-visible {
 }
 
 @keyframes add-form-nudge {
-  from { box-shadow: 0 0 0 4px rgb(6 82 92 / 0.28); border-radius: 12px; }
-  to { box-shadow: 0 0 0 4px rgb(6 82 92 / 0); border-radius: 12px; }
+  from { box-shadow: 0 0 0 4px rgb(6 82 92 / 0.28); border-radius: var(--r-sm); }
+  to { box-shadow: 0 0 0 4px rgb(6 82 92 / 0); border-radius: var(--r-sm); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2712,7 +2723,7 @@ input:focus-visible {
 }
 
 /* The way in from the workout screen to the trainee's programs */
-.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-top: 12px; padding: 0 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
+.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-top: 12px; padding: 0 18px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
 /* On a computer the workout screen is a grid that fits one screen exactly, so the card stays out of it. The account menu has the way in */
 @media (min-width: 900px) { .program-link { display: none; } }
 
@@ -2733,14 +2744,14 @@ input:focus-visible {
 .last-time-label { flex: none; }
 /* The padding leaves room for the focus ring, which a scrolling box would cut off */
 .last-time-sets { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
-.last-time-set { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 72px; min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; scroll-snap-align: start; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease; }
+.last-time-set { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 72px; min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; scroll-snap-align: start; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease; }
 .last-time-set small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .last-time-set[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-raised); }
 .last-time-set:active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) { .last-time-set:active { transform: none; } }
 
 /* Floats above the screen, so it moves nothing when it comes and goes */
-.server-waking { position: fixed; top: 12px; inset-inline: 16px; z-index: 30; max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgb(6 40 46 / 0.25); text-align: center; }
+.server-waking { position: fixed; top: 12px; inset-inline: 16px; z-index: 30; max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: var(--r-md); background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgb(6 40 46 / 0.25); text-align: center; }
 
 /* The gym word that found an exercise whose shown name doesn't contain it */
 .picker-option-found {

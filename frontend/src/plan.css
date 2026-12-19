@@ -7,10 +7,10 @@
 .plan-day,
 .plan-head,
 .plan-item { min-height: 44px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
-.plan-day { padding: 0 18px; border-radius: 22px; font-weight: 600; }
+.plan-day { padding: 0 18px; border-radius: var(--r-lg); font-weight: 600; }
 .plan-day.suggested { border-color: var(--accent); border-width: 2px; }
 .plan-head,
-.plan-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 14px; border-radius: 14px; text-align: start; }
+.plan-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 14px; border-radius: var(--r-md); text-align: start; }
 .plan-label,
 .plan-card small { color: var(--muted); font-size: 13px; }
 .plan-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -22,7 +22,7 @@
 .plan-link { min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 /* The laptop screen must not scroll, so there the open day floats over the form */
 @media (min-width: 900px) {
-  .plan-panel { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 4; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: 0 16px 40px rgb(6 40 46 / 0.25); }
+  .plan-panel { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 4; padding: 8px; border-radius: var(--r-md); background: var(--surface); box-shadow: 0 16px 40px rgb(6 40 46 / 0.25); }
 }
 
 /* Room for the bottom bar when a tap in the plan scrolls to the button */

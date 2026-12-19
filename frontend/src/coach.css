@@ -15,7 +15,7 @@
 .email span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; flex-shrink: 999; }
 
 /* One line, however many are waiting */
-.coach-home .requests-bar { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; margin-bottom: 20px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--surface-raised); color: var(--text); text-align: start; }
+.coach-home .requests-bar { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; margin-bottom: 20px; padding: 0 16px; border: 0; border-radius: var(--r-md); background: var(--surface-raised); color: var(--text); text-align: start; }
 .requests-bar b { font-weight: 600; white-space: nowrap; }
 .requests-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); text-align: left; }
 [dir="rtl"] .requests-bar span { text-align: right; }
@@ -88,7 +88,7 @@
   .week-bar-line { flex-basis: 154px; }
 }
 @media (min-width: 600px) {
-  .requests-dialog { width: 520px; margin: auto; border-radius: 24px; }
+  .requests-dialog { width: 520px; margin: auto; border-radius: var(--r-lg); }
 }
 @media (min-width: 900px) {
   .coach-home { display: flex; flex-direction: column; height: max(420px, calc(100svh - 92px)); padding-bottom: 16px; }
@@ -108,7 +108,7 @@
 .share-body { align-items: center; gap: 12px; padding: 0 20px 24px; }
 .share-body header { align-self: stretch; padding-inline: 0; }
 .share-body p { margin: 0; text-align: center; }
-.share-qr { width: 200px; height: 200px; border: 1px solid var(--border); border-radius: 12px; }
+.share-qr { width: 200px; height: 200px; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .share-body code { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 14px; user-select: all; }
 .share-failed { font-size: 14px; }
 
@@ -144,10 +144,10 @@
 .day-workout[open] > summary::after { transform: rotate(180deg); }
 .day-workout h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .day-workout > header small, .day-workout > summary small { flex-basis: 100%; color: var(--muted); font-size: 14px; }
-.exercise-line { margin-top: 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: 14px; }
+.exercise-line { margin-top: 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-md); }
 .exercise-line summary { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: 10px; min-height: 84px; padding: 10px 0; cursor: pointer; list-style: none; }
 .exercise-line summary::-webkit-details-marker { display: none; }
-.exercise-line summary .thumb { grid-column: 1; grid-row: 1 / span 2; width: 64px; height: 64px; border-radius: 12px; }
+.exercise-line summary .thumb { grid-column: 1; grid-row: 1 / span 2; width: 64px; height: 64px; border-radius: var(--r-sm); }
 .exercise-line .exercise-name { grid-column: 2; align-self: end; font-weight: 600; }
 .exercise-line summary small { grid-column: 2; align-self: start; color: var(--muted); font-size: 14px; }
 .exercise-line summary .set-check { grid-column: 3; grid-row: 1 / span 2; }
