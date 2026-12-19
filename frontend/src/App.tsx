@@ -748,7 +748,7 @@ function App() {
               />
             </InjuryStrip>
             <WeekSummary workouts={weekWorkouts} />
-            <Link className="program-link" to="/programs">
+            <Link className="program-link" viewTransition to="/programs">
               <span>{t("myProgram")}</span>
               {/* The same arrow as the exercise choice: this opens another screen */}
               <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
@@ -804,7 +804,7 @@ function App() {
             )}
             <div className="workout-sets">
               {!error && workoutSets.length === 0 && (
-                <p className="status">{workout === null ? t("noWorkout") : t("empty")}</p>
+                <p className="empty-state">{workout === null ? t("noWorkout") : t("empty")}</p>
               )}
               {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
               <SetGroups

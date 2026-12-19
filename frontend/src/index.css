@@ -328,7 +328,7 @@ select {
   /* 16px or more stops iPhones from zooming in when the box is tapped */
   font-size: 16px;
   color: var(--text);
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
 }
@@ -480,7 +480,7 @@ button:disabled {
   font-size: 16px;
   text-align: start;
   color: var(--text);
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
 }
 
@@ -2563,8 +2563,10 @@ button:disabled {
   }
 
   /* An empty list still fills its column, so the page doesn't look lopsided */
-  .workout-sets .status {
+  .workout-sets .status,
+  .workout-sets .empty-state {
     margin: 0;
+    border-inline-start: 0;
     padding: 56px 24px;
     background: var(--surface);
     border-radius: var(--r-md);
@@ -2740,7 +2742,7 @@ input:focus-visible {
 }
 
 /* The way in from the workout screen to the trainee's programs */
-.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-top: 12px; padding: 0 18px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
+.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 4px; padding: 0 6px; border: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 600; text-decoration: none; }
 /* On a computer the workout screen is a grid that fits one screen exactly, so the card stays out of it. The account menu has the way in */
 @media (min-width: 900px) { .program-link { display: none; } }
 
@@ -2781,8 +2783,44 @@ input:focus-visible {
 /* An empty list says so plainly: left-aligned like the page, no centered gray filler */
 .empty-state {
   margin: 8px 0 0;
-  padding: 20px 0 20px 16px;
+  padding-block: 12px;
+  padding-inline-start: 16px;
   border-inline-start: 3px solid var(--border);
   color: var(--muted);
   font-size: 17px;
+}
+
+/* Screens change with a short fade instead of a hard cut. The header and the menu keep their place,
+   so only the content under them moves */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.header { view-transition-name: header; }
+.bottom-nav { view-transition-name: bottom-nav; }
+
+::view-transition-group(header),
+::view-transition-group(bottom-nav) {
+  animation: none;
+}
+
+/* A long list paints only what is on screen, so scrolling the 800+ exercises stays smooth */
+.picker-list > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
+
+/* No gray flash when a button is tapped on a phone, the pressed look is already in the design */
+button, a, summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }

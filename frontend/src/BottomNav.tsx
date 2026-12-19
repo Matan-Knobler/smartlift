@@ -33,7 +33,7 @@ function BottomNav({ onAdd }: BottomNavProps) {
       <button className="nav-item active" aria-label={t("navHome")} aria-current="page">
         <Icon path={HOME} />
       </button>
-      <Link className="nav-item" to="/history" aria-label={t("navHistory")}><Icon path={CALENDAR} /></Link>
+      <Link className="nav-item" viewTransition to="/history" aria-label={t("navHistory")}><Icon path={CALENDAR} /></Link>
       <button className="nav-add" onClick={onAdd} aria-label={t("navAdd")}><Icon path={PLUS} /></button>
       <button className="nav-item" {...soon("navProgress")}><Icon path={PROGRESS} /></button>
       <button className="nav-item" {...soon("navNutrition")}><Icon path={NUTRITION} /></button>

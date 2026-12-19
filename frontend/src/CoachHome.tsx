@@ -104,7 +104,7 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
         <div className="coach-columns">
           <section aria-labelledby="contact-title">
             <h1 id="contact-title">{t("toContact")}</h1>
-            {contacts.length === 0 && <p className="status">{t("everyoneTrained")}</p>}
+            {contacts.length === 0 && <p className="empty-state">{t("everyoneTrained")}</p>}
             <ul className="coach-list">
               {contacts.map(({ link, days }) => (
                 <li key={link.id} className="contact">

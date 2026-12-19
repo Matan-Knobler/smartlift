@@ -128,7 +128,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
       )}
       {own === undefined ? (
         <>
-          {fromCoach === undefined && <p>{t("programNone")}</p>}
+          {fromCoach === undefined && <p className="empty-state">{t("programNone")}</p>}
           <button className="primary-button" onClick={() => setEditing(true)}>{t("programBuild")}</button>
         </>
       ) : (

@@ -118,7 +118,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
     <section className="trainee-screen">
       {back}
       <h1>{title.format(new Date(dayStart))}</h1>
-      {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
+      {loaded.workouts.length === 0 && <p className="empty-state">{t("noWorkoutsYet")}</p>}
       {loaded.workouts.map((workout, index) => {
         const sets = loaded.sets[workout.id]
         // With more than one workout, each one folds and only the latest starts open
@@ -135,7 +135,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                 {workout.ended_at === null && ` · ${t("workoutRunning")}`}
               </small>
             </Heading>
-            {sets.length === 0 && <p className="status">{t("workoutNoSets")}</p>}
+            {sets.length === 0 && <p className="empty-state">{t("workoutNoSets")}</p>}
             {groupByExercise(sets).map(([exerciseId, exerciseSets]) => {
               const exercise = exercises.find((item) => item.id === exerciseId)
               const best = bestOf(exerciseSets)
