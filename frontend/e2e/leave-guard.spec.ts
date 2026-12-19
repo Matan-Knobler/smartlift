@@ -10,7 +10,7 @@ test('the logo leads home, and asks first while a program has unsaved changes', 
 
   // Nothing changed yet: the logo goes straight home
   await page.goto('/programs')
-  await page.locator('.logo-link').click()
+  await page.locator('.logo-link:visible').click()
   await expect(page.locator('.workout-start')).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
 
@@ -18,7 +18,7 @@ test('the logo leads home, and asks first while a program has unsaved changes', 
   await page.goto('/programs')
   await page.getByRole('button', { name: 'בנה תוכנית' }).click()
   await page.locator('.program-title').fill('My plan')
-  await page.locator('.logo-link').click()
+  await page.locator('.logo-link:visible').click()
   const dialog = page.locator('.confirm-dialog')
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'ביטול' }).click()
@@ -32,7 +32,7 @@ test('the logo leads home, and asks first while a program has unsaved changes', 
   await dialog.getByRole('button', { name: 'ביטול' }).click()
 
   // Leaving anyway goes where the logo leads
-  await page.locator('.logo-link').click()
+  await page.locator('.logo-link:visible').click()
   await dialog.getByRole('button', { name: 'צא בלי לשמור' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
   await expect(page).toHaveURL(/\/$/)

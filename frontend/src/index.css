@@ -2800,8 +2800,10 @@ input:focus-visible {
 
 .header { view-transition-name: header; }
 .bottom-nav { view-transition-name: bottom-nav; }
+.side-nav { view-transition-name: side-nav; }
 
 ::view-transition-group(header),
+::view-transition-group(side-nav),
 ::view-transition-group(bottom-nav) {
   animation: none;
 }
@@ -2822,5 +2824,76 @@ button, a, summary {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none;
+  }
+}
+
+/* The menu at the side is for computer screens only */
+.side-nav { display: none; }
+
+.empty-state p { margin: 0; }
+.empty-action { display: none; }
+
+@media (min-width: 900px) {
+  /* The strip stays at the start edge (the right in Hebrew). The page leaves room for it, so nothing is covered */
+  .side-nav {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 208px;
+    padding: 24px 12px;
+    border-inline-end: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .side-nav a.side-nav-logo { min-height: 0; margin: 0 8px 20px; padding: 0; border: 0; }
+
+  .side-nav a {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    padding-inline: 12px 8px;
+    border-inline-start: 3px solid transparent;
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 160ms ease, border-color 160ms ease;
+  }
+
+  .side-nav a:hover { color: var(--text); }
+  .side-nav a.active { border-inline-start-color: var(--accent); color: var(--text); font-weight: 600; }
+
+  #root:has(.side-nav) {
+    max-width: none;
+    padding-inline: 240px 32px;
+  }
+
+  main:has(> .side-nav) {
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+
+  /* The logo lives in the strip, so the top row keeps only the account button, at the far end */
+  main:has(> .side-nav) .header h1 { display: none; }
+  .side-nav a.side-nav-logo.active { border: 0; }
+  main:has(> .side-nav) .header { justify-content: flex-end; }
+  main:has(> .side-nav) .bottom-nav { display: none; }
+
+  .empty-state { display: grid; justify-items: start; gap: 12px; }
+  .empty-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
   }
 }

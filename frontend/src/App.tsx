@@ -12,6 +12,7 @@ import RestTimer from './RestTimer'
 import StillTrainingCheck from './StillTrainingCheck'
 import { WeekStrip, WeekSummary, type WorkoutDay } from './WeekStrip'
 import BottomNav from './BottomNav'
+import SideNav from './SideNav'
 import RecordTile from './RecordTile'
 import AccountMenu from './AccountMenu'
 import WorkoutBar from './WorkoutBar'
@@ -600,6 +601,8 @@ function App() {
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
+      {/* A trainee on a computer screen gets the menu at the side. A phone hides it and uses the floating one */}
+      {user?.role === "trainee" && !onProfileSetup && joinCode === undefined && <SideNav />}
       <header className="header">
         <h1>
           {/* A logged in user: the logo leads to the first screen, like on most sites */}
@@ -804,7 +807,13 @@ function App() {
             )}
             <div className="workout-sets">
               {!error && workoutSets.length === 0 && (
-                <p className="empty-state">{workout === null ? t("noWorkout") : t("empty")}</p>
+                <div className="empty-state">
+                  <p>{workout === null ? t("noWorkout") : t("empty")}</p>
+                  {/* Only on a computer: on a phone the field above the list does the same */}
+                  {workout !== null && (
+                    <button className="empty-action" onClick={() => setPickerOpen(true)}>+ {t("chooseExercise")}</button>
+                  )}
+                </div>
               )}
               {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
               <SetGroups

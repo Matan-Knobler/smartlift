@@ -42,8 +42,11 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
   // The notice hides by itself after a few seconds
   await expect(page.locator('.record-toast')).toBeHidden({ timeout: 7000 })
   // The green + goes to the add form and puts the cursor in the weight field
+  // The floating menu is the phone's: a computer screen has the menu at the side instead
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.nav-add').click()
   await expect(page.locator('.stepper-row input').first()).toBeFocused()
+  await page.setViewportSize({ width: 1280, height: 720 })
 
   // A second exercise folds the first into one line, and tapping the line opens it again
   await chooseExercise(page, 'bench press')

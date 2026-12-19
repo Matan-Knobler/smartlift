@@ -40,7 +40,7 @@ test('my profile opens from the menu with the saved details, and changing one ke
   await page.request.put(`${API}/profile`, { data: { name: 'מתן', height_cm: 178, weight_kg: 80, goal: 'cut' } })
 
   await page.getByRole('button', { name: 'חשבון' }).click()
-  await page.getByRole('link', { name: 'הפרופיל שלי' }).click()
+  await page.locator('header').getByRole('link', { name: 'הפרופיל שלי' }).click()
   await expect(page.getByLabel('שם')).toHaveValue('מתן')
   await expect(page.getByLabel('משקל')).toHaveValue('80')
   await expect(page.getByRole('button', { name: 'חיטוב' })).toHaveAttribute('aria-pressed', 'true')
@@ -60,7 +60,7 @@ test('when the profile does not load, no empty form is shown that could erase it
   await page.route('**/profile', (route) =>
     route.request().resourceType() === 'document' ? route.continue() : route.fulfill({ status: 500 }))
   await page.getByRole('button', { name: 'חשבון' }).click()
-  await page.getByRole('link', { name: 'הפרופיל שלי' }).click()
+  await page.locator('header').getByRole('link', { name: 'הפרופיל שלי' }).click()
   await expect(page.getByRole('alert')).toContainText('לא הצלחנו לטעון את הפרופיל')
   await expect(page.getByRole('button', { name: 'שמירה', exact: true })).toHaveCount(0)
 })
