@@ -41,6 +41,12 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      # Report-Only: the browser lists what the policy WOULD block in the console (F12), and blocks nothing.
+      # Check the console on every screen, fix what is listed, then change the name to Content-Security-Policy.
+      # The dashboard is what Render uses today, so add this header there too (Settings > Headers)
+      - path: /*
+        name: Content-Security-Policy-Report-Only
+        value: "default-src 'self'; img-src 'self' data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable

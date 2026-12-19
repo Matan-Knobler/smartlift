@@ -350,6 +350,23 @@ button {
   cursor: pointer;
 }
 
+/* One press feel for every button: a small shrink while it is held, so a tap is felt at once.
+   :where() keeps the rule weak (specificity 0 for the selector), so a button that already sets its
+   own transform or press style keeps it. Only transform changes, so nothing around it moves. */
+:where(button:not(:disabled)) {
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:where(button:not(:disabled)):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button):active {
+    transform: none;
+  }
+}
+
 .primary-button {
   font-weight: 600;
   color: var(--accent-text);
