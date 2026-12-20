@@ -5,6 +5,7 @@ import './index.css'
 import './i18n'
 import App from './App.tsx'
 import ServerWaking from './ServerWaking'
+import OfflineNotice from './OfflineNotice'
 import LeaveGuardProvider from './LeaveGuardProvider'
 
 createRoot(document.getElementById('root')!).render(
@@ -15,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </LeaveGuardProvider>
       <ServerWaking />
+      <OfflineNotice />
     </BrowserRouter>
   </StrictMode>,
 )

@@ -329,6 +329,7 @@
     "noteAboutExercise": "על התרגיל {{name}}",
     "noteExerciseAdd": "הערה על התרגיל",
     "serverWaking": "השרת מתעורר, זה לוקח עד דקה…",
+    "offline": "אין חיבור לאינטרנט. סט שתוסיף עכשיו לא יישמר.",
     "coachTip": "מהמאמן:",
     "noteSent": "✓ ההערה נשלחה",
     "noteAboutBoth": "על {{name}}, מהאימון של {{date}}",

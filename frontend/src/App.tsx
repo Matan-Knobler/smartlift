@@ -22,6 +22,7 @@ import SetGroups from './SetGroups'
 import LastTime from './LastTime'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
+import { useWakeLock } from './useWakeLock'
 import { useRest } from './useRest'
 import { dayFromKey, greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
@@ -111,6 +112,8 @@ function App() {
   // The same for starting and ending a workout
   const [workoutBusy, setWorkoutBusy] = useState(false)
   const { endsAt: restEndsAt, start: startRest, stop: stopRest, adjust: adjustRest } = useRest()
+  // The screen stays on from the start of a workout to its end
+  useWakeLock(workout !== null)
 
   const [deletingAccount, setDeletingAccount] = useState(false)
 
@@ -716,7 +719,14 @@ function App() {
                 notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
       )}
-      {onWorkout && loading && <p className="status">{t("loading")}</p>}
+      {onWorkout && loading && (
+        // Grey blocks in the shape of the screen instead of a bare word, so the page doesn't jump when it fills
+        <div className="skeleton" role="status" aria-label={t("loading")}>
+          <span className="skeleton-line skeleton-title" />
+          <span className="skeleton-line skeleton-card" />
+          <span className="skeleton-line skeleton-card" />
+        </div>
+      )}
       {onWorkout && !loading && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
         // and a wide main column with adding a set and the exercises

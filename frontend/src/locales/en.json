@@ -318,6 +318,7 @@
   "noteAboutExercise": "About {{name}}",
   "noteExerciseAdd": "Note on this exercise",
   "serverWaking": "Waking the server, this can take a minute…",
+  "offline": "No internet connection. A set you add now won't be saved.",
   "coachTip": "Coach:",
   "noteSent": "✓ Note sent",
   "noteAboutBoth": "About {{name}}, from the {{date}} workout",
