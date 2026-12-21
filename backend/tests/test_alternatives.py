@@ -39,7 +39,9 @@ def test_nothing_to_replace_without_an_injury(yossi, library):
 def test_a_hurt_shoulder_still_gets_chest_exercises_with_a_warning(yossi, library):
     yossi.post("/injuries", json={"area": "shoulder"})
     offered = alternatives(yossi, library, "Barbell Bench Press - Medium Grip")
-    assert {library[o["exercise_id"]].name for o in offered} == set(load_gentle()["shoulder"])
+    assert {library[o["exercise_id"]].name for o in offered} <= set(load_gentle()["shoulder"])
+    assert all(library[o["exercise_id"]].primary_muscle == "chest" for o in offered)
+    assert len(offered) == 3
     assert all(o["caution"] and not o["other_muscle"] for o in offered)
 
 
@@ -75,3 +77,11 @@ def test_a_strongman_press_is_replaced_by_chest_work_not_by_legs(yossi, library)
     yossi.post("/injuries", json={"area": "shoulder"})
     offered = alternatives(yossi, library, "Forward Drag with Press")
     assert offered and all(library[o["exercise_id"]].primary_muscle == "chest" for o in offered)
+
+
+@pytest.mark.parametrize("name", ["Bent Over Barbell Row", "Wide-Grip Lat Pulldown"])
+def test_a_hurt_shoulder_still_gets_back_exercises_with_a_warning(yossi, library, name):
+    yossi.post("/injuries", json={"area": "shoulder"})
+    offered = alternatives(yossi, library, name)
+    muscle = next(e.primary_muscle for e in library.values() if e.name == name)
+    assert any(o["caution"] and library[o["exercise_id"]].primary_muscle == muscle for o in offered)
