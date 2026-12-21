@@ -25,7 +25,7 @@ import workouts
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, run_migrations
 from limits import BodySizeLimit
-from seed import fill_hebrew_instructions, fill_hebrew_names, seed_exercises
+from seed import fill_hebrew_instructions, fill_hebrew_names, fill_loads_areas, seed_exercises
 
 
 @asynccontextmanager
@@ -37,6 +37,7 @@ async def lifespan(app: FastAPI):
         seed_exercises(session)
         fill_hebrew_names(session)
         fill_hebrew_instructions(session)
+        fill_loads_areas(session)
     yield
 
 

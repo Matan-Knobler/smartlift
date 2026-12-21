@@ -151,6 +151,10 @@ class Exercise(SQLModel, table=True):
     instructions_he: list[str] = Field(
         default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'"))
     )
+    # Body areas the exercise puts load on, so it can be left out while one of them hurts
+    loads_areas: list[str] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'"))
+    )
 
 
 class Injury(SQLModel, table=True):

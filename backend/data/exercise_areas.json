@@ -1,0 +1,481 @@
+{
+  "Alternating Cable Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Axle Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Barbell Bench Press - Medium Grip": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Barbell Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Barbell Full Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Barbell Guillotine Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Barbell Hack Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Barbell Incline Bench Press - Medium Grip": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Barbell Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Barbell Side Split Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Barbell Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Barbell Squat To A Bench": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Bench Press - Powerlifting": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Bench Press - With Bands": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Bench Press with Chains": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Box Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Box Squat with Bands": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Box Squat with Chains": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Cable Deadlifts": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Cable Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Car Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Clean Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Close-Grip Barbell Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Deadlift with Bands": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Deadlift with Chains": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Decline Barbell Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Decline Dumbbell Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Deficit Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Dumbbell Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Dumbbell Bench Press with Neutral Grip": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Dumbbell One-Arm Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Dumbbell Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Frankenstein Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Front Barbell Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Front Barbell Squat To A Bench": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Front Squat (Clean Grip)": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Hammer Grip Incline DB Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Jefferson Squats": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Jerk Dip Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Kettlebell One-Legged Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Kneeling Jump Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Kneeling Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Leverage Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Leverage Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Machine Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Machine Shoulder (Military) Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Narrow Stance Squats": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Olympic Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "One Arm Dumbbell Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "One Leg Barbell Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "One-Arm Kettlebell Military Press To The Side": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "One-Arm Side Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Overhead Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Reverse Band Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Reverse Band Box Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Reverse Band Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Reverse Band Power Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Reverse Band Sumo Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Reverse Triceps Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Rickshaw Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Romanian Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Romanian Deadlift from Deficit": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Seated Barbell Military Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Seated Cable Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Shoulder Press - With Bands": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Smith Machine Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Smith Machine Close-Grip Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Smith Machine Incline Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Smith Machine Overhead Shoulder Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Smith Machine Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Smith Machine Stiff-Legged Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Smith Single-Leg Split Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Snatch Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Speed Box Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Speed Squats": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Squat Jerk": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Squat with Bands": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Squat with Chains": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Squat with Plate Movers": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Standing Military Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Stiff-Legged Barbell Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Stiff-Legged Dumbbell Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Sumo Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Sumo Deadlift with Bands": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Sumo Deadlift with Chains": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Trap Bar Deadlift": [
+    "back",
+    "hip",
+    "knee"
+  ],
+  "Two-Arm Kettlebell Military Press": [
+    "shoulder",
+    "elbow",
+    "wrist",
+    "back"
+  ],
+  "Weighted Jump Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Weighted Sissy Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Wide Stance Barbell Squat": [
+    "knee",
+    "hip",
+    "back"
+  ],
+  "Wide-Grip Barbell Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Wide-Grip Decline Barbell Bench Press": [
+    "shoulder",
+    "elbow",
+    "wrist"
+  ],
+  "Zercher Squats": [
+    "knee",
+    "hip",
+    "back"
+  ]
+}

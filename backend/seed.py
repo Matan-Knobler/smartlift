@@ -25,6 +25,40 @@ def load_hebrew_instructions() -> dict[str, list[str]]:
         return json.load(file)
 
 
+# Exercises where the main muscle alone misses something, e.g. a squat also loads the back
+AREAS_PATH = Path(__file__).parent / "data" / "exercise_areas.json"
+# A cautious rule of thumb, not medical knowledge
+AREAS_BY_MUSCLE: dict[str, list[str]] = {
+    "chest": ["shoulder", "elbow"],
+    "shoulders": ["shoulder"],
+    "triceps": ["elbow"],
+    "biceps": ["elbow"],
+    "forearms": ["elbow", "wrist"],
+    "lats": ["shoulder", "elbow"],
+    "middle back": ["back", "shoulder"],
+    "lower back": ["back"],
+    "abdominals": ["back"],
+    "traps": ["neck", "shoulder"],
+    "neck": ["neck"],
+    "quadriceps": ["knee"],
+    "hamstrings": ["knee", "hip"],
+    "glutes": ["hip"],
+    "adductors": ["hip"],
+    "abductors": ["hip"],
+    "calves": ["ankle"],
+}
+
+
+def load_area_overrides() -> dict[str, list[str]]:
+    with open(AREAS_PATH, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def areas_for(name: str, primary_muscle: str, overrides: dict[str, list[str]]) -> list[str]:
+    """A manual entry wins over the rule for the muscle."""
+    return overrides.get(name, AREAS_BY_MUSCLE.get(primary_muscle, []))
+
+
 def load_library() -> list[Exercise]:
     """Read the library file and keep only the fields the app uses."""
     with open(LIBRARY_PATH, encoding="utf-8") as file:
@@ -85,6 +119,21 @@ def fill_hebrew_instructions(session: Session) -> None:
         steps = instructions_he.get(exercise.name)
         if steps and not exercise.instructions_he:
             exercise.instructions_he = steps
+            session.add(exercise)
+            changed = True
+    if changed:
+        session.commit()
+
+
+def fill_loads_areas(session: Session) -> None:
+    """Keep every row in line with the rules and the overrides file, which are the source of truth.
+    Runs on every start and writes only the rows whose result changed."""
+    overrides = load_area_overrides()
+    changed = False
+    for exercise in session.exec(select(Exercise)):
+        areas = areas_for(exercise.name, exercise.primary_muscle, overrides)
+        if exercise.loads_areas != areas:
+            exercise.loads_areas = areas
             session.add(exercise)
             changed = True
     if changed:
