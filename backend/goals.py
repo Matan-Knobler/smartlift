@@ -6,7 +6,8 @@ from sqlmodel import Session, col, func, select
 
 from auth import get_current_user
 from database import MAX_ID, get_session
-from models import Exercise, StrengthGoal, User, WeightGoal, WorkoutSet, Workout
+from coaching import get_coached_trainee
+from models import CoachLink, Exercise, StrengthGoal, User, WeightGoal, WorkoutSet, Workout
 from profiles import latest_weighing
 from schemas import GoalsPublic, StrengthGoalIn, StrengthGoalPublic, WeightGoalIn, WeightGoalPublic
 
@@ -31,19 +32,40 @@ def save(session: Session) -> None:
         raise HTTPException(status_code=409, detail="Could not save the goal, try again")
 
 
-@router.get("/goals", response_model=GoalsPublic)
-def read_goals(
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    weight = session.get(WeightGoal, user.id)
+def goals_of(session: Session, user_id: int) -> GoalsPublic:
+    weight = session.get(WeightGoal, user_id)
     strength = session.exec(
-        select(StrengthGoal).where(StrengthGoal.user_id == user.id).order_by(col(StrengthGoal.id))
+        select(StrengthGoal).where(StrengthGoal.user_id == user_id).order_by(col(StrengthGoal.id))
     ).all()
     return GoalsPublic(
         weight=None if weight is None else WeightGoalPublic(**weight.model_dump()),
         strength=[StrengthGoalPublic(**goal.model_dump()) for goal in strength],
     )
+
+
+@router.get("/goals", response_model=GoalsPublic)
+def read_goals(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    return goals_of(session, user.id)
+
+
+@router.get("/trainees/{trainee_id}/goals", response_model=GoalsPublic)
+def read_trainee_goals(
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The coach's view of a trainee's goals. Only while the trainee shares them, and only for this coach."""
+    shared = session.exec(
+        select(CoachLink.goals_shared_at).where(
+            CoachLink.coach_id == coach.id, CoachLink.trainee_id == trainee.id, col(CoachLink.ended_at).is_(None)
+        )
+    ).first()
+    if shared is None:
+        raise HTTPException(status_code=403, detail="The trainee does not share their goals")
+    return goals_of(session, trainee.id)
 
 
 @router.put("/goals/weight", response_model=WeightGoalPublic)
