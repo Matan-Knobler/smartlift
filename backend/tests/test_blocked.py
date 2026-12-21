@@ -68,3 +68,24 @@ def test_the_coach_sees_the_full_plan_with_the_trainees_injuries(client, yossi, 
     yossi.post("/injuries", json={"area": "shoulder"})
     program = dana.get(f"/trainees/{trainee_id}/programs/current").json()
     assert blocked(program) == [[], ["shoulder"]]
+
+
+def test_a_new_exercise_that_loads_an_injury_is_refused(yossi, ids):
+    yossi.post("/injuries", json={"area": "knee"})
+    assert yossi.post("/programs", json=plan(ids)).status_code == 422
+    assert yossi.get("/programs/current").json() == []
+
+
+def test_what_was_already_in_the_plan_may_stay(yossi, ids):
+    yossi.post("/programs", json=plan(ids))
+    yossi.post("/injuries", json={"area": "knee"})
+    assert yossi.post("/programs", json=plan(ids)).status_code == 201
+
+
+def test_a_gentle_exercise_may_be_added(client, yossi, ids):
+    with next(app.dependency_overrides[get_session]()) as session:
+        gentle_id = session.exec(
+            select(Exercise.id).where(Exercise.name == "Dumbbell Bench Press with Neutral Grip")
+        ).one()
+    yossi.post("/injuries", json={"area": "shoulder"})
+    assert yossi.post("/programs", json=plan([gentle_id])).status_code == 201

@@ -10,6 +10,7 @@ from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
+from alternatives import is_gentle, load_gentle
 from auth import get_current_user
 from coaching import get_coached_trainee, require_role
 from database import get_session
@@ -27,6 +28,25 @@ def same_side(coach_id: int | None):
     return col(Program.coach_id).is_(None) if coach_id is None else Program.coach_id == coach_id
 
 
+def refuse_new_injuring(session: Session, trainee_id: int, coach_id: int | None, wanted: set[int]) -> None:
+    """Refuses to add an exercise that loads an injured area, unless it is on the gentle list.
+
+    What is already in the current plan may stay, so an injury never forces anyone to delete it."""
+    kept = set(session.exec(
+        select(ProgramExercise.exercise_id)
+        .join(ProgramDay, col(ProgramDay.id) == ProgramExercise.day_id)
+        .join(Program, col(Program.id) == ProgramDay.program_id)
+        .where(Program.trainee_id == trainee_id, same_side(coach_id), col(Program.replaced_at).is_(None))
+    ))
+    blocked = blocking_areas(session, trainee_id, wanted - kept)
+    if not blocked:
+        return
+    gentle = load_gentle()
+    for exercise in session.exec(select(Exercise).where(col(Exercise.id).in_(blocked))):
+        if not is_gentle(exercise, set(blocked[exercise.id]), gentle):
+            raise HTTPException(status_code=422, detail="This exercise loads an injured area")
+
+
 def replace_program(session: Session, trainee_id: int, coach_id: int | None, body: ProgramIn) -> Program:
     """Saves a plan as the current one of this trainee from this coach, or their own when coach_id is None.
 
@@ -37,6 +57,7 @@ def replace_program(session: Session, trainee_id: int, coach_id: int | None, bod
     found = set(session.exec(select(Exercise.id).where(col(Exercise.id).in_(wanted))))
     if found != wanted:
         raise HTTPException(status_code=422, detail="Unknown exercise")
+    refuse_new_injuring(session, trainee_id, coach_id, wanted)
     # Every save keeps the old plan as history, so saving in a loop would fill the database.
     # Counted per side: a coach's saves don't use up the trainee's own, or the other way round
     check_daily_limit(session, Program, Program.trainee_id == trainee_id, same_side(coach_id),
