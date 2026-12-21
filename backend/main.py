@@ -14,6 +14,7 @@ import account
 import alternatives
 import coaching
 import exercises
+import feel
 import goals
 import injuries
 import notes
@@ -93,6 +94,7 @@ app.include_router(sets.router)
 app.include_router(exercises.router)
 app.include_router(coaching.router)
 app.include_router(injuries.router)
+app.include_router(feel.router)
 app.include_router(alternatives.router)
 app.include_router(programs.router)
 app.include_router(templates.router)
