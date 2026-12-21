@@ -9,13 +9,13 @@ from database import get_session
 from helpers import VALID_PROGRAM, VALID_SET, log_in
 from login_limiter import LoginLimiter
 from main import app
-from models import StrengthGoal, WeightGoal
+from models import ExerciseFeel, StrengthGoal, WeightGoal
 
 # Every table delete_user_data knows about, plus the shared exercise library, which stays
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
     "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
-    "weightgoal", "strengthgoal",
+    "weightgoal", "strengthgoal", "exercisefeel",
 }
 PASSWORD = {"password": "mypassword1"}
 
@@ -48,6 +48,16 @@ def add_goals(user_id: int) -> None:
     sessions.close()
 
 
+def add_feel(workout_id: int) -> None:
+    """An answer about an exercise of the workout, written straight into the test database."""
+    sessions = app.dependency_overrides[get_session]()
+    session: Session = next(sessions)
+    exercise_id = VALID_SET["exercise_id"]
+    session.add(ExerciseFeel(workout_id=workout_id, exercise_id=exercise_id, area="knee", hurt=True))
+    session.commit()
+    sessions.close()
+
+
 def linked_pair(coach: TestClient) -> TestClient:
     """A coach and a trainee with something in every table. Returns the trainee's client."""
     trainee = TestClient(app)
@@ -63,6 +73,7 @@ def linked_pair(coach: TestClient) -> TestClient:
         assert person.post("/injuries", json={"area": "knee"}).status_code == 201
         assert person.put("/profile", json={"height_cm": 180, "weight_kg": 80}).status_code == 200
         add_goals(person.get("/me").json()["id"])
+        add_feel(person.get("/workouts/current").json()["id"])
     assert trainee.post("/programs", json=VALID_PROGRAM).status_code == 201
     assert coach.post(f"/trainees/{trainee_id}/programs", json=VALID_PROGRAM).status_code == 201
     workout_id = trainee.get("/workouts/current").json()["id"]
@@ -87,7 +98,7 @@ def test_trainee_delete_removes_all_their_rows(client):
     assert count_rows() == {
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1,
-        "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1,
+        "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1,
     }
     assert trainee.get("/me").status_code == 401
     assert client.get("/coach-links").json() == []

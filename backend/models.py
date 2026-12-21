@@ -186,6 +186,26 @@ class Injury(SQLModel, table=True):
     resolved_at: datetime | None = None
 
 
+class ExerciseFeel(SQLModel, table=True):
+    """Whether one exercise of a workout hurt an injured area, as the trainee answered when it ended.
+
+    No row means no answer, which is not the same as "it didn't hurt"."""
+
+    # One answer per exercise and area in a workout. The area is part of it, because one exercise
+    # can load two injured areas and hurt only one of them
+    __table_args__ = (
+        UniqueConstraint("workout_id", "exercise_id", "area", name="uq_feel_per_exercise_and_area"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    # The owner of the workout is the owner of the answer, so there is no user_id of its own
+    workout_id: int = Field(foreign_key="workout.id")
+    exercise_id: int = Field(foreign_key="exercise.id", index=True)
+    # One of the areas in schemas.py
+    area: str
+    hurt: bool
+
+
 class Program(SQLModel, table=True):
     """A training plan for one trainee: from a coach, or built by the trainee (no coach).
 
