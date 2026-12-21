@@ -220,6 +220,7 @@ def train(trainee) -> int:
 # address here is tried in each situation where the coach must not get in
 TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/workouts"),
+    ("GET", "/trainees/{trainee_id}/goals"),
     ("GET", "/trainees/{trainee_id}/workouts/{workout_id}"),
     ("POST", "/trainees/{trainee_id}/programs"),
     ("GET", "/trainees/{trainee_id}/programs/current"),
