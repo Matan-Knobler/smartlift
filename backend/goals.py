@@ -97,6 +97,8 @@ def save_strength_goal(
     if goal is None:
         goal = StrengthGoal(user_id=user.id, exercise_id=exercise_id, target_kg=data.target_kg, start_kg=best)
     goal.target_kg = data.target_kg
+    # A new target is a new goal, so an old achievement does not carry over
+    goal.achieved_at = None
     session.add(goal)
     save(session)
     return goal

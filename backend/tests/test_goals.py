@@ -27,7 +27,7 @@ def test_saving_twice_keeps_one_strength_goal(client):
     log_in(client)
     client.put("/goals/strength/1", json={"target_kg": 100.0})
     client.put("/goals/strength/1", json={"target_kg": 110.0})
-    assert client.get("/goals").json()["strength"] == [{"exercise_id": 1, "start_kg": None, "target_kg": 110.0}]
+    assert client.get("/goals").json()["strength"] == [{"exercise_id": 1, "start_kg": None, "target_kg": 110.0, "achieved_at": None}]
 
 
 def test_a_weight_already_lifted_is_refused(client):
@@ -66,3 +66,38 @@ def test_deleting(client):
     assert client.delete("/goals/weight").status_code == 204
     assert client.delete("/goals/strength/1").status_code == 204
     assert client.get("/goals").json() == {"weight": None, "strength": []}
+
+
+def test_the_set_that_reaches_the_goal_is_reported_once(client):
+    log_in(client)
+    client.put("/goals/strength/1", json={"target_kg": 100.0})
+    below = client.post("/sets", json={**VALID_SET, "weight_kg": 95.0}).json()
+    assert below["goal_reached"] is False
+    first = client.post("/sets", json={**VALID_SET, "weight_kg": 100.0}).json()
+    assert first["goal_reached"] is True
+    # Only the first set that reaches it counts
+    again = client.post("/sets", json={**VALID_SET, "weight_kg": 105.0}).json()
+    assert again["goal_reached"] is False
+    assert client.get("/goals").json()["strength"][0]["achieved_at"] is not None
+
+
+def test_the_achievement_stays_when_the_set_is_deleted(client):
+    log_in(client)
+    client.put("/goals/strength/1", json={"target_kg": 100.0})
+    reached = client.post("/sets", json={**VALID_SET, "weight_kg": 100.0}).json()
+    client.delete(f"/sets/{reached['id']}")
+    assert client.get("/goals").json()["strength"][0]["achieved_at"] is not None
+
+
+def test_a_new_target_clears_the_achievement(client):
+    log_in(client)
+    client.put("/goals/strength/1", json={"target_kg": 100.0})
+    client.post("/sets", json={**VALID_SET, "weight_kg": 100.0})
+    client.put("/goals/strength/1", json={"target_kg": 120.0})
+    assert client.get("/goals").json()["strength"][0]["achieved_at"] is None
+
+
+def test_a_goal_in_another_exercise_is_not_reached(client):
+    log_in(client)
+    client.put("/goals/strength/2", json={"target_kg": 50.0})
+    assert client.post("/sets", json={**VALID_SET, "weight_kg": 200.0}).json()["goal_reached"] is False

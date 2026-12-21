@@ -364,6 +364,7 @@ class StrengthGoalPublic(BaseModel):
     exercise_id: int
     start_kg: float | None
     target_kg: float
+    achieved_at: datetime | None
 
 
 class GoalsPublic(BaseModel):
