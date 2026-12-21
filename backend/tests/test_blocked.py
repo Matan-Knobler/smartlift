@@ -1,0 +1,70 @@
+"""Exercises in a plan that load an injured area."""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import select
+
+from database import get_session
+from helpers import log_in
+from main import app
+from models import Exercise
+from seed import fill_loads_areas
+
+
+def person(client, email, role="trainee"):
+    browser = TestClient(client.app)
+    log_in(browser, email, role=role)
+    return browser
+
+
+@pytest.fixture
+def ids(client):
+    """Marks the library, and returns the ids of a knee exercise and a chest one."""
+    with next(app.dependency_overrides[get_session]()) as session:
+        fill_loads_areas(session)
+        return [
+            session.exec(select(Exercise.id).where(Exercise.name == name)).one()
+            for name in ("Leg Extensions", "Barbell Bench Press - Medium Grip")
+        ]
+
+
+@pytest.fixture
+def yossi(client):
+    return person(client, "yossi@example.com")
+
+
+def plan(ids):
+    exercises = [{"exercise_id": exercise_id, "sets": 3, "reps": 8} for exercise_id in ids]
+    return {"name": "Full", "days": [{"name": "A", "exercises": exercises}]}
+
+
+def blocked(program):
+    return [exercise["blocked_by"] for exercise in program["days"][0]["exercises"]]
+
+
+def test_only_what_loads_the_injured_area_is_blocked(yossi, ids):
+    yossi.post("/programs", json=plan(ids))
+    assert blocked(yossi.get("/programs/current").json()[0]) == [[], []]
+    yossi.post("/injuries", json={"area": "knee"})
+    assert blocked(yossi.get("/programs/current").json()[0]) == [["knee"], []]
+
+
+def test_the_plan_is_back_to_normal_after_the_injury(yossi, ids):
+    yossi.post("/programs", json=plan(ids))
+    injury_id = yossi.post("/injuries", json={"area": "shoulder"}).json()["id"]
+    yossi.post(f"/injuries/{injury_id}/resolve")
+    assert blocked(yossi.get("/programs/current").json()[0]) == [[], []]
+
+
+def test_the_coach_sees_the_full_plan_with_the_trainees_injuries(client, yossi, ids):
+    dana = person(client, "dana@example.com", role="coach")
+    code = dana.post("/coach-code").json()["coach_code"]
+    link_id = yossi.post("/coach-links", json={"code": code}).json()["id"]
+    dana.post(f"/coach-links/{link_id}/accept")
+    trainee_id = dana.get("/coach-links").json()[0]["trainee_id"]
+    dana.post(f"/trainees/{trainee_id}/programs", json=plan(ids))
+    # The coach's own injury must not mark the trainee's plan
+    dana.post("/injuries", json={"area": "knee"})
+    yossi.post("/injuries", json={"area": "shoulder"})
+    program = dana.get(f"/trainees/{trainee_id}/programs/current").json()
+    assert blocked(program) == [[], ["shoulder"]]

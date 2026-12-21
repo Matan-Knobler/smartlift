@@ -14,7 +14,7 @@ from auth import get_current_user
 from coaching import get_coached_trainee, require_role
 from database import get_session
 from limits import PROGRAM_SAVES_PER_DAY, check_daily_limit
-from models import CoachLink, Exercise, Program, ProgramDay, ProgramExercise, User, WorkoutSet
+from models import CoachLink, Exercise, Injury, Program, ProgramDay, ProgramExercise, User, WorkoutSet
 from schemas import ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramProgress, ProgramPublic
 
 router = APIRouter()
@@ -78,8 +78,26 @@ def replace_program(session: Session, trainee_id: int, coach_id: int | None, bod
     return program
 
 
+def blocking_areas(session: Session, trainee_id: int, exercise_ids: set[int]) -> dict[int, list[str]]:
+    """For each of these exercises that loads an area hurting right now: which areas, by exercise id.
+
+    Asked on every read and never saved, so a plan is back to normal once the injury is over."""
+    injured = set(session.exec(
+        select(Injury.area).where(Injury.user_id == trainee_id, col(Injury.resolved_at).is_(None))
+    ))
+    if not injured:
+        return {}
+    rows = session.exec(select(Exercise.id, Exercise.loads_areas).where(col(Exercise.id).in_(exercise_ids)))
+    return {
+        exercise_id: [area for area in loads if area in injured]
+        for exercise_id, loads in rows
+        if injured.intersection(loads)
+    }
+
+
 def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
-    """Adds the days and exercises to these plans. Three queries in all, however many plans or days."""
+    """Adds the days and exercises to these plans, all of one trainee, and marks what an injury blocks.
+    At most five queries in all, however many plans or days."""
     if not programs:
         return []
     days = session.exec(
@@ -92,9 +110,12 @@ def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
         .where(col(ProgramExercise.day_id).in_([day.id for day in days]))
         .order_by(col(ProgramExercise.day_id), col(ProgramExercise.position))
     ).all()
+    blocked = blocking_areas(session, programs[0].trainee_id, {item.exercise_id for item in items})
     items_of_day = defaultdict(list)
     for item in items:
-        items_of_day[item.day_id].append(ProgramExercisePublic.model_validate(item, from_attributes=True))
+        public = ProgramExercisePublic.model_validate(item, from_attributes=True)
+        public.blocked_by = blocked.get(item.exercise_id, [])
+        items_of_day[item.day_id].append(public)
     days_of_program = defaultdict(list)
     for day in days:
         days_of_program[day.program_id].append(ProgramDayPublic(name=day.name, exercises=items_of_day[day.id]))

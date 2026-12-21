@@ -249,6 +249,8 @@ class ProgramExercisePublic(BaseModel):
     reps: int
     weight_kg: float | None
     note: str | None
+    # The trainee's open injuries that this exercise loads. Empty means it is fine to do
+    blocked_by: list[BodyArea] = []
 
 
 class ProgramDayPublic(BaseModel):
