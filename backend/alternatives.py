@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path as PathParam
 from sqlmodel import Session, col, select
 
 from auth import get_current_user
+from coaching import get_coached_trainee, require_role
 from database import MAX_ID, get_session
 from models import Exercise, Injury, User
 from schemas import Alternative
@@ -14,6 +15,9 @@ from schemas import Alternative
 router = APIRouter()
 
 HOW_MANY = 3
+# Ways of lifting weights: a press from one can stand in for a press from another.
+# Stretching and cardio are not here, so they are only replaced by their own kind
+LIFTING = {"strength", "powerlifting", "olympic weightlifting", "strongman"}
 # Per injured area: exercises that still load it, but are usually easier on it.
 # A rule of thumb from training guides, not medical advice, so they are offered with a warning
 GENTLE_PATH = Path(__file__).parent / "data" / "gentle_exercises.json"
@@ -35,6 +39,7 @@ def pick(original: Exercise, candidates: list[Exercise], injured: set[str]) -> l
 
     def closest_first(exercise: Exercise):
         return (
+            exercise.category != original.category,
             exercise.equipment != original.equipment,
             exercise.primary_muscle not in original.secondary_muscles,
             exercise.level != "beginner",
@@ -64,17 +69,33 @@ def list_alternatives(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Empty when the exercise loads nothing that hurts, so there is nothing to replace."""
+    return alternatives_for(session, user.id, exercise_id)
+
+
+@router.get("/trainees/{trainee_id}/exercises/{exercise_id}/alternatives", response_model=list[Alternative])
+def list_trainee_alternatives(
+    exercise_id: int = PathParam(ge=1, le=MAX_ID),
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    """For a coach building a plan: by the trainee's injuries, not the coach's."""
+    return alternatives_for(session, trainee.id, exercise_id)
+
+
+def alternatives_for(session: Session, user_id: int, exercise_id: int) -> list[Alternative]:
+    """Empty when the exercise loads nothing that hurts this user, so there is nothing to replace."""
     original = session.get(Exercise, exercise_id)
     if original is None:
         raise HTTPException(status_code=404, detail="Exercise not found")
     injured = set(session.exec(
-        select(Injury.area).where(Injury.user_id == user.id, col(Injury.resolved_at).is_(None))
+        select(Injury.area).where(Injury.user_id == user_id, col(Injury.resolved_at).is_(None))
     ))
     if not injured.intersection(original.loads_areas):
         return []
-    # Same category, so a strength exercise is never replaced by a stretch
+    # A strength exercise is never replaced by a stretch
+    categories = LIFTING if original.category in LIFTING else {original.category}
     candidates = session.exec(
-        select(Exercise).where(Exercise.category == original.category, Exercise.id != original.id)
+        select(Exercise).where(col(Exercise.category).in_(categories), Exercise.id != original.id)
     ).all()
     return pick(original, list(candidates), injured)

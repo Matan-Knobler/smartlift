@@ -69,3 +69,9 @@ def test_gentle_names_are_real_exercises():
 def test_unknown_exercise_and_login(client, yossi):
     assert yossi.get("/exercises/999999/alternatives").status_code == 404
     assert TestClient(client.app).get("/exercises/1/alternatives").status_code == 401
+
+
+def test_a_strongman_press_is_replaced_by_chest_work_not_by_legs(yossi, library):
+    yossi.post("/injuries", json={"area": "shoulder"})
+    offered = alternatives(yossi, library, "Forward Drag with Press")
+    assert offered and all(library[o["exercise_id"]].primary_muscle == "chest" for o in offered)

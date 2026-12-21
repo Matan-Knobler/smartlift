@@ -225,6 +225,7 @@ TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/programs/current"),
     ("GET", "/trainees/{trainee_id}/programs/current/progress"),
     ("GET", "/trainees/{trainee_id}/programs/injury-marks"),
+    ("GET", "/trainees/{trainee_id}/exercises/{exercise_id}/alternatives"),
     ("POST", "/trainees/{trainee_id}/notes"),
     ("GET", "/trainees/{trainee_id}/notes"),
     ("DELETE", "/trainees/{trainee_id}/notes/{note_id}"),
@@ -262,7 +263,7 @@ def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, 
         link_id = link_up(yossi, dana)
         note_id = dana.post(f"/trainees/{my_id(yossi)}/notes", json={"text": "old"}).json()["id"]
         yossi.delete(f"/coach-links/{link_id}")
-    path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi), note_id=note_id)
+    path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi), note_id=note_id, exercise_id=1)
     visitor = dana
     if situation == "accepted":
         link_up(yossi, dana)
