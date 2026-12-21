@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
 import account
+import alternatives
 import coaching
 import exercises
 import goals
@@ -92,6 +93,7 @@ app.include_router(sets.router)
 app.include_router(exercises.router)
 app.include_router(coaching.router)
 app.include_router(injuries.router)
+app.include_router(alternatives.router)
 app.include_router(programs.router)
 app.include_router(templates.router)
 app.include_router(notes.router)

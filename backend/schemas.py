@@ -253,6 +253,16 @@ class ProgramExercisePublic(BaseModel):
     blocked_by: list[BodyArea] = []
 
 
+class Alternative(BaseModel):
+    """An exercise to do instead of one that loads an injured area."""
+
+    exercise_id: int
+    # Still loads the injured area, only more gently
+    caution: bool
+    # Nothing for the same muscle was possible
+    other_muscle: bool
+
+
 class ProgramDayPublic(BaseModel):
     name: str
     exercises: list[ProgramExercisePublic]
