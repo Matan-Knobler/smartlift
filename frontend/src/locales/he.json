@@ -306,7 +306,7 @@
     "injuryAdd": "הוספה",
     "injuryNoAlternative": "לא נמצא תרגיל חלופי בטוח.",
     "injuryAlternativesFailed": "לא הצלחנו לטעון חלופות. נסה לפתוח שוב.",
-    "injuryNotMedical": "זה לא ייעוץ רפואי. אם כואב, עוצרים ומתייעצים עם פיזיותרפיסט.",
+    "injuryNotMedical": "זה לא ייעוץ רפואי. אם כואב, עוצרים ומתייעצים עם רופא.",
     "programRefusedInjury": "לא נשמר: יש תרגילים שמעמיסים על פציעה. הם מסומנים באדום.",
     "injuryOtherMuscle": "שריר אחר: {{muscle}}",
     "injuryBlockedTitle": "לא מתאים לפציעה",

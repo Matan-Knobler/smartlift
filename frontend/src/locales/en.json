@@ -295,7 +295,7 @@
   "injuryAdd": "Add",
   "injuryNoAlternative": "No safe alternative was found.",
   "injuryAlternativesFailed": "Couldn't load alternatives. Try opening it again.",
-  "injuryNotMedical": "This is not medical advice. If it hurts, stop and ask a physiotherapist.",
+  "injuryNotMedical": "This is not medical advice. If it hurts, stop and ask a doctor.",
   "programRefusedInjury": "Not saved: some exercises load an injured area. They are marked in red.",
   "injuryOtherMuscle": "Other muscle: {{muscle}}",
   "injuryBlockedTitle": "Not suitable during the injury",
