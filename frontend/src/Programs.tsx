@@ -112,7 +112,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
       <section className="programs">
         <h2>{t("templatesTitle")}</h2>
         <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}
-          replaces={own !== undefined} onSave={save} onClose={() => setPicking(false)} />
+          replaces={own !== undefined} onSave={save} onClose={() => setPicking(false)} traineePath="" />
         {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
       </section>
     )

@@ -176,7 +176,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
           />
         ) : picking ? (
           <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}
-            replaces={program !== null && program !== undefined} onSave={saveProgram} onClose={() => setPicking(false)} />
+            replaces={program !== null && program !== undefined} onSave={saveProgram} onClose={() => setPicking(false)} traineePath={`/trainees/${traineeId}`} />
         ) : program === undefined ? (
           <p className="status">{t("loading")}</p>
         ) : (

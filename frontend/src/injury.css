@@ -34,3 +34,6 @@
 .injury-alternatives .program-add { width: auto; min-height: 44px; margin: 0; padding-inline: 14px; }
 .injury-advice { color: var(--muted); font-size: 13px; }
 .picker-blocked-title { padding: 12px 4px 0; color: var(--muted); font-size: 14px; font-weight: 600; }
+.template-swaps { padding: 14px; border-radius: 16px; background: rgb(194 65 12 / 0.08); }
+.template-swaps ul { margin: 8px 0; padding-inline-start: 18px; }
+.template-swaps p { margin: 0; }

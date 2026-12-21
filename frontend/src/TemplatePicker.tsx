@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ConfirmDialog from './ConfirmDialog'
 import ProgramCard from './ProgramCard'
+import { swapBlocked, type Swap } from './swapBlocked'
+import { useInjuries } from './useInjuries'
 import type { Exercise, Program, ProgramBody, ProgramTemplate } from './types'
 import './programs.css'
+import './injury.css'
 
 type TemplatePickerProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
@@ -15,14 +18,19 @@ type TemplatePickerProps = {
   // The same call the editor uses
   onSave: (body: ProgramBody) => Promise<void>
   onClose: () => void
+  // Whose injuries count: "" for the user's own plan, "/trainees/7" when a coach picks it
+  traineePath: string
 }
 
 // Ready made programs: a list, a preview of the one tapped, and only then saving it
-function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, onClose }: TemplatePickerProps) {
+function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, onClose, traineePath }: TemplatePickerProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [templates, setTemplates] = useState<ProgramTemplate[] | undefined>(undefined)
-  const [shown, setShown] = useState<ProgramBody | null>(null)
+  // The template being previewed, already without blocked exercises, and what was changed to get there
+  const [shown, setShown] = useState<{ template: ProgramTemplate; body: ProgramBody; swaps: Swap[] } | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const { loadMarks, loadAlternatives } = useInjuries(request, traineePath)
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
@@ -45,14 +53,38 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
     }
   }
 
+  // The injuries are asked for on every tap, so the preview is never behind them
+  function show(template: ProgramTemplate) {
+    setPreparing(true)
+    return loadMarks()
+      .then((marks) => swapBlocked(toBody(template), marks, loadAlternatives))
+      .then((result) => setShown({ template, ...result }))
+      .catch(() => setErrorKey("programLoadFailed"))
+      .finally(() => setPreparing(false))
+  }
+
+  function nameById(id: number) {
+    const found = exercises.get(id)
+    return found === undefined ? "" : nameOf(found)
+  }
+
   function save(body: ProgramBody) {
     setAsking(false)
     setSaving(true)
     setErrorKey(null)
-    onSave(body).catch(() => { setErrorKey("programSaveFailed"); setSaving(false) })
+    onSave(body).catch((caught: Error) => {
+      setSaving(false)
+      // 422: an injury was marked since the preview was made, so make it again
+      if (caught.message === "422" && shown !== null) {
+        setErrorKey("programRefusedChanged")
+        show(shown.template)
+        return
+      }
+      setErrorKey("programSaveFailed")
+    })
   }
 
-  const preview: Program | null = shown === null ? null : { ...shown, id: 0, created_at: "", by_coach: false }
+  const preview: Program | null = shown === null ? null : { ...shown.body, id: 0, created_at: "", by_coach: false }
 
   return (
     <section className="program-editor">
@@ -61,7 +93,7 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
         <>
           {templates === undefined && errorKey === null && <p className="status">{t("loading")}</p>}
           {templates?.map((template) => (
-            <button type="button" className="program-add" key={template.key} onClick={() => setShown(toBody(template))}>
+            <button type="button" className="program-add" key={template.key} disabled={preparing} onClick={() => { setErrorKey(null); show(template) }}>
               {t(`template_${template.key}`)} · {t("programDays", { count: template.days.length })}
             </button>
           ))}
@@ -69,9 +101,24 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
         </>
       ) : (
         <>
+          {shown.swaps.length > 0 && (
+            <section className="template-swaps">
+              <b>{t("templateSwapped")}</b>
+              <ul>
+                {shown.swaps.map((swap, index) => (
+                  <li key={index}>
+                    {swap.to === null
+                      ? t("templateRemoved", { from: nameById(swap.from) })
+                      : t("templateSwap", { from: nameById(swap.from), to: nameById(swap.to) })}
+                  </li>
+                ))}
+              </ul>
+              <p className="injury-advice">{t("injuryNotMedical")}</p>
+            </section>
+          )}
           <ProgramCard program={preview} exercises={exercises} nameOf={nameOf} onOpen={onOpen} showTag={false} />
           <div className="program-actions">
-            <button type="button" className="primary-button" disabled={saving} onClick={() => (replaces ? setAsking(true) : save(shown))}>
+            <button type="button" className="primary-button" disabled={saving || shown.body.days.length === 0} onClick={() => (replaces ? setAsking(true) : save(shown.body))}>
               {saving ? t("programSaving") : t("templateChoose")}
             </button>
             <button type="button" className="program-cancel" disabled={saving} onClick={() => setShown(null)}>{t("back")}</button>
@@ -80,7 +127,7 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
             <ConfirmDialog
               text={t("templateReplaceText")}
               confirmLabel={t("templateReplace")}
-              onConfirm={() => save(shown)}
+              onConfirm={() => save(shown.body)}
               onClose={() => setAsking(false)}
             />
           )}

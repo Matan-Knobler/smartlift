@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE, newClientId } from './api'
-import { PROGRAM_LIMITS, type Alternative, type Exercise, type InjuryMark, type ProgramBody } from './types'
+import { PROGRAM_LIMITS, type Exercise, type ProgramBody } from './types'
 import { useUnsavedChanges } from './leaveGuard'
+import { useInjuries } from './useInjuries'
 import ConfirmDialog from './ConfirmDialog'
 import ExercisePicker from './ExercisePicker'
 import InjuryTag from './InjuryTag'
@@ -107,29 +108,10 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
   const [saving, setSaving] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
 
-  const [marks, setMarks] = useState<Map<number, InjuryMark>>(new Map())
   // The plan as it was when the editor opened is the current one, and what is in it may stay
   const [kept] = useState(() => new Set(initial?.days.flatMap((day) => day.exercises.map((item) => item.exercise_id))))
 
-  const loadMarks = useCallback(
-    () =>
-      request(`${traineePath}/programs/injury-marks`)
-        .then((response) => response.json())
-        .then((list: InjuryMark[]) => {
-          setMarks(new Map(list.map((mark) => [mark.exercise_id, mark])))
-          return list
-        }),
-    [request, traineePath]
-  )
-  const loadAlternatives = useCallback(
-    (exerciseId: number): Promise<Alternative[]> =>
-      request(`${traineePath}/exercises/${exerciseId}/alternatives`).then((response) => response.json()),
-    [request, traineePath]
-  )
-  // A failure here shows no marks. The server still refuses, and saving asks for them again
-  useEffect(() => {
-    loadMarks().catch(() => {})
-  }, [loadMarks])
+  const { marks, loadMarks, loadAlternatives } = useInjuries(request, traineePath)
 
   const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
   const body = toBody(draft)
@@ -169,9 +151,9 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
       .catch(async (caught: Error) => {
         // An injury may have been marked since the editor opened, so ask again and show which exercise it is
         if (caught.message === "422") {
-          const list = await loadMarks().catch(() => [])
+          const fresh = await loadMarks().catch(() => new Map())
           const added = body.days.flatMap((day) => day.exercises.map((item) => item.exercise_id)).filter((id) => !kept.has(id))
-          if (list.some((mark) => !mark.caution && added.includes(mark.exercise_id))) {
+          if (added.some((id) => fresh.get(id)?.caution === false)) {
             setErrorKey("programRefusedInjury")
             return
           }
