@@ -89,3 +89,30 @@ def test_a_gentle_exercise_may_be_added(client, yossi, ids):
         ).one()
     yossi.post("/injuries", json={"area": "shoulder"})
     assert yossi.post("/programs", json=plan([gentle_id])).status_code == 201
+
+
+def test_the_marks_match_what_saving_refuses(yossi, ids):
+    assert yossi.get("/programs/injury-marks").json() == []
+    yossi.post("/injuries", json={"area": "shoulder"})
+    marks = {mark["exercise_id"]: mark for mark in yossi.get("/programs/injury-marks").json()}
+    knee_id, chest_id = ids
+    assert knee_id not in marks
+    assert marks[chest_id] == {"exercise_id": chest_id, "areas": ["shoulder"], "caution": False}
+    careful = [exercise_id for exercise_id, mark in marks.items() if mark["caution"]]
+    assert len(careful) == 3
+    assert yossi.post("/programs", json=plan(careful)).status_code == 201
+
+
+def test_the_coach_gets_the_marks_of_the_trainee(client, yossi, ids):
+    dana = person(client, "dana@example.com", role="coach")
+    code = dana.post("/coach-code").json()["coach_code"]
+    link_id = yossi.post("/coach-links", json={"code": code}).json()["id"]
+    dana.post(f"/coach-links/{link_id}/accept")
+    trainee_id = dana.get("/coach-links").json()[0]["trainee_id"]
+    dana.post("/injuries", json={"area": "shoulder"})
+    yossi.post("/injuries", json={"area": "knee"})
+    marks = dana.get(f"/trainees/{trainee_id}/programs/injury-marks").json()
+    areas = {area for mark in marks for area in mark["areas"]}
+    assert areas == {"knee"}
+    stranger = person(client, "noa@example.com", role="coach")
+    assert stranger.get(f"/trainees/{trainee_id}/programs/injury-marks").status_code == 404

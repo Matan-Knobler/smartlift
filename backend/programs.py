@@ -16,7 +16,7 @@ from coaching import get_coached_trainee, require_role
 from database import get_session
 from limits import PROGRAM_SAVES_PER_DAY, check_daily_limit
 from models import CoachLink, Exercise, Injury, Program, ProgramDay, ProgramExercise, User, WorkoutSet
-from schemas import ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramProgress, ProgramPublic
+from schemas import InjuryMark, ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramProgress, ProgramPublic
 
 router = APIRouter()
 
@@ -38,13 +38,28 @@ def refuse_new_injuring(session: Session, trainee_id: int, coach_id: int | None,
         .join(Program, col(Program.id) == ProgramDay.program_id)
         .where(Program.trainee_id == trainee_id, same_side(coach_id), col(Program.replaced_at).is_(None))
     ))
-    blocked = blocking_areas(session, trainee_id, wanted - kept)
+    marks = injury_marks(session, trainee_id, wanted - kept)
+    if any(not mark.caution for mark in marks):
+        raise HTTPException(status_code=422, detail="This exercise loads an injured area")
+
+
+def injury_marks(session: Session, trainee_id: int, exercise_ids: set[int] | None = None) -> list[InjuryMark]:
+    """What the injuries open right now mean for these exercises, or for the whole library when none are named.
+
+    Saving a plan and the screen that builds it both ask here, so they can't disagree."""
+    blocked = blocking_areas(session, trainee_id, exercise_ids)
     if not blocked:
-        return
+        return []
     gentle = load_gentle()
-    for exercise in session.exec(select(Exercise).where(col(Exercise.id).in_(blocked))):
-        if not is_gentle(exercise, set(blocked[exercise.id]), gentle):
-            raise HTTPException(status_code=422, detail="This exercise loads an injured area")
+    exercises = session.exec(select(Exercise).where(col(Exercise.id).in_(blocked)))
+    return [
+        InjuryMark(
+            exercise_id=exercise.id,
+            areas=blocked[exercise.id],
+            caution=is_gentle(exercise, set(blocked[exercise.id]), gentle),
+        )
+        for exercise in exercises
+    ]
 
 
 def replace_program(session: Session, trainee_id: int, coach_id: int | None, body: ProgramIn) -> Program:
@@ -99,8 +114,8 @@ def replace_program(session: Session, trainee_id: int, coach_id: int | None, bod
     return program
 
 
-def blocking_areas(session: Session, trainee_id: int, exercise_ids: set[int]) -> dict[int, list[str]]:
-    """For each of these exercises that loads an area hurting right now: which areas, by exercise id.
+def blocking_areas(session: Session, trainee_id: int, exercise_ids: set[int] | None) -> dict[int, list[str]]:
+    """For each of these exercises (None: every exercise) that loads an area hurting right now: which areas, by exercise id.
 
     Asked on every read and never saved, so a plan is back to normal once the injury is over."""
     injured = set(session.exec(
@@ -108,7 +123,10 @@ def blocking_areas(session: Session, trainee_id: int, exercise_ids: set[int]) ->
     ))
     if not injured:
         return {}
-    rows = session.exec(select(Exercise.id, Exercise.loads_areas).where(col(Exercise.id).in_(exercise_ids)))
+    query = select(Exercise.id, Exercise.loads_areas)
+    if exercise_ids is not None:
+        query = query.where(col(Exercise.id).in_(exercise_ids))
+    rows = session.exec(query)
     return {
         exercise_id: [area for area in loads if area in injured]
         for exercise_id, loads in rows
@@ -214,6 +232,16 @@ def read_trainee_progress(
     return count_done(session, trainee.id, [program]) if program else []
 
 
+@router.get("/trainees/{trainee_id}/programs/injury-marks", response_model=list[InjuryMark])
+def list_trainee_injury_marks(
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    """By the trainee's injuries, not the coach's."""
+    return injury_marks(session, trainee.id)
+
+
 # The user's own side. Coaches train too, so these are open to both roles,
 # and each request reads and writes only the logged-in user's own plans
 @router.post("/programs", status_code=201, response_model=ProgramPublic)
@@ -247,6 +275,14 @@ def current_programs(session: Session, trainee: User) -> list[Program]:
             .order_by(col(Program.id))
         ).all()
     )
+
+
+@router.get("/programs/injury-marks", response_model=list[InjuryMark])
+def list_my_injury_marks(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    return injury_marks(session, user.id)
 
 
 @router.get("/programs/current", response_model=list[ProgramPublic])

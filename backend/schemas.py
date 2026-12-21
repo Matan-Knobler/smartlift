@@ -253,6 +253,15 @@ class ProgramExercisePublic(BaseModel):
     blocked_by: list[BodyArea] = []
 
 
+class InjuryMark(BaseModel):
+    """An exercise that loads an injured area, for the screen where a plan is built."""
+
+    exercise_id: int
+    areas: list[BodyArea]
+    # On the gentle list, so it may still be added, with a warning. Without it, adding is refused
+    caution: bool
+
+
 class Alternative(BaseModel):
     """An exercise to do instead of one that loads an injured area."""
 
