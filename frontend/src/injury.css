@@ -33,3 +33,4 @@
 .injury-alternative-text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 4px; }
 .injury-alternatives .program-add { width: auto; min-height: 44px; margin: 0; padding-inline: 14px; }
 .injury-advice { color: var(--muted); font-size: 13px; }
+.picker-blocked-title { padding: 12px 4px 0; color: var(--muted); font-size: 14px; font-weight: 600; }

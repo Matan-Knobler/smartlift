@@ -298,6 +298,7 @@
   "injuryNotMedical": "This is not medical advice. If it hurts, stop and ask a physiotherapist.",
   "programRefusedInjury": "Not saved: some exercises load an injured area. They are marked in red.",
   "injuryOtherMuscle": "Other muscle: {{muscle}}",
+  "injuryBlockedTitle": "Not suitable during the injury",
   "programRefused": "The server refused the program. Check that every day has a name and at least one exercise.",
   "programChangedElsewhere": "The program was changed somewhere else in the meantime. Reload and try again.",
   "programLeaveText": "You have changes that are not saved. Leave without saving?",

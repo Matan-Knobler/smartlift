@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alternatives from './Alternatives'
 import { IMAGE_BASE } from './api'
@@ -49,11 +49,6 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
 
   const inChosenArea = exercises.filter((exercise) => area === null || inArea(exercise, area))
 
-  // The mark of an exercise that can't be added, or undefined when it can
-  function blockedMark(id: number) {
-    const mark = injuries?.marks.get(id)
-    return mark && !mark.caution && !injuries?.kept.has(id) ? mark : undefined
-  }
   const viewingBlocked = viewing === null ? undefined : blockedMark(viewing.id)
 
   function countWith(item: string) {
@@ -67,6 +62,18 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
     // Most used first. "Other" says the least, so it always goes last
     .sort((a, b) => Number(a === "other") - Number(b === "other") || countWith(b) - countWith(a))
 
+  // The mark of an exercise that can't be added, or undefined when it can
+  function blockedMark(id: number) {
+    const mark = injuries?.marks.get(id)
+    return mark && !mark.caution && !injuries?.kept.has(id) ? mark : undefined
+  }
+
+  // What can be done comes first: free exercises, then "careful", and the blocked ones last
+  function injuryRank(id: number) {
+    if (blockedMark(id)) return 2
+    return injuries?.marks.has(id) ? 1 : 0
+  }
+
   const shown = inChosenArea
     .filter((exercise) => equipment === null || exercise.equipment === equipment)
     // Both names, since most exercises only have the English one
@@ -75,7 +82,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
         exercise.name.toLowerCase().includes(search) ||
         (exercise.name_he ?? "").includes(search)
     )
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
+    .sort((a, b) => injuryRank(a.id) - injuryRank(b.id) || nameOf(a).localeCompare(nameOf(b)))
 
   function handleBack() {
     // From a list, go back to the areas. From the areas, leave the picker
@@ -188,10 +195,13 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
           <ul className="picker-list">
             {/* Inside a list only <li> is allowed, so the message is one too */}
             {shown.length === 0 && <li className="status">{t("noResults")}</li>}
-            {shown.map((exercise) => {
+            {shown.map((exercise, index) => {
               const mark = injuries?.marks.get(exercise.id)
+              const firstBlocked = blockedMark(exercise.id) && (index === 0 || !blockedMark(shown[index - 1].id))
               return (
-              <li key={exercise.id}>
+              <Fragment key={exercise.id}>
+              {firstBlocked && <li className="picker-blocked-title">{t("injuryBlockedTitle")}</li>}
+              <li>
                 <button
                   className={blockedMark(exercise.id) ? "picker-option picker-option-blocked" : "picker-option"}
                   onClick={() => setViewing(exercise)}
@@ -210,6 +220,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
                   </span>
                 </button>
               </li>
+              </Fragment>
               )
             })}
           </ul>
