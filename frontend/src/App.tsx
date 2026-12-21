@@ -12,7 +12,6 @@ import RestTimer from './RestTimer'
 import StillTrainingCheck from './StillTrainingCheck'
 import { WeekStrip, WeekSummary, type WorkoutDay } from './WeekStrip'
 import BottomNav from './BottomNav'
-import SideNav from './SideNav'
 import RecordTile from './RecordTile'
 import AccountMenu from './AccountMenu'
 import WorkoutBar from './WorkoutBar'
@@ -605,7 +604,6 @@ function App() {
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
       {/* A trainee on a computer screen gets the menu at the side. A phone hides it and uses the floating one */}
-      {user?.role === "trainee" && !onProfileSetup && joinCode === undefined && <SideNav />}
       <header className="header">
         <h1>
           {/* A logged in user: the logo leads to the first screen, like on most sites */}
