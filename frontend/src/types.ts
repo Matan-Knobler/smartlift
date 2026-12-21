@@ -127,6 +127,20 @@ export type Program = {
   days: ProgramDay[]
 }
 
+// An exercise that loads an injured area. With caution it may still be added, without it the server refuses
+export type InjuryMark = {
+  exercise_id: number
+  areas: BodyArea[]
+  caution: boolean
+}
+
+// What to do instead. caution: still loads the area, only more gently
+export type Alternative = {
+  exercise_id: number
+  caution: boolean
+  other_muscle: boolean
+}
+
 // A ready made program. The keys are translated on the screen
 export type ProgramTemplate = {
   key: string

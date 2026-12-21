@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, IMAGE_BASE } from './api'
 import type { Exercise } from './types'
@@ -19,9 +19,11 @@ type ExerciseDetailsProps = {
   // Missing when there is nothing to add the exercise to, like when it is opened from a plan
   onAdd?: () => void
   onBack: () => void
+  // Shown under the tags, like an injury warning
+  notice?: ReactNode
 }
 
-function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsProps) {
+function ExerciseDetails({ exercise, nameOf, onAdd, onBack, notice }: ExerciseDetailsProps) {
   const { t, i18n } = useTranslation()
   // null until the server answers. Name and pictures come from the list, so they show at once
   const [details, setDetails] = useState<ExerciseDetail | null>(null)
@@ -63,6 +65,8 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack }: ExerciseDetailsPro
           {exercise.equipment && <span className="option-tag">{t(`equipment_${exercise.equipment}`)}</span>}
           {details && <span className="option-tag">{t(`level_${details.level}`)}</span>}
         </div>
+
+        {notice}
 
         {failed && <p className="error">{t("detailsError")}</p>}
 

@@ -20,3 +20,16 @@
 .confirm-body .injury-note { color: var(--muted); font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) { .injury-area-grid button, .injury-add { transition: none; } }
+
+/* An exercise against the user's injuries: in the list, on its screen and in the plan editor */
+.injury-mark { align-self: flex-start; padding: 3px 10px; border-radius: 10px; background: rgb(180 35 24 / 0.1); color: var(--danger); font-size: 12px; font-weight: 600; }
+.injury-mark-caution { background: rgb(194 65 12 / 0.1); color: var(--orange); }
+/* Faded picture and name only, so the reason stays easy to read */
+.picker-option-blocked img, .picker-option-blocked .picker-option-name { opacity: 0.45; }
+.injury-alternatives { align-items: stretch; padding: 14px; }
+.injury-alternatives p, .injury-alternatives h2 { margin: 0; }
+.injury-alternatives ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.injury-alternatives li { display: flex; align-items: center; gap: 10px; }
+.injury-alternative-text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 4px; }
+.injury-alternatives .program-add { width: auto; min-height: 44px; margin: 0; padding-inline: 14px; }
+.injury-advice { color: var(--muted); font-size: 13px; }

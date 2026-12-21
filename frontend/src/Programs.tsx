@@ -100,6 +100,8 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
           nameOf={nameOf}
           onSave={save}
           onClose={() => setEditing(false)}
+          request={request}
+          traineePath=""
         />
       </section>
     )

@@ -171,6 +171,8 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
             nameOf={nameOf}
             onSave={saveProgram}
             onClose={() => setEditing(false)}
+            request={request}
+            traineePath={`/trainees/${traineeId}`}
           />
         ) : picking ? (
           <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}

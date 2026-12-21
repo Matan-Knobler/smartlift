@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE, newClientId } from './api'
-import { PROGRAM_LIMITS, type Exercise, type ProgramBody } from './types'
+import { PROGRAM_LIMITS, type Alternative, type Exercise, type InjuryMark, type ProgramBody } from './types'
 import { useUnsavedChanges } from './leaveGuard'
 import ConfirmDialog from './ConfirmDialog'
 import ExercisePicker from './ExercisePicker'
+import InjuryTag from './InjuryTag'
 import Stepper from './Stepper'
 import './programs.css'
 
@@ -17,6 +18,9 @@ type ProgramEditorProps = {
   // A refusal is thrown, and its message is the status ("422"), like everywhere else
   onSave: (body: ProgramBody) => Promise<void>
   onClose: () => void
+  request: (path: string) => Promise<Response>
+  // Whose injuries count: "" for the user's own plan, "/trainees/7" when a coach builds it
+  traineePath: string
 }
 
 // What is being typed. The numbers stay text, like in the Stepper, so a box can be empty while typing
@@ -92,7 +96,7 @@ function missingOf(body: ProgramBody): string | null {
   return badWeight ? "programNeedWeight" : null
 }
 
-function ProgramEditor({ initial, exercises, nameOf, onSave, onClose }: ProgramEditorProps) {
+function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, traineePath }: ProgramEditorProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(() => toDraft(initial))
   // What the plan looked like when the editor opened, to know if anything changed
@@ -102,6 +106,30 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose }: ProgramE
   const [leaving, setLeaving] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
+
+  const [marks, setMarks] = useState<Map<number, InjuryMark>>(new Map())
+  // The plan as it was when the editor opened is the current one, and what is in it may stay
+  const [kept] = useState(() => new Set(initial?.days.flatMap((day) => day.exercises.map((item) => item.exercise_id))))
+
+  const loadMarks = useCallback(
+    () =>
+      request(`${traineePath}/programs/injury-marks`)
+        .then((response) => response.json())
+        .then((list: InjuryMark[]) => {
+          setMarks(new Map(list.map((mark) => [mark.exercise_id, mark])))
+          return list
+        }),
+    [request, traineePath]
+  )
+  const loadAlternatives = useCallback(
+    (exerciseId: number): Promise<Alternative[]> =>
+      request(`${traineePath}/exercises/${exerciseId}/alternatives`).then((response) => response.json()),
+    [request, traineePath]
+  )
+  // A failure here shows no marks. The server still refuses, and saving asks for them again
+  useEffect(() => {
+    loadMarks().catch(() => {})
+  }, [loadMarks])
 
   const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
   const body = toBody(draft)
@@ -138,7 +166,16 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose }: ProgramE
     setSaving(true)
     setErrorKey(null)
     onSave(body)
-      .catch((caught: Error) => {
+      .catch(async (caught: Error) => {
+        // An injury may have been marked since the editor opened, so ask again and show which exercise it is
+        if (caught.message === "422") {
+          const list = await loadMarks().catch(() => [])
+          const added = body.days.flatMap((day) => day.exercises.map((item) => item.exercise_id)).filter((id) => !kept.has(id))
+          if (list.some((mark) => !mark.caution && added.includes(mark.exercise_id))) {
+            setErrorKey("programRefusedInjury")
+            return
+          }
+        }
         // 422: the server refused the shape. 409: two saves met. Anything else is a network or server problem
         setErrorKey(caught.message === "422" ? "programRefused" : caught.message === "409" ? "programChangedElsewhere" : "programSaveFailed")
       })
@@ -177,6 +214,7 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose }: ProgramE
           </div>
           {day.exercises.map((exercise) => {
             const found = byId.get(exercise.exerciseId)
+            const mark = marks.get(exercise.exerciseId)
             return (
               <div className="program-exercise" key={exercise.key}>
                 <div className="program-exercise-head">
@@ -195,6 +233,7 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose }: ProgramE
                     ×
                   </button>
                 </div>
+                {mark && <InjuryTag areas={mark.areas} caution={mark.caution || kept.has(mark.exercise_id)} />}
                 <div className="stepper-row">
                   <Stepper
                     label={t("programSets")}
@@ -259,7 +298,8 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose }: ProgramE
         <button className="program-cancel" onClick={() => (changed ? setLeaving(true) : onClose())}>{t("cancel")}</button>
       </div>
       {pickingFor !== null && (
-        <ExercisePicker exercises={exercises} nameOf={nameOf} onSelect={addExercise} onClose={() => setPickingFor(null)} />
+        <ExercisePicker exercises={exercises} nameOf={nameOf} onSelect={addExercise} onClose={() => setPickingFor(null)}
+          injuries={{ marks, kept, loadAlternatives }} />
       )}
       {leaving && (
         <ConfirmDialog

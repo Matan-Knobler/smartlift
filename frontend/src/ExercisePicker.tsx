@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import Alternatives from './Alternatives'
 import { IMAGE_BASE } from './api'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
+import InjuryTag from './InjuryTag'
 import Thumb from './Thumb'
-import type { Exercise } from './types'
+import type { Alternative, Exercise, InjuryMark } from './types'
 
 // The photo on each area card: a well-known exercise of that area, from the library
 const AREA_PHOTOS: Record<string, string> = {
@@ -23,9 +25,16 @@ type ExercisePickerProps = {
   nameOf: (exercise: Exercise) => string
   onSelect: (exercise: Exercise) => void
   onClose: () => void
+  // Only when building a plan: what the injuries of the person it is for mean
+  injuries?: {
+    marks: Map<number, InjuryMark>
+    // Already in the current plan, so the server lets them stay even when they load an injured area
+    kept: Set<number>
+    loadAlternatives: (exerciseId: number) => Promise<Alternative[]>
+  }
 }
 
-function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePickerProps) {
+function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: ExercisePickerProps) {
   const { t } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
@@ -39,6 +48,13 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
   const search = query.trim().toLowerCase()
 
   const inChosenArea = exercises.filter((exercise) => area === null || inArea(exercise, area))
+
+  // The mark of an exercise that can't be added, or undefined when it can
+  function blockedMark(id: number) {
+    const mark = injuries?.marks.get(id)
+    return mark && !mark.caution && !injuries?.kept.has(id) ? mark : undefined
+  }
+  const viewingBlocked = viewing === null ? undefined : blockedMark(viewing.id)
 
   function countWith(item: string) {
     return inChosenArea.filter((exercise) => exercise.equipment === item).length
@@ -172,9 +188,14 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           <ul className="picker-list">
             {/* Inside a list only <li> is allowed, so the message is one too */}
             {shown.length === 0 && <li className="status">{t("noResults")}</li>}
-            {shown.map((exercise) => (
+            {shown.map((exercise) => {
+              const mark = injuries?.marks.get(exercise.id)
+              return (
               <li key={exercise.id}>
-                <button className="picker-option" onClick={() => setViewing(exercise)}>
+                <button
+                  className={blockedMark(exercise.id) ? "picker-option picker-option-blocked" : "picker-option"}
+                  onClick={() => setViewing(exercise)}
+                >
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
                     <span className="picker-option-name">{nameOf(exercise)}</span>
@@ -184,11 +205,13 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                       {exercise.equipment && (
                         <span className="option-tag">{t(`equipment_${exercise.equipment}`)}</span>
                       )}
+                      {mark && <InjuryTag areas={mark.areas} caution={mark.caution} />}
                     </span>
                   </span>
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </div>
@@ -196,8 +219,18 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
         <ExerciseDetails
           exercise={viewing}
           nameOf={nameOf}
-          onAdd={() => onSelect(viewing)}
+          onAdd={viewingBlocked ? undefined : () => onSelect(viewing)}
           onBack={() => setViewing(null)}
+          notice={
+            viewingBlocked && injuries ? (
+              <Alternatives key={viewing.id} mark={viewingBlocked} exercises={exercises} nameOf={nameOf}
+                load={injuries.loadAlternatives} onAdd={onSelect} />
+            ) : (
+              injuries?.marks.get(viewing.id) && (
+                <InjuryTag areas={injuries.marks.get(viewing.id)!.areas} caution={injuries.marks.get(viewing.id)!.caution} />
+              )
+            )
+          }
         />
       )}
     </div>
