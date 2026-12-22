@@ -87,6 +87,25 @@ test('every workout starts from zero, and suggests the day after the last one', 
   await expect(page.locator('.plan-item.done')).toHaveCount(0)
 })
 
+test('the title says what is planned for today', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`title${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  const title = page.locator('.greeting')
+  // Nothing planned and nothing trained yet
+  await expect(title).toHaveText('מוכן להתאמן?זה יהיה האימון הראשון שלך')
+
+  const [first] = await (await page.request.get(`${API}/exercises`)).json()
+  const exercises = [{ exercise_id: first.id, sets: 3, reps: 8, weight_kg: 40 }, { exercise_id: first.id, sets: 2, reps: 8, weight_kg: 40 }]
+  await page.request.post(`${API}/programs`, { data: { name: 'P', days: [{ name: 'רגליים', exercises }] } })
+  await page.request.put(`${API}/profile`, { data: { name: 'מתן' } })
+  await page.reload()
+  await expect(title.locator('h2')).toHaveText('מתן, היום יום רגליים')
+  await expect(title.locator('p')).toHaveText('2 תרגילים, 5 סטים')
+})
+
 test('a ready program is previewed, chosen, and asks before replacing', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`ready${Date.now()}@example.com`)

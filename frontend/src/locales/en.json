@@ -433,5 +433,11 @@
   "warmupToggle": "Set {{number}}, {{set}}: mark as a warm-up",
   "warmupHint": "Was it a warm-up? Tap it and it won't count",
   "warmupError": "The mark wasn't saved. Try again.",
-  "signUpBusy": "Many accounts were opened in the last hour. Try again in an hour."
+  "signUpBusy": "Many accounts were opened in the last hour. Try again in an hour.",
+  "titleToday": "Today: {{day}}",
+  "dayOf": "{{day}}",
+  "firstWorkout": "This will be your first workout",
+  "lastWorkout": "Last workout: {{when}}",
+  "titleReadyName": "Ready to train, {{name}}?",
+  "titleTodayName": "{{name}}, today: {{day}}"
 }
