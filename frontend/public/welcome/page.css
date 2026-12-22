@@ -1,0 +1,154 @@
+/* The landing page, in both languages. One file, no framework.
+   Red means pain, green means a day trained and orange means a record, the same as inside the app */
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Plex Hebrew"; src: url(fonts/plex-hebrew-400.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA; }
+@font-face { font-family: "Plex Hebrew"; src: url(fonts/plex-hebrew-500.woff2) format("woff2"); font-weight: 500 700; font-display: swap; unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA; }
+
+:root {
+  --bg: #f7f9f8;
+  --band: #ebf0ee;
+  --ink: #06525c;
+  --muted: #2f737d;
+  --line: rgb(6 82 92 / 0.18);
+  --pain: #b42318;
+  --record: #9a4a00;
+  --day: #3b7247;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --side: clamp(20px, 5.5vw, 80px);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 18px/1.55 "Instrument Sans", "Plex Hebrew", system-ui, sans-serif; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+h1, h2 { font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.06; }
+a { color: inherit; text-underline-offset: 5px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+.lead { max-width: 34ch; font-size: 20px; line-height: 1.5; }
+
+.cta { display: inline-grid; place-items: center; min-height: 56px; padding: 0 30px; border: 0; border-radius: 28px; background: var(--ink); color: var(--bg); font-size: 18px; font-weight: 500; text-decoration: none; transition: transform 140ms var(--ease-out); }
+.cta:active { transform: scale(0.97); }
+
+/* Top line */
+.top { display: flex; align-items: center; gap: 4px clamp(16px, 2.4vw, 32px); min-height: 76px; padding: 0 var(--side); font-size: 17px; }
+.top a:not(.cta) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; }
+.top .logo { font-size: 22px; font-weight: 500; }
+/* Pushes the links to the far side. Not on the logo: it reads left to right, so its own "end" is the wrong side in Hebrew */
+.top nav { display: flex; gap: inherit; margin-inline-start: auto; }
+
+/* The question comes first. The word that hurts is the only red on the page until it is changed */
+.hero { padding: clamp(12px, 2.6vh, 32px) var(--side) clamp(40px, 6vh, 72px); }
+h1 { font-size: clamp(42px, 5.8vw, 84px); line-height: 1.02; letter-spacing: -0.03em; }
+h1 span { display: block; }
+h1 em { color: var(--pain); font-style: normal; }
+.hero__body { display: grid; gap: 30px clamp(40px, 7vw, 120px); margin-top: clamp(20px, 4vh, 44px); }
+.hero__text { display: grid; gap: 22px; justify-items: start; align-content: start; }
+@media (min-width: 960px) { .hero__body { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+
+/* What hurts: plain words in a line, like finishing a sentence */
+.areas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding-bottom: 10px; font-size: 20px; }
+.areas b { font-weight: 400; color: var(--muted); }
+.areas button { min-height: 48px; padding: 0; border: 0; background: none; text-decoration: underline 1.5px; text-decoration-color: var(--line); text-underline-offset: 7px; transition: transform 140ms var(--ease-out); }
+.areas button:active { transform: scale(0.97); }
+.areas button[aria-pressed="true"] { color: var(--pain); font-weight: 500; text-decoration-color: currentColor; text-decoration-thickness: 3px; }
+.areas button[data-area="none"][aria-pressed="true"] { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .areas button:hover { text-decoration-color: currentColor; } }
+
+.plan li { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; align-items: center; gap: 4px 22px; min-height: 96px; padding: 8px 0; border-top: 1px solid var(--line); }
+.plan li:last-child { border-bottom: 1px solid var(--line); }
+/* The library's photos come from many gyms. In one tint they look like one set */
+.shot { position: relative; grid-row: 1 / span 2; width: 124px; height: 80px; overflow: hidden; border-radius: 10px; background: #dbe7e4; }
+.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); mix-blend-mode: multiply; }
+.shot::after { content: ""; position: absolute; inset: 0; background: var(--ink); mix-blend-mode: lighten; }
+.plan strong { font-size: clamp(21px, 2.3vw, 31px); font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; }
+.plan strong:only-of-type:not(:has(+ small)) { grid-row: 1 / span 2; }
+.plan small { grid-column: 2; align-self: start; color: var(--pain); font-size: 16px; line-height: 1.3; }
+.plan .count { grid-column: 3; grid-row: 1 / span 2; color: var(--muted); font-size: 20px; font-variant-numeric: tabular-nums; }
+/* A replaced exercise comes in one after the other, and its photo shows the movement */
+.plan .fresh > * { animation: come-in 320ms var(--ease-out) backwards; animation-delay: calc(var(--turn) * 45ms); }
+.plan .fresh .shot img + img { animation: second-frame 2s step-end infinite; }
+.plan li:not(.fresh) .shot img + img { opacity: 0; }
+@keyframes come-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes second-frame { 0% { opacity: 0; } 50% { opacity: 1; } }
+.fine { color: var(--muted); font-size: 16px; }
+.plan + .fine { padding-top: 16px; }
+
+/* Try it: one exercise from the workout screen, working */
+.try, .coach, .end { display: grid; gap: 36px clamp(40px, 7vw, 120px); align-items: center; padding: clamp(52px, 8vh, 88px) var(--side); }
+.try > div:first-child, .coach > div:first-child { display: grid; gap: 20px; }
+@media (min-width: 960px) {
+  .try { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .coach { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+}
+.log { padding: clamp(18px, 2.4vw, 32px); border: 1px solid var(--line); border-radius: 28px; background: #fff; }
+.log h3 { font-size: 26px; font-weight: 500; }
+.log dl { display: grid; grid-template-columns: 3fr 2fr 2fr; margin: 14px 0 18px; border-block: 1px solid var(--line); }
+.log dl div { padding: 10px 0; }
+.log dt { color: var(--muted); font-size: 15px; }
+.log dd { font-size: 28px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.log dd small { font-size: 15px; font-weight: 400; color: var(--muted); }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.step { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; justify-items: center; min-height: 64px; border-radius: 32px; background: var(--band); text-align: center; }
+.step button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: #fff; font-size: 24px; line-height: 1; transition: transform 140ms var(--ease-out); }
+.step button:active { transform: scale(0.94); }
+.step output { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.step output small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.log .cta { width: 100%; margin-top: 10px; }
+.sets { min-height: 204px; margin-top: 14px; }
+.sets li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; min-height: 51px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.sets li:last-child { border: 0; }
+.sets li span:first-child { color: var(--muted); }
+.sets b { font-weight: 500; }
+.sets .record { color: var(--record); }
+.sets .fresh { animation: come-in 260ms var(--ease-out); }
+
+/* Coach: a plate on the bar for every day a trainee trained */
+.week { display: grid; gap: 6px; }
+.week strong { padding-bottom: 8px; font-size: 20px; font-weight: 500; }
+.week li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 270px); align-items: center; gap: 16px; min-height: 60px; font-weight: 500; }
+.week bdi { justify-self: start; }
+.bar { position: relative; display: flex; }
+.bar::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: #a9c1bd; }
+.bar i { position: relative; flex: 1; display: grid; place-items: center; height: 44px; }
+.bar .on::before, .bar .on::after { content: ""; grid-area: 1 / 1; }
+.bar .on::before { width: 13px; height: 42px; margin-inline-end: 9px; border-radius: 5px; background: var(--day); }
+.bar .on::after { width: 7px; height: 28px; margin-inline-start: 13px; border-radius: 3px; background: #4f8a5b; }
+
+.end { display: flex; flex-wrap: wrap; gap: 14px 24px; padding-top: 8px; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding: 16px var(--side) 40px; color: var(--muted); font-size: 16px; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Scrolling: the page itself stands still. Only two things move, the ones that move in a gym: the sets are written
+   down one after the other, and the plates slide onto the bar from its open end. page.js adds and removes .wait,
+   so without JavaScript everything is simply there */
+[dir="rtl"] { --open-end: -1; }
+[dir="ltr"] { --open-end: 1; }
+.sets li, .bar i { transition: opacity 450ms ease-out, transform 800ms var(--ease-out); transition-delay: calc(var(--order, 0) * 80ms); }
+.wait .sets li { opacity: 0; }
+.wait .bar .on { opacity: 0; transform: translateX(calc(var(--open-end) * 90px)); }
+
+@media (max-width: 639px) {
+  .top { min-height: 64px; }
+  .top nav .wide { display: none; }
+  .hero__text .cta { width: 100%; }
+  [lang="he"] h1 { font-size: 11.4vw; }
+  /* The question gets its own line, so the answers fit in one */
+  .areas { justify-content: space-between; gap: 0 8px; }
+  .areas b { flex-basis: 100%; }
+  .plan li { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 2px 14px; min-height: 84px; }
+  .shot { width: 92px; height: 66px; }
+  .plan .count { font-size: 17px; }
+  .week li { grid-template-columns: minmax(0, 1fr) 176px; gap: 8px; font-size: 16px; }
+  .step { grid-template-columns: 52px 1fr 52px; }
+  .step button { width: 44px; height: 44px; }
+  .step output { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .plan .fresh > *, .sets .fresh { animation: none; }
+  .plan .fresh .shot img + img { animation: none; opacity: 0; }
+  .cta, .areas button, .step button, .sets li, .bar i { transition: none; }
+}

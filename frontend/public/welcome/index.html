@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="he" dir="rtl" data-type="software" data-radius="round" data-ground="sky" data-buttons="tonal" data-motion>
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SmartLift: יומן האימונים שלך לחדר הכושר</title>
-<meta name="description" content="אפליקציה חינמית בדפדפן של הטלפון לרישום סטים, עם 876 תרגילים, טיימר מנוחה ושיאים שמזוהים לבד.">
+<meta name="description" content="יומן אימונים חינמי בדפדפן. רושם כל סט בשתי לחיצות, ומחליף תרגילים לפי מה שכואב.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SmartLift: יומן האימונים שלך לחדר הכושר">
-<meta property="og:description" content="רושמים משקל וחזרות בשתי לחיצות. חינם, בעברית ובאנגלית.">
+<meta property="og:description" content="כואב לך משהו? סמן, והתוכנית תציע תרגיל אחר. חינם, בעברית ובאנגלית.">
 <meta property="og:image" content="https://smartlift-vt9d.onrender.com/welcome/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -15,341 +15,213 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#f7f9f8">
-<!-- <link rel="canonical" href="https://[the client's domain]/"> -->
-<meta name="site-kind" content="software">
-<meta name="page-type" content="software">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
-<style>
-/* the dealt pairing (instrument) is Latin only: IBM Plex Sans Hebrew carries the Hebrew in the same role.
-   Both files are local so the page never waits on a font host. */
-@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
-@font-face { font-family: "Plex Hebrew"; src: url(fonts/plex-hebrew-400.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA; }
-@font-face { font-family: "Plex Hebrew"; src: url(fonts/plex-hebrew-500.woff2) format("woff2"); font-weight: 500 700; font-display: swap; unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA; }
-:root {
-  --p-bg: #f7f9f8; --p-surface: #ebf0ee; --p-ink: #06525c; --p-muted: #2f737d;
-  --p-accent: #06525c; --p-accent-ink: #f7f9f8; --p-action: #06525c; --p-action-ink: #f7f9f8;
-  --p-inv-bg: #06525c; --p-inv-surface: #205d66; --p-inv-ink: #f7f9f8; --p-inv-muted: #c1d0d2;
-  --p-inv-accent: #f7f9f8; --p-inv-accent-ink: #06525c; --p-inv-action: #f7f9f8; --p-inv-action-ink: #06525c;
-  --font-display: "Instrument Sans", "Plex Hebrew", system-ui, sans-serif;
-  --font-text: "Instrument Sans", "Plex Hebrew", system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.028em;
-  --display-tracking-xl: -0.036em;
-  --display-stretch: 96%;
-  --ly-scale: 1.04;
-}
-</style>
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script src="assets/backgrounds/backgrounds.js"></script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<style>
-/* page CSS: only inside visuals. Hebrew lines sit a touch looser than Latin at display sizes */
-h1, h2 { letter-spacing: -0.01em; }
-
-/* app-frame: the recipe's frame, the workout screen as live HTML */
-.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: #fff; border: 1px solid rgb(6 82 92 / 0.14); border-radius: var(--r-lg); box-shadow: 0 1px 2px rgb(6 82 92 / 0.06); overflow: hidden; }
-/* the window has a height of its own: a section that grows with its content leaves no room to fill */
-#workout .app.ui.fill { flex: none; height: clamp(440px, calc(100svh - 300px), 620px); }
-@media (max-width: 639px) { #workout .app.ui.fill { height: 560px; } }
-.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.app > .app__pane + .app__pane { border-inline-start: 1px solid rgb(6 82 92 / 0.12); }
-.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, #fff); pointer-events: none; }
-.wk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgb(6 82 92 / 0.12); font-size: 14px; color: var(--muted); }
-.wk-bar strong { color: var(--ink); font-weight: 500; font-size: 16px; }
-.wk-list { list-style: none; margin: 0; padding: 6px 0; }
-.wk-list li { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 20px; }
-.wk-list li[aria-current] { background: var(--surface); }
-.wk-list img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
-.wk-list b { display: block; font-weight: 500; color: var(--ink); direction: ltr; text-align: end; }
-.wk-list span { font-size: 14px; color: var(--muted); }
-.chip { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--surface); color: var(--muted); white-space: nowrap; }
-.wk-list .chip--now { background: #06525c; color: #f7f9f8; }
-.wk-open { padding: 20px 24px; display: grid; gap: 16px; }
-.wk-head { display: flex; gap: 16px; align-items: center; }
-.wk-head img { width: 92px; height: 92px; border-radius: 14px; object-fit: cover; }
-.wk-name { font-family: var(--font-display); font-size: 30px; line-height: 1.05; letter-spacing: -0.02em; direction: ltr; text-align: end; color: var(--ink); }
-.wk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.wk-stats div { background: var(--surface); border-radius: 12px; padding: 10px 12px; }
-.wk-stats dt { font-size: 13px; color: var(--muted); }
-.wk-stats dd { margin: 2px 0 0; font-size: 26px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; direction: ltr; text-align: end; }
-.wk-stats dd small { font-size: 13px; color: var(--muted); font-weight: 400; }
-.wk-sets { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.wk-sets li { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid rgb(6 82 92 / 0.12); color: var(--ink); }
-.wk-sets li span:first-child { color: var(--muted); font-size: 14px; }
-.wk-sets li b { font-weight: 500; font-variant-numeric: tabular-nums; }
-.wk-sets .is-rec { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.wk-sets .is-rec span:first-child { color: var(--p-inv-muted); }
-.wk-next { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
-.wk-step { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 8px; border-radius: 12px; background: var(--surface); color: var(--ink); }
-.wk-step i { width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-style: normal; font-size: 20px; }
-.wk-step b { font-weight: 500; font-size: 20px; font-variant-numeric: tabular-nums; }
-.wk-add { display: grid; place-items: center; padding: 0 22px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 500; }
-@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-@media (max-width: 1023px) {
-  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .app > .app__pane--list { max-height: 252px; }
-  .app > .app__pane--list::after { display: none; }
-  .app > .app__pane + .app__pane { border-inline-start: 0; border-top: 1px solid rgb(6 82 92 / 0.12); }
-}
-@media (max-width: 639px) {
-  .app.ui { grid-template-rows: minmax(0, 1fr); }
-  .app > .app__pane--list { display: none; }
-  .app > .app__pane + .app__pane { border-top: 0; }
-  .wk-stats { grid-template-columns: repeat(2, 1fr); }
-  .wk-head img + img, .wk-open > .wk-sets:last-child { display: none; }
-  .wk-head img { width: 64px; height: 64px; }
-  .wk-name { font-size: 22px; }
-  .wk-step b { font-size: 16px; } .wk-step i { width: 32px; height: 32px; }
-  .wk-open { padding: 16px; gap: 12px; }
-  .wk-next { grid-template-columns: 1fr 1fr; }
-  .wk-add { grid-column: 1 / -1; height: 48px; }
-}
-
-/* RTL: arrows point the way the reader goes */
-[dir="rtl"] .m-arrow, [dir="rtl"] .link svg { transform: scaleX(-1); }
-[dir="rtl"] .link::after { content: "\2190"; }
-/* the film's play button: a solid label, so it reads on any frame */
-.hero--split .ly-play__label { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--p-inv-bg); color: var(--p-inv-ink); }
-/* A section is at least one screen tall and grows with its content, so on a short or
-   narrow window nothing runs into the next section */
-main > section:not(.hero):not(.is-live), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
-@media (min-width: 1024px) and (max-height: 760px) {
-  .hero--split h1 { font-size: 46px; }
-  .hero--split .hero__lead { font-size: 17px; }
-}
-/* Sections that are as tall as what's in them, not a whole screen */
-main > .section--short.section--short:not(.hero), footer.closing.closing { min-height: 0; padding-block: clamp(48px, 9vh, 80px); }
-/* The footer in the page's own colors */
-footer.closing.closing { --ground-bg: var(--p-bg); --ground-ink: var(--p-ink); --ground-surface: #fff; --ground-muted: var(--p-muted); --ground-accent: var(--p-accent); }
-.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
-.foot a { display: inline-flex; align-items: center; min-height: 44px; }
-/* The logo reads left to right, so its own "end" is the wrong side on a Hebrew page. The link after it makes the gap */
-.foot a:nth-child(2) { margin-inline-start: auto; }
-/* Coach: what it does, next to the week on the bar */
-.coach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 5vw, 64px); align-items: center; }
-.coach h3 { margin: 20px 0 2px; font-size: 18px; font-weight: 500; }
-.coach p { margin: 0; max-width: 46ch; }
-.coach__week { background: var(--p-bg); border-radius: 24px; padding: 28px 30px 18px; }
-.coach__week strong { font-size: 22px; font-weight: 500; }
-.coach__week ul { list-style: none; margin: 12px 0 0; padding: 0; }
-.coach__week li { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 62px; font-weight: 500; }
-/* Seven equal days that give way before the name does */
-.bar { position: relative; display: flex; flex: 0 1 266px; min-width: 0; }
-.bar::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: #a9c1bd; }
-.bar i { position: relative; flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; }
-.bar .on::before, .bar .on::after { content: ""; grid-area: 1 / 1; }
-.bar .on::before { width: 13px; height: 42px; margin-inline-end: 9px; border-radius: 5px; background: #3b7247; }
-.bar .on::after { width: 7px; height: 28px; margin-inline-start: 13px; border-radius: 3px; background: #4f8a5b; }
-@media (max-width: 899px) {
-  .coach { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .coach__week { padding: 22px 20px 10px; }
-  .coach__week li { gap: 8px; font-size: 15px; }
-  .bar { flex-basis: 176px; }
-}
-@media (max-width: 639px) {
-  .foot .nav__logo { flex-basis: 100%; }
-  [dir="rtl"] .foot .nav__logo { justify-content: flex-end; }
-  .foot a:nth-child(2) { margin-inline-start: 0; }
-}
-@media (max-width: 359px) {
-  .coach__week { padding-inline: 16px; }
-  .coach__week li { font-size: 14px; }
-  .wk-sets li { grid-template-columns: 12px 1fr auto; gap: 8px; padding: 0 10px; font-size: 14px; }
-  .wk-stats dd { font-size: 20px; }
-  .wk-step b { font-size: 14px; white-space: nowrap; }
-}
-
-.nav__bar .nav__logo img { height: 42px; width: auto; }
-.foot .nav__logo img { height: 34px; width: auto; }
-</style>
+<link rel="stylesheet" href="page.css">
 </head>
 <body>
-<!-- type: software
-     deal: hero film, nav nav-centre, close close-word, footer footer-statement, rhythm surface-pairs, buttons tonal, mark initial, palette teal-on-paper, type instrument (Hebrew: IBM Plex Sans Hebrew), radius round, ground sky
-     -->
-
-<header class="nav nav--centre">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">דילוג לתוכן</a>
-    <a class="nav__logo" href="#top" dir="ltr"><img src="smartlift-mark.png" alt="" aria-hidden="true" width="40" height="40">SmartLift</a>
-    <nav class="nav__links" aria-label="ראשי">
-      <div class="nav__item"><a class="nav__link" href="#workout">אימון</a></div>
-      <div class="nav__item"><a class="nav__link" href="#coach">מאמן</a></div>
-      <div class="nav__item"><a class="nav__link" href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a></div>
-    </nav>
-    <div class="nav__actions">
-      <a class="nav__link" href="en/index.html" data-lang="en" lang="en">English</a>
-      <a class="nav__link nav__login" href="/?auth=login">התחברות</a>
-      <a class="btn btn--primary" href="/?auth=signup">פתח חשבון חינם</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="תפריט">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
-  </div>
+<header class="top">
+  <a class="logo" href="#top" dir="ltr"><img src="smartlift-mark.png" alt="" width="40" height="40">SmartLift</a>
+  <nav>
+    <a class="wide" href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a>
+    <a href="en/" data-lang="en" lang="en">English</a>
+    <a href="/?auth=login">התחברות</a>
+  </nav>
 </header>
 
 <main id="top">
-  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <h1 id="hero-h">יומן האימונים שלך לחדר הכושר</h1>
-        <p class="hero__lead">רושמים כל סט בשתי לחיצות, ורואים את ההתקדמות: זמן, נפח ושיאים. 876 תרגילים, בחינם ובלי להוריד אפליקציה.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="/?auth=signup">פתח חשבון חינם</a><a class="btn btn--secondary" href="#workout">ככה זה נראה</a></div>
+  <section class="hero">
+    <h1><span aria-live="polite">כואבת לך <em>הכתף</em>?</span> יש לך אימון.</h1>
+    <div class="hero__body">
+      <div class="hero__text">
+        <p class="lead">SmartLift הוא יומן אימונים חינמי לחדר הכושר. סמן מה כואב, ובמקום תרגיל שמעמיס שם תקבל הצעה לתרגיל אחר.</p>
+        <a class="cta" href="/?auth=signup">פתח חשבון חינם</a>
+        <p class="fine">בלי להוריד אפליקציה, ובלי כרטיס אשראי.</p>
       </div>
-      <div class="hero__media span-7 start-6">
-        <!-- The landing film, saved beside this page as hero.mp4 (Mixkit clip 44411, free license), so nothing loads from another site -->
-        <video id="hero-film" src="hero.mp4" poster="img/Barbell_Squat-1.jpg" muted loop playsinline preload="metadata" aria-label="מתאמן מרים משקל בחדר כושר"></video>
-        <button class="ly-play" type="button" id="film-toggle" aria-controls="hero-film">
-          <span class="ly-play__disc"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="i-play" d="M4.5 2.6v12.8c0 .8.9 1.3 1.6.9l10.3-6.4c.6-.4.6-1.3 0-1.7L6.1 1.7c-.7-.4-1.6.1-1.6.9Z" fill="currentColor"/><path class="i-pause" d="M4 2h3.5v14H4zM10.5 2H14v14h-3.5z" fill="currentColor" hidden/></svg></span>
-          <span class="ly-play__label"><span data-label>הפעל את הסרטון</span></span>
-        </button>
-      </div>
-    </div></div>
-  </section>
-
-  <section class="section" id="workout" aria-labelledby="workout-h">
-    <div class="wrap">
-      <div class="grid">
-        <h2 id="workout-h" class="span-5">כל האימון במסך אחד</h2>
-        <p class="span-6 start-7 t-lead">רואים את הסטים שעשית, הסט הבא כבר מוכן לרישום, וטיימר המנוחה מתחיל לבד.</p>
-      </div>
-      <div class="ui app fill" role="img" aria-label="מסך האימון: רשימת תרגילי היום, ובתרגיל הפתוח שלושה סטים, שיא חדש של 95 ק״ג וטיימר מנוחה">
-        <div class="app__pane app__pane--list">
-          <div class="wk-bar"><strong>יום רגליים</strong><span>שבת, 32 דקות</span></div>
-          <ul class="wk-list">
-            <li aria-current="true"><img src="img/thumb/Romanian_Deadlift-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>דדליפט רומני</b><span>3 סטים, עד 95 ק״ג</span></div><span class="chip chip--now">עכשיו</span></li>
-            <li><img src="img/thumb/Barbell_Squat-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>סקוואט עם מוט</b><span>4 סטים, עד 100 ק״ג</span></div><span class="chip">הושלם</span></li>
-            <li><img src="img/thumb/Leg_Press-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>לג פרס</b><span>3 סטים, עד 180 ק״ג</span></div><span class="chip">הושלם</span></li>
-            <li><img src="img/thumb/Barbell_Hip_Thrust-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>היפ תראסט עם מוט</b><span>3 סטים, עד 120 ק״ג</span></div><span class="chip">הושלם</span></li>
-            <li><img src="img/thumb/Barbell_Deadlift-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>דדליפט עם מוט</b><span>יום רביעי, עד 140 ק״ג</span></div><span class="chip">השבוע</span></li>
-            <li><img src="img/thumb/Standing_Military_Press-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>לחיצת כתפיים בעמידה</b><span>יום רביעי, עד 50 ק״ג</span></div><span class="chip">השבוע</span></li>
-            <li><img src="img/thumb/Barbell_Bench_Press_-_Medium_Grip-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>בנץ' פרס</b><span>יום שני, עד 85 ק״ג</span></div><span class="chip">השבוע</span></li>
-            <li><img src="img/thumb/Pullups-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>מתח</b><span>יום שני, 4 סטים</span></div><span class="chip">השבוע</span></li>
-            <li><img src="img/thumb/Barbell_Curl-0.jpg" alt="" width="44" height="44" loading="lazy" decoding="async"><div><b>כפיפת מרפקים עם מוט</b><span>יום שני, עד 35 ק״ג</span></div><span class="chip">השבוע</span></li>
-          </ul>
+      <div>
+        <div class="areas" role="group" aria-label="מה כואב היום?">
+          <b>מה כואב היום?</b>
+          <button type="button" data-area="shoulder" aria-pressed="true">כתף</button>
+          <button type="button" data-area="lower_back" aria-pressed="false">גב תחתון</button>
+          <button type="button" data-area="knee" aria-pressed="false">ברך</button>
+          <button type="button" data-area="elbow" aria-pressed="false">מרפק</button>
+          <button type="button" data-area="none" aria-pressed="false">כלום</button>
         </div>
-        <div class="app__pane app__pane--open">
-          <div class="wk-open">
-            <div class="wk-head"><img src="img/thumb/Romanian_Deadlift-0.jpg" alt="" width="92" height="92" loading="lazy" decoding="async"><img src="img/thumb/Romanian_Deadlift-1.jpg" alt="" width="92" height="92" loading="lazy" decoding="async"><div class="wk-name">דדליפט רומני</div></div>
-            <dl class="wk-stats">
-              <div><dt>זמן</dt><dd>32:15</dd></div>
-              <div><dt>נפח</dt><dd>4,395 <small>ק״ג</small></dd></div>
-              <div><dt>סטים</dt><dd>9</dd></div>
-              <div><dt>מנוחה</dt><dd>1:12</dd></div>
-            </dl>
-            <ol class="wk-sets">
-              <li><span>1</span><span>8 חזרות</span><b>80 ק״ג</b></li>
-              <li><span>2</span><span>6 חזרות</span><b>90 ק״ג</b></li>
-              <li class="is-rec"><span>3</span><span>5 חזרות, שיא חדש</span><b>95 ק״ג</b></li>
-            </ol>
-            <div class="wk-next"><div class="wk-step"><i>−</i><b>95 ק״ג</b><i>+</i></div><div class="wk-step"><i>−</i><b>5</b><i>+</i></div><span class="wk-add">הוסף סט</span></div>
-            <ol class="wk-sets">
-              <li><span>2</span><span>בפעם הקודמת, יום שבת שעבר</span><b>90 ק״ג</b></li>
-              <li><span>3</span><span>השיא הקודם בתרגיל</span><b>90 ק״ג</b></li>
-            </ol>
-          </div>
-        </div>
+        <ol class="plan">
+        <li style="--turn: 0">
+          <span class="shot"><img src="/assets/photos-1/small/Barbell_Squat/0.webp" alt=""><img src="/assets/photos-1/small/Barbell_Squat/1.webp" alt=""></span>
+          <strong>סקוואט עם מוט</strong>
+          <span class="count" dir="ltr">4 × 6</span>
+        </li>
+        <li class="fresh" style="--turn: 0">
+          <span class="shot"><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/0.webp" alt=""><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/1.webp" alt=""></span>
+          <strong>בנץ' עם דאמבלים</strong>
+          <small>במקום בנץ' פרס</small>
+          <span class="count" dir="ltr">4 × 8</span>
+        </li>
+        <li class="fresh" style="--turn: 1">
+          <span class="shot"><img src="/assets/photos-1/small/Seated_Cable_Rows/0.webp" alt=""><img src="/assets/photos-1/small/Seated_Cable_Rows/1.webp" alt=""></span>
+          <strong>חתירה בפולי בישיבה</strong>
+          <small>במקום חתירה עם מוט</small>
+          <span class="count" dir="ltr">3 × 10</span>
+        </li>
+        <li style="--turn: 2">
+          <span class="shot"><img src="/assets/photos-1/small/Romanian_Deadlift/0.webp" alt=""><img src="/assets/photos-1/small/Romanian_Deadlift/1.webp" alt=""></span>
+          <strong>דדליפט רומני</strong>
+          <span class="count" dir="ltr">3 × 8</span>
+        </li>
+        </ol>
+        <p class="fine">החלפות אמיתיות מהאפליקציה, ואתה בוחר. לא ייעוץ רפואי: אם הכאב נמשך, כדאי להתייעץ עם רופא.</p>
       </div>
     </div>
   </section>
 
-  <section class="section section--short ground-surface" id="coach" aria-labelledby="coach-h">
-    <div class="wrap"><div class="coach">
-      <div>
-        <h2 id="coach-h">יש לך מאמן? <span class="muted">עובדים כאן יחד.</span></h2>
-        <h3>מתחברים עם קוד</h3>
-        <p>המאמן נותן לך קוד, ואתה שולח לו בקשה. בלי בקשה ממך הוא לא רואה כלום.</p>
-        <h3>מנתקים בכל רגע</h3>
-        <p>לחיצה אחת, והוא כבר לא רואה את האימונים שלך.</p>
-        <h3>תוכנית והערות</h3>
-        <p>הוא שולח תוכנית ומעיר על תרגילים, והכל מחכה לך במסך האימון.</p>
+  <section class="try" id="workout">
+    <div>
+      <h2>עכשיו תרשום סט.</h2>
+      <p class="lead">המשקל והחזרות מהסט הקודם כבר שם. המנוחה מתחילה לבד, ושיא מסומן ברגע שהוא קורה.</p>
+    </div>
+    <div class="log">
+      <h3>דדליפט רומני</h3>
+      <dl>
+        <div><dt>נפח</dt><dd><span data-show="volume">1,780</span> <small>ק״ג</small></dd></div>
+        <div><dt>סטים</dt><dd data-show="count">3</dd></div>
+        <div><dt>מנוחה</dt><dd data-show="rest">0:00</dd></div>
+      </dl>
+      <div class="steps">
+        <div class="step">
+          <button type="button" data-field="weight" data-change="-2.5" aria-label="משקל: פחות">−</button>
+          <output><span data-show="weight">90</span> <small>ק״ג</small></output>
+          <button type="button" data-field="weight" data-change="2.5" aria-label="משקל: יותר">+</button>
+        </div>
+        <div class="step">
+          <button type="button" data-field="reps" data-change="-1" aria-label="חזרות: פחות">−</button>
+          <output><span data-show="reps">6</span> <small>חזרות</small></output>
+          <button type="button" data-field="reps" data-change="1" aria-label="חזרות: יותר">+</button>
+        </div>
       </div>
-      <!-- The coach's screen: a bar for each trainee's last seven days, and a plate for each day they trained -->
-      <div class="coach__week" role="img" aria-label="השבוע של ארבעה מתאמנים: משקולת על המוט בכל יום שהתאמנו">
-        <strong>התאמנו בשבוע האחרון</strong>
-        <ul>
-          <li><bdi dir="ltr">yossi.levi</bdi><span class="bar"><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i></span></li>
-          <li><bdi dir="ltr">noa.bar</bdi><span class="bar"><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></span></li>
-          <li><bdi dir="ltr">tamar.shaked</bdi><span class="bar"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span></li>
-          <li><bdi dir="ltr">daniel.azulay</bdi><span class="bar"><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></li>
-        </ul>
-      </div>
-    </div></div>
+      <button type="button" class="cta" id="add-set">הוסף סט</button>
+      <ol class="sets" aria-live="polite">
+        <li><span>1</span><span>10 חזרות</span><b>60 ק״ג</b></li>
+        <li><span>2</span><span>8 חזרות</span><b>80 ק״ג</b></li>
+        <li><span>3</span><span>6 חזרות</span><b>90 ק״ג</b></li>
+      </ol>
+    </div>
   </section>
 
+  <section class="coach" id="coach">
+    <div>
+      <h2>המאמן רואה רק מה שאישרת.</h2>
+      <p class="lead">הוא בונה לך תוכנית וכותב לך הערות. אתה יכול לנתק אותו בכל רגע, והגישה שלו נסגרת מיד.</p>
+    </div>
+    <div class="week" role="img" aria-label="השבוע של שלושה מתאמנים: משקולת על המוט בכל יום שהתאמנו">
+      <strong>מי התאמן השבוע</strong>
+      <ul>
+        <li><bdi dir="ltr">yossi.levi</bdi><span class="bar"><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i></span></li>
+        <li><bdi dir="ltr">noa.bar</bdi><span class="bar"><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></span></li>
+        <li><bdi dir="ltr">tamar.shaked</bdi><span class="bar"><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="end">
+    <a class="cta" href="/?auth=signup">פתח חשבון חינם</a>
+    <p class="fine">אימייל וסיסמה, וזהו.</p>
+  </section>
 </main>
 
-<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta">
-      <div class="section-head--split">
-        <div><h2 id="close-h">האימון הבא שלך מתחיל כאן</h2><p class="t-lead">אימייל, סיסמה וזהו. בחינם.</p></div>
-        <a class="btn btn--primary btn--lg" href="/?auth=signup">פתח חשבון חינם</a>
-      </div>
-    </div>
-    <div class="closing__links">
-      <div class="foot">
-        <a class="nav__logo" href="#top" dir="ltr"><img src="smartlift-mark.png" alt="" aria-hidden="true" width="34" height="34">SmartLift</a>
-        <a href="#workout">אימון</a>
-        <a href="#coach">מאמן</a>
-        <a href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 SmartLift</span>
-        <details class="credits"><summary>תמונות מ־free-exercise-db, וידאו מ־Mixkit</summary><p>תמונות התרגילים: free-exercise-db (yuhonas), נחלת הכלל. הסרטון: Mixkit, קליפ 44411, ברישיון החינמי של Mixkit.</p></details>
-      </div>
-    </div>
-  </div>
+<footer class="foot">
+  <span dir="ltr">&copy; 2026 SmartLift</span>
+  <a href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a>
+  <span>תמונות התרגילים: free-exercise-db, נחלת הכלל</span>
 </footer>
 
-<script>
-// the hero film runs muted behind the words; one button pauses it, and reduced motion keeps the poster
-(() => {
-  const v = document.getElementById('hero-film'), b = document.getElementById('film-toggle');
-  const set = (on) => {
-    b.querySelector('.i-play').hidden = on; b.querySelector('.i-pause').hidden = !on;
-    b.querySelector('[data-label]').textContent = on ? 'עצור את הסרטון' : 'הפעל את הסרטון';
-  };
-  b.addEventListener('click', () => { v.paused ? v.play() : v.pause() });
-  v.addEventListener('play', () => set(true)); v.addEventListener('pause', () => set(false));
-  // when the film can't load (a missing file, a failed or stalled download), the poster takes its place as a plain
-  // picture and the play button goes, so the box never shows empty grey (Safari on iPhone drops the poster on an error)
-  let replaced = false;
-  const fallback = () => {
-    if (replaced || !v.isConnected) return; replaced = true;
-    const img = document.createElement('img');
-    img.src = v.getAttribute('poster'); img.alt = v.getAttribute('aria-label') || '';
-    v.replaceWith(img); b.hidden = true;
-  };
-  // a media error does not bubble: listen on the video and on each source it may hold
-  v.addEventListener('error', fallback);
-  v.querySelectorAll('source').forEach((s) => s.addEventListener('error', fallback));
-  // the download may already have failed before this script ran
-  if (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) fallback();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // a refused autoplay (low power mode) keeps the film and its button; a film that can't play at all does not
-    v.play().catch(() => { if (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) fallback(); });
-    // a film that has sent nothing after 8 seconds counts as missing too
-    setTimeout(() => { if (v.readyState === HTMLMediaElement.HAVE_NOTHING) fallback(); }, 8000);
+<script type="application/json" id="page-data">
+{
+  "insteadOf": "במקום",
+  "reps": "חזרות",
+  "kg": "ק״ג",
+  "record": "שיא חדש",
+  "plan": [
+    {
+      "photo": "Barbell_Squat",
+      "name": "סקוואט עם מוט",
+      "count": "4 × 6"
+    },
+    {
+      "photo": "Barbell_Bench_Press_-_Medium_Grip",
+      "name": "בנץ' פרס",
+      "count": "4 × 8"
+    },
+    {
+      "photo": "Bent_Over_Barbell_Row",
+      "name": "חתירה עם מוט",
+      "count": "3 × 10"
+    },
+    {
+      "photo": "Romanian_Deadlift",
+      "name": "דדליפט רומני",
+      "count": "3 × 8"
+    }
+  ],
+  "areas": {
+    "shoulder": {
+      "headline": "כואבת לך <em>הכתף</em>?",
+      "swaps": {
+        "Barbell_Bench_Press_-_Medium_Grip": {
+          "photo": "Dumbbell_Bench_Press_with_Neutral_Grip",
+          "name": "בנץ' עם דאמבלים"
+        },
+        "Bent_Over_Barbell_Row": {
+          "photo": "Seated_Cable_Rows",
+          "name": "חתירה בפולי בישיבה"
+        }
+      }
+    },
+    "lower_back": {
+      "headline": "כואב לך <em>הגב</em>?",
+      "swaps": {
+        "Barbell_Squat": {
+          "photo": "Leg_Press",
+          "name": "לג פרס"
+        },
+        "Bent_Over_Barbell_Row": {
+          "photo": "One-Arm_Dumbbell_Row",
+          "name": "חתירה ביד אחת עם דאמבל"
+        },
+        "Romanian_Deadlift": {
+          "photo": "Lying_Leg_Curls",
+          "name": "לג קרל בשכיבה"
+        }
+      }
+    },
+    "knee": {
+      "headline": "כואבת לך <em>הברך</em>?",
+      "swaps": {
+        "Barbell_Squat": {
+          "photo": "Barbell_Hip_Thrust",
+          "name": "היפ תראסט"
+        }
+      }
+    },
+    "elbow": {
+      "headline": "כואב לך <em>המרפק</em>?",
+      "swaps": {
+        "Barbell_Bench_Press_-_Medium_Grip": {
+          "photo": "Butterfly",
+          "name": "פרפר במכונה"
+        },
+        "Bent_Over_Barbell_Row": {
+          "photo": "Straight-Arm_Pulldown",
+          "name": "פולי עליון בזרועות ישרות"
+        }
+      }
+    },
+    "none": {
+      "headline": "לא כואב כלום?",
+      "swaps": {}
+    }
   }
-})();
+}
 </script>
-<script>
-// The language link: the app reads the same saved choice, so it opens in that language too
-document.querySelectorAll('[data-lang]').forEach((a) => a.addEventListener('click', () => {
-  try { localStorage.setItem('language', a.dataset.lang) } catch {}
-}))
-</script>
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/motion/motion.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
-<!-- Wakes the sleeping free server while the visitor reads this page. The answer is not needed -->
-<script>fetch('/api/').catch(function(){})</script>
+<script type="module" src="page.js"></script>
 </body>
 </html>

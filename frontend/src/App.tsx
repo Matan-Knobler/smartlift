@@ -136,7 +136,7 @@ function App() {
   const [changingPassword, setChangingPassword] = useState(false)
 
   const nextLanguage = i18n.language === "he" ? "en" : "he"
-  const landingPage = i18n.language === "en" ? "/welcome/en/index.html" : "/welcome/index.html"
+  const landingPage = i18n.language === "en" ? "/welcome/en/" : "/welcome/"
 
   // Asks the server whether the browser still holds a valid login cookie
   const fetchLogin = useCallback(() => {
