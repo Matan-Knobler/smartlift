@@ -1,4 +1,5 @@
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -47,28 +48,41 @@ def load_area_overrides() -> dict[str, list[str]]:
         return json.load(file)
 
 
-def areas_for(exercise: Exercise, overrides: dict[str, list[str]]) -> list[str]:
-    """An exception wins over the rule. Sorted, so the same result is always the same list."""
-    if exercise.name in overrides:
-        return sorted(overrides[exercise.name])
-    return sorted(areas_by_rule(exercise.name, exercise.primary_muscle, exercise.category, exercise.equipment))
+# Spelling mistakes in the English steps. Fixed here, so the library file stays exactly as its authors published it
+TYPOS = {
+    "acclerate": "accelerate", "asborbing": "absorbing", "dumbell": "dumbbell", "exerise": "exercise", "foward": "forward",
+    "guage": "gauge", "initate": "initiate", "kettlebll": "kettlebell", "ketttlebell": "kettlebell", "medine": "medicine",
+    "parner": "partner", "pilling": "pulling", "postion": "position", "throught": "through", "througout": "throughout",
+    "yourshoulder": "your shoulder", "zurcher": "Zercher",
+}
+TYPO_PATTERN = re.compile(r"\b(" + "|".join(TYPOS) + r")(?=s?\b)")
+
+
+def without_typos(step: str) -> str:
+    return TYPO_PATTERN.sub(lambda found: TYPOS[found.group()], step)
 
 
 def load_library() -> list[Exercise]:
-    """Read the library file and keep only the fields the app uses."""
+    """Read the library file, keep only the fields the app uses, and add what our own files know about each exercise."""
     with open(LIBRARY_PATH, encoding="utf-8") as file:
         entries = json.load(file)
     names_he = load_hebrew_names()
     instructions_he = load_hebrew_instructions()
+    area_overrides = load_area_overrides()
     exercises = []
     for entry in entries:
-        images = entry["images"]
+        name, images = entry["name"], entry["images"]
+        # Every exercise has at least one; the first is the main one
+        primary_muscle = entry["primaryMuscles"][0]
+        # An exception wins over the rule
+        areas = area_overrides.get(name)
+        if areas is None:
+            areas = areas_by_rule(name, primary_muscle, entry["category"], entry["equipment"])
         exercises.append(
             Exercise(
-                name=entry["name"],
-                name_he=names_he.get(entry["name"]),
-                # Every exercise has at least one; the first is the main one
-                primary_muscle=entry["primaryMuscles"][0],
+                name=name,
+                name_he=names_he.get(name),
+                primary_muscle=primary_muscle,
                 # Often empty, e.g. for isolation moves
                 secondary_muscles=entry["secondaryMuscles"],
                 category=entry["category"],
@@ -77,11 +91,14 @@ def load_library() -> list[Exercise]:
                 # A few exercises have no images at all
                 image_start=images[0] if len(images) > 0 else None,
                 image_end=images[1] if len(images) > 1 else None,
-                instructions=entry["instructions"],
-                instructions_he=instructions_he.get(entry["name"], []),
+                instructions=[without_typos(step) for step in entry["instructions"]],
+                instructions_he=instructions_he.get(name, []),
+                # Sorted, so the same result is always the same list
+                loads_areas=sorted(areas),
             )
         )
     return exercises
+
 
 def seed_exercises(session: Session) -> None:
     """Fill the exercise table on first start. Skipped when it already has rows, so restarts don't add duplicates."""
@@ -91,45 +108,18 @@ def seed_exercises(session: Session) -> None:
     session.commit()
 
 
-def fill_hebrew_names(session: Session) -> None:
-    """Give a Hebrew name to rows that don't have one yet. Runs on every start, so a database that was
-    seeded before the names existed gets them without a migration. A name that is already set is never touched."""
-    names_he = load_hebrew_names()
-    changed = False
-    for exercise in session.exec(select(Exercise).where(Exercise.name_he == None)):  # noqa: E711 (SQL IS NULL)
-        name_he = names_he.get(exercise.name)
-        if name_he:
-            exercise.name_he = name_he
-            session.add(exercise)
-            changed = True
-    if changed:
-        session.commit()
+# What our files say about an exercise and may change from one version to the next
+LIBRARY_FIELDS = ("name_he", "instructions", "instructions_he", "loads_areas")
 
 
-def fill_hebrew_instructions(session: Session) -> None:
-    """Like fill_hebrew_names: rows that have no Hebrew steps yet get them, and rows that have some are left alone."""
-    instructions_he = load_hebrew_instructions()
-    changed = False
-    for exercise in session.exec(select(Exercise)):
-        steps = instructions_he.get(exercise.name)
-        if steps and not exercise.instructions_he:
-            exercise.instructions_he = steps
-            session.add(exercise)
-            changed = True
-    if changed:
-        session.commit()
+def refresh_exercises(session: Session) -> None:
+    """Keep the exercises in the database in line with the files, which are the source of truth.
 
-
-def fill_loads_areas(session: Session) -> None:
-    """Keep every row in line with the rules and the overrides file, which are the source of truth.
-    Runs on every start and writes only the rows whose result changed."""
-    overrides = load_area_overrides()
-    changed = False
-    for exercise in session.exec(select(Exercise)):
-        areas = areas_for(exercise, overrides)
-        if exercise.loads_areas != areas:
-            exercise.loads_areas = areas
-            session.add(exercise)
-            changed = True
-    if changed:
-        session.commit()
+    Runs on every start, so a better name or explanation only needs a change in a file. Writes only what changed."""
+    library = {exercise.name: exercise for exercise in load_library()}
+    for row in session.exec(select(Exercise)).all():
+        for field in LIBRARY_FIELDS:
+            value = getattr(library[row.name], field)
+            if getattr(row, field) != value:
+                setattr(row, field, value)
+    session.commit()

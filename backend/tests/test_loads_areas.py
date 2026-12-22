@@ -9,7 +9,7 @@ import pytest
 from exercise_load import BY_MUSCLE, BY_NAME
 from models import Exercise
 from schemas import BodyArea
-from seed import fill_loads_areas, load_area_overrides, load_library, seed_exercises
+from seed import load_area_overrides, load_library, refresh_exercises, seed_exercises
 
 
 def library_session() -> Session:
@@ -57,7 +57,7 @@ def test_rules_and_overrides_use_real_names_and_areas():
 ])
 def test_what_an_exercise_loads(name, areas):
     with library_session() as session:
-        fill_loads_areas(session)
+        refresh_exercises(session)
         assert set(areas_of(session, name)) == areas
 
 
@@ -67,5 +67,5 @@ def test_fill_corrects_a_row_that_is_out_of_date():
         squat.loads_areas = ["neck"]
         session.add(squat)
         session.commit()
-        fill_loads_areas(session)
+        refresh_exercises(session)
         assert areas_of(session, "Barbell Squat") == ["hip", "knee", "lower_back"]

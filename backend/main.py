@@ -28,7 +28,7 @@ import workouts
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, run_migrations
 from limits import BodySizeLimit
-from seed import fill_hebrew_instructions, fill_hebrew_names, fill_loads_areas, seed_exercises
+from seed import refresh_exercises, seed_exercises
 
 
 # Our own log lines (audit_log.py) go to the same place as the server's, so Render shows them
@@ -42,9 +42,7 @@ async def lifespan(app: FastAPI):
     run_migrations()
     with Session(engine) as session:
         seed_exercises(session)
-        fill_hebrew_names(session)
-        fill_hebrew_instructions(session)
-        fill_loads_areas(session)
+        refresh_exercises(session)
     yield
 
 

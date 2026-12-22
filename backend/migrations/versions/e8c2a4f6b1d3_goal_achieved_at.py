@@ -1,7 +1,7 @@
 """goal achieved_at
 
 Revision ID: e8c2a4f6b1d3
-Revises: d5b8f2a6c4e1
+Revises: c5d9e3f7a1b4
 Create Date: 2026-12-21 12:40:00
 
 """
@@ -14,7 +14,7 @@ import sqlmodel
 
 # revision identifiers, used by Alembic.
 revision: str = 'e8c2a4f6b1d3'
-down_revision: Union[str, Sequence[str], None] = 'd5b8f2a6c4e1'
+down_revision: Union[str, Sequence[str], None] = 'c5d9e3f7a1b4'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
