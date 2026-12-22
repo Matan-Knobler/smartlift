@@ -90,7 +90,9 @@ function JoinCoach({ code, request }: JoinCoachProps) {
         <li>{t("joinSeesPain")}<small>{t("joinSeesPainHint")}</small></li>
         <li>{t("joinSeesNotes")}<small>{t("joinSeesNotesHint")}</small></li>
       </ul>
-      <p className="join-leave">{t("joinLeave")}</p>
+      <p className="join-leave">
+        {t("joinLeave")} <a href={t("privacyUrl")} target="_blank" rel="noopener">{t("privacyLink")}</a>
+      </p>
       {error && <p className="error" role="alert">{t(error)}</p>}
       <button className="primary-button" onClick={send} disabled={sending}>{t("joinSend")}</button>
       <Link className="join-skip" to="/">{t("joinNotNow")}</Link>

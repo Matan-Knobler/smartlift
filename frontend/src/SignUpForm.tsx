@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
 import { problemKey } from './problem'
 import type { User } from './types'
@@ -119,6 +119,10 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
           </button>
         ))}
       </div>
+      {/* A new tab, so reading it doesn't wipe what was already typed */}
+      <p className="form-hint">
+        <Trans i18nKey="signUpAgree" components={{ a: <a href={t("privacyUrl")} target="_blank" rel="noopener" /> }} />
+      </p>
       <button type="submit" className="primary-button" disabled={sending}>
         {sending ? t("signingUp") : t("signUpButton")}
       </button>
