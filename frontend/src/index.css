@@ -374,6 +374,13 @@ button:disabled {
   text-align: center;
 }
 
+/* The link to the privacy page, inside a line of text */
+.form-hint a,
+.join-leave a {
+  color: var(--text);
+  text-underline-offset: 4px;
+}
+
 .delete-button {
   color: var(--muted);
   background: none;
