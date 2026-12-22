@@ -98,6 +98,9 @@ export type TraineeSet = {
   warmup: boolean
 }
 
+// An exercise of a workout that was done instead of the one in the plan
+export type SwapDone = { exercise_id: number; instead_of: number }
+
 // An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen
 export type Exercise = {
   id: number
@@ -125,11 +128,14 @@ export type ProgramExercise = {
   swap_exercise_id?: number | null
 }
 
+// What one workout did instead of the exercise in this place of the day, from 0
+export type PlaceSwap = { position: number; exercise_id: number }
+
 export type ProgramDay = {
   // Both are missing in a plan that is being built
   id?: number
-  // The last workout that followed this day. null when there was none
-  last?: { workout_id: number; started_at: string; done: number } | null
+  // The last workout that followed this day. null when there was none. No swaps while the server is still the version before them
+  last?: { workout_id: number; started_at: string; done: number; swaps?: PlaceSwap[] } | null
   name: string
   exercises: ProgramExercise[]
 }

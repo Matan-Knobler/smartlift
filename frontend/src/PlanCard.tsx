@@ -16,19 +16,26 @@ type PlanCardProps = {
   nameOf: (exercise: Exercise) => string
   // Nothing chosen or typed in the add-set form yet
   formEmpty: boolean
-  // Puts an exercise and its numbers in the form. Adding the set still takes a tap on the add button
-  onFill: (exerciseId: number, weight: number | null, reps: number) => void
+  // The exercise in the form, or null
+  formExercise: number | null
+  // Puts an exercise of the plan and its numbers in the form. Adding the set still takes a tap on the add button
+  onFill: (item: PlanItem, weight: number | null, reps: number) => void
   // The user tapped an exercise in the list, so the screen can show where the set is added
   onPicked: () => void
   // Changes when an injury or a swap changed, so the plan is read again
   version: number
   // Back to the exercise the plan asks for
-  onUndoSwap: (exerciseId: number) => void
+  onUndoSwap: (item: PlanItem) => void
 }
+
+const withoutSwaps = (programs: Program[]) => programs.map((program) => ({
+  ...program,
+  days: program.days.map((day) => ({ ...day, last: day.last && { ...day.last, swaps: [] } })),
+}))
 
 // The program of the running workout: what is next, and on demand everything planned for the day.
 // It suggests an order and never forces one, so a taken machine only means tapping another exercise
-function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEmpty, onFill, onPicked, version, onUndoSwap }: PlanCardProps) {
+function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, onFill, onPicked, version, onUndoSwap }: PlanCardProps) {
   const { t } = useTranslation()
   const [programs, setPrograms] = useState<Program[] | null>(null)
   const [without, setWithout] = useState(() => isWithoutPlan(workout.id))
@@ -47,7 +54,7 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
 
   const program = programs?.find((item) => item.days.some((one) => one.id === workout.program_day_id))
   const day = program?.days.find((one) => one.id === workout.program_day_id)
-  const items = day === undefined ? [] : countDone(day, sets, workout.marked_done)
+  const items = day === undefined ? [] : countDone(day, sets, workout)
   const nextIndex = items.findIndex((item) => !isFinished(item))
   const next: PlanItem | undefined = items[nextIndex]
 
@@ -60,7 +67,11 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
       body: JSON.stringify({ program_day_id: dayId, marked_done: markedDone }),
     })
       .then((response) => response.json())
-      .then(onWorkout)
+      .then((updated: Workout) => {
+        // Leaving a day clears its swaps on the server, so they must not come back if it is chosen again
+        if (dayId !== workout.program_day_id) setPrograms((list) => list && withoutSwaps(list))
+        onWorkout(updated)
+      })
       .catch(() => setFailed(true))
   }
 
@@ -79,7 +90,7 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
     const weight = lifted?.weight_kg ?? item.weight_kg
     const reps = lifted?.reps ?? item.reps
     if (weight !== null) {
-      onFill(item.exercise_id, weight, reps)
+      onFill(item, weight, reps)
       return
     }
     // No weight in the plan: the one from last time
@@ -88,22 +99,26 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
       .then((last: WorkoutSet[]) => last[0]?.weight_kg ?? null)
       .catch(() => null)
       .then((found) => {
-        if (turn === asked.current) onFill(item.exercise_id, found, reps)
+        if (turn === asked.current) onFill(item, found, reps)
       })
   }, [sets, onFill, request])
 
   // Moves the form on by itself when the next exercise changes. undefined: the card just appeared
   const filled = useRef<string | null | undefined>(undefined)
-  const nextKey = next ? `${workout.program_day_id}:${nextIndex}:${next.exercise_id}` : null
+  const nextPlace = `${workout.program_day_id}:${nextIndex}:`
+  const nextKey = next ? `${nextPlace}${next.exercise_id}` : null
 
   useEffect(() => {
     if (nextKey === null || next === undefined || filled.current === nextKey) return
     const appeared = filled.current === undefined
+    // Swapped just now, and the form already shows the other exercise. Filling again would erase what was typed since
+    const swappedInForm = filled.current?.startsWith(nextPlace) && formExercise === next.exercise_id
     filled.current = nextKey
+    if (swappedInForm) return
     // Coming back to the screen must not replace what the user put in the form
     if (appeared && !formEmpty) return
     fill(next)
-  }, [nextKey, next, formEmpty, fill])
+  }, [nextKey, nextPlace, next, formEmpty, formExercise, fill])
 
   if (programs === null || programs.length === 0) {
     return null
@@ -178,8 +193,12 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
                   <small>
                     {t("programSetsDone", { done: item.done, sets: item.sets })}
                   </small>
-                  {item.swappedFrom !== null && <small className="plan-note">{t("swapInsteadOf", { name: nameById(item.swappedFrom) })}</small>}
-                  {item.note !== null && item.swappedFrom === null && <small className="plan-note">{item.note}</small>}
+                  {item.swap !== null && (
+                    <small className="plan-note">
+                      {t(item.swap === "injury" ? "swapInsteadOf" : "swapInsteadToday", { name: nameById(item.planned.exercise_id) })}
+                    </small>
+                  )}
+                  {item.note !== null && item.swap === null && <small className="plan-note">{item.note}</small>}
                 </button>
                 {/* Marks itself when all the sets are in, and then there is nothing to press */}
                 <button type="button" className="plan-check" aria-pressed={isFinished(item)} disabled={item.done >= item.sets}
@@ -187,8 +206,8 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6"
                     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={CHECK} /></svg>
                 </button>
-                {item.swappedFrom !== null && (
-                  <button type="button" className="plan-link" onClick={() => onUndoSwap(item.swappedFrom!)}>{t("swapUndo")}</button>
+                {item.swap !== null && (
+                  <button type="button" className="plan-link" onClick={() => onUndoSwap(item)}>{t("swapUndo")}</button>
                 )}
               </li>
             ))}
