@@ -99,6 +99,9 @@ test('rest timer survives a reload', async ({ page }) => {
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.rest')).toBeVisible()
+  // Saved: a reload that cuts the request off counts as a set that failed, and that ends the rest
+  await expect(page.locator('.set-row')).toHaveCount(1)
+  await expect(page.locator('.set-row.pending')).toHaveCount(0)
 
   await page.reload()
   await expect(page.locator('.rest')).toBeVisible()

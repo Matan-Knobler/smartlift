@@ -93,7 +93,7 @@
     "equipment_dumbbell": "דאמבלים",
     "equipment_other": "אחר",
     "equipment_body only": "משקל גוף",
-    "equipment_cable": "כבל",
+    "equipment_cable": "פולי",
     "equipment_machine": "מכונה",
     "equipment_kettlebells": "קטלבל",
     "equipment_bands": "גומיות",
@@ -454,5 +454,12 @@
   "warmupToggle": "סט {{number}}, {{set}}: סמן כחימום",
   "warmupHint": "היה סט חימום? לחץ עליו, והוא לא ייספר",
   "warmupError": "הסימון לא נשמר. נסה שוב.",
-  "signUpBusy": "נפתחו הרבה חשבונות בשעה האחרונה. נסה שוב בעוד שעה."
+  "signUpBusy": "נפתחו הרבה חשבונות בשעה האחרונה. נסה שוב בעוד שעה.",
+  "goalReached": "הגעת ליעד! {{exercise}} · {{details}}",
+  "goalReachedOn": "✓ הגעת ליעד ב־{{date}}. אפשר לקבוע יעד חדש",
+  "goalReachedShort": "✓ הושג",
+  "shareGoals": "הצג למאמן את המטרות שלי",
+  "shareGoalsError": "הבחירה לא נשמרה. נסה שוב.",
+  "traineeGoals": "המטרות של המתאמן",
+  "traineeGoalsNone": "עדיין אין מטרות."
 }

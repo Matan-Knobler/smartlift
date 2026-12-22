@@ -2,13 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import BackLink from './BackLink'
 import ExercisePicker from './ExercisePicker'
-import type { Exercise } from './types'
+import type { Exercise, SavedGoals, WeightGoal } from './types'
 import './profile.css'
 import './goals.css'
-
-type Goal = { start_kg: number | null, target_kg: number }
-type StrengthGoal = Goal & { exercise_id: number }
-type SavedGoals = { weight: Goal | null, strength: StrengthGoal[] }
 
 type GoalsProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
@@ -20,7 +16,8 @@ type GoalsProps = {
 type GoalCardProps = {
   title: string
   // The server's goal. null for one that wasn't saved yet
-  goal: Goal | null
+  goal: WeightGoal | null
+  achievedAt?: string | null
   min: number
   max: number
   step: number
@@ -30,8 +27,8 @@ type GoalCardProps = {
 }
 
 // One target: its box, where the user started, saving and deleting
-function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
-  const { t } = useTranslation()
+function GoalCard({ title, goal, achievedAt, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
+  const { t, i18n } = useTranslation()
   const [target, setTarget] = useState(goal ? String(goal.target_kg) : "")
 
   function handleSubmit(event: FormEvent) {
@@ -42,6 +39,11 @@ function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalC
   return (
     <form className="goal-card" onSubmit={handleSubmit}>
       <h3>{title}</h3>
+      {achievedAt && (
+        <p className="goal-reached">
+          {t("goalReachedOn", { date: new Date(achievedAt).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }) })}
+        </p>
+      )}
       {goal?.start_kg != null && <p className="goal-start">{t("goalStart", { kg: goal.start_kg })}</p>}
       <div className="goal-row">
         <label>
@@ -123,7 +125,7 @@ function Goals({ request, exercises, nameOf, backTo }: GoalsProps) {
         onDelete={goals.weight ? () => send("/goals/weight", { method: "DELETE" }) : undefined} />
 
       {goals.strength.map((goal) => (
-        <GoalCard key={goal.exercise_id} title={titleOf(goal.exercise_id)} goal={goal}
+        <GoalCard key={goal.exercise_id} title={titleOf(goal.exercise_id)} goal={goal} achievedAt={goal.achieved_at}
           min={0.25} max={600} step={0.25} busy={busy}
           onSave={(kg) => save(`/goals/strength/${goal.exercise_id}`, kg)}
           onDelete={() => send(`/goals/strength/${goal.exercise_id}`, { method: "DELETE" })} />

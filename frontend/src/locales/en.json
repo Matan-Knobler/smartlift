@@ -442,5 +442,12 @@
   "warmupToggle": "Set {{number}}, {{set}}: mark as a warm-up",
   "warmupHint": "Was it a warm-up? Tap it and it won't count",
   "warmupError": "The mark wasn't saved. Try again.",
-  "signUpBusy": "Many accounts were opened in the last hour. Try again in an hour."
+  "signUpBusy": "Many accounts were opened in the last hour. Try again in an hour.",
+  "goalReached": "Goal reached! {{exercise}} · {{details}}",
+  "goalReachedOn": "✓ Goal reached on {{date}}. You can set a new one",
+  "goalReachedShort": "✓ Reached",
+  "shareGoals": "Show my goals to my coach",
+  "shareGoalsError": "Your choice wasn't saved. Try again.",
+  "traineeGoals": "Trainee's goals",
+  "traineeGoalsNone": "No goals yet."
 }
