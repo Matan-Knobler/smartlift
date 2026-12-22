@@ -15,8 +15,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
   const [password, setPassword] = useState("")
   // A translation key, or null while there is nothing to report
   const [error, setError] = useState<string | null>(null)
-  // Minutes until the server accepts a login again, after too many wrong passwords. null when not locked
-  const [lockedMinutes, setLockedMinutes] = useState<number | null>(null)
+  // Seconds until the server accepts a login again, after too many wrong passwords. null when not locked
+  const [lockedSeconds, setLockedSeconds] = useState<number | null>(null)
   // True while the server checks the password, which is slow on purpose
   const [sending, setSending] = useState(false)
 
@@ -25,7 +25,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
     event.preventDefault()
     setSending(true)
     setError(null)
-    setLockedMinutes(null)
+    setLockedSeconds(null)
     apiFetch("/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -33,10 +33,9 @@ function LoginForm({ onLogin }: LoginFormProps) {
     })
       .then((response) => {
         // 429: too many wrong passwords. Not the same as a wrong password, so it gets its own message.
-        // Retry-After is in seconds, rounded up to whole minutes (at least one)
+        // Retry-After is in seconds. Never "0 seconds"
         if (response.status === 429) {
-          const seconds = Number(response.headers.get("Retry-After"))
-          setLockedMinutes(Math.max(1, Math.ceil(seconds / 60)))
+          setLockedSeconds(Number(response.headers.get("Retry-After")) || 1)
           throw new Error("429")
         }
         if (!response.ok) {
@@ -55,7 +54,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
       <h2>{t("loginTitle")}</h2>
       {error && (
         <p className="error">
-          {lockedMinutes === null ? t(error) : t("tooManyLogins", { count: lockedMinutes })}
+          {lockedSeconds === null ? t(error) : t("tooManyLogins", { count: lockedSeconds })}
         </p>
       )}
       {/* Email and password are always typed left to right, even in Hebrew */}

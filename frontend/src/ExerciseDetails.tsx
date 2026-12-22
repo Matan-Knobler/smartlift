@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, IMAGE_BASE } from './api'
 import type { Exercise } from './types'
-import MuscleMap from './MuscleMap'
+
+// The drawing of the body is a quarter of the app's code, so it comes only when an exercise is opened
+const MuscleMap = lazy(() => import('./MuscleMap'))
 
 // What GET /exercises/{id} returns: everything the list has, plus the long fields
 type ExerciseDetail = Exercise & {
@@ -73,7 +75,9 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack, notice }: ExerciseDe
         {details && (
           <>
             <section className="details-card">
-              <MuscleMap primary={details.primary_muscle} secondary={details.secondary_muscles} />
+              <Suspense fallback={<div className="muscle-map" />}>
+                <MuscleMap primary={details.primary_muscle} secondary={details.secondary_muscles} />
+              </Suspense>
               <div className="legend">
                 <span className="legend-item">
                   <span className="legend-dot" />
