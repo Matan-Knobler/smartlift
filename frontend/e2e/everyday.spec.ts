@@ -80,7 +80,8 @@ test('back in the plan editor asks before the work is lost', async ({ page }) =>
     await page.goBack()
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'ביטול' }).click()
-    await expect(dialog).toBeHidden()
+    // Gone from the page, not only hidden: the question is asked again only after the first one is really over
+    await expect(dialog).toHaveCount(0)
     await expect(page.locator('.program-title')).toHaveValue('My plan')
   }
 })
@@ -147,7 +148,7 @@ test('without a connection the messages say so, and log out does not pretend', a
   await context.setOffline(true)
   await page.locator('.avatar').click()
   await page.locator('.account-logout').click()
-  await expect(page.locator('.error')).toContainText('אתה עדיין מחובר')
+  await expect(page.getByText('אתה עדיין מחובר')).toBeVisible()
   await expect(page.locator('.avatar')).toBeVisible()
 
   await context.setOffline(false)
