@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 for (const page of [
-  { path: '/welcome/index.html', back: 'כואב לך הגב?', instead: 'במקום סקוואט עם מוט', record: 'שיא חדש' },
-  { path: '/welcome/en/index.html', back: 'Sore back?', instead: 'Instead of Barbell Squat', record: 'new record' },
+  { path: '/welcome/', back: 'כואב לך הגב?', instead: 'במקום סקוואט עם מוט', record: 'שיא חדש' },
+  { path: '/welcome/en/', back: 'Sore back?', instead: 'Instead of Barbell Squat', record: 'new record' },
 ]) {
   test(`${page.path}: the plan changes with what hurts, and a set can be tried`, async ({ page: tab }) => {
     const failed: string[] = []
@@ -30,7 +30,7 @@ for (const page of [
 }
 
 test('the sets and the plates are all there once they are scrolled to', async ({ page }) => {
-  await page.goto('/welcome/index.html')
+  await page.goto('/welcome/')
   await expect(page.locator('.wait')).toHaveCount(2)
   for (const part of ['.log', '.week']) {
     await page.locator(part).evaluate((element) => element.scrollIntoView({ block: 'center' }))
@@ -42,7 +42,7 @@ test('the sets and the plates are all there once they are scrolled to', async ({
 
 test('with less motion asked for, nothing on the landing page waits', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/welcome/index.html')
+  await page.goto('/welcome/')
   await expect(page.locator('.plan li')).toHaveCount(4)
   await expect(page.locator('.wait')).toHaveCount(0)
 })
