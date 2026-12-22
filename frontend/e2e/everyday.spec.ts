@@ -34,6 +34,33 @@ test('a first-time visitor sees the landing page without waiting for the server'
   await page.route('**/me', () => {})
   await page.goto('/')
   await expect(page).toHaveURL(/\/welcome\/index\.html$/)
+  // The sign-up form is there too, to be filled while the server wakes up
+  await page.goto('/?auth=signup')
+  await expect(page.locator('input[type=email]')).toBeVisible()
+  await context.close()
+})
+
+// The form can be sent before the server said nobody is logged in. That late answer once could log the new user out
+test('a late answer to the first login check does not undo a sign-up or erase the profile', async ({ browser }) => {
+  // A browser nobody logged in from
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, locale: 'he-IL' })
+  const page = await context.newPage()
+  let answerMe = () => {}
+  const released = new Promise<void>((resolve) => { answerMe = resolve })
+  await page.route('**/me', async (route) => {
+    await released
+    await route.fulfill({ status: 401, json: { detail: 'Not logged in' } })
+  }, { times: 1 })
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`late${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill(PASSWORD)
+  await page.locator('button[type=submit]').click()
+  await page.getByLabel('שם').fill('מתן')
+  const late = page.waitForResponse('**/me')
+  answerMe()
+  await late
+  await page.getByLabel('שנת לידה').fill('2000')
+  await expect(page.getByLabel('שם')).toHaveValue('מתן')
   await context.close()
 })
 

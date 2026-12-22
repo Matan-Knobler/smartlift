@@ -136,7 +136,8 @@ function App() {
   const fetchLogin = useCallback(() => {
     apiFetch("/me")
       .then((response) => (response.ok ? response.json() : null))
-      .then((data) => setUser(data))
+      // The form can be sent before this answer arrives. Then the user who just logged in stays
+      .then((data) => setUser((current) => current ?? data))
       .catch(() => setServerDown(true))
       .finally(() => setCheckingLogin(false))
   }, [])
@@ -765,8 +766,9 @@ function App() {
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
-      {checkingLogin && <p className="status">{t("loading")}</p>}
-      {!checkingLogin && user === null && authMode !== null && (
+      {/* On a browser nobody logged in from, the form shows at once and can be filled while the server wakes up */}
+      {checkingLogin && knownHere && <p className="status">{t("loading")}</p>}
+      {(!checkingLogin || !knownHere) && user === null && authMode !== null && (
         <section className="auth">
           {joinCode !== undefined && <p className="auth-invite">{t("joinInvite")}</p>}
           {/* Both forms report the same way, so App doesn't care which one was used */}
