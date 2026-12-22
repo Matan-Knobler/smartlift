@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
+import { problemKey } from './problem'
 import type { User } from './types'
 
 type Role = "trainee" | "coach"
@@ -41,7 +42,7 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
           })
         }
         if (!response.ok) {
-          throw new Error("signUpError")
+          throw new Error(String(response.status))
         }
         // Log straight in, so a new user doesn't type the same details twice
         return apiFetch("/login", {
@@ -52,14 +53,14 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       })
       .then((response) => {
         if (!response.ok) {
-          throw new Error("signUpError")
+          throw new Error(String(response.status))
         }
         return response.json()
       })
       .then((user) => onLogin(user))
       .catch((caught: Error) => {
         const known = ["emailTaken", "passwordCommon"]
-        setError(known.includes(caught.message) ? caught.message : "signUpError")
+        setError(known.includes(caught.message) ? caught.message : problemKey(caught, "signUpError"))
       })
       .finally(() => setSending(false))
   }

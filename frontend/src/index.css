@@ -517,6 +517,14 @@ button:disabled {
 .picker {
   position: fixed;
   inset: 0;
+  /* The whole screen, without the frame and the size limits a dialog gets from the browser */
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  color: inherit;
+  border: 0;
   /* Above the app's header (z-index 2), or the logo and buttons would cover the back button */
   z-index: 10;
   overflow-y: auto;
@@ -1646,6 +1654,11 @@ button:disabled {
   /* An email is written left to right in both languages */
   direction: ltr;
   text-align: start;
+  /* A long one is cut short, so the menu never grows past the screen */
+  max-width: min(260px, calc(100vw - 60px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-menu button,

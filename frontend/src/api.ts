@@ -1,8 +1,9 @@
 // Comes from frontend/.env, so the same code works locally and when deployed
 const API_URL = import.meta.env.VITE_API_URL
 
-// The exercise library's pictures are served from its GitHub repository
-export const IMAGE_BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
+// The exercise library's pictures are served from its GitHub repository. One fixed version of it,
+// so a picture that is changed or deleted there doesn't change here
+export const IMAGE_BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1/exercises/"
 
 // Every request goes through here so none can forget credentials: "include".
 // The site and the server are on different ports, and without it the browser

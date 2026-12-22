@@ -10,10 +10,10 @@ test('a user sets and deletes a body weight goal', async ({ page }) => {
 
   await page.goto('/goals')
   await page.getByLabel('יעד (ק"ג)').fill('75')
-  await page.getByRole('button', { name: 'שמירה', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'מחיקת המטרה' })).toBeVisible()
+  await page.getByRole('button', { name: 'שמור', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'מחק את המטרה' })).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('יעד (ק"ג)')).toHaveValue('75')
-  await page.getByRole('button', { name: 'מחיקת המטרה' }).click()
+  await page.getByRole('button', { name: 'מחק את המטרה' }).click()
   await expect(page.getByLabel('יעד (ק"ג)')).toHaveValue('')
 })

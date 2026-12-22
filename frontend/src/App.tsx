@@ -24,6 +24,8 @@ import RecordToast from './RecordToast'
 import { useRest } from './useRest'
 import { dayFromKey, greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
+import { problemKey } from './problem'
+import { readStored, writeStored } from './storage'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 
 // Its own file, downloaded only by coaches
@@ -34,6 +36,7 @@ const JoinCoach = lazy(() => import('./JoinCoach'))
 const MyCoach = lazy(() => import('./MyCoach'))
 // Rarely opened, so it isn't downloaded until it is
 const DeleteAccountDialog = lazy(() => import('./DeleteAccountDialog'))
+const ChangePasswordDialog = lazy(() => import('./ChangePasswordDialog'))
 // A trainee's training programs: their own, which they edit, and the coach's
 const Programs = lazy(() => import('./Programs'))
 // The user's own past workouts
@@ -48,6 +51,10 @@ const Goals = lazy(() => import('./Goals'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
+// Set after the first login on this browser
+const KNOWN_KEY = "loggedInBefore"
+// How long Undo is offered, after deleting a set or ending a workout
+const UNDO_MS = 5000
 const SESSION_EXPIRED = "sessionExpired"
 
 // The most the server accepts for one set. The steppers stop here, and typing past it shows a hint
@@ -76,6 +83,9 @@ function App() {
   // True when the server didn't answer at all (off or unreachable). Not the same as "not logged in",
   // which is an answer, so a logged-in person isn't sent to the landing page just because the server is down
   const [serverDown, setServerDown] = useState(false)
+  // Whether someone logged in on this browser before. If not, there is no login to wait for: a first-time
+  // visitor goes to the landing page at once, instead of waiting a minute for the free server to wake up
+  const [knownHere] = useState(() => readStored(KNOWN_KEY) !== null)
   // The landing page sends visitors here with ?auth=signup or ?auth=login. Without it,
   // a logged-out visitor is sent to the landing page (public/welcome). A coach's link opens sign-up by itself
   const [authMode, setAuthMode] = useState(
@@ -85,7 +95,12 @@ function App() {
   const [showSignUp, setShowSignUp] = useState(authMode === "signup")
   const [sets, setSets] = useState<WorkoutSet[]>([])
   // The workout that is running now, or null when none is
-  const [workout, setWorkout] = useState<Workout | null>(null)
+  const [runningWorkout, setWorkout] = useState<Workout | null>(null)
+  // The end button was tapped, and for a few seconds it can still be undone. The server isn't told until then
+  const [ending, setEnding] = useState(false)
+  const endTimer = useRef<number | null>(null)
+  // What the screen shows: a workout that is ending already looks over
+  const workout = ending ? null : runningWorkout
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
@@ -112,6 +127,7 @@ function App() {
   const { endsAt: restEndsAt, start: startRest, stop: stopRest, adjust: adjustRest } = useRest()
 
   const [deletingAccount, setDeletingAccount] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
 
   const nextLanguage = i18n.language === "he" ? "en" : "he"
   const landingPage = i18n.language === "en" ? "/welcome/en/index.html" : "/welcome/index.html"
@@ -155,10 +171,16 @@ function App() {
 
   // Logged out and not on a form: the landing page is a separate static page, in the current language
   useEffect(() => {
-    if (!checkingLogin && !serverDown && user === null && authMode === null) {
+    const loggedOut = !knownHere || (!checkingLogin && !serverDown)
+    if (loggedOut && user === null && authMode === null) {
       window.location.replace(landingPage)
     }
-  }, [checkingLogin, serverDown, user, authMode, landingPage])
+  }, [knownHere, checkingLogin, serverDown, user, authMode, landingPage])
+
+  // Remembered for the next visit. Only the fact, not who it was
+  useEffect(() => {
+    if (user !== null) writeStored(KNOWN_KEY, "1")
+  }, [user])
 
   // useCallback keeps the same function between redraws, so the effect below can list it
   // as a dependency without running again on every redraw. [] = nothing it uses ever changes
@@ -172,7 +194,13 @@ function App() {
       deleteTimer.current = null
     }
     setPendingDelete(null)
+    if (endTimer.current !== null) {
+      clearTimeout(endTimer.current)
+      endTimer.current = null
+    }
+    setEnding(false)
     setDeletingAccount(false)
+    setChangingPassword(false)
     setNewRecord(null)
     setUser(null)
     setSets([])
@@ -224,12 +252,12 @@ function App() {
     [request]
   )
 
-  // Builds a .catch handler that shows the given message,
+  // Builds a .catch handler that shows the given message, or that there is no connection when nothing answered,
   // unless the session expired and the login screen already says so
   const showError = useCallback(
     (key: string) => (caught: Error) => {
       if (caught.message !== SESSION_EXPIRED) {
-        setError(key)
+        setError(problemKey(caught, key))
       }
     },
     []
@@ -242,6 +270,9 @@ function App() {
     return getJson("/workouts/current").then(setWorkout).catch(showError("loadError"))
   }, [getJson, showError])
 
+  // True when the screen opened without its data, so it offers to try again
+  const [loadFailed, setLoadFailed] = useState(false)
+
   // This week's workouts, from Sunday. Asked again whenever a workout ends, so its day gets its ring
   const loadWeek = useCallback(() => {
     return getJson(`/workouts?since=${encodeURIComponent(startOfWeek())}`)
@@ -249,26 +280,40 @@ function App() {
       .catch(showError("loadError"))
   }, [getJson, showError])
 
-  // Load the sets and the exercise list whenever someone logs in.
-  // The other dependencies never change, so in practice this runs when user changes
-  useEffect(() => {
-    if (user === null) {
-      return
-    }
-    // All four are asked together. The screen waits for all of them, so it never shows
-    // "no workout" or an empty week just because the answer hasn't arrived yet.
-    // Each one catches its own error, so none of them rejects
+  // Everything the workout screen needs. All four are asked together, and the screen waits for all of them,
+  // so it never shows "no workout" or an empty week just because the answer hasn't arrived yet
+  const loadAll = useCallback(() => {
     Promise.all([
-      getJson("/sets").then(setSets).catch(showError("loadError")),
-      getJson("/exercises").then(setExercises).catch(showError("loadError")),
-      loadCurrentWorkout(),
-      loadWeek(),
-    ]).then(() => setLoading(false))
-  }, [user, getJson, showError, loadCurrentWorkout, loadWeek])
+      getJson("/sets").then(setSets),
+      getJson("/exercises").then(setExercises),
+      getJson("/workouts/current").then(setWorkout),
+      getJson(`/workouts?since=${encodeURIComponent(startOfWeek())}`).then(setWeekWorkouts),
+    ])
+      .then(() => setLoadFailed(false))
+      .catch((caught: Error) => {
+        setLoadFailed(caught.message !== SESSION_EXPIRED)
+        showError("loadError")(caught)
+      })
+      .finally(() => setLoading(false))
+  }, [getJson, showError])
+
+  // Whenever someone logs in. The other dependency never changes
+  useEffect(() => {
+    if (user !== null) loadAll()
+  }, [user, loadAll])
+
+  function retryLoad() {
+    setError(null)
+    setLoadFailed(false)
+    setLoading(true)
+    loadAll()
+  }
 
   function startWorkout() {
     setWorkoutBusy(true)
-    apiFetch("/workouts", { method: "POST" })
+    // The last one may still be waiting for Undo. It has to end before another can start
+    finishEnding()
+      .then(() => apiFetch("/workouts", { method: "POST" }))
       .then((response) => {
         // 409: one is already running, e.g. started on another phone. Show that one
         if (response.status === 409) {
@@ -302,25 +347,60 @@ function App() {
       .catch(showError("readinessError"))
   }
 
-  // atLastSet: true when the answer to "Still training?" was "I'm done",
-  // so the workout ends at its last set and not now
-  function endWorkout(atLastSet: boolean) {
-    if (workout === null) {
-      return
-    }
+  // Tells the server the workout is over.
+  // atLastSet: true when the answer to "Still training?" was "I'm done", so it ends at its last set and not now
+  function sendEnd(ended: Workout, atLastSet: boolean) {
     setWorkoutBusy(true)
     const query = atLastSet ? "?at_last_set=true" : ""
-    apiFetch(`/workouts/${workout.id}/end${query}`, { method: "POST" })
-      .then(checkResponse)
-      .then(() => {
+    return apiFetch(`/workouts/${ended.id}/end${query}`, { method: "POST" })
+      .then((response) => {
+        // 409: it already ended, on another phone or by itself after a long break. That is what was wanted
+        if (response.status !== 409) checkResponse(response)
         setWorkout(null)
-        // No rest to count once the workout is over
-        stopRest()
         loadWeek()
         setError(null)
       })
       .catch(showError("endError"))
-      .finally(() => setWorkoutBusy(false))
+      .finally(() => {
+        setEnding(false)
+        setWorkoutBusy(false)
+      })
+  }
+
+  function endWorkout(atLastSet: boolean) {
+    if (runningWorkout === null) {
+      return
+    }
+    // No rest to count once the workout is over
+    stopRest()
+    if (atLastSet) {
+      sendEnd(runningWorkout, true)
+      return
+    }
+    // One tap ends it, so there are a few seconds to take it back
+    setEnding(true)
+    endTimer.current = setTimeout(() => {
+      endTimer.current = null
+      sendEnd(runningWorkout, false)
+    }, UNDO_MS)
+  }
+
+  // Stops the countdown and ends the workout now. Does nothing when no end is waiting
+  function finishEnding(): Promise<unknown> {
+    if (endTimer.current === null || runningWorkout === null) {
+      return Promise.resolve()
+    }
+    clearTimeout(endTimer.current)
+    endTimer.current = null
+    return sendEnd(runningWorkout, false)
+  }
+
+  function undoEnd() {
+    if (endTimer.current !== null) {
+      clearTimeout(endTimer.current)
+      endTimer.current = null
+      setEnding(false)
+    }
   }
 
   // Hebrew when we have it, otherwise the English name from the library
@@ -391,18 +471,23 @@ function App() {
     const finishDelete: Promise<unknown> =
       waiting === null ? Promise.resolve() : apiFetch(`/sets/${waiting.id}`, { method: "DELETE" })
     finishDelete
+      .then(finishEnding)
       .then(() => apiFetch("/logout", { method: "POST" }))
-      // Whatever the server answers, the screen should look logged out
-      .catch(() => {})
-      .finally(() => {
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status))
+        // The next person on this browser starts at the landing page
+        writeStored(KNOWN_KEY, null)
         // Logged out on purpose: back to the landing page
         setAuthMode(null)
         resetToLoggedOut(null)
       })
+      // Without an answer the login is still alive. Looking logged out would be dangerous on a shared computer
+      .catch(() => setError("logoutError"))
   }
 
   // The login form stays open and says the account is gone
   function handleAccountDeleted() {
+    writeStored(KNOWN_KEY, null)
     navigate("/", { replace: true })
     resetToLoggedOut("accountDeleted")
   }
@@ -423,6 +508,8 @@ function App() {
     }
     addingNow.current = true
     setAdding(true)
+    // A set right after the end belongs to a new workout, not to the one that is ending
+    const ready = finishEnding()
     const newSet = {
       exercise_id: Number(exerciseId),
       weight_kg: Number(weight),
@@ -448,11 +535,12 @@ function App() {
       setSets((current) => [...current, guess])
       startRest()
     }
-    apiFetch("/sets", {
+    const clientId = addAttempt.current.id
+    ready.then(() => apiFetch("/sets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...newSet, client_id: addAttempt.current.id }),
-    })
+      body: JSON.stringify({ ...newSet, client_id: clientId }),
+    }))
       .then(checkResponse)
       .then((response) => response.json())
       .then((createdSet) => {
@@ -513,7 +601,7 @@ function App() {
       handleDelete(set.id)
       setPendingDelete(null)
       deleteTimer.current = null
-    }, 5000)
+    }, UNDO_MS)
   }
 
   // Closing the tab or locking the phone inside the 5 seconds would lose the delete (the timer dies with
@@ -528,6 +616,20 @@ function App() {
     window.addEventListener("pagehide", sendDelete)
     return () => window.removeEventListener("pagehide", sendDelete)
   }, [pendingDelete])
+
+  // The same for a workout that is waiting to end
+  useEffect(() => {
+    if (!ending || runningWorkout === null) {
+      return
+    }
+    const sendNow = () => {
+      if (endTimer.current !== null) {
+        apiFetch(`/workouts/${runningWorkout.id}/end`, { method: "POST", keepalive: true }).catch(() => {})
+      }
+    }
+    window.addEventListener("pagehide", sendNow)
+    return () => window.removeEventListener("pagehide", sendNow)
+  }, [ending, runningWorkout])
 
   // "Still training": tells the server, which would otherwise end a workout with no new set after 90 minutes.
   // 404: the server already ended it (past 5 hours), so the screen shows it as over too
@@ -548,8 +650,11 @@ function App() {
     setPendingDelete(null)
   }
 
-  // Only the running workout's sets. Earlier workouts will get their own screen
-  const workoutSets = workout === null ? [] : sets.filter((set) => set.workout_id === workout.id)
+  // Only the running workout's sets. One that is waiting to be deleted is already left out, so the totals
+  // change at once. It stays in `sets`, and Undo puts it back in the same place
+  const workoutSets = workout === null
+    ? []
+    : sets.filter((set) => set.workout_id === workout.id && set.id !== pendingDelete?.id)
 
   // The last thing that happened in the workout: its latest set, or its start if it has none.
   // The same rule the server uses for forgotten workouts
@@ -635,6 +740,7 @@ function App() {
         <div className="header-actions">
           {user ? (
             <AccountMenu email={user.email} role={user.role} onLogout={handleLogout}
+              onChangePassword={() => setChangingPassword(true)}
               onDeleteAccount={() => setDeletingAccount(true)} />
           ) : (
             <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
@@ -654,6 +760,15 @@ function App() {
           />
         </Suspense>
       )}
+      {user && changingPassword && (
+        <Suspense fallback={null}>
+          <ChangePasswordDialog
+            email={user.email}
+            onSessionExpired={() => resetToLoggedOut(SESSION_EXPIRED)}
+            onClose={() => setChangingPassword(false)}
+          />
+        </Suspense>
+      )}
       {serverDown && user === null && (
         <section className="server-down" role="alert">
           <p className="error">{t("serverDown")}</p>
@@ -661,8 +776,11 @@ function App() {
         </section>
       )}
       {/* A deleted account is news, not a failure, so it isn't red */}
-      {error && (user === null || onWorkout) && (
+      {error && (user === null || onWorkout || error === "logoutError") && (
         <p className={error === "accountDeleted" ? "notice" : "error"} role="status">{t(error)}</p>
+      )}
+      {loadFailed && onWorkout && !loading && (
+        <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
       {checkingLogin && <p className="status">{t("loading")}</p>}
       {!checkingLogin && user === null && authMode !== null && (
@@ -823,9 +941,8 @@ function App() {
               {!error && workoutSets.length === 0 && (
                 <p className="status">{workout === null ? t("noWorkout") : t("empty")}</p>
               )}
-              {/* Hide the pending set without removing it, so Undo puts it back in the same place */}
               <SetGroups
-                workoutSets={workoutSets.filter((set) => set.id !== pendingDelete?.id)}
+                workoutSets={workoutSets}
                 allSets={sets}
                 exercises={exercises}
                 nameOf={displayName}
@@ -846,6 +963,12 @@ function App() {
         <div className="toast">
           <span>{t("deletedMessage", { exercise: exerciseName(pendingDelete.exercise_id) })}</span>
           <button className="undo-button" onClick={handleUndo}>{t("undo")}</button>
+        </div>
+      )}
+      {ending && pendingDelete === null && (
+        <div className="toast">
+          <span role="status">{t("workoutEnded")}</span>
+          <button className="undo-button" onClick={undoEnd}>{t("undo")}</button>
         </div>
       )}
       {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} onClose={closeRecordToast} />}

@@ -2,12 +2,13 @@ import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 import en from "./locales/en.json"
 import he from "./locales/he.json"
+import { readStored, writeStored } from "./storage"
 
 const LANGUAGES = ["he", "en"]
 
 // Saved in the browser, so the choice survives a refresh. Anyone can edit browser storage,
 // so only a language the app really has is used
-const stored = localStorage.getItem("language")
+const stored = readStored("language")
 const savedLanguage = stored !== null && LANGUAGES.includes(stored) ? stored : null
 
 i18n.use(initReactI18next).init({
@@ -33,7 +34,7 @@ function applyDirection(language: string) {
 }
 
 function saveLanguage(language: string) {
-  localStorage.setItem("language", language)
+  writeStored("language", language)
 }
 
 applyDirection(i18n.language)

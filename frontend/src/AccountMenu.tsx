@@ -7,11 +7,12 @@ type AccountMenuProps = {
   email: string
   role: string
   onLogout: () => void
+  onChangePassword: () => void
   onDeleteAccount: () => void
 }
 
-// One round button with the first letter of the email, opening my profile, my coach (trainees), language, log out and account deletion
-function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProps) {
+// One round button with the first letter of the email, opening my profile, my coach (trainees), language, password, log out and account deletion
+function AccountMenu({ email, role, onLogout, onChangePassword, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
   const { pathname } = useLocation()
@@ -62,7 +63,7 @@ function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProp
       </button>
       {open && (
         <div className="account-menu">
-          <div className="account-email">{email}</div>
+          <div className="account-email" title={email}>{email}</div>
           <Link to="/profile" onClick={(event) => { setOpen(false); askBeforeLeaving("/profile")(event) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -104,6 +105,13 @@ function AccountMenu({ email, role, onLogout, onDeleteAccount }: AccountMenuProp
               <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z" />
             </svg>
             {nextLanguage === "he" ? "עברית" : "English"}
+          </button>
+          <button onClick={() => { setOpen(false); onChangePassword() }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8 11V8a4 4 0 0 1 8 0v3M12 14v3" />
+            </svg>
+            {t("changePassword")}
           </button>
           <button className="account-logout" onClick={onLogout}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
