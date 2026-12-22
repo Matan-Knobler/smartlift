@@ -33,7 +33,7 @@ test('a first-time visitor sees the landing page without waiting for the server'
   // The server never answers, like when it is asleep
   await page.route('**/me', () => {})
   await page.goto('/')
-  await expect(page).toHaveURL(/\/welcome\/index\.html$/)
+  await expect(page).toHaveURL(/\/welcome\/$/)
   // The sign-up form is there too, to be filled while the server wakes up
   await page.goto('/?auth=signup')
   await expect(page.locator('input[type=email]')).toBeVisible()
@@ -182,7 +182,7 @@ test('without a connection the messages say so, and log out does not pretend', a
   await page.keyboard.press('Escape')
   await page.locator('.avatar').click()
   await page.locator('.account-logout').click()
-  await expect(page).toHaveURL(/\/welcome\/index\.html$/)
+  await expect(page).toHaveURL(/\/welcome\/$/)
 
   await page.goto('/?auth=login')
   await page.locator('input[type=email]').fill(email)
