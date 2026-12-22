@@ -80,22 +80,20 @@ document.getElementById('add-set').addEventListener('click', () => {
   startRest()
 })
 
-// 3. Scrolling: each part settles in the first time it is reached. What is already on the screen never waits,
-// and someone who asked their device for less motion gets the page as it is
+// 3. Scrolling: the sets and the plates move into place the first time they are reached. What is already on the screen
+// never waits, and someone who asked their device for less motion gets the page as it is
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  document.querySelectorAll('.bar i').forEach((day) => day.style.setProperty('--day-order', [...day.parentElement.children].indexOf(day)))
-
   const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
+    for (const entry of entries.filter((one) => one.isIntersecting)) {
       entry.target.classList.remove('wait')
       observer.unobserve(entry.target)
     }
-  })
+  }, { threshold: 0.4 })
 
-  document.querySelectorAll('.try > *, .coach > *, .end > *').forEach((part) => {
+  document.querySelectorAll('.log, .week').forEach((part) => {
     if (part.getBoundingClientRect().top < innerHeight) return
-    part.classList.add('reveal', 'wait')
+    part.querySelectorAll('.sets li, .bar i').forEach((one) => one.style.setProperty('--order', [...one.parentElement.children].indexOf(one)))
+    part.classList.add('wait')
     observer.observe(part)
   })
 }
