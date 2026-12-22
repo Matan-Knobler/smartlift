@@ -1,4 +1,4 @@
-import { IMAGE_BASE } from './api'
+import { photoUrl } from './photos'
 import type { Exercise } from './types'
 
 // The exercise's two pictures, taking turns to show the movement. Styled by .thumb in index.css
@@ -7,10 +7,10 @@ function Thumb({ exercise }: { exercise: Exercise }) {
     <div className="thumb">
       {/* lazy: only pictures that scroll into view are downloaded, not all 876 */}
       {exercise.image_start && (
-        <img src={IMAGE_BASE + exercise.image_start} alt="" loading="lazy" />
+        <img src={photoUrl(exercise.image_start, "small")} alt="" loading="lazy" />
       )}
       {exercise.image_end && (
-        <img className="thumb-end" src={IMAGE_BASE + exercise.image_end} alt="" loading="lazy" />
+        <img className="thumb-end" src={photoUrl(exercise.image_end, "small")} alt="" loading="lazy" />
       )}
     </div>
   )

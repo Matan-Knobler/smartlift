@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IMAGE_BASE } from './api'
+import { photoUrl } from './photos'
 import { areaOf } from './areas'
 import { describeSet } from './describeSet'
 import { groupByExercise, withoutWarmups } from './groupByExercise'
@@ -59,7 +59,7 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete, onWarmup
         // The start and the end of the movement, if the library has them
         const images = [exercise?.image_start, exercise?.image_end]
           .filter((image): image is string => Boolean(image))
-          .map((image) => IMAGE_BASE + image)
+          .map((image) => photoUrl(image, "small"))
         const showAll = allSetsShown.includes(id)
 
         if (position > 0 && !openExercises.includes(id)) {

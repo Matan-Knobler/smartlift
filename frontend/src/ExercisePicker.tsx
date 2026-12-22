@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alternatives from './Alternatives'
-import { IMAGE_BASE } from './api'
+import { photoUrl } from './photos'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
 import InjuryTag from './InjuryTag'
@@ -210,12 +210,12 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
                   onClick={() => setArea(item)}
                 >
                   {/* A real photo of a well-known exercise from the area, behind a dark strip with the name */}
-                  <img className="area-photo" src={IMAGE_BASE + AREA_PHOTOS[item.key]} alt="" loading="lazy" />
+                  <img className="area-photo" src={photoUrl(AREA_PHOTOS[item.key], "large")} alt="" loading="lazy" />
                   {/* The wide card is twice as wide, so it shows the end of the movement next to the start */}
                   {item.wide && (
                     <img
                       className="area-photo area-photo-end"
-                      src={IMAGE_BASE + AREA_PHOTOS[item.key].replace("/0.jpg", "/1.jpg")}
+                      src={photoUrl(AREA_PHOTOS[item.key].replace("/0.jpg", "/1.jpg"), "large")}
                       alt=""
                       loading="lazy"
                     />

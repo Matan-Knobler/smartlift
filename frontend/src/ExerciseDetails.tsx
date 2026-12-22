@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiFetch, IMAGE_BASE } from './api'
+import { apiFetch } from './api'
+import { photoUrl } from './photos'
 import type { Exercise } from './types'
 
 // The drawing of the body is a quarter of the app's code, so it comes only when an exercise is opened
@@ -48,8 +49,8 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack, notice }: ExerciseDe
     // Opens on top of the list, so going back keeps the area, filter and scroll as they were
     <div className="details">
       <div className="details-photos">
-        {exercise.image_start && <img src={IMAGE_BASE + exercise.image_start} alt="" />}
-        {exercise.image_end && <img src={IMAGE_BASE + exercise.image_end} alt="" />}
+        {exercise.image_start && <img src={photoUrl(exercise.image_start, "large")} alt="" />}
+        {exercise.image_end && <img src={photoUrl(exercise.image_end, "large")} alt="" />}
         <button className="nav-button details-back" onClick={onBack}>
           <svg aria-hidden="true" className="back-arrow" width="20" height="20" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
