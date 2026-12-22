@@ -678,23 +678,6 @@ function App() {
   // Everything lifted in this workout: weight × reps, added up
   const volume = workoutSets.reduce((total, set) => total + set.weight_kg * set.reps, 0)
 
-  // The green + at the bottom: choose an exercise first, otherwise go to the add form,
-  // put the cursor in the weight field and flash the form once, so the tap visibly did something
-  function goToAdd() {
-    if (exerciseId === "") {
-      setPickerOpen(true)
-      return
-    }
-    const form = document.querySelector<HTMLElement>(".add-form")
-    if (form === null) {
-      return
-    }
-    form.scrollIntoView({ behavior: "smooth", block: "center" })
-    form.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true })
-    form.classList.add("nudge")
-    setTimeout(() => form.classList.remove("nudge"), 700)
-  }
-
   // A coach lands on their trainees, and their own workouts are one tab away.
   // For a trainee every address but a coach's link is the workout screen
   // Only a coach looks at a trainee. A trainee who types this address gets their own workout screen
@@ -957,7 +940,7 @@ function App() {
           </div>
         </div>
       )}
-      {onWorkout && <BottomNav onAdd={goToAdd} />}
+      {(onWorkout || onHistory || onPrograms || onGoals) && <BottomNav workoutPath={user?.role === "coach" ? "/workout" : "/"} />}
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">

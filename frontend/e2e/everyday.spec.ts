@@ -57,7 +57,7 @@ test('back closes the exercise list one step at a time, and only then leaves the
   await page.locator('.exercise-choice').click()
   await page.locator('.picker .nav-button').click()
   await expect(page.locator('.picker')).toBeHidden()
-  await page.locator('.bottom-nav a').first().click()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'היסטוריה' }).click()
   await expect(page).toHaveURL(/\/history$/)
   await page.goBack()
   await expect(page.locator('.workout-start')).toBeVisible()
@@ -190,4 +190,14 @@ test('changing the password', async ({ page }) => {
   await expect(dialog.getByRole('status')).toBeVisible()
   const answer = await page.request.post('http://localhost:8000/login', { data: { email, password: 'another-good-one-7' } })
   expect(answer.status()).toBe(200)
+})
+
+test('the bottom menu moves between the training screens and marks the open one', async ({ page }) => {
+  await signUp(page)
+  const menu = page.locator('.bottom-nav')
+  for (const [name, path] of [['היסטוריה', '/history'], ['תוכנית', '/programs'], ['מטרות', '/goals'], ['אימון', '/']]) {
+    await menu.getByRole('link', { name }).click()
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await expect(menu.locator('[aria-current="page"]')).toHaveText(name)
+  }
 })

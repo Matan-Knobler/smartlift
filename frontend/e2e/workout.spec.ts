@@ -41,10 +41,6 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
   await expect(page.locator('.record-tile-meta').first()).toContainText('היום')
   // The notice hides by itself after a few seconds
   await expect(page.locator('.record-toast')).toBeHidden({ timeout: 7000 })
-  // The green + goes to the add form and puts the cursor in the weight field
-  await page.locator('.nav-add').click()
-  await expect(page.locator('.stepper-row input').first()).toBeFocused()
-
   // A second exercise folds the first into one line, and tapping the line opens it again
   await chooseExercise(page, 'bench press')
   await addSet(page, '40', '10')

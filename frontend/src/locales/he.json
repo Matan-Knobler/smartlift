@@ -163,12 +163,6 @@
     "trainingDays_one": "יום אימון",
     "trainingDays_two": "ימי אימון",
     "trainingDays_other": "ימי אימון",
-    "comingSoon": "בקרוב",
-    "navHome": "בית",
-    "navHistory": "היסטוריה",
-    "navAdd": "הוסף סט",
-    "navProgress": "התקדמות",
-    "navNutrition": "תזונה",
     "setsCount_one": "סט אחד",
     "setsCount_two": "שני סטים",
     "setsCount_other": "{{count}} סטים",
@@ -405,5 +399,11 @@
   "changePasswordSave": "שנה סיסמה",
   "currentPassword": "הסיסמה הנוכחית",
   "newPassword": "סיסמה חדשה",
-  "passwordChanged": "הסיסמה שונתה. במכשירים אחרים צריך להתחבר מחדש"
+  "passwordChanged": "הסיסמה שונתה. במכשירים אחרים צריך להתחבר מחדש",
+  "tabWorkout": "אימון",
+  "tabHistory": "היסטוריה",
+  "tabProgram": "תוכנית",
+  "tabGoals": "מטרות",
+  "bottomNav": "תפריט",
+  "navHistory": "היסטוריה"
 }
