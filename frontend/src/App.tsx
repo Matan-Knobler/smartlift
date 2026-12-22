@@ -80,7 +80,7 @@ function App() {
   // This week's workouts, for the day rings at the top and the week summary
   const [weekWorkouts, setWeekWorkouts] = useState<WorkoutDay[]>([])
   // The record just broken, shown for a few seconds as a notice
-  const [newRecord, setNewRecord] = useState<WorkoutSet | null>(null)
+  const [newRecord, setNewRecord] = useState<(WorkoutSet & { goal_reached?: boolean }) | null>(null)
   // The same function on every redraw, because RecordToast's timer restarts when it changes
   const closeRecordToast = useCallback(() => setNewRecord(null), [])
   // True until the server answers whether the cookie is still valid, so the
@@ -600,8 +600,8 @@ function App() {
         if (!optimistic) {
           startRest()
         }
-        // A new record gets a short notice of its own
-        if (createdSet.is_record) {
+        // A new record or a goal that was reached gets a short notice of its own
+        if (createdSet.is_record || createdSet.goal_reached) {
           setNewRecord(createdSet)
         }
       })
@@ -1018,7 +1018,7 @@ function App() {
           <button className="undo-button" onClick={undoEnd}>{t("undo")}</button>
         </div>
       )}
-      {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} onClose={closeRecordToast} />}
+      {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} goal={newRecord.goal_reached === true} onClose={closeRecordToast} />}
       {workout !== null && (
         <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} onContinue={pingWorkout} />
       )}

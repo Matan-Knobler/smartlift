@@ -163,6 +163,8 @@ class ExerciseSummary(BaseModel):
     equipment: str | None
     image_start: str | None
     image_end: str | None
+    # What people call it in the gym, in Hebrew letters. Only the picker's search reads it
+    aliases_he: list[str] = []
 
 
 class ExerciseDetail(ExerciseSummary):
@@ -436,6 +438,7 @@ class StrengthGoalPublic(BaseModel):
     exercise_id: int
     start_kg: float | None
     target_kg: float
+    achieved_at: datetime | None
 
 
 class GoalsPublic(BaseModel):

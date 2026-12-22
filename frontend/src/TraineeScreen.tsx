@@ -11,7 +11,7 @@ import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
 import TemplatePicker from './TemplatePicker'
 import WeekList from './WeekList'
-import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type TraineeWorkout } from './types'
+import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type SavedGoals, type TraineeWorkout } from './types'
 import './coach.css'
 
 // The coach sees this many days at first, and this many more each time they ask
@@ -83,6 +83,17 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       .then(setPain)
       .catch(() => {})
   }, [request, traineeId])
+
+  // Asked only while the trainee shares them
+  const [goals, setGoals] = useState<SavedGoals | null>(null)
+  const goalsShared = link?.goals_shared_at != null
+  useEffect(() => {
+    if (!goalsShared) return
+    request(`/trainees/${traineeId}/goals`)
+      .then((response) => response.json())
+      .then(setGoals)
+      .catch(() => {})
+  }, [request, traineeId, goalsShared])
 
   const loadNotes = useCallback(() => {
     return request(`/trainees/${traineeId}/notes`)
@@ -211,6 +222,24 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
           </>
         )}
       </section>
+      {goalsShared && goals !== null && (
+        <section className="programs trainee-program">
+          <h2>{t("traineeGoals")}</h2>
+          {goals.weight === null && goals.strength.length === 0 && <p>{t("traineeGoalsNone")}</p>}
+          <ul className="trainee-goals">
+            {goals.weight && <li><span>{t("goalBodyWeight")}</span> <b>{goals.weight.target_kg} {t("kg")}</b></li>}
+            {goals.strength.map((goal) => {
+              const exercise = byId.get(goal.exercise_id)
+              return (
+                <li key={goal.exercise_id}>
+                  <span>{exercise ? nameOf(exercise) : ""}</span> <b>{goal.target_kg} {t("kg")}</b>
+                  {goal.achieved_at !== null && <small>{t("goalReachedShort")}</small>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       <section className="programs trainee-program trainee-notes">
         <h2>{t("notesTitle")}</h2>
         {noteFor === "general" ? (

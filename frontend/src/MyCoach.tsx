@@ -19,6 +19,7 @@ function MyCoach({ request }: MyCoachProps) {
   const [failed, setFailed] = useState(false)
   const [asking, setAsking] = useState(false)
   const [endFailed, setEndFailed] = useState(false)
+  const [shareFailed, setShareFailed] = useState(false)
   const [code, setCode] = useState("")
 
   const load = useCallback(() => {
@@ -38,6 +39,23 @@ function MyCoach({ request }: MyCoachProps) {
     request(`/coach-links/${id}`, { method: "DELETE" })
       .then(() => setLink(null))
       .catch(() => setEndFailed(true))
+  }
+
+  // Only the trainee decides, and the coach's screen changes at once
+  function shareGoals(shared: boolean) {
+    if (!link) return
+    const before = link.goals_shared_at
+    const mark = (at: string | null) => setLink((current) => current && { ...current, goals_shared_at: at })
+    setShareFailed(false)
+    mark(shared ? new Date().toISOString() : null)
+    request(`/coach-links/${link.id}/sharing`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ share_goals: shared }),
+    }).catch(() => {
+      mark(before)
+      setShareFailed(true)
+    })
   }
 
   // The coach's link opens the same screen, which shows who the coach is and asks before anything is sent
@@ -88,6 +106,13 @@ function MyCoach({ request }: MyCoachProps) {
       {/* accepted_at is empty until the coach answers */}
       <h2>{link.accepted_at === null ? t("coachPending") : t("coachActive")}</h2>
       <p className="join-email" dir="ltr">{link.email}</p>
+      {link.accepted_at !== null && (
+        <label className="share-goals">
+          <input type="checkbox" checked={link.goals_shared_at !== null} onChange={(event) => shareGoals(event.target.checked)} />
+          {t("shareGoals")}
+        </label>
+      )}
+      {shareFailed && <p role="alert" className="error">{t("shareGoalsError")}</p>}
       {endFailed && <p role="alert" className="error">{t("endFailed")}</p>}
       {link.accepted_at === null ? (
         // Nothing was shared yet, so cancelling needs no question

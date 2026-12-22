@@ -9,7 +9,7 @@ from database import get_session
 from helpers import log_in
 from main import app
 from models import Exercise
-from seed import fill_loads_areas
+from seed import refresh_exercises
 
 
 def person(client, email, role="trainee"):
@@ -22,7 +22,7 @@ def person(client, email, role="trainee"):
 def ids(client):
     """Marks the library, and returns the ids of a knee exercise and a chest one."""
     with next(app.dependency_overrides[get_session]()) as session:
-        fill_loads_areas(session)
+        refresh_exercises(session)
         return [
             session.exec(select(Exercise.id).where(Exercise.name == name)).one()
             for name in ("Leg Extensions", "Barbell Bench Press - Medium Grip")

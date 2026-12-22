@@ -220,6 +220,7 @@ def train(trainee) -> int:
 # address here is tried in each situation where the coach must not get in
 TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/workouts"),
+    ("GET", "/trainees/{trainee_id}/goals"),
     ("GET", "/trainees/{trainee_id}/workouts/{workout_id}"),
     ("POST", "/trainees/{trainee_id}/programs"),
     ("GET", "/trainees/{trainee_id}/programs/current"),
@@ -266,7 +267,9 @@ def test_who_gets_in(client, dana, ron, yossi, noa, method, address, situation, 
     path = address.format(trainee_id=my_id(yossi), workout_id=train(yossi), note_id=note_id, exercise_id=1)
     visitor = dana
     if situation == "accepted":
-        link_up(yossi, dana)
+        link_id = link_up(yossi, dana)
+        # The goals are shown only when the trainee shares them too
+        yossi.put(f"/coach-links/{link_id}/sharing", json={"share_goals": True})
     elif situation == "waiting":
         request_link(yossi, dana)
     elif situation == "declined":

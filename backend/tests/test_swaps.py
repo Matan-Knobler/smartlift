@@ -8,7 +8,7 @@ from database import get_session
 from helpers import log_in
 from main import app
 from models import Exercise
-from seed import fill_loads_areas
+from seed import refresh_exercises
 
 SQUAT, LEG_PRESS, DEADLIFT, EXTENSION = "Barbell Squat", "Leg Press", "Barbell Deadlift", "Leg Extensions"
 
@@ -16,7 +16,7 @@ SQUAT, LEG_PRESS, DEADLIFT, EXTENSION = "Barbell Squat", "Leg Press", "Barbell D
 @pytest.fixture
 def ids(client):
     with next(app.dependency_overrides[get_session]()) as session:
-        fill_loads_areas(session)
+        refresh_exercises(session)
         return {exercise.name: exercise.id for exercise in session.exec(select(Exercise))}
 
 

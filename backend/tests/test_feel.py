@@ -10,7 +10,7 @@ from database import get_session
 from helpers import count_queries, log_in
 from main import app
 from models import Exercise, ExerciseFeel, Workout, WorkoutSet
-from seed import fill_loads_areas
+from seed import refresh_exercises
 
 
 def database():
@@ -22,7 +22,7 @@ def ids(client):
     """Logs in, marks the library, and returns the ids of a knee exercise and a chest one."""
     log_in(client)
     with database() as session:
-        fill_loads_areas(session)
+        refresh_exercises(session)
         return [
             session.exec(select(Exercise.id).where(Exercise.name == name)).one()
             for name in ("Leg Extensions", "Barbell Bench Press - Medium Grip")

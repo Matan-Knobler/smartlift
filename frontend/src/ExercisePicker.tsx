@@ -5,6 +5,7 @@ import { IMAGE_BASE } from './api'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
 import InjuryTag from './InjuryTag'
+import { popularRank } from './popular'
 import Thumb from './Thumb'
 import { useBackStep } from './useBackStep'
 import type { Alternative, Exercise, InjuryMark } from './types'
@@ -36,7 +37,7 @@ type ExercisePickerProps = {
 }
 
 function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: ExercisePickerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
   const [query, setQuery] = useState("")
@@ -82,15 +83,42 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
     return injuries?.marks.has(id) ? 1 : 0
   }
 
+  // The same text for the search and for what it looks in: capitals, quote marks (בנץ' and בנץ’ and בנץ) and double
+  // spaces don't matter, and a hyphen counts as a space, so "pull up" finds "Pull-Up" and "לג-פרס" finds "לג פרס"
+  function plain(text: string) {
+    return text.toLowerCase().replace(/['’׳"״`]/g, "").replace(/-/g, " ").replace(/\s+/g, " ").trim()
+  }
+  const plainSearch = plain(query)
+
+  // The English name, the Hebrew name, and the words people say in the gym
+  function nameMatches(exercise: Exercise) {
+    return [exercise.name, exercise.name_he ?? "", ...(exercise.aliases_he ?? [])].some((text) => plain(text).includes(plainSearch))
+  }
+
+  // The muscle's own name too, so "back" or "גב" finds a back stretch whose name doesn't say "back"
+  function muscleMatches(exercise: Exercise) {
+    return t(`muscle_${exercise.primary_muscle}`).toLowerCase().includes(search)
+  }
+
   const shown = inChosenArea
     .filter((exercise) => equipment === null || exercise.equipment === equipment)
-    // Both names, since most exercises only have the English one
-    .filter(
-      (exercise) =>
-        exercise.name.toLowerCase().includes(search) ||
-        (exercise.name_he ?? "").includes(search)
+    .filter((exercise) => nameMatches(exercise) || muscleMatches(exercise))
+    // Exercises that suit the injuries first. Then a name match before a match through the muscle only,
+    // then the common exercises, then A to Z
+    .sort(
+      (a, b) =>
+        injuryRank(a.id) - injuryRank(b.id) ||
+        Number(!nameMatches(a)) - Number(!nameMatches(b)) ||
+        popularRank(a.name) - popularRank(b.name) ||
+        nameOf(a).localeCompare(nameOf(b)),
     )
-    .sort((a, b) => injuryRank(a.id) - injuryRank(b.id) || nameOf(a).localeCompare(nameOf(b)))
+
+  // The gym word that found an exercise whose shown name doesn't have it, so it's clear why it is in the list
+  function foundBy(exercise: Exercise): string | null {
+    if (plainSearch === "" || !i18n.language.startsWith("he")) return null
+    if (plain(nameOf(exercise)).includes(plainSearch)) return null
+    return (exercise.aliases_he ?? []).find((alias) => plain(alias).includes(plainSearch)) ?? null
+  }
 
   function handleBack() {
     // From a list, go back to the areas. From the areas, leave the picker
@@ -215,6 +243,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
             {shown.map((exercise, index) => {
               const mark = injuries?.marks.get(exercise.id)
               const firstBlocked = blockedMark(exercise.id) && (index === 0 || !blockedMark(shown[index - 1].id))
+              const alias = foundBy(exercise)
               return (
               <Fragment key={exercise.id}>
               {firstBlocked && <li className="picker-blocked-title">{t("injuryBlockedTitle")}</li>}
@@ -226,9 +255,15 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
                     <span className="picker-option-name">{nameOf(exercise)}</span>
+                    {alias && <span className="picker-option-found">{t("foundBy", { word: alias })}</span>}
                     {/* Muscle and equipment as small tags, like the tags on the workout screen */}
                     <span className="picker-option-tags">
-                      <span className="option-tag">{t(`muscle_${exercise.primary_muscle}`)}</span>
+                      {/* A stretch doesn't "work" a muscle, it stretches it: "Abs" on a stretch card was confusing */}
+                      <span className="option-tag">
+                        {exercise.category === "stretching"
+                          ? t("stretchOf", { muscle: t(`muscle_${exercise.primary_muscle}`) })
+                          : t(`muscle_${exercise.primary_muscle}`)}
+                      </span>
                       {exercise.equipment && (
                         <span className="option-tag">{t(`equipment_${exercise.equipment}`)}</span>
                       )}

@@ -104,6 +104,8 @@ export type Exercise = {
   name: string
   // null until it's translated
   name_he: string | null
+  // What people call it in the gym, in Hebrew letters. Empty for most exercises, and missing in a list the browser saved before this existed
+  aliases_he?: string[]
   primary_muscle: string
   category: string
   // null for stretches and moves that need nothing
@@ -203,3 +205,11 @@ export type CoachNote = {
 export type FeelQuestion = { area: BodyArea; exercise_ids: number[] }
 export type PendingFeel = { workout_id: number; questions: FeelQuestion[] }
 export type FeelAnswer = { area: BodyArea; exercise_id: number; hurt: boolean }
+
+export type WeightGoal = { start_kg: number | null; target_kg: number }
+export type StrengthGoal = WeightGoal & {
+  exercise_id: number
+  // When a set first reached the target
+  achieved_at: string | null
+}
+export type SavedGoals = { weight: WeightGoal | null; strength: StrengthGoal[] }

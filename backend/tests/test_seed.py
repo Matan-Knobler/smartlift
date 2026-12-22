@@ -2,11 +2,12 @@ from sqlmodel import Session, SQLModel, create_engine, select
 
 from models import Exercise
 from seed import (
-    fill_hebrew_instructions,
-    fill_hebrew_names,
+    LIBRARY_FIELDS,
+    TYPO_PATTERN,
     load_hebrew_instructions,
     load_hebrew_names,
     load_library,
+    refresh_exercises,
     seed_exercises,
 )
 
@@ -68,57 +69,33 @@ def test_seeding_stores_the_hebrew_name():
     assert squat.name_he == load_hebrew_names()["Barbell Squat"]
 
 
-def test_existing_rows_without_a_hebrew_name_get_one():
-    session = seeded_session()
-    for exercise in session.exec(select(Exercise)).all():
-        exercise.name_he = None
-        session.add(exercise)
-    session.commit()
-    fill_hebrew_names(session)
-    assert all(row.name_he for row in session.exec(select(Exercise)).all())
-
-
-def test_a_name_that_is_already_set_is_not_overwritten():
+def test_existing_rows_follow_the_files():
     session = seeded_session()
     squat = session.exec(select(Exercise).where(Exercise.name == "Barbell Squat")).one()
-    squat.name_he = "שם שהמשתמש בחר"
+    expected = {field: getattr(squat, field) for field in LIBRARY_FIELDS}
+    squat.name_he, squat.instructions, squat.instructions_he, squat.loads_areas = None, [], ["צעד ישן"], ["neck"]
     session.add(squat)
     session.commit()
-    fill_hebrew_names(session)
+    refresh_exercises(session)
     session.refresh(squat)
-    assert squat.name_he == "שם שהמשתמש בחר"
+    assert {field: getattr(squat, field) for field in LIBRARY_FIELDS} == expected
 
 
-def test_hebrew_instructions_match_the_english_ones_step_for_step():
-    # Same number of steps, so a step in one language is always the step in the other
-    english = {exercise.name: exercise.instructions for exercise in load_library()}
-    for name, steps in load_hebrew_instructions().items():
-        assert name in english, name
-        assert len(steps) == len(english[name]), name
-        assert all(step.strip() for step in steps), name
+def test_every_exercise_has_hebrew_steps():
+    steps_of = load_hebrew_instructions()
+    assert set(steps_of) == {exercise.name for exercise in load_library()}
+    for name, steps in steps_of.items():
+        assert steps and all(step.strip() for step in steps), name
+
+
+def test_spelling_mistakes_in_the_english_steps_are_fixed():
+    text = " ".join(step for exercise in load_library() for step in exercise.instructions)
+    assert not TYPO_PATTERN.search(text)
+    assert "ketttlebells" not in text and "kettlebells" in text
 
 
 def test_seeding_stores_the_hebrew_instructions():
     session = seeded_session()
     squat = session.exec(select(Exercise).where(Exercise.name == "Barbell Squat")).one()
     assert squat.instructions_he == load_hebrew_instructions()["Barbell Squat"]
-    # An exercise that wasn't translated yet has none, and the app falls back to English
-    untranslated = next(name for name in load_hebrew_names() if name not in load_hebrew_instructions())
-    row = session.exec(select(Exercise).where(Exercise.name == untranslated)).one()
-    assert row.instructions_he == []
 
-
-def test_existing_rows_get_hebrew_instructions_and_keep_edited_ones():
-    session = seeded_session()
-    squat = session.exec(select(Exercise).where(Exercise.name == "Barbell Squat")).one()
-    deadlift = session.exec(select(Exercise).where(Exercise.name == "Barbell Deadlift")).one()
-    squat.instructions_he = []
-    deadlift.instructions_he = ["צעד שנערך ידנית"]
-    session.add(squat)
-    session.add(deadlift)
-    session.commit()
-    fill_hebrew_instructions(session)
-    session.refresh(squat)
-    session.refresh(deadlift)
-    assert squat.instructions_he == load_hebrew_instructions()["Barbell Squat"]
-    assert deadlift.instructions_he == ["צעד שנערך ידנית"]

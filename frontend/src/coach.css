@@ -171,6 +171,12 @@
 [dir="rtl"] .trainee-screen h1 .email { justify-content: flex-end; text-align: right; }
 .programs.trainee-program { max-width: none; margin: 4px 0 20px; }
 .programs.trainee-program h2 { font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.trainee-goals { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.trainee-goals li { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.trainee-goals li:first-child { border-top: 0; }
+.trainee-goals span { flex: 1; overflow-wrap: anywhere; }
+.trainee-goals b { font-weight: 600; }
+.trainee-goals small { color: var(--purple-text); font-weight: 600; }
 
 /* Coach notes: the box, the list, and the small button under a day */
 .note-form { display: grid; gap: 8px; margin: 8px 0 12px; }

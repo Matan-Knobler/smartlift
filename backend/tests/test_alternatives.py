@@ -9,14 +9,14 @@ from database import get_session
 from helpers import log_in
 from main import app
 from models import Exercise
-from seed import fill_loads_areas, load_library
+from seed import load_library, refresh_exercises
 
 
 @pytest.fixture
 def library(client):
     """Marks the library, and returns every exercise by id."""
     with next(app.dependency_overrides[get_session]()) as session:
-        fill_loads_areas(session)
+        refresh_exercises(session)
         return {exercise.id: exercise for exercise in session.exec(select(Exercise))}
 
 
