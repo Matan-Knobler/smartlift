@@ -1,42 +1,42 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-
-type BottomNavProps = {
-  // The green + in the middle: go to adding a set
-  onAdd: () => void
-}
+import { NavLink } from 'react-router'
+import { useLeaveGuard } from './leaveGuard'
 
 // One stroke icon, drawn from a path, so the icons need no extra library
 function Icon({ path }: { path: string }) {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={path} />
     </svg>
   )
 }
 
-const HOME = "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"
+const DUMBBELL = "M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"
 const CALENDAR = "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"
-const PROGRESS = "M4 19h16M5 15l4-5 4 3 6-7"
-const NUTRITION = "M12 8c-3-2-7 0-7 5s3 8 5 8c1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5zM12 8c0-2 1-4 3-5"
-const PLUS = "M12 5v14M5 12h14"
+const LIST = "M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"
+const TARGET = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01"
 
-// The floating menu at the bottom. Home, history and + work for now: the other screens
-// (progress, nutrition) come later, so their buttons say so instead of doing nothing
-function BottomNav({ onAdd }: BottomNavProps) {
+// The menu at the bottom of the training screens, each with its name under the icon.
+// workoutPath: a coach's own workouts have an address of their own
+function BottomNav({ workoutPath }: { workoutPath: string }) {
   const { t } = useTranslation()
-  const soon = (key: string) => ({ "aria-label": `${t(key)} (${t("comingSoon")})`, "aria-disabled": true, title: t("comingSoon") })
+  const { askBeforeLeaving } = useLeaveGuard()
+  const screens = [
+    { to: workoutPath, icon: DUMBBELL, name: t("tabWorkout") },
+    { to: "/history", icon: CALENDAR, name: t("tabHistory") },
+    { to: "/programs", icon: LIST, name: t("tabProgram") },
+    { to: "/goals", icon: TARGET, name: t("tabGoals") },
+  ]
 
   return (
-    <nav className="bottom-nav">
-      <button className="nav-item active" aria-label={t("navHome")} aria-current="page">
-        <Icon path={HOME} />
-      </button>
-      <Link className="nav-item" to="/history" aria-label={t("navHistory")}><Icon path={CALENDAR} /></Link>
-      <button className="nav-add" onClick={onAdd} aria-label={t("navAdd")}><Icon path={PLUS} /></button>
-      <button className="nav-item" {...soon("navProgress")}><Icon path={PROGRESS} /></button>
-      <button className="nav-item" {...soon("navNutrition")}><Icon path={NUTRITION} /></button>
+    <nav className="bottom-nav" aria-label={t("bottomNav")}>
+      {screens.map(({ to, icon, name }) => (
+        <NavLink key={to} to={to} end={to === "/"} onClick={askBeforeLeaving(to)}>
+          <Icon path={icon} />
+          {name}
+        </NavLink>
+      ))}
     </nav>
   )
 }

@@ -90,7 +90,7 @@ function AccountMenu({ email, role, onLogout, onChangePassword, onDeleteAccount 
             </Link>
           )}
           {/* The user's program. On a computer this is the only way in: the workout screen there is one exact
-              screen of grid cells, and an extra card would push it past the floating menu */}
+              screen of grid cells, and an extra card would push it past the menu */}
           <Link to="/programs" onClick={(event) => { setOpen(false); askBeforeLeaving("/programs")(event) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

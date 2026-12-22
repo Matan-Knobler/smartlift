@@ -49,8 +49,8 @@ body {
   max-width: 420px;
   margin: 0 auto;
   /* Extra bottom space so the undo message never covers the last set */
-  /* Extra bottom space so the floating menu never covers the last set */
-  padding: 24px 16px 128px;
+  /* Extra bottom space so the menu never covers the last set */
+  padding: 24px 16px 112px;
 }
 
 h1 {
@@ -459,8 +459,8 @@ button:disabled {
   /* Stays at the bottom of the screen while the list scrolls, near the thumb */
   position: fixed;
   right: 16px;
-  /* Above the floating menu */
-  bottom: 96px;
+  /* Above the menu */
+  bottom: calc(76px + env(safe-area-inset-bottom));
   left: 16px;
   max-width: 388px;
   margin: 0 auto;
@@ -2222,60 +2222,33 @@ button:disabled {
   border-radius: 14px;
 }
 
-/* The floating menu at the bottom, with the green + in the middle for the thumb */
+/* The menu at the bottom: the full width of the screen, above the phone's own bar */
 .bottom-nav {
   position: fixed;
-  bottom: 14px;
-  inset-inline: 0;
+  inset: auto 0 0;
   z-index: 5;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: min(360px, calc(100% - 32px));
-  margin-inline: auto;
-  padding: 6px 14px;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 34px;
-}
-
-.nav-item,
-.nav-add {
-  display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
+  padding: 0 8px env(safe-area-inset-bottom);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
 }
 
-.nav-item {
-  width: 44px;
-  height: 44px;
+.bottom-nav a {
+  flex: 1;
+  max-width: 120px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 0 11px;
+  font-size: 13px;
   color: var(--muted);
-  background: transparent;
+  text-decoration: none;
 }
 
-.nav-item.active {
-  color: var(--accent);
-}
-
-/* Screens that don't exist yet: visible, so the menu shows what's coming, but quieter */
-.nav-item[aria-disabled="true"] {
-  cursor: default;
-  opacity: 0.45;
-}
-
-.nav-add {
-  width: 54px;
-  height: 54px;
-  color: var(--accent-text);
-  background: var(--accent);
-}
-
-.nav-add svg {
-  width: 26px;
-  height: 26px;
+.bottom-nav a[aria-current="page"] {
+  font-weight: 600;
+  color: var(--text);
 }
 
 /* Wide screens: a laptop, or a tablet on its side. Everything above is the phone layout;
@@ -2422,7 +2395,7 @@ button:disabled {
     padding-top: 16px;
   }
 
-  /* The page is exactly one screen: everything above the floating menu. The room for the menu is the page's own
+  /* The page is exactly one screen: everything above the menu. The room for the menu is the page's own
      padding, so on a window too short for the form the page scrolls and its end still stops above the menu */
   #root {
     padding-bottom: 0;
@@ -2453,22 +2426,16 @@ button:disabled {
     height: 32px;
   }
 
-  /* On a computer the menu is slimmer, and the page leaves room for it below,
-     so it never covers anything */
-  .bottom-nav {
-    bottom: 10px;
-    width: 280px;
-    padding: 3px 10px;
-  }
-
-  .nav-item {
-    width: 38px;
-    height: 38px;
-  }
-
-  .nav-add {
-    width: 40px;
-    height: 40px;
+  /* On a computer the name sits next to the icon, so the menu is one low line,
+     and the page leaves room for it below */
+  .bottom-nav a {
+    max-width: 150px;
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    font-size: 15px;
   }
 
   /* The add-set hint only: the gray button already says it. The password hint stays */
@@ -2654,21 +2621,6 @@ input:focus-visible {
   outline-offset: 1px;
 }
 
-/* The green + at the bottom: the add form flashes once, so the tap visibly did something */
-.add-form.nudge {
-  animation: add-form-nudge 600ms ease-out;
-}
-
-@keyframes add-form-nudge {
-  from { box-shadow: 0 0 0 4px rgb(6 82 92 / 0.28); border-radius: 12px; }
-  to { box-shadow: 0 0 0 4px rgb(6 82 92 / 0); border-radius: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .add-form.nudge { animation: none; }
-}
-
-
 /* Shown instead of the landing-page redirect when the server doesn't answer */
 .server-down {
   display: flex;
@@ -2694,13 +2646,13 @@ input:focus-visible {
   text-wrap: balance;
 }
 
-/* Phone: the page itself never scrolls. The header stays on top and the floating menu at the bottom,
+/* Phone: the page itself never scrolls. The header stays on top and the menu at the bottom,
    and the workout screen scrolls inside its own area, like the exercise list does on a laptop */
 @media (max-width: 899px) {
   #root:has(.workout-layout) {
     height: 100svh;
-    /* Room for the floating menu below */
-    padding-bottom: 96px;
+    /* Room for the menu below */
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
     overflow: hidden;
   }
 
@@ -2724,7 +2676,7 @@ input:focus-visible {
     overscroll-behavior: contain;
     /* No system gray bar, as with the list on a laptop */
     scrollbar-width: none;
-    /* Fades out at the bottom edge, so it's clear there is more above the floating menu */
+    /* Fades out at the bottom edge, so it's clear there is more above the menu */
     mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
   }
 

@@ -156,12 +156,6 @@
   "thisWeek": "This week",
   "trainingDays_one": "training day",
   "trainingDays_other": "training days",
-  "comingSoon": "coming soon",
-  "navHome": "Home",
-  "navHistory": "History",
-  "navAdd": "Add a set",
-  "navProgress": "Progress",
-  "navNutrition": "Nutrition",
   "setsCount_one": "1 set",
   "setsCount_other": "{{count}} sets",
   "moreSets_one": "1 earlier set",
@@ -394,5 +388,11 @@
   "changePasswordSave": "Change password",
   "currentPassword": "Current password",
   "newPassword": "New password",
-  "passwordChanged": "Password changed. Other devices need to log in again"
+  "passwordChanged": "Password changed. Other devices need to log in again",
+  "tabWorkout": "Workout",
+  "tabHistory": "History",
+  "tabProgram": "Program",
+  "tabGoals": "Goals",
+  "bottomNav": "Menu",
+  "navHistory": "History"
 }
