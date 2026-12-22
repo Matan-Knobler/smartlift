@@ -6,3 +6,8 @@ export function groupByExercise<T extends { exercise_id: number }>(sets: T[]): [
   }
   return [...groups.entries()]
 }
+
+// The sets that count. Warm-ups are left out of every number: records, sets and volume
+export function withoutWarmups<T extends { warmup: boolean }>(sets: T[]): T[] {
+  return sets.filter((set) => !set.warmup)
+}

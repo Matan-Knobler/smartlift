@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
+import { withoutWarmups } from './groupByExercise'
 import LoginForm from './LoginForm'
 import SignUpForm from './SignUpForm'
 import { useLeaveGuard } from './leaveGuard'
@@ -571,6 +572,7 @@ function App() {
         workout_id: workout.id,
         created_at: new Date().toISOString(),
         is_record: false,
+        warmup: false,
       }
       setSets((current) => [...current, guess])
       startRest()
@@ -617,28 +619,53 @@ function App() {
       })
   }
 
-  function handleDelete(id: number) {
-    apiFetch(`/sets/${id}`, { method: "DELETE" })
-      .then(checkResponse)
+  // The sets of one exercise again. When one is deleted or becomes a warm-up, the record can move to another set
+  function reloadExercise(id: number) {
+    return getJson(`/sets?exercise_id=${id}`).then((fresh: WorkoutSet[]) => {
+      const byId = new Map(fresh.map((set) => [set.id, set]))
+      setSets((current) => current.map((set) => byId.get(set.id) ?? set))
+    })
+  }
+
+  function handleDelete(deleted: WorkoutSet) {
+    request(`/sets/${deleted.id}`, { method: "DELETE" })
       .then(() => {
-        // 204 No Content: the body is empty, so there is no .json() to read
-        setSets((current) => current.filter((set) => set.id !== id))
+        setSets((current) => current.filter((set) => set.id !== deleted.id))
         setError(null)
+        return reloadExercise(deleted.exercise_id)
       })
       .catch(showError("deleteError"))
+  }
+
+  // A tap on a set that is already saved says it was only a warm-up, and another tap takes it back
+  function toggleWarmup(set: WorkoutSet) {
+    const mark = (warmup: boolean) =>
+      setSets((current) => current.map((one) => (one.id === set.id ? { ...one, warmup } : one)))
+    // Shown at once, and put back if saving failed
+    mark(!set.warmup)
+    request(`/sets/${set.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ warmup: !set.warmup }),
+    })
+      .then(() => reloadExercise(set.exercise_id))
+      .catch((caught: Error) => {
+        mark(set.warmup)
+        showError("warmupError")(caught)
+      })
   }
 
   function startDelete(set: WorkoutSet) {
     // Only one delete waits at a time, so a new delete finishes the previous one right away
     if (deleteTimer.current !== null && pendingDelete !== null) {
       cancelDeleteTimer()
-      handleDelete(pendingDelete.id)
+      handleDelete(pendingDelete)
     }
     setPendingDelete(set)
     // Wait before deleting for real, so there is time to undo.
     // The id is saved so handleUndo can cancel the timer
     deleteTimer.current = setTimeout(() => {
-      handleDelete(set.id)
+      handleDelete(set)
       setPendingDelete(null)
       deleteTimer.current = null
     }, UNDO_MS)
@@ -715,8 +742,9 @@ function App() {
   const lastRecord = sets.filter((set) => set.is_record).at(-1) ?? null
   const recordTile = <RecordTile record={lastRecord} name={lastRecord ? exerciseName(lastRecord.exercise_id) : ""} />
 
+  const countedSets = withoutWarmups(workoutSets)
   // Everything lifted in this workout: weight × reps, added up
-  const volume = workoutSets.reduce((total, set) => total + set.weight_kg * set.reps, 0)
+  const volume = countedSets.reduce((total, set) => total + set.weight_kg * set.reps, 0)
 
   // A coach lands on their trainees, and their own workouts are one tab away.
   // For a trainee every address but a coach's link is the workout screen
@@ -916,7 +944,7 @@ function App() {
                 workout={workout}
                 busy={workoutBusy}
                 volume={volume}
-                setsDone={workoutSets.length}
+                setsDone={countedSets.length}
                 onStart={startWorkout}
                 onEnd={() => endWorkout(false)}
               />
@@ -937,7 +965,7 @@ function App() {
             <div className="add-form">
               {workout && (
                 <Suspense fallback={null}>
-                  <PlanCard key={workout.id} request={request} workoutId={workout.id} sets={workoutSets} exercises={exercises}
+                  <PlanCard key={workout.id} request={request} workout={workout} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
                     nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} onPicked={showAddButton}
                     version={planVersion} onUndoSwap={undoSwap} />
                 </Suspense>
@@ -995,6 +1023,7 @@ function App() {
                 exercises={exercises}
                 nameOf={displayName}
                 onDelete={startDelete}
+                onWarmup={toggleWarmup}
               />
             </div>
             {/* The same summary at the bottom on a phone, so it doesn't push the form down. CSS shows one of the two */}

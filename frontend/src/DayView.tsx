@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { describeSet, describeTotals } from './describeSet'
-import { groupByExercise } from './groupByExercise'
+import { groupByExercise, withoutWarmups } from './groupByExercise'
 import { CHECK, TROPHY } from './icons'
 import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
@@ -29,7 +29,9 @@ type DayViewProps = {
 
 // The heaviest set, and for equal weights the one with more reps
 function bestOf(sets: TraineeSet[]) {
-  return sets.reduce((best, set) =>
+  // Only warm-ups in this exercise: then the best of them
+  const counted = withoutWarmups(sets)
+  return (counted.length > 0 ? counted : sets).reduce((best, set) =>
     set.weight_kg > best.weight_kg || (set.weight_kg === best.weight_kg && set.reps > best.reps) ? set : best)
 }
 
@@ -138,7 +140,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                     {exercise && <Thumb exercise={exercise} />}
                     <span className="exercise-name">{exercise ? nameOf(exercise) : ""}</span>
                     <small>
-                      {t("setsCount", { count: exerciseSets.length })} · {t("bestSet", { set: describeSet(t, best.weight_kg, best.reps) })}
+                      {t("setsCount", { count: withoutWarmups(exerciseSets).length })} · {t("bestSet", { set: describeSet(t, best.weight_kg, best.reps) })}
                     </small>
                     {exerciseSets.some((set) => set.is_record) && <SetMark record />}
                   </summary>
@@ -147,6 +149,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                       <li key={set.id}>
                         <SetMark record={set.is_record} />
                         {describeSet(t, set.weight_kg, set.reps)}
+                        {set.warmup && <small> {t("warmup")}</small>}
                       </li>
                     ))}
                   </ul>

@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
+import { calendarDaysAgo } from './time'
 import type { Exercise, Program } from './types'
 import './programs.css'
 
@@ -10,24 +12,17 @@ type ProgramCardProps = {
   onOpen: (exercise: Exercise) => void
   // The coach's screen already says whose plan this is, so it turns the tag off
   showTag?: boolean
-  // Sets logged since the plan was saved, by exercise id. Left out, the card shows no progress
-  done?: Record<number, number>
-}
-
-// A check when all the planned sets were logged, else how far it got. Nothing logged yet says so
-function ProgressMark({ done, planned }: { done: number; planned: number }) {
-  const { t } = useTranslation()
-  const complete = done >= planned
-  return (
-    <em className={complete ? "program-status complete" : "program-status"}>
-      {complete ? t("programDone") : done === 0 ? t("programNotStarted") : t("programSetsDone", { done, sets: planned })}
-    </em>
-  )
 }
 
 // One plan, read only: its days, and in each day the exercises with sets times reps
-function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true, done }: ProgramCardProps) {
+function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true }: ProgramCardProps) {
   const { t } = useTranslation()
+  // When the card opened. A clock read while drawing would give a different answer each time
+  const [now] = useState(() => Date.now())
+  const daysAgo = (moment: string) => {
+    const days = calendarDaysAgo(moment, now)
+    return days === 0 ? t("today") : t("daysAgo", { count: days })
+  }
   return (
     <div className="program-card">
       <div className="program-card-head">
@@ -42,6 +37,12 @@ function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true, done 
       {program.days.map((day, index) => (
         <div className="program-card-day" key={index}>
           <b>{day.name}</b>
+          {/* Every workout starts from zero, so this is about the last one only */}
+          <small className={day.last && day.last.done === day.exercises.length ? "program-status complete" : "program-status"}>
+            {day.last
+              ? t("dayLast", { when: daysAgo(day.last.started_at), done: day.last.done, total: day.exercises.length })
+              : t("programNotStarted")}
+          </small>
           <ul>
             {day.exercises.map((exercise, position) => {
               const found = exercises.get(exercise.exercise_id)
@@ -61,7 +62,6 @@ function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true, done 
                       {exercise.sets} × {exercise.reps}
                       {exercise.weight_kg !== null && ` · ${exercise.weight_kg} ${t("kg")}`}
                     </small>
-                    {done !== undefined && <ProgressMark done={done[exercise.exercise_id] ?? 0} planned={exercise.sets} />}
                   </button>
                 </li>
               )

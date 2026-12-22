@@ -134,4 +134,39 @@ test('a new set shows before the server answers, and goes away if saving fails',
 
   await expect(page.locator('.set-row')).toHaveCount(1)
   await expect(page.locator('.error')).toBeVisible()
+
+  // The first set of another exercise is on top at once too, not folded below the previous one
+  await chooseExercise(page, 'bench press')
+  await addSet(page, '40', '10')
+  await expect(page.locator('.set-group .set-row.pending')).toHaveCount(1)
+})
+
+test('a tap on a saved set makes it a warm-up, and it stops counting', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`warm${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await page.locator('.workout-start').click()
+  await chooseExercise(page, 'squat')
+  await addSet(page, '40', '5')
+  await expect(page.locator('.set-row')).toHaveCount(1)
+  await addSet(page, '60', '5')
+  await expect(page.locator('.set-row')).toHaveCount(2)
+  await expect(page.locator('.set-check.record')).toHaveCount(1)
+
+  // The heavier set becomes a warm-up: no record any more, and the best weight is the other set's
+  const heavier = page.locator('.set-row').nth(1)
+  await heavier.locator('.set-values').click()
+  await expect(heavier).toHaveClass(/warmup/)
+  await expect(heavier).toContainText('חימום')
+  await expect(page.locator('.stat-number').nth(1)).toHaveText('1')
+  await expect(page.locator('.set-check.record')).toHaveCount(0)
+  await expect(page.locator('.record-tag')).toContainText('40')
+  // It is saved, and a second tap takes it back
+  await page.reload()
+  await expect(heavier).toHaveClass(/warmup/)
+  await heavier.locator('.set-values').click()
+  await expect(heavier).not.toHaveClass(/warmup/)
+  await expect(page.locator('.set-check.record')).toHaveCount(1)
 })

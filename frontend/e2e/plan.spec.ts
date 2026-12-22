@@ -34,12 +34,57 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
   await expect(page.locator('.plan-item')).toHaveCount(2)
   await expect(page.locator('.plan-item.done')).toHaveCount(1)
 
+  // The second exercise is stopped after one set out of two. A tap on its check says it is done all the same
+  const checks = page.locator('.plan-check')
+  await expect(checks.first()).toBeDisabled()
+  await expect(checks.nth(1)).toHaveAttribute('aria-pressed', 'false')
+  await checks.nth(1).click()
+  await expect(page.locator('.plan-item.done')).toHaveCount(2)
+  await page.reload()
+  await page.locator('.plan-head').click()
+  await expect(page.locator('.plan-item.done')).toHaveCount(2)
+  await checks.nth(1).click()
+  await expect(page.locator('.plan-item.done')).toHaveCount(1)
+
   // On a short screen a tap on an exercise brings the add button into view
   await page.setViewportSize({ width: 390, height: 420 })
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(page.locator('.add-form .primary-button')).not.toBeInViewport()
   await page.locator('.plan-item').nth(1).click()
   await expect(page.locator('.add-form .primary-button')).toBeInViewport({ ratio: 1 })
+})
+
+test('every workout starts from zero, and suggests the day after the last one', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`days${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  const [first] = await (await page.request.get(`${API}/exercises`)).json()
+  const exercises = [{ exercise_id: first.id, sets: 1, reps: 8, weight_kg: 40 }]
+  const days = [{ name: 'Day A', exercises }, { name: 'Day B', exercises }]
+  const saved = await (await page.request.post(`${API}/programs`, { data: { name: 'P', days } })).json()
+
+  // A whole workout of day A, already ended
+  const workout = await (await page.request.post(`${API}/workouts`, { data: {} })).json()
+  await page.request.put(`${API}/workouts/${workout.id}/plan`, { data: { program_day_id: saved.days[0].id, marked_done: [] } })
+  await page.request.post(`${API}/sets`, { data: { exercise_id: first.id, weight_kg: 40, reps: 8 } })
+  await page.request.post(`${API}/workouts/${workout.id}/end`)
+
+  await page.goto('/programs')
+  const cards = page.locator('.program-card-day')
+  await expect(cards.first().locator('.program-status')).toHaveText('היום: 1 מתוך 1 תרגילים')
+  await expect(cards.nth(1).locator('.program-status')).toHaveText('עוד לא התחיל')
+
+  await page.goto('/')
+  await page.locator('.workout-start').click()
+  await expect(page.locator('.plan-day.suggested')).toHaveText('Day B')
+  // Day A can still be chosen, and nothing in it is done yet
+  await page.getByRole('button', { name: 'Day A' }).click()
+  await page.locator('.plan-head').click()
+  await expect(page.locator('.plan-item')).toHaveCount(1)
+  await expect(page.locator('.plan-item.done')).toHaveCount(0)
 })
 
 test('a ready program is previewed, chosen, and asks before replacing', async ({ page }) => {

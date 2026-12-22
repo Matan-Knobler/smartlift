@@ -1460,11 +1460,43 @@ button:disabled {
 
 .set-row {
   display: grid;
-  grid-template-columns: 26px 1fr 1fr 22px 34px;
+  grid-template-columns: 26px 1fr 34px;
   gap: 8px;
   min-height: 0;
   padding: 4px 0;
   border: none;
+}
+
+/* The numbers of a saved set are one button: a tap marks a warm-up. The last column fits the word "warm-up" too,
+   so nothing moves when it appears */
+.set-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr minmax(44px, auto);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.set-values:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+/* A warm-up counts for nothing, so it steps back */
+.set-row.warmup .set-check {
+  color: var(--muted);
+  background: var(--surface-raised);
+}
+
+.set-row.warmup .set-pill {
+  color: var(--muted);
 }
 
 .set-check {

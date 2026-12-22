@@ -10,6 +10,8 @@ export type WorkoutSet = {
   created_at: string
   // The server marks a set that beat every earlier set of the same exercise
   is_record: boolean
+  // A warm-up counts for nothing: not for records, the volume or the plan
+  warmup: boolean
   // The id the browser made for this tap, null for old sets
   client_id?: string | null
 }
@@ -40,6 +42,10 @@ export type Workout = {
   ended_at: string | null
   // null means a normal day
   readiness: Readiness | null
+  // The day of a plan it follows. null when it follows none
+  program_day_id: number | null
+  // Positions of exercises in that day that were marked as done by hand
+  marked_done: number[]
 }
 
 // The logged-in person, as the server describes them (never the password hash)
@@ -88,6 +94,8 @@ export type TraineeSet = {
   reps: number
   created_at: string
   is_record: boolean
+  // A warm-up counts for nothing: not for records, the volume or the plan
+  warmup: boolean
 }
 
 // An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen
@@ -116,6 +124,10 @@ export type ProgramExercise = {
 }
 
 export type ProgramDay = {
+  // Both are missing in a plan that is being built
+  id?: number
+  // The last workout that followed this day. null when there was none
+  last?: { workout_id: number; started_at: string; done: number } | null
   name: string
   exercises: ProgramExercise[]
 }
@@ -185,12 +197,6 @@ export type CoachNote = {
   // null until the trainee taps the note
   read_at: string | null
   workout_started_at: string | null
-}
-
-// Sets logged since a plan was saved, by exercise id. Exercises with none are missing
-export type ProgramProgress = {
-  program_id: number
-  done: Record<number, number>
 }
 
 // The exercises of the last workout that load an injured area

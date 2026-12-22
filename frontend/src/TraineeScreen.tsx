@@ -11,7 +11,7 @@ import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
 import TemplatePicker from './TemplatePicker'
 import WeekList from './WeekList'
-import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type ProgramProgress, type TraineeWorkout } from './types'
+import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type TraineeWorkout } from './types'
 import './coach.css'
 
 // The coach sees this many days at first, and this many more each time they ask
@@ -39,8 +39,6 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
   const [program, setProgram] = useState<Program | null | undefined>(undefined)
   const [editing, setEditing] = useState(false)
   const [picking, setPicking] = useState(false)
-  // Sets the trainee logged since this plan was saved. Empty until the server answers, so no check shows early
-  const [done, setDone] = useState<Record<number, number> | undefined>(undefined)
   // The exercise whose details screen is open. null means none
   const [viewing, setViewing] = useState<Exercise | null>(null)
   // The notes this coach wrote to this trainee, newest first. undefined until the server answers
@@ -75,9 +73,6 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
     return request(`/trainees/${traineeId}/programs/current`)
       .then((response) => response.json())
       .then((found: Program | null) => setProgram(found))
-      .then(() => request(`/trainees/${traineeId}/programs/current/progress`))
-      .then((response) => response.json())
-      .then((list: ProgramProgress[]) => setDone(list[0]?.done ?? {}))
   }, [request, traineeId])
 
   // An extra for the coach: without it the rest of the screen works as always
@@ -208,7 +203,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
           <>
             {program === null
               ? <p>{t("coachProgramNone")}</p>
-              : <ProgramCard program={program} exercises={byId} nameOf={nameOf} onOpen={setViewing} showTag={false} done={done} />}
+              : <ProgramCard program={program} exercises={byId} nameOf={nameOf} onOpen={setViewing} showTag={false} />}
             <button className="primary-button" onClick={() => setEditing(true)}>
               {program === null ? t("coachProgramBuild") : t("programEdit")}
             </button>

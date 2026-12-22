@@ -368,7 +368,6 @@
     "templateDay_pull": "משיכה",
     "templateDay_legs": "רגליים",
     "notesFromCoach": "הערות מהמאמן",
-    "programDone": "✓ הושלם",
     "programNotStarted": "עוד לא התחיל",
     "planChoose": "לפי איזו תוכנית מתאמנים היום?",
     "planNone": "בלי תוכנית",
@@ -444,5 +443,13 @@
   "tabProgram": "תוכנית",
   "tabGoals": "מטרות",
   "bottomNav": "תפריט",
-  "navHistory": "היסטוריה"
+  "navHistory": "היסטוריה",
+  "dayLast": "{{when}}: {{done}} מתוך {{total}} תרגילים",
+  "planMarkDone": "סמן כהושלם: {{name}}",
+  "planSaveError": "הבחירה לא נשמרה. נסה שוב.",
+  "warmup": "חימום",
+  "warmupToggle": "סט {{number}}, {{set}}: סמן כחימום",
+  "warmupHint": "היה סט חימום? לחץ עליו, והוא לא ייספר",
+  "warmupError": "הסימון לא נשמר. נסה שוב.",
+  "signUpBusy": "נפתחו הרבה חשבונות בשעה האחרונה. נסה שוב בעוד שעה."
 }

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 from sqlmodel import Session, func, select
 
+from config import SIGN_UPS_PER_HOUR
 from models import User
 
 # The biggest real request, a plan of 7 days with 10 exercises each, is about 15 KB
@@ -18,8 +19,6 @@ NOTES_PER_DAY = 200
 SETS_PER_DAY = 500
 INJURIES_PER_DAY = 50
 LINK_REQUESTS_PER_DAY = 20
-# For the whole site: far more than this small site gets, and a script that opens accounts stops here
-SIGN_UPS_PER_HOUR = 60
 
 
 def count_since(session: Session, model, saved_at, ago: timedelta, *conditions) -> int:

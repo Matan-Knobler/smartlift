@@ -357,7 +357,6 @@
   "templateDay_pull": "Pull",
   "templateDay_legs": "Legs",
   "notesFromCoach": "Notes from your coach",
-  "programDone": "✓ Done",
   "programNotStarted": "Not started yet",
   "planChoose": "Which program are you following today?",
   "planNone": "Without a program",
@@ -432,5 +431,13 @@
   "tabProgram": "Program",
   "tabGoals": "Goals",
   "bottomNav": "Menu",
-  "navHistory": "History"
+  "navHistory": "History",
+  "dayLast": "{{when}}: {{done}} of {{total}} exercises",
+  "planMarkDone": "Mark as done: {{name}}",
+  "planSaveError": "Your choice wasn't saved. Try again.",
+  "warmup": "Warm-up",
+  "warmupToggle": "Set {{number}}, {{set}}: mark as a warm-up",
+  "warmupHint": "Was it a warm-up? Tap it and it won't count",
+  "warmupError": "The mark wasn't saved. Try again.",
+  "signUpBusy": "Many accounts were opened in the last hour. Try again in an hour."
 }

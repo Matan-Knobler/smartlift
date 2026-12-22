@@ -51,7 +51,7 @@ def test_a_warm_up_is_not_in_the_volume(yossi):
     yossi.patch(f"/sets/{warm['id']}", json={"warmup": True})
     since = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
     [summary] = yossi.get("/workouts/history", params={"since": since}).json()
-    assert (summary["set_count"], summary["volume_kg"]) == (2, 500)
+    assert (summary["set_count"], summary["volume_kg"]) == (1, 500)
 
 
 def test_a_warm_up_does_not_count_for_the_plan(yossi):

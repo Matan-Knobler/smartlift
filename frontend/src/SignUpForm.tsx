@@ -35,6 +35,10 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
         if (response.status === 409) {
           throw new Error("emailTaken")
         }
+        // 429: too many new accounts on the whole site in the last hour
+        if (response.status === 429) {
+          throw new Error("signUpBusy")
+        }
         // 422 with "too common": the password is on the list of famous passwords, so say that
         if (response.status === 422) {
           return response.text().then((body) => {
@@ -59,7 +63,7 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       })
       .then((user) => onLogin(user))
       .catch((caught: Error) => {
-        const known = ["emailTaken", "passwordCommon"]
+        const known = ["emailTaken", "passwordCommon", "signUpBusy"]
         setError(known.includes(caught.message) ? caught.message : problemKey(caught, "signUpError"))
       })
       .finally(() => setSending(false))
