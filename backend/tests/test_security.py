@@ -1,4 +1,10 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+from time import sleep
+
 import jwt
+
+import security
 
 from config import SECRET_KEY
 from security import (
@@ -51,3 +57,24 @@ def test_dummy_hash_is_a_real_hash():
     # Same kind of hash as a user's, so checking against it takes as long
     assert DUMMY_HASH.startswith("$argon2id$")
     assert not verify_password("mypassword1", DUMMY_HASH)
+
+def test_at_most_two_password_checks_run_at_once(monkeypatch):
+    """Each one fills 64 MB, and the server has 512."""
+    running, most = 0, 0
+    counting = Lock()
+
+    class SlowHash:
+        def verify(self, password, hashed):
+            nonlocal running, most
+            with counting:
+                running += 1
+                most = max(most, running)
+            sleep(0.02)
+            with counting:
+                running -= 1
+            return True
+
+    monkeypatch.setattr(security, "password_hash", SlowHash())
+    with ThreadPoolExecutor(8) as pool:
+        assert all(pool.map(lambda _: security.verify_password("a", "b"), range(8)))
+    assert most == 2

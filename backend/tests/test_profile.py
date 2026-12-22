@@ -3,12 +3,12 @@
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
-from sqlmodel import col, select
+from sqlmodel import Session, col, select
 
 from database import get_session
 from helpers import log_in
 from main import app
-from models import BodyWeight
+from models import BodyWeight, Profile
 
 FULL = {
     "name": "Matan", "birth_year": 2000, "sex": "male",
@@ -84,22 +84,46 @@ def test_a_correction_on_the_same_day_replaces_the_weight(client):
 
 def test_values_out_of_range_are_refused(client):
     log_in(client)
-    for bad in ({"height_cm": 5000}, {"weight_kg": -1}, {"birth_year": 2020}, {"goal": "x"}, {"name": "a" * 41}):
+    for bad in ({"height_cm": 5000}, {"weight_kg": -1}, {"birth_year": 2020}, {"goal": "x"}, {"name": "a" * 41}, {"name": "a\x00b"}, {"height_cm": "180"}):
         assert client.put("/profile", json=bad).status_code == 422, bad
     assert client.get("/profile").json() == EMPTY
 
 
-def test_a_user_id_in_the_request_is_ignored(client):
+def test_a_user_id_in_the_request_is_refused(client):
     log_in(client, "victim@example.com")
     victim_id = client.get("/me").json()["id"]
     client.put("/profile", json=FULL)
     other = TestClient(app)
     log_in(other, "other@example.com")
 
-    other.put("/profile", json={"user_id": victim_id, "name": "Changed", "weight_kg": 50})
+    assert other.put("/profile", json={"user_id": victim_id, "name": "Changed"}).status_code == 422
 
     assert client.get("/profile").json() == FULL
-    assert other.get("/profile").json()["name"] == "Changed"
+    assert other.get("/profile").json() == EMPTY
+
+
+def test_two_first_saves_at_once_are_both_accepted(client, monkeypatch):
+    log_in(client)
+    real_get = Session.get
+    raced = []
+
+    def get_before_the_other_save(self, model, key, **options):
+        """The row isn't there yet when this save looks, and another save creates it a moment later."""
+        if model is Profile and not raced:
+            raced.append(key)
+            with Session(self.get_bind()) as other:
+                other.add(Profile(user_id=key, name="First tap"))
+                other.commit()
+            return None
+        return real_get(self, model, key, **options)
+
+    monkeypatch.setattr(Session, "get", get_before_the_other_save)
+    answer = client.put("/profile", json=FULL)
+
+    assert raced
+    assert answer.status_code == 200
+    assert answer.json() == FULL
+    assert weighings() == [80.0]
 
 
 def test_needs_a_logged_in_user(client):

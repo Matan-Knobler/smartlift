@@ -679,6 +679,25 @@ def test_plain_end_is_now(client):
     assert as_time(response.json()["ended_at"]) >= before
 
 
+def test_a_year_that_overflows_is_refused(client):
+    log_in(client)
+    for since in ("0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-12:00"):
+        assert client.get("/workouts", params={"since": since}).status_code == 422, since
+
+
+def test_two_sign_ups_with_one_email_at_once(client, monkeypatch):
+    real_hash = users.hash_password
+
+    def hash_while_the_other_signs_up(password):
+        """Hashing is the slow part, so this is where a second tap gets in."""
+        monkeypatch.setattr(users, "hash_password", real_hash)
+        assert client.post("/users", json=VALID_USER).status_code == 201
+        return real_hash(password)
+
+    monkeypatch.setattr(users, "hash_password", hash_while_the_other_signs_up)
+    assert client.post("/users", json=VALID_USER).status_code == 409
+
+
 def test_list_workouts_since(client):
     log_in(client)
     client.post("/workouts")

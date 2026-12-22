@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from common_passwords import is_common_password
 from database import MAX_ID
@@ -12,12 +12,22 @@ NO_NUL = r"^[^\x00]*$"
 QueryTime = Annotated[AwareDatetime, Field(ge=datetime(1900, 1, 1, tzinfo=timezone.utc), le=datetime(9000, 1, 1, tzinfo=timezone.utc))]
 
 
-class WorkoutSetCreate(BaseModel):
-    """What a client may send to create a set. No id: the database assigns it."""
+class Input(BaseModel):
+    """The rules for everything a client sends. Every request body starts from here."""
 
     # strict: no silent type conversion ("5" is rejected, not turned into 5)
     # forbid: unknown fields like "id" are rejected, not silently ignored
-    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+
+class TextInput(Input):
+    """A body with names or notes: spaces around a text are dropped. Not for passwords, where a space counts."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+
+class WorkoutSetCreate(TextInput):
+    """What a client may send to create a set. No id: the database assigns it."""
 
     # Only the shape is checked here. Whether the exercise exists is checked against the database.
     # le: the same limit as ids in an address, so a huge number is a 422, not a database error
@@ -46,10 +56,8 @@ Readiness = Literal["tired", "sick"]
 BodyArea = Literal["neck", "shoulder", "elbow", "wrist", "back", "hip", "knee", "ankle"]
 
 
-class InjuryCreate(BaseModel):
+class InjuryCreate(Input):
     """What a client sends to say something hurts. The owner and the time are set by the server."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
 
     area: BodyArea
 
@@ -62,23 +70,28 @@ class InjuryPublic(BaseModel):
     started_at: datetime
 
 
-class WorkoutUpdate(BaseModel):
+class WorkoutUpdate(Input):
     """What a client may change on a workout. null puts it back to a normal day."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
 
     readiness: Readiness | None
 
 
-class UserCreate(BaseModel):
+def refuse_common(value: str) -> str:
+    if is_common_password(value):
+        raise ValueError("This password is too common")
+    return value
+
+
+# The rules for choosing a password. Only for a new one, so an old account with a weak password can still log in.
+# The maximum stops a huge string from slowing down the deliberately slow hashing
+NewPassword = Annotated[str, Field(min_length=8, max_length=128), AfterValidator(refuse_common)]
+
+
+class UserCreate(Input):
     """What a client sends to sign up. The password arrives as typed and is hashed before saving."""
 
-    # No whitespace stripping here: a space is a valid character in a password
-    model_config = ConfigDict(strict=True, extra="forbid")
-
     email: EmailStr = Field(max_length=254)
-    # The maximum stops a huge string from slowing down the deliberately slow hashing
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     role: Literal["trainee", "coach"]
 
     @field_validator("email")
@@ -86,14 +99,6 @@ class UserCreate(BaseModel):
     def lowercase_email(cls, value: str) -> str:
         """Matan@Gmail.com and matan@gmail.com are the same person, so they must be one account."""
         return value.lower()
-
-    @field_validator("password")
-    @classmethod
-    def refuse_common_password(cls, value: str) -> str:
-        """Only at sign-up, so an old account with a weak password can still log in."""
-        if is_common_password(value):
-            raise ValueError("This password is too common")
-        return value
 
 
 class UserPublic(BaseModel):
@@ -106,18 +111,21 @@ class UserPublic(BaseModel):
     coach_code: str | None
 
 
-class AccountDelete(BaseModel):
+class AccountDelete(Input):
     """What a client sends to delete the account: the password, to prove it is really the owner."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
 
     password: str = Field(max_length=128)
 
 
-class LoginRequest(BaseModel):
-    """What a client sends to log in."""
+class PasswordChange(Input):
+    """The password now, to prove it is really the owner, and the one to use from now on."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    current_password: str = Field(max_length=128)
+    new_password: NewPassword
+
+
+class LoginRequest(Input):
+    """What a client sends to log in."""
 
     email: EmailStr = Field(max_length=254)
     password: str = Field(max_length=128)
@@ -157,10 +165,8 @@ class CoachPublic(BaseModel):
     email: str
 
 
-class CoachLinkCreate(BaseModel):
+class CoachLinkCreate(Input):
     """What a trainee sends to ask for a coach."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
 
     # No NUL character: PostgreSQL can't compare with one and would fail the request
     code: str = Field(min_length=1, max_length=20, pattern=NO_NUL)
@@ -186,10 +192,8 @@ class CoachLinkPublic(BaseModel):
     recent_workouts: list[datetime] = []
 
 
-class SharingIn(BaseModel):
+class SharingIn(Input):
     """What a trainee agrees to let their coach see."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
 
     share_goals: bool
 
@@ -223,10 +227,8 @@ class WorkoutDetail(BaseModel):
     sets: list[TraineeSet]
 
 
-class ProgramExerciseIn(BaseModel):
+class ProgramExerciseIn(TextInput):
     """One exercise in a plan, as a client sends it."""
-
-    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
 
     # Only the shape is checked here. Whether the exercise exists is checked against the database
     exercise_id: int = Field(ge=1, le=MAX_ID)
@@ -236,17 +238,13 @@ class ProgramExerciseIn(BaseModel):
     note: str | None = Field(default=None, min_length=1, max_length=200, pattern=NO_NUL)
 
 
-class ProgramDayIn(BaseModel):
-    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
-
+class ProgramDayIn(TextInput):
     name: str = Field(min_length=1, max_length=25, pattern=NO_NUL)
     exercises: list[ProgramExerciseIn] = Field(min_length=1, max_length=10)
 
 
-class ProgramIn(BaseModel):
+class ProgramIn(TextInput):
     """A whole plan in one request, so it is saved in one piece or not at all."""
-
-    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=30, pattern=NO_NUL)
     days: list[ProgramDayIn] = Field(min_length=1, max_length=7)
@@ -294,10 +292,8 @@ class TemplatePublic(BaseModel):
     days: list[TemplateDayPublic]
 
 
-class NoteIn(BaseModel):
+class NoteIn(TextInput):
     """A new coach note. The targets are optional, and a note may have one, both or none."""
-
-    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
 
     text: str = Field(min_length=1, max_length=500, pattern=NO_NUL)
     workout_id: int | None = Field(default=None, ge=1, le=MAX_ID)
@@ -327,34 +323,42 @@ class ProgramProgress(BaseModel):
     done: dict[int, int]
 
 
-class ProfileIn(BaseModel):
+Sex = Literal["male", "female", "non_binary", "undisclosed"]
+Goal = Literal["bulk", "cut", "maintain"]
+
+
+class ProfileIn(TextInput):
     """What the profile form sends. Everything is optional, and there is no user id: that comes from the token."""
 
-    name: str | None = Field(default=None, max_length=40)
+    name: str | None = Field(default=None, max_length=40, pattern=NO_NUL)
     birth_year: int | None = Field(default=None, ge=1920, le=2012)
     # "undisclosed" is an answer too: the user was asked and chose not to say
-    sex: Literal["male", "female", "non_binary", "undisclosed"] | None = None
+    sex: Sex | None = None
     height_cm: int | None = Field(default=None, ge=100, le=250)
-    weight_kg: float | None = Field(default=None, ge=30, le=300)
-    goal: Literal["bulk", "cut", "maintain"] | None = None
+    weight_kg: float | None = Field(default=None, ge=30, le=300, allow_inf_nan=False)
+    goal: Goal | None = None
 
 
-class ProfilePublic(ProfileIn):
-    """The saved profile, with the latest weight."""
+class ProfilePublic(BaseModel):
+    """The saved profile, with the latest weight. Its own list of fields, so a new field in the form
+    isn't sent back by accident."""
+
+    name: str | None = None
+    birth_year: int | None = None
+    sex: Sex | None = None
+    height_cm: int | None = None
+    weight_kg: float | None = None
+    goal: Goal | None = None
 
 
-class WeightGoalIn(BaseModel):
+class WeightGoalIn(Input):
     """The body weight to aim for. The same limits as the weight in the profile."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
 
     target_kg: float = Field(ge=30, le=300, allow_inf_nan=False)
 
 
-class StrengthGoalIn(BaseModel):
+class StrengthGoalIn(Input):
     """The weight to aim to lift. The same limits and rounding as the weight of a set."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
 
     target_kg: float = Field(gt=0, le=600, allow_inf_nan=False)
 

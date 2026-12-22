@@ -1,12 +1,12 @@
 """Who is asking: turns the login cookie into a user. Every router imports this, and it imports none of them."""
 
-from fastapi import Cookie, Depends, HTTPException
+from fastapi import Cookie, Depends, HTTPException, Response
 from sqlmodel import Session
 
 from config import COOKIE_SECURE
 from database import get_session
 from models import User
-from security import read_token
+from security import TOKEN_LIFETIME, create_access_token, read_token
 
 # The login token travels in this cookie, which the browser sends by itself on every request
 COOKIE_NAME = "access_token"
@@ -15,6 +15,15 @@ COOKIE_NAME = "access_token"
 # httponly: page scripts can't read it, so injected code can't steal the token.
 # samesite=lax: other sites can't make the browser send it along with their requests
 COOKIE_OPTIONS = {"key": COOKIE_NAME, "httponly": True, "secure": COOKIE_SECURE, "samesite": "lax"}
+
+
+def set_login_cookie(response: Response, user: User) -> None:
+    """Logs this device in as the user."""
+    response.set_cookie(
+        **COOKIE_OPTIONS,
+        value=create_access_token(user.id, user.token_version),
+        max_age=int(TOKEN_LIFETIME.total_seconds()),
+    )
 
 
 def user_from_token(session: Session, token: str | None) -> User | None:

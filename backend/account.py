@@ -1,10 +1,10 @@
-"""Deleting an account, with everything that belongs to it."""
+"""Changing the password, and deleting an account with everything that belongs to it."""
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, delete, or_, select
 
-from auth import COOKIE_OPTIONS, get_current_user
+from auth import COOKIE_OPTIONS, get_current_user, set_login_cookie
 from database import get_session
 from login_limiter import LoginLimiter
 from models import (
@@ -22,13 +22,48 @@ from models import (
     Workout,
     WorkoutSet,
 )
-from schemas import AccountDelete
-from security import verify_password
+from schemas import AccountDelete, PasswordChange
+from security import hash_password, verify_password
 
 router = APIRouter()
 
 # Wrong passwords here are counted like on login, so an open session can't be used to guess forever
-delete_limiter = LoginLimiter()
+password_limiter = LoginLimiter()
+
+WRONG_PASSWORD = {403: {"description": "Wrong password"}, 429: {"description": "Too many wrong passwords"}}
+
+
+def confirm_password(user: User, password: str, request: Request) -> None:
+    """Refuses unless this is the user's password. For actions that an open phone alone must not be enough for."""
+    ip = request.client.host if request.client is not None else "unknown"
+    wait_seconds = password_limiter.start_attempt(user.email, ip)
+    if wait_seconds > 0:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many wrong passwords, try again later",
+            headers={"Retry-After": str(wait_seconds)},
+        )
+    # 403 and not 401: the user is logged in, only the password is wrong
+    if not verify_password(password, user.hashed_password):
+        raise HTTPException(status_code=403, detail="Wrong password")
+    password_limiter.login_succeeded(user.email, ip)
+
+
+@router.post("/me/password", status_code=204, responses=WRONG_PASSWORD)
+def change_password(
+    body: PasswordChange,
+    request: Request,
+    response: Response,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    confirm_password(user, body.current_password, request)
+    user.hashed_password = hash_password(body.new_password)
+    # Every other device is logged out: someone who knew the old password must not stay inside
+    user.token_version += 1
+    session.add(user)
+    session.commit()
+    set_login_cookie(response, user)
 
 
 def delete_user_data(session: Session, user_id: int) -> None:
@@ -57,11 +92,7 @@ def delete_user_data(session: Session, user_id: int) -> None:
         session.exec(statement)
 
 
-@router.post(
-    "/me/delete",
-    status_code=204,
-    responses={403: {"description": "Wrong password"}, 429: {"description": "Too many wrong passwords"}},
-)
+@router.post("/me/delete", status_code=204, responses=WRONG_PASSWORD)
 def delete_account(
     body: AccountDelete,
     request: Request,
@@ -69,18 +100,7 @@ def delete_account(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    ip = request.client.host if request.client is not None else "unknown"
-    wait_seconds = delete_limiter.start_attempt(user.email, ip)
-    if wait_seconds > 0:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many wrong passwords, try again later",
-            headers={"Retry-After": str(wait_seconds)},
-        )
-    # 403 and not 401: the user is logged in, only the password is wrong
-    if not verify_password(body.password, user.hashed_password):
-        raise HTTPException(status_code=403, detail="Wrong password")
-    delete_limiter.login_succeeded(user.email, ip)
+    confirm_password(user, body.password, request)
     try:
         delete_user_data(session, user.id)
         session.commit()
