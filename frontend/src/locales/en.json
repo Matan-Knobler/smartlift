@@ -156,12 +156,6 @@
   "thisWeek": "This week",
   "trainingDays_one": "training day",
   "trainingDays_other": "training days",
-  "comingSoon": "coming soon",
-  "navHome": "Home",
-  "navHistory": "History",
-  "navAdd": "Add a set",
-  "navProgress": "Progress",
-  "navNutrition": "Nutrition",
   "setsCount_one": "1 set",
   "setsCount_other": "{{count}} sets",
   "moreSets_one": "1 earlier set",
@@ -432,5 +426,11 @@
   "painLine_one": "{{area}}, in 1 workout",
   "painLine_other": "{{area}}, in {{count}} workouts",
   "joinSeesPain": "Which exercises hurt you",
-  "joinSeesPainHint": "Only while the injury is open"
+  "joinSeesPainHint": "Only while the injury is open",
+  "tabWorkout": "Workout",
+  "tabHistory": "History",
+  "tabProgram": "Program",
+  "tabGoals": "Goals",
+  "bottomNav": "Menu",
+  "navHistory": "History"
 }
