@@ -45,7 +45,8 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
   const load = useCallback(() => {
     request("/profile")
       .then((response) => response.json())
-      .then((profile) => setForm(toForm(profile)))
+      // A second answer never replaces what the user already typed
+      .then((profile) => setForm((current) => current ?? toForm(profile)))
       .catch(() => setLoadFailed(true))
   }, [request])
 

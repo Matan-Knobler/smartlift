@@ -136,7 +136,8 @@ function App() {
   const fetchLogin = useCallback(() => {
     apiFetch("/me")
       .then((response) => (response.ok ? response.json() : null))
-      .then((data) => setUser(data))
+      // The form can be sent before this answer arrives. Then the user who just logged in stays
+      .then((data) => setUser((current) => current ?? data))
       .catch(() => setServerDown(true))
       .finally(() => setCheckingLogin(false))
   }, [])
