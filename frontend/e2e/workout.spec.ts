@@ -134,4 +134,9 @@ test('a new set shows before the server answers, and goes away if saving fails',
 
   await expect(page.locator('.set-row')).toHaveCount(1)
   await expect(page.locator('.error')).toBeVisible()
+
+  // The first set of another exercise is on top at once too, not folded below the previous one
+  await chooseExercise(page, 'bench press')
+  await addSet(page, '40', '10')
+  await expect(page.locator('.set-group .set-row.pending')).toHaveCount(1)
 })

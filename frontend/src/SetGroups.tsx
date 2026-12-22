@@ -25,7 +25,13 @@ type SetGroupsProps = {
 // The exercise with the latest set first, so what you're doing now is always at the top.
 // A set added to an earlier exercise joins its card and brings it back up
 function latestFirst(list: WorkoutSet[]) {
-  return groupByExercise(list).sort(([, a], [, b]) => b[b.length - 1].id - a[a.length - 1].id)
+  // A set still on its way to the server has a negative id until it is saved, and it is the newest of all.
+  // Without this, the first set of a new exercise showed folded at the bottom until the answer came
+  const newest = (sets: WorkoutSet[]) => {
+    const { id } = sets[sets.length - 1]
+    return id < 0 ? Infinity : id
+  }
+  return groupByExercise(list).sort(([, a], [, b]) => (newest(a) === newest(b) ? 0 : newest(b) - newest(a)))
 }
 
 // One card per exercise. Only the current one is open; earlier ones fold into one line,
