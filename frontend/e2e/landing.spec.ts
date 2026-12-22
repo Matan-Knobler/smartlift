@@ -12,7 +12,7 @@ for (const page of [
     await expect(tab.locator('.plan small')).toHaveCount(2)
 
     await tab.locator('[data-area=lower_back]').click()
-    await expect(tab.locator('h1 span')).toHaveText(page.back)
+    await expect(tab.locator('.pain h2 span')).toHaveText(page.back)
     await expect(tab.locator('.plan li').first()).toContainText(page.instead)
     await expect(tab.locator('.areas [aria-pressed=true]')).toHaveCount(1)
     await tab.locator('[data-area=none]').click()
@@ -23,19 +23,16 @@ for (const page of [
     await tab.locator('[data-field=weight]').last().click()
     await tab.locator('#add-set').click()
     await expect(tab.locator('.sets .record')).toContainText(page.record)
-    await expect(tab.locator('[data-show=count]')).toHaveText('4')
+    await expect(tab.locator('[data-show=count]')).toHaveText('3')
     await expect(tab.locator('[data-show=rest]')).toHaveText(/1:(30|2\d)/)
     expect(failed).toEqual([])
   })
 }
 
-test('the sets and the plates are all there once they are scrolled to', async ({ page }) => {
+test('the plates are all there once they are scrolled to', async ({ page }) => {
   await page.goto('/welcome/')
-  await expect(page.locator('.wait')).toHaveCount(2)
-  for (const part of ['.log', '.week']) {
-    await page.locator(part).evaluate((element) => element.scrollIntoView({ block: 'center' }))
-    await expect(page.locator(`${part} li`).last()).toHaveCSS('opacity', '1')
-  }
+  await expect(page.locator('.wait')).toHaveCount(1)
+  await page.locator('.week').evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await expect(page.locator('.bar .on').last()).toHaveCSS('opacity', '1')
   await expect(page.locator('.wait')).toHaveCount(0)
 })

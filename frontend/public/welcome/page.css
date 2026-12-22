@@ -39,14 +39,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Pushes the links to the far side. Not on the logo: it reads left to right, so its own "end" is the wrong side in Hebrew */
 .top nav { display: flex; gap: inherit; margin-inline-start: auto; }
 
-/* The question comes first. The word that hurts is the only red on the page until it is changed */
+/* The last set comes first, next to a set that can be logged */
 .hero { padding: clamp(12px, 2.6vh, 32px) var(--side) clamp(40px, 6vh, 72px); }
 h1 { font-size: clamp(42px, 5.8vw, 84px); line-height: 1.02; letter-spacing: -0.03em; }
 h1 span { display: block; }
-h1 em { color: var(--pain); font-style: normal; }
-.hero__body { display: grid; gap: 30px clamp(40px, 7vw, 120px); margin-top: clamp(20px, 4vh, 44px); }
+h1 bdi { color: var(--record); }
+.pain h2 span { display: block; }
+.pain h2 em { color: var(--pain); font-style: normal; }
+.hero__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px clamp(40px, 7vw, 120px); margin-top: clamp(20px, 4vh, 44px); }
 .hero__text { display: grid; gap: 22px; justify-items: start; align-content: start; }
-@media (min-width: 960px) { .hero__body { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (min-width: 960px) { .hero__body { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
 
 /* What hurts: plain words in a line, like finishing a sentence */
 .areas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding-bottom: 10px; font-size: 20px; }
@@ -59,10 +61,8 @@ h1 em { color: var(--pain); font-style: normal; }
 
 .plan li { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; align-items: center; gap: 4px 22px; min-height: 96px; padding: 8px 0; border-top: 1px solid var(--line); }
 .plan li:last-child { border-bottom: 1px solid var(--line); }
-/* The library's photos come from many gyms. In one tint they look like one set */
 .shot { position: relative; grid-row: 1 / span 2; width: 124px; height: 80px; overflow: hidden; border-radius: 10px; background: #dbe7e4; }
-.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); mix-blend-mode: multiply; }
-.shot::after { content: ""; position: absolute; inset: 0; background: var(--ink); mix-blend-mode: lighten; }
+.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .plan strong { font-size: clamp(21px, 2.3vw, 31px); font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; }
 .plan strong:only-of-type:not(:has(+ small)) { grid-row: 1 / span 2; }
 .plan small { grid-column: 2; align-self: start; color: var(--pain); font-size: 16px; line-height: 1.3; }
@@ -76,11 +76,11 @@ h1 em { color: var(--pain); font-style: normal; }
 .fine { color: var(--muted); font-size: 16px; }
 .plan + .fine { padding-top: 16px; }
 
-/* Try it: one exercise from the workout screen, working */
-.try, .coach, .end { display: grid; gap: 36px clamp(40px, 7vw, 120px); align-items: center; padding: clamp(52px, 8vh, 88px) var(--side); }
-.try > div:first-child, .coach > div:first-child { display: grid; gap: 20px; }
+/* What hurts, then the coach */
+.pain, .coach, .end { display: grid; gap: 36px clamp(40px, 7vw, 120px); align-items: center; padding: clamp(52px, 8vh, 88px) var(--side); }
+.pain > div:first-child, .coach > div:first-child { display: grid; gap: 20px; }
 @media (min-width: 960px) {
-  .try { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .pain { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
   .coach { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 }
 .log { padding: clamp(18px, 2.4vw, 32px); border: 1px solid var(--line); border-radius: 28px; background: #fff; }
@@ -97,7 +97,7 @@ h1 em { color: var(--pain); font-style: normal; }
 .step output { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .step output small { font-size: 14px; font-weight: 400; color: var(--muted); }
 .log .cta { width: 100%; margin-top: 10px; }
-.sets { min-height: 204px; margin-top: 14px; }
+.sets { min-height: 153px; margin-top: 14px; }
 .sets li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; min-height: 51px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .sets li:last-child { border: 0; }
 .sets li span:first-child { color: var(--muted); }
@@ -121,13 +121,11 @@ h1 em { color: var(--pain); font-style: normal; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding: 16px var(--side) 40px; color: var(--muted); font-size: 16px; }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Scrolling: the page itself stands still. Only two things move, the ones that move in a gym: the sets are written
-   down one after the other, and the plates slide onto the bar from its open end. page.js adds and removes .wait,
-   so without JavaScript everything is simply there */
+/* Scrolling: the page itself stands still. Only the plates move, sliding onto the bar from its open end.
+   page.js adds and removes .wait, so without JavaScript everything is simply there */
 [dir="rtl"] { --open-end: -1; }
 [dir="ltr"] { --open-end: 1; }
-.sets li, .bar i { transition: opacity 450ms ease-out, transform 800ms var(--ease-out); transition-delay: calc(var(--order, 0) * 80ms); }
-.wait .sets li { opacity: 0; }
+.bar i { transition: opacity 450ms ease-out, transform 800ms var(--ease-out); transition-delay: calc(var(--order, 0) * 80ms); }
 /* The plates wait outside the page, which must not make it scroll sideways */
 .coach { overflow-x: clip; }
 .wait .bar .on { opacity: 0; transform: translateX(calc(var(--open-end) * 90px)); }
@@ -136,7 +134,7 @@ h1 em { color: var(--pain); font-style: normal; }
   .top { min-height: 64px; }
   .top nav .wide { display: none; }
   .hero__text .cta { width: 100%; }
-  [lang="he"] h1 { font-size: 11.4vw; }
+  [lang="he"] h1 { font-size: 8.8vw; }
   /* The question gets its own line, so the answers fit in one */
   .areas { justify-content: space-between; gap: 0 8px; }
   .areas b { flex-basis: 100%; }
@@ -144,6 +142,7 @@ h1 em { color: var(--pain); font-style: normal; }
   .shot { width: 92px; height: 66px; }
   .plan .count { font-size: 17px; }
   .week li { grid-template-columns: minmax(0, 1fr) 176px; gap: 8px; font-size: 16px; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
   .step { grid-template-columns: 52px 1fr 52px; }
   .step button { width: 44px; height: 44px; }
   .step output { font-size: 19px; }
@@ -152,5 +151,5 @@ h1 em { color: var(--pain); font-style: normal; }
   html { scroll-behavior: auto; }
   .plan .fresh > *, .sets .fresh { animation: none; }
   .plan .fresh .shot img + img { animation: none; opacity: 0; }
-  .cta, .areas button, .step button, .sets li, .bar i { transition: none; }
+  .cta, .areas button, .step button, .bar i { transition: none; }
 }
