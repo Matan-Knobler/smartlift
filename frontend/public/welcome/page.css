@@ -128,6 +128,8 @@ h1 em { color: var(--pain); font-style: normal; }
 [dir="ltr"] { --open-end: 1; }
 .sets li, .bar i { transition: opacity 450ms ease-out, transform 800ms var(--ease-out); transition-delay: calc(var(--order, 0) * 80ms); }
 .wait .sets li { opacity: 0; }
+/* The plates wait outside the page, which must not make it scroll sideways */
+.coach { overflow-x: clip; }
 .wait .bar .on { opacity: 0; transform: translateX(calc(var(--open-end) * 90px)); }
 
 @media (max-width: 639px) {
