@@ -28,14 +28,47 @@
 </header>
 
 <main id="top">
-  <section class="hero">
-    <h1><span aria-live="polite">Sore <em>shoulder</em>?</span> You can still train.</h1>
+  <section class="hero" id="workout">
+    <h1><span>Last time: <bdi>90 kg</bdi>.</span> Today?</h1>
     <div class="hero__body">
       <div class="hero__text">
-        <p class="lead">SmartLift is a free workout log for the gym. Mark what hurts, and instead of an exercise that loads it you are offered another one.</p>
+        <p class="lead">SmartLift is a free workout log for the gym. It remembers every set and marks a new record.</p>
         <a class="cta" href="/?auth=signup">Sign up free</a>
         <p class="fine">Nothing to download, no credit card.</p>
       </div>
+    <div class="log">
+      <h3>Romanian Deadlift</h3>
+      <dl>
+        <div><dt>Volume</dt><dd><span data-show="volume">1,240</span> <small>kg</small></dd></div>
+        <div><dt>Sets</dt><dd data-show="count">2</dd></div>
+        <div><dt>Rest</dt><dd data-show="rest">0:00</dd></div>
+      </dl>
+      <div class="steps">
+        <div class="step">
+          <button type="button" data-field="weight" data-change="-2.5" aria-label="weight: less">−</button>
+          <output><span data-show="weight">90</span> <small>kg</small></output>
+          <button type="button" data-field="weight" data-change="2.5" aria-label="weight: more">+</button>
+        </div>
+        <div class="step">
+          <button type="button" data-field="reps" data-change="-1" aria-label="reps: less">−</button>
+          <output><span data-show="reps">6</span> <small>reps</small></output>
+          <button type="button" data-field="reps" data-change="1" aria-label="reps: more">+</button>
+        </div>
+      </div>
+      <button type="button" class="cta" id="add-set">Add set</button>
+      <ol class="sets" aria-live="polite">
+        <li><span>1</span><span>10 reps</span><b>60 kg</b></li>
+        <li><span>2</span><span>8 reps</span><b>80 kg</b></li>
+      </ol>
+    </div>
+    </div>
+  </section>
+
+  <section class="pain">
+    <div>
+      <h2><span aria-live="polite">Sore <em>shoulder</em>?</span> You can still train.</h2>
+      <p class="lead">Mark what hurts, and instead of an exercise that loads it you are offered another one.</p>
+    </div>
       <div>
         <div class="areas" role="group" aria-label="What hurts today?">
           <b>What hurts today?</b>
@@ -71,40 +104,6 @@
         </ol>
         <p class="fine">Real swaps from the app, and you choose. Not medical advice: if the pain goes on, see a doctor.</p>
       </div>
-    </div>
-  </section>
-
-  <section class="try" id="workout">
-    <div>
-      <h2>Now log a set.</h2>
-      <p class="lead">The weight and reps of the last set are already there. The rest timer starts by itself, and a record is marked the moment it happens.</p>
-    </div>
-    <div class="log">
-      <h3>Romanian Deadlift</h3>
-      <dl>
-        <div><dt>Volume</dt><dd><span data-show="volume">1,780</span> <small>kg</small></dd></div>
-        <div><dt>Sets</dt><dd data-show="count">3</dd></div>
-        <div><dt>Rest</dt><dd data-show="rest">0:00</dd></div>
-      </dl>
-      <div class="steps">
-        <div class="step">
-          <button type="button" data-field="weight" data-change="-2.5" aria-label="weight: less">−</button>
-          <output><span data-show="weight">90</span> <small>kg</small></output>
-          <button type="button" data-field="weight" data-change="2.5" aria-label="weight: more">+</button>
-        </div>
-        <div class="step">
-          <button type="button" data-field="reps" data-change="-1" aria-label="reps: less">−</button>
-          <output><span data-show="reps">6</span> <small>reps</small></output>
-          <button type="button" data-field="reps" data-change="1" aria-label="reps: more">+</button>
-        </div>
-      </div>
-      <button type="button" class="cta" id="add-set">Add set</button>
-      <ol class="sets" aria-live="polite">
-        <li><span>1</span><span>10 reps</span><b>60 kg</b></li>
-        <li><span>2</span><span>8 reps</span><b>80 kg</b></li>
-        <li><span>3</span><span>6 reps</span><b>90 kg</b></li>
-      </ol>
-    </div>
   </section>
 
   <section class="coach" id="coach">

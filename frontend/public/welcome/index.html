@@ -28,14 +28,47 @@
 </header>
 
 <main id="top">
-  <section class="hero">
-    <h1><span aria-live="polite">כואבת לך <em>הכתף</em>?</span> יש לך אימון.</h1>
+  <section class="hero" id="workout">
+    <h1><span>בפעם הקודמת: <bdi>90 ק״ג</bdi>.</span> והיום?</h1>
     <div class="hero__body">
       <div class="hero__text">
-        <p class="lead">SmartLift הוא יומן אימונים חינמי לחדר הכושר. סמן מה כואב, ובמקום תרגיל שמעמיס שם תקבל הצעה לתרגיל אחר.</p>
+        <p class="lead">SmartLift הוא יומן אימונים חינמי לחדר הכושר. הוא זוכר כל סט ומסמן כשאתה שובר שיא.</p>
         <a class="cta" href="/?auth=signup">פתח חשבון חינם</a>
         <p class="fine">בלי להוריד אפליקציה, ובלי כרטיס אשראי.</p>
       </div>
+    <div class="log">
+      <h3>דדליפט רומני</h3>
+      <dl>
+        <div><dt>נפח</dt><dd><span data-show="volume">1,240</span> <small>ק״ג</small></dd></div>
+        <div><dt>סטים</dt><dd data-show="count">2</dd></div>
+        <div><dt>מנוחה</dt><dd data-show="rest">0:00</dd></div>
+      </dl>
+      <div class="steps">
+        <div class="step">
+          <button type="button" data-field="weight" data-change="-2.5" aria-label="משקל: פחות">−</button>
+          <output><span data-show="weight">90</span> <small>ק״ג</small></output>
+          <button type="button" data-field="weight" data-change="2.5" aria-label="משקל: יותר">+</button>
+        </div>
+        <div class="step">
+          <button type="button" data-field="reps" data-change="-1" aria-label="חזרות: פחות">−</button>
+          <output><span data-show="reps">6</span> <small>חזרות</small></output>
+          <button type="button" data-field="reps" data-change="1" aria-label="חזרות: יותר">+</button>
+        </div>
+      </div>
+      <button type="button" class="cta" id="add-set">הוסף סט</button>
+      <ol class="sets" aria-live="polite">
+        <li><span>1</span><span>10 חזרות</span><b>60 ק״ג</b></li>
+        <li><span>2</span><span>8 חזרות</span><b>80 ק״ג</b></li>
+      </ol>
+    </div>
+    </div>
+  </section>
+
+  <section class="pain">
+    <div>
+      <h2><span aria-live="polite">כואבת לך <em>הכתף</em>?</span> יש לך אימון.</h2>
+      <p class="lead">סמן מה כואב, ובמקום תרגיל שמעמיס שם תקבל הצעה לתרגיל אחר.</p>
+    </div>
       <div>
         <div class="areas" role="group" aria-label="מה כואב היום?">
           <b>מה כואב היום?</b>
@@ -71,40 +104,6 @@
         </ol>
         <p class="fine">החלפות אמיתיות מהאפליקציה, ואתה בוחר. לא ייעוץ רפואי: אם הכאב נמשך, כדאי להתייעץ עם רופא.</p>
       </div>
-    </div>
-  </section>
-
-  <section class="try" id="workout">
-    <div>
-      <h2>עכשיו תרשום סט.</h2>
-      <p class="lead">המשקל והחזרות מהסט הקודם כבר שם. המנוחה מתחילה לבד, ושיא מסומן ברגע שהוא קורה.</p>
-    </div>
-    <div class="log">
-      <h3>דדליפט רומני</h3>
-      <dl>
-        <div><dt>נפח</dt><dd><span data-show="volume">1,780</span> <small>ק״ג</small></dd></div>
-        <div><dt>סטים</dt><dd data-show="count">3</dd></div>
-        <div><dt>מנוחה</dt><dd data-show="rest">0:00</dd></div>
-      </dl>
-      <div class="steps">
-        <div class="step">
-          <button type="button" data-field="weight" data-change="-2.5" aria-label="משקל: פחות">−</button>
-          <output><span data-show="weight">90</span> <small>ק״ג</small></output>
-          <button type="button" data-field="weight" data-change="2.5" aria-label="משקל: יותר">+</button>
-        </div>
-        <div class="step">
-          <button type="button" data-field="reps" data-change="-1" aria-label="חזרות: פחות">−</button>
-          <output><span data-show="reps">6</span> <small>חזרות</small></output>
-          <button type="button" data-field="reps" data-change="1" aria-label="חזרות: יותר">+</button>
-        </div>
-      </div>
-      <button type="button" class="cta" id="add-set">הוסף סט</button>
-      <ol class="sets" aria-live="polite">
-        <li><span>1</span><span>10 חזרות</span><b>60 ק״ג</b></li>
-        <li><span>2</span><span>8 חזרות</span><b>80 ק״ג</b></li>
-        <li><span>3</span><span>6 חזרות</span><b>90 ק״ג</b></li>
-      </ol>
-    </div>
   </section>
 
   <section class="coach" id="coach">

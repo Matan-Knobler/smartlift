@@ -3,10 +3,10 @@
 
 const data = JSON.parse(document.getElementById('page-data').textContent)
 
-// 1. What hurts: the headline and the plan change around it.
+// 1. What hurts: the question and the plan change around it.
 // The swaps are ones the app itself offers for these exercises
 const plan = document.querySelector('.plan')
-const question = document.querySelector('h1 span')
+const question = document.querySelector('.pain h2 span')
 const areaButtons = document.querySelectorAll('.areas button')
 
 function planRow(planned, swap, turn) {
@@ -34,8 +34,10 @@ areaButtons.forEach((button) => button.addEventListener('click', () => showArea(
 
 // 2. Logging a set: the numbers stay for the next one, the rest timer starts by itself, and a record is marked
 const REST_SECONDS = 90
-const set = { weight: 90, reps: 6 }
-const sets = [{ weight: 60, reps: 10 }, { weight: 80, reps: 8 }, { weight: 90, reps: 6 }]
+// The headline's number: a set heavier than this one is a record
+const LAST_TIME = 90
+const set = { weight: LAST_TIME, reps: 6 }
+const sets = [{ weight: 60, reps: 10 }, { weight: 80, reps: 8 }]
 let restTimer
 
 const show = (name, text) => { document.querySelector(`[data-show="${name}"]`).textContent = text }
@@ -67,20 +69,20 @@ document.querySelectorAll('.step button').forEach((button) => button.addEventLis
 }))
 
 document.getElementById('add-set').addEventListener('click', () => {
-  const record = set.weight > Math.max(...sets.map((one) => one.weight))
+  const record = set.weight > Math.max(LAST_TIME, ...sets.map((one) => one.weight))
   sets.push({ ...set })
   const row = document.createElement('li')
   row.className = record ? 'fresh record' : 'fresh'
   row.innerHTML = `<span>${sets.length}</span><span>${set.reps} ${data.reps}${record ? `, ${data.record}` : ''}</span><b>${set.weight} ${data.kg}</b>`
   const list = document.querySelector('.sets')
   list.append(row)
-  // Only the last four, so the page below doesn't move
-  while (list.children.length > 4) list.firstElementChild.remove()
+  // Only the last three, so the page below doesn't move
+  while (list.children.length > 3) list.firstElementChild.remove()
   showNumbers()
   startRest()
 })
 
-// 3. Scrolling: the sets and the plates move into place the first time they are reached. What is already on the screen
+// 3. Scrolling: the plates move into place the first time they are reached. What is already on the screen
 // never waits, and someone who asked their device for less motion gets the page as it is
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const observer = new IntersectionObserver((entries) => {
@@ -90,9 +92,9 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     }
   }, { threshold: 0.4 })
 
-  document.querySelectorAll('.log, .week').forEach((part) => {
+  document.querySelectorAll('.week').forEach((part) => {
     if (part.getBoundingClientRect().top < innerHeight) return
-    part.querySelectorAll('.sets li, .bar i').forEach((one) => one.style.setProperty('--order', [...one.parentElement.children].indexOf(one)))
+    part.querySelectorAll('.bar i').forEach((one) => one.style.setProperty('--order', [...one.parentElement.children].indexOf(one)))
     part.classList.add('wait')
     observer.observe(part)
   })
