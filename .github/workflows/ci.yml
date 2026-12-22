@@ -27,6 +27,15 @@ jobs:
       SECRET_KEY: ci-test-key-not-used-anywhere-else
       # The test client talks plain http, so the login cookie can't be HTTPS-only here
       COOKIE_SECURE: "false"
+    services:
+      postgres:
+        # The same version as in the cloud
+        image: postgres:18
+        env:
+          # No password: it lives only for this run, and nothing outside can connect
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -40,6 +49,11 @@ jobs:
       - run: python -m pytest
       # Builds a fresh database from the migrations, then fails if a model changed without a migration
       - run: python -m alembic upgrade head && python -m alembic check
+      # The same on PostgreSQL, the database in the cloud, where a wrong column type shows and SQLite hides it.
+      # Down to the first version and up again, so a migration that can't be undone fails here too
+      - run: python -m alembic upgrade head && python -m alembic check && python -m alembic downgrade base && python -m alembic upgrade head
+        env:
+          DATABASE_URL: postgresql://postgres@localhost:5432/postgres
 
   frontend:
     runs-on: ubuntu-latest
