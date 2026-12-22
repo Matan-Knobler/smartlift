@@ -27,7 +27,7 @@ Live: https://smartlift-vt9d.onrender.com (free hosting, so the first load can t
 
 ### Delivery
 
-- GitHub Actions runs on every pull request: backend tests, a check that the migrations match the models, frontend lint and build
+- GitHub Actions runs on every pull request: backend tests, browser tests, a check that the migrations match the models, frontend lint and build
 - Merging to `main` deploys to Render, and the server applies new database migrations when it starts
 - The Render setup is written down in [render.yaml](render.yaml), and secrets live only in environment variables
 
@@ -41,7 +41,7 @@ Live: https://smartlift-vt9d.onrender.com (free hosting, so the first load can t
 
 ## What's next
 
-Filtering plans around injuries, swapping exercises, nutrition targets, and counting reps and bar speed with the phone's motion sensors.
+Filtering plans around injuries, swapping exercises, nutrition targets, and measuring reps and bar speed by filming the bar with the phone's camera.
 
 ## Running it locally
 
