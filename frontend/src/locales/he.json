@@ -47,7 +47,7 @@
     "signUpButton": "יצירת חשבון",
     "signUpAgree": "בהרשמה אתה מאשר שקראת את <a>דף הפרטיות</a> ושאתה בן 14 ומעלה.",
     "privacyLink": "דף הפרטיות",
-    "privacyUrl": "/privacy/index.html",
+    "privacyUrl": "/privacy/",
     "roleTrainee": "מתאמן",
     "roleCoach": "מאמן",
     "signUpError": "לא הצלחנו לרשום אותך. בדוק את האימייל, והשתמש בסיסמה של 8 תווים לפחות.",
