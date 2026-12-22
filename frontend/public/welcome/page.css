@@ -77,7 +77,8 @@ h1 em { color: var(--pain); font-style: normal; }
 .plan + .fine { padding-top: 16px; }
 
 /* Try it: one exercise from the workout screen, working */
-.band { background: var(--band); }
+/* The color fades in and out, so scrolling never crosses a hard line */
+.band { background: linear-gradient(var(--bg), var(--band) 140px calc(100% - 140px), var(--bg)); }
 .try, .coach, .end { display: grid; gap: 36px clamp(40px, 7vw, 120px); align-items: center; padding: clamp(64px, 11vh, 128px) var(--side); }
 .try > div:first-child, .coach > div:first-child { display: grid; gap: 20px; }
 @media (min-width: 960px) {
@@ -125,6 +126,17 @@ h1 em { color: var(--pain); font-style: normal; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding: 16px var(--side) 40px; color: var(--muted); font-size: 16px; }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; }
 
+/* Scrolling: what is still below the screen waits, and settles in when it is reached (page.js adds and removes .wait).
+   Without JavaScript nothing waits, so nothing can stay hidden */
+.reveal { transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); }
+.reveal + .reveal { transition-delay: 90ms; }
+.reveal.wait { opacity: 0; transform: translateY(28px); }
+/* The plates slide onto the bar from its open end, one day after the other */
+[dir="rtl"] { --open-end: -1; }
+[dir="ltr"] { --open-end: 1; }
+.bar i { transition: opacity 500ms ease-out, transform 800ms var(--ease-out); transition-delay: calc(200ms + var(--day-order, 0) * 70ms); }
+.wait .bar .on { opacity: 0; transform: translateX(calc(var(--open-end) * 90px)); }
+
 @media (max-width: 639px) {
   .top { min-height: 64px; }
   .top nav .wide { display: none; }
@@ -145,5 +157,5 @@ h1 em { color: var(--pain); font-style: normal; }
   html { scroll-behavior: auto; }
   .plan .fresh > *, .sets .fresh { animation: none; }
   .plan .fresh .shot img + img { animation: none; opacity: 0; }
-  .cta, .areas button, .step button { transition: none; }
+  .cta, .areas button, .step button, .reveal, .bar i { transition: none; }
 }

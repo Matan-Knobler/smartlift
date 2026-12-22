@@ -1,4 +1,4 @@
-// The two things a visitor can try on the landing page. The texts come from the page itself, so this file
+// The two things a visitor can try on the landing page, and how it scrolls. The texts come from the page itself, so this file
 // is the same for Hebrew and English. Without JavaScript the page still shows the shoulder example
 
 const data = JSON.parse(document.getElementById('page-data').textContent)
@@ -79,6 +79,26 @@ document.getElementById('add-set').addEventListener('click', () => {
   showNumbers()
   startRest()
 })
+
+// 3. Scrolling: each part settles in the first time it is reached. What is already on the screen never waits,
+// and someone who asked their device for less motion gets the page as it is
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('.bar i').forEach((day) => day.style.setProperty('--day-order', [...day.parentElement.children].indexOf(day)))
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      entry.target.classList.remove('wait')
+      observer.unobserve(entry.target)
+    }
+  })
+
+  document.querySelectorAll('.try > *, .coach > *, .end > *').forEach((part) => {
+    if (part.getBoundingClientRect().top < innerHeight) return
+    part.classList.add('reveal', 'wait')
+    observer.observe(part)
+  })
+}
 
 // The language link: the app reads the same saved choice, so it opens in that language too
 document.querySelectorAll('[data-lang]').forEach((link) => link.addEventListener('click', () => {
