@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { readStored, writeStored } from './storage'
 
 // Rest between sets: always 90 seconds. +15 and -15 only change the rest that is running now,
 // and never push it past 10 minutes
@@ -10,7 +11,7 @@ const REST_ENDS_KEY = "restEndsAt"
 
 // The saved end time, but only if it is still ahead and no further away than the longest rest
 function savedEndsAt(): number | null {
-  const saved = Number(localStorage.getItem(REST_ENDS_KEY))
+  const saved = Number(readStored(REST_ENDS_KEY))
   const now = Date.now()
   return saved > now && saved <= now + MAX_REST_SECONDS * 1000 ? saved : null
 }
@@ -18,9 +19,9 @@ function savedEndsAt(): number | null {
 // Saves the end time, or forgets it when there is no rest
 function saveEndsAt(value: number | null) {
   if (value === null) {
-    localStorage.removeItem(REST_ENDS_KEY)
+    writeStored(REST_ENDS_KEY, null)
   } else {
-    localStorage.setItem(REST_ENDS_KEY, String(value))
+    writeStored(REST_ENDS_KEY, String(value))
   }
 }
 

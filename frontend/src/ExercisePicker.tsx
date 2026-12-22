@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
 import Thumb from './Thumb'
+import { useBackStep } from './useBackStep'
 import type { Exercise } from './types'
 
 // The photo on each area card: a well-known exercise of that area, from the library
@@ -34,6 +35,13 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
   const [equipment, setEquipment] = useState<string | null>(null)
   // The exercise whose details screen is open. null means the list is showing
   const [viewing, setViewing] = useState<Exercise | null>(null)
+
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  // The browser's own dialog, so the keyboard stays inside while the screen under it is covered
+  useEffect(() => {
+    dialog.current?.showModal()
+  }, [])
 
   const showAreas = area === null && query === ""
   const search = query.trim().toLowerCase()
@@ -72,14 +80,23 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     }
   }
 
+  function stepBack() {
+    if (viewing) setViewing(null)
+    else handleBack()
+  }
+
+  useBackStep(1 + Number(!showAreas) + Number(viewing !== null), stepBack)
+
   function countIn(item: Area) {
     return exercises.filter((exercise) => inArea(exercise, item)).length
   }
 
   return (
     // Covers the whole screen, so the half-filled form underneath stays as it was
-    <div className="picker">
-      <div className="picker-top">
+    <dialog ref={dialog} className="picker" aria-label={t("pickerTitle")}
+      // Escape goes one step back, like the button, instead of closing everything
+      onCancel={(event) => { event.preventDefault(); stepBack() }}>
+      <div className="picker-top" inert={viewing !== null}>
         <div className="picker-header">
           {/* The word next to the icon, so nobody has to guess what the button does */}
           <button className="nav-button" onClick={handleBack}>
@@ -112,7 +129,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           aria-label={area ? t("searchIn", { area: t(`area_${area.key}`) }) : t("searchAll")}
         />
       </div>
-      <div className="picker-content">
+      <div className="picker-content" inert={viewing !== null}>
         {area && (
           <div className="chips">
             <button
@@ -200,7 +217,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           onBack={() => setViewing(null)}
         />
       )}
-    </div>
+    </dialog>
   )
 }
 

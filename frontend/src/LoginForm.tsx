@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
+import { problemKey } from './problem'
 import type { User } from './types'
 
 type LoginFormProps = {
@@ -12,7 +13,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
   const { t } = useTranslation()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [failed, setFailed] = useState(false)
+  // A translation key, or null while there is nothing to report
+  const [error, setError] = useState<string | null>(null)
   // Minutes until the server accepts a login again, after too many wrong passwords. null when not locked
   const [lockedMinutes, setLockedMinutes] = useState<number | null>(null)
   // True while the server checks the password, which is slow on purpose
@@ -22,7 +24,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
     // A form reloads the page on submit by default, which would wipe the app's state
     event.preventDefault()
     setSending(true)
-    setFailed(false)
+    setError(null)
     setLockedMinutes(null)
     apiFetch("/login", {
       method: "POST",
@@ -35,15 +37,15 @@ function LoginForm({ onLogin }: LoginFormProps) {
         if (response.status === 429) {
           const seconds = Number(response.headers.get("Retry-After"))
           setLockedMinutes(Math.max(1, Math.ceil(seconds / 60)))
-          throw new Error()
+          throw new Error("429")
         }
         if (!response.ok) {
-          throw new Error()
+          throw new Error(String(response.status))
         }
         return response.json()
       })
       .then((user) => onLogin(user))
-      .catch(() => setFailed(true))
+      .catch((caught: Error) => setError(problemKey(caught, "loginError")))
       .finally(() => setSending(false))
   }
 
@@ -51,9 +53,9 @@ function LoginForm({ onLogin }: LoginFormProps) {
     // A real form, so Enter submits and password managers recognise it
     <form className="login-form" onSubmit={handleSubmit}>
       <h2>{t("loginTitle")}</h2>
-      {failed && (
+      {error && (
         <p className="error">
-          {lockedMinutes === null ? t("loginError") : t("tooManyLogins", { count: lockedMinutes })}
+          {lockedMinutes === null ? t(error) : t("tooManyLogins", { count: lockedMinutes })}
         </p>
       )}
       {/* Email and password are always typed left to right, even in Hebrew */}

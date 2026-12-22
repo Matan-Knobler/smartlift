@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { describeSet, describeTotals } from './describeSet'
+import { groupByExercise } from './groupByExercise'
 import { CHECK, TROPHY } from './icons'
 import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
@@ -24,15 +25,6 @@ type DayViewProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   // Sends a note about one exercise of one workout. Only a coach's view has it
   onNote?: (text: string, clientId: string, workoutId: number, exerciseId: number) => Promise<unknown>
-}
-
-// The sets of one workout, each exercise with its sets, in the order the trainee did them
-function groupByExercise(sets: TraineeSet[]) {
-  const groups = new Map<number, TraineeSet[]>()
-  for (const set of sets) {
-    groups.set(set.exercise_id, [...(groups.get(set.exercise_id) ?? []), set])
-  }
-  return [...groups.entries()]
 }
 
 // The heaviest set, and for equal weights the one with more reps
