@@ -37,6 +37,8 @@ function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false
           inputMode={wholeNumbers ? "numeric" : "decimal"}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          // Selects the whole number, so typing 60 replaces 22.5 instead of adding to it
+          onFocus={(event) => event.target.select()}
           placeholder="0"
           aria-label={label}
         />

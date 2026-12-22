@@ -816,17 +816,25 @@ button:disabled {
      max-width keeps it in the card in browsers without field-sizing (room for 102.5) */
   width: auto;
   field-sizing: content;
-  min-width: 1ch;
+  min-width: 2ch;
   max-width: 5ch;
   min-height: 0;
-  padding: 0;
+  padding: 0 8px;
   font-size: 44px;
   font-weight: 600;
   text-align: center;
-  background: transparent;
-  border: none;
+  /* A visible box, so it is clear the number can be typed, not only changed with - and + */
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   /* Hides the browser's tiny arrows; our buttons replace them */
   appearance: textfield;
+}
+
+.stepper-input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .stepper-input::-webkit-outer-spin-button,
@@ -2747,3 +2755,11 @@ input:focus-visible {
 
 /* Floats above the screen, so it moves nothing when it comes and goes */
 .server-waking { position: fixed; top: 12px; inset-inline: 16px; z-index: 30; max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgb(6 40 46 / 0.25); text-align: center; }
+
+/* The gym word that found an exercise whose shown name doesn't contain it */
+.picker-option-found {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
