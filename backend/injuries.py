@@ -8,6 +8,7 @@ from sqlmodel import Session, col, select
 
 from auth import get_current_user
 from database import MAX_ID, get_session
+from limits import INJURIES_PER_DAY, check_daily_limit
 from models import Injury, User
 from schemas import InjuryCreate, InjuryPublic
 
@@ -20,6 +21,7 @@ def mark_injury(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
+    check_daily_limit(session, Injury, Injury.user_id == user.id, limit=INJURIES_PER_DAY, saved_at=Injury.started_at)
     injury = Injury(user_id=user.id, area=request.area, started_at=datetime.now(timezone.utc))
     session.add(injury)
     try:

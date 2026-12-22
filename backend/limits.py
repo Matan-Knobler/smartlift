@@ -7,25 +7,41 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 from sqlmodel import Session, func, select
 
+from models import User
+
 # The biggest real request, a plan of 7 days with 10 exercises each, is about 15 KB
 MAX_BODY_BYTES = 64 * 1024
 
 # Far more than a person ever needs in one day, far less than a script would send
 PROGRAM_SAVES_PER_DAY = 50
 NOTES_PER_DAY = 200
+SETS_PER_DAY = 500
+INJURIES_PER_DAY = 50
+LINK_REQUESTS_PER_DAY = 20
+# For the whole site: far more than this small site gets, and a script that opens accounts stops here
+SIGN_UPS_PER_HOUR = 60
 
 
-def check_daily_limit(session: Session, model, *conditions, limit: int) -> None:
+def count_since(session: Session, model, saved_at, ago: timedelta, *conditions) -> int:
+    since = datetime.now(timezone.utc) - ago
+    return session.exec(select(func.count()).select_from(model).where(saved_at >= since, *conditions)).one()
+
+
+def check_daily_limit(session: Session, model, *conditions, limit: int, saved_at=None) -> None:
     """Refuses with 429 when the rows matching the conditions, saved in the last 24 hours, reached the limit.
+    saved_at: the column that says when, if it isn't created_at.
 
     It counts rows that are already in the database, so there is nothing to keep in memory,
     and a restart of the server doesn't reset it."""
-    since = datetime.now(timezone.utc) - timedelta(days=1)
-    saved = session.exec(
-        select(func.count()).select_from(model).where(model.created_at >= since, *conditions)
-    ).one()
+    saved = count_since(session, model, model.created_at if saved_at is None else saved_at, timedelta(days=1), *conditions)
     if saved >= limit:
         raise HTTPException(status_code=429, detail="Daily limit reached, try again tomorrow")
+
+
+def check_sign_ups(session: Session) -> None:
+    """Refuses with 429 when the whole site had too many new accounts in the last hour."""
+    if count_since(session, User, User.created_at, timedelta(hours=1)) >= SIGN_UPS_PER_HOUR:
+        raise HTTPException(status_code=429, detail="Too many new accounts right now, try again later")
 
 
 class BodySizeLimit:

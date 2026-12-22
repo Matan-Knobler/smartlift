@@ -15,17 +15,19 @@ from auth import get_current_user
 from coaching import get_coached_trainee, require_role
 from database import MAX_ID, get_session
 from limits import PROGRAM_SAVES_PER_DAY, check_daily_limit
-from models import CoachLink, Exercise, ExerciseSwap, Injury, Program, ProgramDay, ProgramExercise, User, WorkoutSet
+from models import CoachLink, Exercise, ExerciseSwap, Injury, Program, ProgramDay, ProgramExercise, User, Workout, WorkoutSet
 from schemas import (
+    DayDone,
     InjuryMark,
     PainReport,
     ProgramDayPublic,
     ProgramExercisePublic,
     ProgramIn,
-    ProgramProgress,
     ProgramPublic,
     SwapIn,
+    WorkoutPlanIn,
 )
+from workouts import get_own_workout
 
 router = APIRouter()
 
@@ -168,8 +170,39 @@ def active_swaps(session: Session, trainee_id: int, blocked: dict[int, list[str]
     }
 
 
+def finished_exercises(items: list[ProgramExercisePublic], logged: dict[int, int], marked: list[int]) -> int:
+    """How many exercises of a day are done: all the planned sets were logged, or the trainee marked it by hand.
+
+    An exercise that appears twice in the day fills its first place before the second."""
+    left = dict(logged)
+    finished = 0
+    for position, item in enumerate(items):
+        needed = item.sets
+        # Sets of the exercise done instead of it count as well
+        for exercise_id in (item.exercise_id, item.swap_exercise_id):
+            used = min(needed, left.get(exercise_id, 0))
+            left[exercise_id] = left.get(exercise_id, 0) - used
+            needed -= used
+        finished += needed == 0 or position in marked
+    return finished
+
+
+def last_workouts(session: Session, day_ids: list[int]) -> dict[int, tuple[Workout, dict[int, int]]]:
+    """For each of these days, the newest workout that followed it, and how many sets of each exercise it had."""
+    newest = select(func.max(Workout.id)).where(col(Workout.program_day_id).in_(day_ids)).group_by(col(Workout.program_day_id))
+    workouts = session.exec(select(Workout).where(col(Workout.id).in_(newest))).all()
+    logged = defaultdict(dict)
+    for workout_id, exercise_id, count in session.exec(
+        select(WorkoutSet.workout_id, WorkoutSet.exercise_id, func.count())
+        .where(col(WorkoutSet.workout_id).in_([workout.id for workout in workouts]), col(WorkoutSet.warmup).is_(False))
+        .group_by(col(WorkoutSet.workout_id), col(WorkoutSet.exercise_id))
+    ):
+        logged[workout_id][exercise_id] = count
+    return {workout.program_day_id: (workout, logged[workout.id]) for workout in workouts}
+
+
 def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
-    """Adds the days and exercises to these plans, all of one trainee, and marks what an injury blocks.
+    """Adds the days and exercises to these plans, all of one trainee, what an injury blocks and when each day was last done.
     A fixed number of queries, however many plans or days."""
     if not programs:
         return []
@@ -191,9 +224,15 @@ def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
         public.blocked_by = blocked.get(item.exercise_id, [])
         public.swap_exercise_id = swaps.get(item.exercise_id)
         items_of_day[item.day_id].append(public)
+    last = last_workouts(session, [day.id for day in days])
     days_of_program = defaultdict(list)
     for day in days:
-        days_of_program[day.program_id].append(ProgramDayPublic(name=day.name, exercises=items_of_day[day.id]))
+        public = ProgramDayPublic(id=day.id, name=day.name, exercises=items_of_day[day.id])
+        if day.id in last:
+            workout, logged = last[day.id]
+            done = finished_exercises(public.exercises, logged, workout.marked_done)
+            public.last = DayDone(workout_id=workout.id, started_at=workout.started_at, done=done)
+        days_of_program[day.program_id].append(public)
     return [
         ProgramPublic(
             id=program.id,
@@ -204,22 +243,6 @@ def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
         )
         for program in programs
     ]
-
-
-def count_done(session: Session, trainee_id: int, programs: list[Program]) -> list[ProgramProgress]:
-    """For each plan: how many sets of each exercise the trainee logged since the plan was saved.
-
-    One query per plan (a trainee has two at most). The screen compares this with the sets the
-    plan asks for, so the server does not decide what "done" means."""
-    result = []
-    for program in programs:
-        rows = session.exec(
-            select(WorkoutSet.exercise_id, func.count())
-            .where(WorkoutSet.user_id == trainee_id, WorkoutSet.created_at >= program.created_at)
-            .group_by(col(WorkoutSet.exercise_id))
-        ).all()
-        result.append(ProgramProgress(program_id=program.id, done={exercise_id: n for exercise_id, n in rows}))
-    return result
 
 
 # The coach's side: only for a trainee this coach is linked to, like everything under /trainees
@@ -249,23 +272,6 @@ def read_trainee_program(
         )
     ).first()
     return fill_in(session, [program])[0] if program else None
-
-
-@router.get("/trainees/{trainee_id}/programs/current/progress", response_model=list[ProgramProgress])
-def read_trainee_progress(
-    trainee: User = Depends(get_coached_trainee),
-    coach: User = Depends(require_role("coach")),
-    session: Session = Depends(get_session),
-):
-    """How far the trainee is in the plan this coach sent. Empty when there is no plan yet."""
-    program = session.exec(
-        select(Program).where(
-            Program.trainee_id == trainee.id,
-            Program.coach_id == coach.id,
-            col(Program.replaced_at).is_(None),
-        )
-    ).first()
-    return count_done(session, trainee.id, [program]) if program else []
 
 
 @router.get("/trainees/{trainee_id}/programs/injury-marks", response_model=list[InjuryMark])
@@ -382,10 +388,35 @@ def list_current_programs(
     return fill_in(session, current_programs(session, user))
 
 
-@router.get("/programs/progress", response_model=list[ProgramProgress])
-def list_my_progress(
+@router.put(
+    "/workouts/{workout_id}/plan",
+    response_model=Workout,
+    responses={404: {"description": "Workout not found"}, 409: {"description": "The workout is over"},
+               422: {"description": "Not a day of a current plan"}},
+)
+def follow_plan(
+    body: WorkoutPlanIn,
+    workout_id: int = Path(ge=1, le=MAX_ID),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Progress in each plan the trainee sees on /programs/current, the same plans in the same order."""
-    return count_done(session, user.id, current_programs(session, user))
+    """Which day this workout follows, and what is marked as done in it. Nothing carries over from another workout."""
+    workout = get_own_workout(session, user, workout_id)
+    if workout.ended_at is not None:
+        raise HTTPException(status_code=409, detail="Workout already ended")
+    planned = 0
+    if body.program_day_id is not None:
+        day = session.get(ProgramDay, body.program_day_id)
+        if day is None or day.program_id not in {program.id for program in current_programs(session, user)}:
+            raise HTTPException(status_code=422, detail="Not a day of a current plan")
+        planned = session.exec(
+            select(func.count()).select_from(ProgramExercise).where(ProgramExercise.day_id == day.id)
+        ).one()
+    if any(position >= planned for position in body.marked_done):
+        raise HTTPException(status_code=422, detail="No such exercise in this day")
+    workout.program_day_id = body.program_day_id
+    workout.marked_done = sorted(set(body.marked_done))
+    session.add(workout)
+    session.commit()
+    session.refresh(workout)
+    return workout

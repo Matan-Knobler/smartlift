@@ -5,13 +5,14 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from auth import get_current_user
 from database import MAX_ID, get_session
+from limits import LINK_REQUESTS_PER_DAY, check_daily_limit
 from models import CoachLink, Injury, User, Workout, WorkoutSet
 from schemas import (
     QueryTime,
@@ -127,6 +128,7 @@ def request_coach(
     session: Session = Depends(get_session),
 ):
     coach = find_coach(session, request.code)
+    check_daily_limit(session, CoachLink, CoachLink.trainee_id == trainee.id, limit=LINK_REQUESTS_PER_DAY)
     link = CoachLink(coach_id=coach.id, trainee_id=trainee.id, created_at=datetime.now(timezone.utc))
     session.add(link)
     try:
@@ -269,7 +271,10 @@ def workout_summaries(session: Session, user_id: int, since: datetime, until: da
             Workout.ended_at,
             Workout.readiness,
             func.count(WorkoutSet.id).label("set_count"),
-            func.coalesce(func.sum(WorkoutSet.weight_kg * WorkoutSet.reps), 0).label("volume_kg"),
+            # A warm-up is a set, but it isn't part of what was lifted
+            func.coalesce(
+                func.sum(case((col(WorkoutSet.warmup).is_(True), 0), else_=WorkoutSet.weight_kg * WorkoutSet.reps)), 0
+            ).label("volume_kg"),
         )
         # outer: a workout with only a readiness mark shows too, with zeros
         .join(WorkoutSet, col(WorkoutSet.workout_id) == Workout.id, isouter=True)
