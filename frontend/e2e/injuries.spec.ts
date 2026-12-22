@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 async function signUpTrainee(page: Page) {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`noa${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.getByRole('radio', { name: 'מתאמן', exact: true }).click()
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
@@ -81,7 +81,7 @@ test('when the injuries do not load, the trainee can try again', async ({ page }
     broken && route.request().method() === 'GET' ? route.fulfill({ status: 500 }) : route.continue())
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`noa${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.getByRole('radio', { name: 'מתאמן', exact: true }).click()
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()

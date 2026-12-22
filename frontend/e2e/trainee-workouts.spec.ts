@@ -17,7 +17,7 @@ async function api(response: ReturnType<APIRequestContext['post']>) {
 async function coachWithTrainee(page: Page, playwright: PlaywrightTestArgs['playwright']): Promise<Linked> {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`coach${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.getByRole('radio', { name: 'מאמן' }).click()
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
@@ -26,7 +26,7 @@ async function coachWithTrainee(page: Page, playwright: PlaywrightTestArgs['play
 
   const trainee = await playwright.request.newContext()
   const email = `yossi${Date.now()}@example.com`
-  const credentials = { email, password: 'password123' }
+  const credentials = { email, password: 'lift-test-pass-9' }
   await api(trainee.post(`${API}/users`, { data: { ...credentials, role: 'trainee' } }))
   await api(trainee.post(`${API}/login`, { data: credentials }))
   const [squat, plank] = await (await trainee.get(`${API}/exercises`)).json()
@@ -166,7 +166,7 @@ test('a trainee who types a coach address gets no coach screen', async ({ page, 
   const other = await (await browser.newContext()).newPage()
   await other.goto('/?auth=login')
   await other.locator('input[type=email]').fill(email)
-  await other.locator('input[type=password]').fill('password123')
+  await other.locator('input[type=password]').fill('lift-test-pass-9')
   await other.locator('button[type=submit]').click()
   await expect(other.locator('.workout-layout')).toBeVisible()
   await other.goto(`/trainee/${traineeId}/day/${today()}`)
@@ -207,7 +207,7 @@ test('a trainee disconnects from their coach, and the coach loses sight of them'
   const mine = await (await browser.newContext()).newPage()
   await mine.goto('/?auth=login')
   await mine.locator('input[type=email]').fill(email)
-  await mine.locator('input[type=password]').fill('password123')
+  await mine.locator('input[type=password]').fill('lift-test-pass-9')
   await mine.locator('button[type=submit]').click()
   await expect(mine.locator('.account')).toBeVisible()
   await mine.goto('/my-coach')
