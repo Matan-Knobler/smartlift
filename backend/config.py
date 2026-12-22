@@ -28,3 +28,7 @@ SECRET_KEY = check_secret_key(os.environ["SECRET_KEY"])
 # Secure cookies only travel over HTTPS. On by default, so a deployed server can't forget it.
 # Turned off in the local .env, because localhost has no HTTPS
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
+
+# New accounts on the whole site in one hour: far more than this small site gets, and a script stops here.
+# The browser tests open many accounts in a few minutes, so there it is higher
+SIGN_UPS_PER_HOUR = int(os.getenv("SIGN_UPS_PER_HOUR", "60"))

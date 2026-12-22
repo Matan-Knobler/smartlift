@@ -223,7 +223,6 @@ TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/workouts/{workout_id}"),
     ("POST", "/trainees/{trainee_id}/programs"),
     ("GET", "/trainees/{trainee_id}/programs/current"),
-    ("GET", "/trainees/{trainee_id}/programs/current/progress"),
     ("GET", "/trainees/{trainee_id}/programs/injury-marks"),
     ("GET", "/trainees/{trainee_id}/pain"),
     ("GET", "/trainees/{trainee_id}/exercises/{exercise_id}/alternatives"),
@@ -302,7 +301,7 @@ def test_coach_sees_the_workout_and_its_sets(dana, yossi):
     sets = dana.get(f"{address}/{workout_id}").json()["sets"]
     assert len(sets) == 2
     # Nothing internal, such as client_id
-    assert set(sets[0]) == {"id", "exercise_id", "weight_kg", "reps", "created_at", "is_record"}
+    assert set(sets[0]) == {"id", "exercise_id", "weight_kg", "reps", "created_at", "is_record", "warmup"}
 
 
 def test_workout_without_sets_or_readiness_is_left_out(dana, yossi):

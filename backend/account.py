@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, col, delete, or_, select
+from sqlmodel import Session, col, delete, or_, select, update
 
 from auth import COOKIE_OPTIONS, get_current_user, set_login_cookie
 from database import get_session
@@ -77,6 +77,8 @@ def delete_user_data(session: Session, user_id: int) -> None:
     days = select(ProgramDay.id).where(col(ProgramDay.program_id).in_(programs))
     workouts = select(Workout.id).where(Workout.user_id == user_id)
     statements = [
+        # A plan the coach wrote goes away with the coach, but the trainee's workouts stay
+        update(Workout).where(col(Workout.program_day_id).in_(days)).values(program_day_id=None),
         delete(CoachNote).where(or_(CoachNote.trainee_id == user_id, CoachNote.coach_id == user_id)),
         delete(ProgramExercise).where(col(ProgramExercise.day_id).in_(days)),
         delete(ProgramDay).where(col(ProgramDay.program_id).in_(programs)),

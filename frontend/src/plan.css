@@ -29,3 +29,15 @@
 .add-form > .primary-button {
   scroll-margin-bottom: 110px;
 }
+
+/* The check at the end of each exercise of the day. 44px around it, the smallest size that is easy to hit */
+.plan-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.plan-list .plan-item { flex: 1; min-width: 0; }
+.plan-check { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: transparent; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.plan-check svg { padding: 3px; width: 28px; height: 28px; border: 2px solid #7fa39d; border-radius: 50%; }
+.plan-check[aria-pressed="true"] { color: #fff; }
+.plan-check[aria-pressed="true"] svg { border-color: var(--accent); background: var(--accent); }
+.plan-check:active { transform: scale(0.95); }
+/* Nothing left to press, but still done: not faded like other locked buttons */
+.plan-check:disabled { cursor: default; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .plan-check { transition: none; } }

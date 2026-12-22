@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, Column, Index, UniqueConstraint, text
+from sqlalchemy import JSON, Column, Index, UniqueConstraint, false, text
 from sqlmodel import Field, SQLModel
 
 
@@ -42,6 +42,8 @@ class WorkoutSet(SQLModel, table=True):
     # True when this set beat everything before it in the same exercise: a heavier weight,
     # or the same top weight for more reps (more reps, for a bodyweight set). Never the first set
     is_record: bool = False
+    # A warm-up counts for nothing: not for records, not for the volume and not for the plan
+    warmup: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
 
 
 class Workout(SQLModel, table=True):
@@ -73,6 +75,11 @@ class Workout(SQLModel, table=True):
     # The last time the trainee said "still training" without logging a set (cardio, a long rest).
     # Counts as activity, so the server doesn't end the workout under someone who is still there
     last_seen_at: datetime | None = None
+    # The day of a plan this workout follows. Empty when it follows none. The day stays after the plan is
+    # replaced, so an old workout still knows what it was
+    program_day_id: int | None = Field(default=None, foreign_key="programday.id", index=True)
+    # Positions in that day that the trainee marked as done by hand, with fewer sets than planned
+    marked_done: list[int] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'")))
     # How the trainee felt that day: "tired" or "sick". Empty means a normal day. An injury is not a mood of the day: it is in the Injury table
     readiness: str | None = None
 
@@ -90,6 +97,8 @@ class User(SQLModel, table=True):
     token_version: int = 0
     # A coach gives this code to trainees, and they enter it to ask for a link. Empty for trainees
     coach_code: str | None = Field(default=None, unique=True, index=True)
+    # When they signed up. Empty for accounts from before it was kept
+    created_at: datetime | None = Field(default=None, index=True)
 
 
 class CoachLink(SQLModel, table=True):

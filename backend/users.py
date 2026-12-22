@@ -1,5 +1,7 @@
 """Accounts and sessions: signing up, logging in and out, and who is logged in now."""
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -7,6 +9,7 @@ from sqlmodel import Session, select
 from audit_log import log_blocked_login, log_failed_login
 from auth import COOKIE_OPTIONS, get_current_user, set_login_cookie, user_from_token
 from database import get_session
+from limits import check_sign_ups
 from login_limiter import LoginLimiter
 from models import User
 from schemas import (
@@ -28,15 +31,17 @@ router = APIRouter()
     "/users",
     status_code=201,
     response_model=UserPublic,
-    responses={409: {"description": "Email already registered"}},
+    responses={409: {"description": "Email already registered"}, 429: {"description": "Too many new accounts right now"}},
 )
 def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
     # Checked here for a clear 409. The unique column still guards against two sign-ups at once
     existing = session.exec(select(User).where(User.email == new_user.email)).first()
     if existing is not None:
         raise HTTPException(status_code=409, detail="Email already registered")
+    check_sign_ups(session)
     user = User(
         email=new_user.email,
+        created_at=datetime.now(timezone.utc),
         hashed_password=hash_password(new_user.password),
         role=new_user.role,
     )

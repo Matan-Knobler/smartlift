@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { CoachNote, Exercise, Program, ProgramBody, ProgramProgress } from './types'
+import type { CoachNote, Exercise, Program, ProgramBody } from './types'
 import BackLink from './BackLink'
 import ExerciseDetails from './ExerciseDetails'
 import NotesList from './NotesList'
@@ -28,8 +28,6 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
   const [picking, setPicking] = useState(false)
-  // Sets logged since each plan was saved, by plan id
-  const [progress, setProgress] = useState<Map<number, Record<number, number>>>(new Map())
   // Notes from the coach the trainee is linked to. A failure here must not hide the plans, so it stays empty
   const [notes, setNotes] = useState<CoachNote[]>([])
   // The exercise whose details screen is open. null means none
@@ -37,16 +35,10 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
 
   const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
 
-  // Both calls start together, so the screen waits for the slower one, not for the two added up.
-  // The plans show as soon as they arrive, and the progress bars fill in after
   const load = useCallback(() => {
-    const plans = request("/programs/current")
+    return request("/programs/current")
       .then((response) => response.json())
       .then((list: Program[]) => setPrograms(list))
-    const done = request("/programs/progress")
-      .then((response) => response.json())
-      .then((list: ProgramProgress[]) => setProgress(new Map(list.map((item) => [item.program_id, item.done]))))
-    return Promise.all([plans, done])
   }, [request])
 
   useEffect(() => {
@@ -127,7 +119,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
       <h2>{t("programsTitle")}</h2>
       {fromCoach !== undefined && (
         <>
-          <ProgramCard program={fromCoach} exercises={byId} nameOf={nameOf} onOpen={setViewing} done={progress.get(fromCoach.id)} />
+          <ProgramCard program={fromCoach} exercises={byId} nameOf={nameOf} onOpen={setViewing} />
           <p className="program-hint">{t("programCoachReadOnly")}</p>
         </>
       )}
@@ -138,7 +130,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
         </>
       ) : (
         <>
-          <ProgramCard program={own} exercises={byId} nameOf={nameOf} onOpen={setViewing} done={progress.get(own.id)} />
+          <ProgramCard program={own} exercises={byId} nameOf={nameOf} onOpen={setViewing} />
           <button className="primary-button" onClick={() => setEditing(true)}>{t("programEdit")}</button>
         </>
       )}

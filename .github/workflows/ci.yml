@@ -67,6 +67,8 @@ jobs:
       SECRET_KEY: ci-test-key-not-used-anywhere-else
       # The browser reaches the server over plain http on localhost
       COOKIE_SECURE: "false"
+      # Every test signs up its own users
+      SIGN_UPS_PER_HOUR: "1000"
       VITE_API_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7

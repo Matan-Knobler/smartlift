@@ -48,6 +48,21 @@ class WorkoutSetCreate(TextInput):
         return round(value * 4) / 4
 
 
+class WorkoutSetUpdate(Input):
+    """What a client may change on a set that is already saved."""
+
+    warmup: bool
+
+
+class WorkoutPlanIn(Input):
+    """Which day of a plan a running workout follows, and what was marked as done by hand. Sent whole."""
+
+    # null: without a plan
+    program_day_id: int | None = Field(ge=1, le=MAX_ID)
+    # Positions of exercises in the day, from 0
+    marked_done: list[Annotated[int, Field(ge=0, lt=10)]] = Field(default=[], max_length=10)
+
+
 # Days that aren't normal. Marked days will be left out of plateau checks and get a softer weight suggestion
 Readiness = Literal["tired", "sick"]
 
@@ -219,6 +234,7 @@ class TraineeSet(BaseModel):
     reps: int
     created_at: datetime
     is_record: bool
+    warmup: bool
 
 
 class WorkoutDetail(BaseModel):
@@ -297,9 +313,21 @@ class Alternative(BaseModel):
     other_muscle: bool
 
 
+class DayDone(BaseModel):
+    """The last workout that followed a day of the plan. Every workout starts from zero, so this is only about that one."""
+
+    workout_id: int
+    started_at: datetime
+    # How many of the day's exercises were finished in it
+    done: int
+
+
 class ProgramDayPublic(BaseModel):
+    id: int
     name: str
     exercises: list[ProgramExercisePublic]
+    # Empty when no workout followed this day yet
+    last: DayDone | None = None
 
 
 class ProgramPublic(BaseModel):
@@ -352,14 +380,6 @@ class NotePublic(BaseModel):
     read_at: datetime | None
     # The day of that workout, so the note can name it without loading the workouts
     workout_started_at: datetime | None
-
-
-class ProgramProgress(BaseModel):
-    """How many sets of each exercise were logged since a plan was saved, by exercise id.
-    Exercises with no sets are not listed. The screen compares this with what the plan asks for."""
-
-    program_id: int
-    done: dict[int, int]
 
 
 Sex = Literal["male", "female", "non_binary", "undisclosed"]

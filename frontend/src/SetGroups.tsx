@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
 import { areaOf } from './areas'
 import { describeSet } from './describeSet'
-import { groupByExercise } from './groupByExercise'
+import { groupByExercise, withoutWarmups } from './groupByExercise'
 import type { Exercise } from './types'
 import { CHECK, TROPHY } from './icons'
 import type { WorkoutSet } from './types'
@@ -20,6 +20,8 @@ type SetGroupsProps = {
   // An exercise's name in the current language
   nameOf: (exercise: Exercise) => string
   onDelete: (set: WorkoutSet) => void
+  // Marks a set as a warm-up, or back
+  onWarmup: (set: WorkoutSet) => void
 }
 
 // The exercise with the latest set first, so what you're doing now is always at the top.
@@ -36,7 +38,7 @@ function latestFirst(list: WorkoutSet[]) {
 
 // One card per exercise. Only the current one is open; earlier ones fold into one line,
 // so even a long workout stays short, and tapping a line opens it
-function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGroupsProps) {
+function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete, onWarmup }: SetGroupsProps) {
   const { t } = useTranslation()
   // Earlier exercises the user tapped open. The current one is always open
   const [openExercises, setOpenExercises] = useState<number[]>([])
@@ -53,7 +55,7 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
         const name = exercise ? nameOf(exercise) : ""
         const area = exercise ? areaOf(exercise) : null
         // The best ever in this exercise, from every workout, not only today's
-        const bestWeight = Math.max(0, ...allSets.filter((set) => set.exercise_id === id).map((set) => set.weight_kg))
+        const bestWeight = Math.max(0, ...withoutWarmups(allSets).filter((set) => set.exercise_id === id).map((set) => set.weight_kg))
         // The start and the end of the movement, if the library has them
         const images = [exercise?.image_start, exercise?.image_end]
           .filter((image): image is string => Boolean(image))
@@ -61,13 +63,14 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
         const showAll = allSetsShown.includes(id)
 
         if (position > 0 && !openExercises.includes(id)) {
+          const counted = withoutWarmups(group)
           // The heaviest set, e.g. "85 kg × 5"
-          const best = group.reduce((top, set) => (set.weight_kg > top.weight_kg ? set : top))
+          const best = (counted.length > 0 ? counted : group).reduce((top, set) => (set.weight_kg > top.weight_kg ? set : top))
           return (
             <button key={id} className="set-group-folded" onClick={() => setOpenExercises([...openExercises, id])}>
               <span className="set-group-folded-name">{name}</span>
               <span className="set-group-folded-meta">
-                {t("setsCount", { count: group.length })} · {describeSet(t, best.weight_kg, best.reps)}
+                {t("setsCount", { count: counted.length })} · {describeSet(t, best.weight_kg, best.reps)}
               </span>
             </button>
           )
@@ -101,10 +104,10 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
               </button>
             )}
             <ul className="set-list">
-              {group.map((set, index) => ({ set, index }))
+              {group.map((set, index) => ({ set, index, number: withoutWarmups(group.slice(0, index + 1)).length }))
                 .filter(({ index }) => showAll || index >= group.length - VISIBLE_SETS)
-                .map(({ set, index }) => (
-                  <li key={set.id} className={set.id < 0 ? "set-row pending" : "set-row"}>
+                .map(({ set, index, number }) => (
+                  <li key={set.id} className={set.id < 0 ? "set-row pending" : set.warmup ? "set-row warmup" : "set-row"}>
                     {/* A record gets an orange trophy instead of the green check */}
                     <span className={set.is_record ? "set-check record" : "set-check"} aria-hidden="true">
                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
@@ -112,11 +115,15 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
                         <path d={set.is_record ? TROPHY : CHECK} />
                       </svg>
                     </span>
-                    <span className="set-pill">
-                      {set.weight_kg === 0 ? t("bodyweight") : <><b>{set.weight_kg}</b> {t("kg")}</>}
-                    </span>
-                    <span className="set-pill"><b>{set.reps}</b> {t("repsShort")}</span>
-                    <span className="set-number">{index + 1}</span>
+                    {/* The numbers are the button: a tap says this set was a warm-up */}
+                    <button className="set-values" disabled={set.id < 0} aria-pressed={set.warmup} onClick={() => onWarmup(set)}
+                      aria-label={t("warmupToggle", { number: index + 1, set: describeSet(t, set.weight_kg, set.reps) })}>
+                      <span className="set-pill">
+                        {set.weight_kg === 0 ? t("bodyweight") : <><b>{set.weight_kg}</b> {t("kg")}</>}
+                      </span>
+                      <span className="set-pill"><b>{set.reps}</b> {t("repsShort")}</span>
+                      <span className="set-number">{set.warmup ? t("warmup") : number}</span>
+                    </button>
                     <button className="delete-button" disabled={set.id < 0} onClick={() => onDelete(set)} aria-label={t("deleteSet", { number: index + 1 })}>
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                         strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -124,6 +131,8 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
                   </li>
                 ))}
             </ul>
+            {/* Said once, on the first set of the exercise, so the tap is found */}
+            {position === 0 && group.length === 1 && !group[0].warmup && <p className="form-hint">{t("warmupHint")}</p>}
           </section>
         )
       })}
