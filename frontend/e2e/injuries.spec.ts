@@ -78,7 +78,8 @@ test('when "I am better" fails, the injury stays', async ({ page }) => {
 
   await page.route('**/injuries/*/resolve', (route) => route.fulfill({ status: 500 }))
   await page.getByRole('button', { name: 'חזרתי לכשירות: מרפק' }).click()
-  await expect(page.getByRole('alert')).toContainText('לא הצלחנו לשמור')
+  // Undo is offered for five seconds first
+  await expect(page.getByRole('alert')).toContainText('לא הצלחנו לשמור', { timeout: 9000 })
   await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText('מרפק')
 })
 
@@ -104,7 +105,7 @@ test('when the injuries do not load, the trainee can try again', async ({ page }
 test('many injuries do not make the laptop screen scroll', async ({ page }) => {
   await page.setViewportSize({ width: 1152, height: 660 })
   await signUpTrainee(page)
-  for (const area of ['כתף', 'ברך', 'גב', 'צוואר']) {
+  for (const area of ['כתף', 'ברך', 'גב תחתון', 'צוואר']) {
     await page.getByRole('button', { name: 'סמן פציעה' }).click()
     await page.getByRole('dialog').getByRole('button', { name: area, exact: true }).click()
     await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText(area)

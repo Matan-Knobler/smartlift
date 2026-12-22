@@ -59,3 +59,10 @@
 .injury-now .injury-mark { align-self: center; font-size: 14px; }
 /* Inside the window the list needs no card of its own */
 .confirm-body .injury-alternatives { padding: 0; border: 0; background: none; }
+.exercise-row { display: flex; flex-direction: column; gap: inherit; }
+/* A laptop screen is exactly one page, so the mark goes beside the exercise and not under it */
+@media (min-width: 900px) {
+  .exercise-row { flex-direction: row; align-items: center; }
+  .exercise-row .exercise-choice { flex: 1; min-width: 0; }
+  .injury-now { flex: none; max-width: 55%; }
+}

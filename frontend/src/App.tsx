@@ -942,20 +942,22 @@ function App() {
                     version={planVersion} onUndoSwap={undoSwap} />
                 </Suspense>
               )}
-              {/* Looks like a field, but opens the full exercise list */}
-              <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
-                <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
-                {/* Shows that this opens another screen */}
-                <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M15 6l-6 6 6 6" />
-                </svg>
-              </button>
-              {mark && (
-                <div className="injury-now">
-                  <InjuryTag areas={mark.areas} caution={mark.caution} />
-                  <button className="injury-link" onClick={() => setSwapping(true)}>{t("swapButton")}</button>
-                </div>
-              )}
+              <div className="exercise-row">
+                {/* Looks like a field, but opens the full exercise list */}
+                <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
+                  <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
+                  {/* Shows that this opens another screen */}
+                  <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 6l-6 6 6 6" />
+                  </svg>
+                </button>
+                {mark && (
+                  <div className="injury-now">
+                    <InjuryTag areas={mark.areas} caution={mark.caution} />
+                    <button className="injury-link" onClick={() => setSwapping(true)}>{t("swapButton")}</button>
+                  </div>
+                )}
+              </div>
               {workout && user.role === "trainee" && (
                 <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
               )}
