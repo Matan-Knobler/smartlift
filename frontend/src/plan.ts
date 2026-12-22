@@ -5,7 +5,8 @@ import type { Program, ProgramExercise, WorkoutSet } from './types'
 // What the user picked for one workout. programId null means "without a program"
 export type PlanChoice = { workoutId: number; programId: number | null; day: number }
 
-export type PlanItem = ProgramExercise & { done: number }
+// swappedFrom: the exercise the plan asks for, when an injury made the trainee do another one
+export type PlanItem = ProgramExercise & { done: number; swappedFrom: number | null }
 
 const CHOICE_KEY = "planChoice"
 const lastDayKey = (programId: number) => `planLastDay:${programId}`
@@ -46,7 +47,11 @@ export function suggestedDay(program: Program, workoutId: number) {
 
 // How many sets of each planned exercise this workout already has. An exercise that appears twice
 // in a day fills its first place before the second
-export function countDone(planned: ProgramExercise[], sets: WorkoutSet[]): PlanItem[] {
+export function countDone(plannedByCoach: ProgramExercise[], sets: WorkoutSet[]): PlanItem[] {
+  // What is really done today: a swapped exercise takes the place of the planned one, and its weight is the trainee's to find
+  const planned = plannedByCoach.map((item) => item.swap_exercise_id == null
+    ? { ...item, swappedFrom: null }
+    : { ...item, exercise_id: item.swap_exercise_id, weight_kg: null, swappedFrom: item.exercise_id })
   const left = new Map<number, number>()
   for (const set of sets) left.set(set.exercise_id, (left.get(set.exercise_id) ?? 0) + 1)
   return planned.map((item, index) => {

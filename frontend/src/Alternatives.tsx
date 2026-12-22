@@ -10,10 +10,13 @@ type AlternativesProps = {
   nameOf: (exercise: Exercise) => string
   load: (exerciseId: number) => Promise<Alternative[]>
   onAdd: (exercise: Exercise) => void
+  // Another line under the tag, and another name on the button. Left out, it is about adding to a plan
+  note?: string
+  action?: string
 }
 
 // Shown instead of the "add" button of a blocked exercise: why, and what to add instead
-function Alternatives({ mark, exercises, nameOf, load, onAdd }: AlternativesProps) {
+function Alternatives({ mark, exercises, nameOf, load, onAdd, note, action }: AlternativesProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [found, setFound] = useState<Alternative[] | undefined>(undefined)
@@ -25,8 +28,8 @@ function Alternatives({ mark, exercises, nameOf, load, onAdd }: AlternativesProp
 
   return (
     <section className="details-card injury-alternatives">
-      <InjuryTag areas={mark.areas} caution={false} />
-      <p>{t("injuryCannotAdd")}</p>
+      <InjuryTag areas={mark.areas} caution={mark.caution} />
+      <p>{note ?? t("injuryCannotAdd")}</p>
       {failed && <p className="error">{t("injuryAlternativesFailed")}</p>}
       {found === undefined && !failed && <p className="status">{t("loading")}</p>}
       {found?.length === 0 && <p>{t("injuryNoAlternative")}</p>}
@@ -46,7 +49,7 @@ function Alternatives({ mark, exercises, nameOf, load, onAdd }: AlternativesProp
                     {item.caution && <InjuryTag areas={mark.areas} caution />}
                     {item.other_muscle && <span className="option-tag">{t("injuryOtherMuscle", { muscle: t(`muscle_${exercise.primary_muscle}`) })}</span>}
                   </span>
-                  <button className="program-add" onClick={() => onAdd(exercise)}>{t("injuryAdd")}</button>
+                  <button className="program-add" onClick={() => onAdd(exercise)}>{action ?? t("injuryAdd")}</button>
                 </li>
               )
             })}

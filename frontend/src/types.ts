@@ -22,8 +22,8 @@ export const READINESS_OPTIONS: Readiness[] = ["tired", "sick"]
 export const READINESS_BY_SEVERITY: Readiness[] = ["sick", "tired"]
 
 // Where it can hurt: the same values the server accepts
-export type BodyArea = "neck" | "shoulder" | "elbow" | "wrist" | "back" | "hip" | "knee" | "ankle"
-export const BODY_AREAS: BodyArea[] = ["neck", "shoulder", "elbow", "wrist", "back", "hip", "knee", "ankle"]
+export type BodyArea = "neck" | "shoulder" | "elbow" | "wrist" | "upper_back" | "lower_back" | "hip" | "knee" | "ankle"
+export const BODY_AREAS: BodyArea[] = ["neck", "shoulder", "elbow", "wrist", "upper_back", "lower_back", "hip", "knee", "ankle"]
 
 // Something that still hurts. The server sends only open ones
 export type Injury = {
@@ -111,6 +111,8 @@ export type ProgramExercise = {
   reps: number
   weight_kg: number | null
   note: string | null
+  // What the trainee does instead while an injury lasts. Missing in a plan that is being built
+  swap_exercise_id?: number | null
 }
 
 export type ProgramDay = {
@@ -132,6 +134,14 @@ export type InjuryMark = {
   exercise_id: number
   areas: BodyArea[]
   caution: boolean
+}
+
+// An exercise that hurt an area that is still injured, for the coach
+export type PainReport = {
+  exercise_id: number
+  area: BodyArea
+  times: number
+  last_at: string
 }
 
 // What to do instead. caution: still loads the area, only more gently

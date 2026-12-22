@@ -45,13 +45,18 @@ function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true, done 
           <ul>
             {day.exercises.map((exercise, position) => {
               const found = exercises.get(exercise.exercise_id)
+              // Because of an injury the trainee does this one for now
+              const swap = exercise.swap_exercise_id == null ? undefined : exercises.get(exercise.swap_exercise_id)
               return (
                 <li key={position}>
                   {/* Someone who doesn't know the exercise, and got it from a coach, can see what it looks like.
                       A tap opens the full details: photos, muscles and how to do it */}
                   <button className="program-exercise-open" disabled={found === undefined} onClick={() => found && onOpen(found)}>
                     {found?.image_start && <img src={IMAGE_BASE + found.image_start} alt="" loading="lazy" />}
-                    <span>{found === undefined ? "" : nameOf(found)}</span>
+                    <span>
+                      {found === undefined ? "" : nameOf(found)}
+                      {swap && <small className="program-swap">{t("swapNow", { name: nameOf(swap) })}</small>}
+                    </span>
                     <small>
                       {exercise.sets} × {exercise.reps}
                       {exercise.weight_kg !== null && ` · ${exercise.weight_kg} ${t("kg")}`}

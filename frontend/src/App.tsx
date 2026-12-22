@@ -21,9 +21,11 @@ import SetGroups from './SetGroups'
 import LastTime from './LastTime'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
+import { useInjuries } from './useInjuries'
 import { useRest } from './useRest'
 import { dayFromKey, greetingKey, startOfWeek } from './time'
 import { areaOf } from './areas'
+import InjuryTag from './InjuryTag'
 import { problemKey } from './problem'
 import { readStored, writeStored } from './storage'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
@@ -45,6 +47,8 @@ const History = lazy(() => import('./History'))
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
 const DayView = lazy(() => import('./DayView'))
 const PlanCard = lazy(() => import('./PlanCard'))
+// Only when an exercise loads an injury
+const SwapDialog = lazy(() => import('./SwapDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./ProfileForm'))
 const Goals = lazy(() => import('./Goals'))
@@ -247,6 +251,17 @@ function App() {
     [checkResponse]
   )
 
+  // Which exercises the open injuries block, to mark the one that is about to be done
+  const injuries = useInjuries(request, user === null ? null : "")
+  const loadMarks = injuries.loadMarks
+  // Goes up when an injury or a swap changes, so the plan of the workout is read again
+  const [planVersion, setPlanVersion] = useState(0)
+  const injuriesChanged = useCallback(() => {
+    loadMarks().catch(() => {})
+    setPlanVersion((version) => version + 1)
+  }, [loadMarks])
+  const [swapping, setSwapping] = useState(false)
+
   // Reads a list or object from the server. Checked before reading: an error answer is an object,
   // not a list, and using it as a list crashed the whole page
   const getJson = useCallback(
@@ -426,6 +441,29 @@ function App() {
     setWeight(plannedWeight === null ? "" : String(plannedWeight))
     setReps(String(plannedReps))
   }, [])
+
+  // The exercise in the form, when it loads an injured area
+  const mark = exerciseId === "" ? undefined : injuries.marks.get(Number(exerciseId))
+
+  // Another exercise instead of the one in the form, in every plan, until the injury heals
+  function swapExercise(from: number, to: Exercise) {
+    setSwapping(false)
+    setExerciseId(String(to.id))
+    setWeight("")
+    request(`/exercises/${from}/swap`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ exercise_id: to.id }),
+    })
+      .then(() => setPlanVersion((version) => version + 1))
+      .catch(showError("swapError"))
+  }
+
+  function undoSwap(exerciseId: number) {
+    request(`/exercises/${exerciseId}/swap`, { method: "DELETE" })
+      .then(() => setPlanVersion((version) => version + 1))
+      .catch(showError("swapError"))
+  }
 
   const addButton = useRef<HTMLButtonElement>(null)
 
@@ -890,7 +928,7 @@ function App() {
             </div>
             <WeekStrip workouts={weekWorkouts} />
             {/* What hurts shows above the start button, and marking a new injury is right below it */}
-            <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName}>
+            <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName} onChange={injuriesChanged}>
               <WorkoutBar
                 workout={workout}
                 busy={workoutBusy}
@@ -917,7 +955,8 @@ function App() {
               {workout && (
                 <Suspense fallback={null}>
                   <PlanCard key={workout.id} request={request} workoutId={workout.id} sets={workoutSets} exercises={exercises}
-                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} onPicked={showAddButton} />
+                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} onPicked={showAddButton}
+                    version={planVersion} onUndoSwap={undoSwap} />
                 </Suspense>
               )}
               {/* Looks like a field, but opens the full exercise list */}
@@ -928,6 +967,12 @@ function App() {
                   <path d="M15 6l-6 6 6 6" />
                 </svg>
               </button>
+              {mark && (
+                <div className="injury-now">
+                  <InjuryTag areas={mark.areas} caution={mark.caution} />
+                  <button className="injury-link" onClick={() => setSwapping(true)}>{t("swapButton")}</button>
+                </div>
+              )}
               {workout && user.role === "trainee" && (
                 <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
               )}
@@ -992,6 +1037,12 @@ function App() {
       {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} onClose={closeRecordToast} />}
       {workout !== null && (
         <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} onContinue={pingWorkout} />
+      )}
+      {swapping && mark && (
+        <Suspense fallback={null}>
+          <SwapDialog mark={mark} exercises={exercises} nameOf={displayName} load={injuries.loadAlternatives}
+            onChoose={(exercise) => swapExercise(mark.exercise_id, exercise)} onClose={() => setSwapping(false)} />
+        </Suspense>
       )}
       {pickerOpen && (
         <ExercisePicker

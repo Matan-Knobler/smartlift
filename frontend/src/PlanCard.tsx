@@ -17,25 +17,29 @@ type PlanCardProps = {
   onFill: (exerciseId: number, weight: number | null, reps: number) => void
   // The user tapped an exercise in the list, so the screen can show where the set is added
   onPicked: () => void
+  // Changes when an injury or a swap changed, so the plan is read again
+  version: number
+  // Back to the exercise the plan asks for
+  onUndoSwap: (exerciseId: number) => void
 }
 
 // The program of the running workout: what is next, and on demand everything planned for the day.
 // It suggests an order and never forces one, so a taken machine only means tapping another exercise
-function PlanCard({ request, workoutId, sets, exercises, nameOf, formEmpty, onFill, onPicked }: PlanCardProps) {
+function PlanCard({ request, workoutId, sets, exercises, nameOf, formEmpty, onFill, onPicked, version, onUndoSwap }: PlanCardProps) {
   const { t } = useTranslation()
   const [programs, setPrograms] = useState<Program[] | null>(null)
   const [choice, setChoice] = useState<PlanChoice | null>(() => loadChoice(workoutId))
   const [choosing, setChoosing] = useState(false)
   const [open, setOpen] = useState(false)
 
-  // Once per workout. It is an extra: if it fails, logging sets works as always
+  // Once per workout, and after a swap. It is an extra: if it fails, logging sets works as always
   useEffect(() => {
     request("/programs/current")
       .then((response) => response.json())
       // The coach's program first
       .then((list: Program[]) => setPrograms([...list].sort((a, b) => Number(b.by_coach) - Number(a.by_coach))))
       .catch(() => setPrograms(null))
-  }, [request, workoutId])
+  }, [request, workoutId, version])
 
   const program = programs?.find((item) => item.id === choice?.programId)
   const day = program?.days[choice?.day ?? 0]
@@ -73,7 +77,7 @@ function PlanCard({ request, workoutId, sets, exercises, nameOf, formEmpty, onFi
 
   // Moves the form on by itself when the next exercise changes. undefined: the card just appeared
   const filled = useRef<string | null | undefined>(undefined)
-  const nextKey = program && next ? `${program.id}:${choice?.day}:${nextIndex}` : null
+  const nextKey = program && next ? `${program.id}:${choice?.day}:${nextIndex}:${next.exercise_id}` : null
 
   useEffect(() => {
     if (nextKey === null || next === undefined || filled.current === nextKey) return
@@ -156,8 +160,12 @@ function PlanCard({ request, workoutId, sets, exercises, nameOf, formEmpty, onFi
                   <small>
                     {item.done >= item.sets ? t("programDone") : t("programSetsDone", { done: item.done, sets: item.sets })}
                   </small>
-                  {item.note !== null && <small className="plan-note">{item.note}</small>}
+                  {item.swappedFrom !== null && <small className="plan-note">{t("swapInsteadOf", { name: nameById(item.swappedFrom) })}</small>}
+                  {item.note !== null && item.swappedFrom === null && <small className="plan-note">{item.note}</small>}
                 </button>
+                {item.swappedFrom !== null && (
+                  <button type="button" className="plan-link" onClick={() => onUndoSwap(item.swappedFrom!)}>{t("swapUndo")}</button>
+                )}
               </li>
             ))}
           </ul>

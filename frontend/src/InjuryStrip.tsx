@@ -12,7 +12,12 @@ type InjuryStripProps = {
   children: ReactNode
   workoutRunning: boolean
   nameOf: (exerciseId: number) => string
+  // An injury was marked or healed, so what it blocks changed
+  onChange: () => void
 }
+
+// How long "I'm back" can be undone, like deleting a set
+const UNDO_MS = 5000
 
 const PLUS_ICON = "M12 5v14M5 12h14"
 
@@ -66,7 +71,7 @@ function AreaDialog({ taken, onChoose, onClose }: AreaDialogProps) {
 // What still hurts, always on the home screen: a coach reads this, so it must not stay open by forgetting.
 // The open injuries come before the start of a workout, because they decide what to train, and the button
 // to mark a new one comes after it, so it never competes with starting
-function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripProps) {
+function InjuryStrip({ request, children, workoutRunning, nameOf, onChange }: InjuryStripProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [injuries, setInjuries] = useState<Injury[] | undefined>(undefined)
@@ -74,6 +79,11 @@ function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripP
   const [saveFailed, setSaveFailed] = useState(false)
   const [choosing, setChoosing] = useState(false)
   const [answering, setAnswering] = useState(false)
+  // What was just saved, as a translation key, shown for a few seconds
+  const [saved, setSaved] = useState<string | null>(null)
+  // The injury that was just marked as healed. The server isn't told until Undo is over
+  const [healing, setHealing] = useState<Injury | null>(null)
+  const healTimer = useRef<number | null>(null)
 
   const load = useCallback(() => {
     request("/injuries")
@@ -92,19 +102,72 @@ function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripP
       body: JSON.stringify({ area }),
     })
       .then((response) => response.json())
-      .then((injury: Injury) => setInjuries((current) => [...(current ?? []), injury]))
+      .then((injury: Injury) => {
+        setInjuries((current) => [...(current ?? []), injury])
+        onChange()
+      })
       // 409: it was already marked, say on another phone. The server's list is the truth
       .catch((caught: Error) => (caught.message === "409" ? load() : setSaveFailed(true)))
   }
 
-  function recover(id: number) {
-    setSaveFailed(false)
-    request(`/injuries/${id}/resolve`, { method: "POST" })
-      .then(() => setInjuries((current) => current?.filter((injury) => injury.id !== id)))
+  function sendHealed(injury: Injury) {
+    request(`/injuries/${injury.id}/resolve`, { method: "POST" })
+      .then(() => {
+        setInjuries((current) => current?.filter((one) => one.id !== injury.id))
+        onChange()
+      })
       .catch(() => setSaveFailed(true))
+      .finally(() => setHealing((current) => (current?.id === injury.id ? null : current)))
   }
 
-  const open = injuries ?? []
+  function recover(injury: Injury) {
+    setSaveFailed(false)
+    // Only one waits at a time, so a second one finishes the first right away
+    if (healTimer.current !== null && healing !== null) {
+      clearTimeout(healTimer.current)
+      sendHealed(healing)
+    }
+    setHealing(injury)
+    healTimer.current = setTimeout(() => {
+      healTimer.current = null
+      sendHealed(injury)
+    }, UNDO_MS)
+  }
+
+  function undoRecover() {
+    if (healTimer.current === null) return
+    clearTimeout(healTimer.current)
+    healTimer.current = null
+    setHealing(null)
+  }
+
+  // Leaving the screen or closing the page inside the five seconds must not lose it.
+  // A ref, so the cleanup below always sees the injury that is waiting now
+  const sendWaiting = useRef<() => void>(() => {})
+  useEffect(() => {
+    sendWaiting.current = () => {
+      if (healTimer.current === null || healing === null) return
+      clearTimeout(healTimer.current)
+      healTimer.current = null
+      request(`/injuries/${healing.id}/resolve`, { method: "POST", keepalive: true }).then(onChange).catch(() => {})
+    }
+  })
+  useEffect(() => {
+    const sendNow = () => sendWaiting.current()
+    window.addEventListener("pagehide", sendNow)
+    return () => {
+      window.removeEventListener("pagehide", sendNow)
+      sendNow()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (saved === null) return
+    const timer = setTimeout(() => setSaved(null), 4000)
+    return () => clearTimeout(timer)
+  }, [saved])
+
+  const open = (injuries ?? []).filter((injury) => injury.id !== healing?.id)
   const feel = useFeelQuestion(request, workoutRunning, open.map((injury) => injury.area).join())
   // An area that healed since the question was fetched is not asked about
   const questions = feel.pending?.questions.filter((question) => open.some((injury) => injury.area === question.area)) ?? []
@@ -112,7 +175,7 @@ function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripP
   return (
     // The wrapper steps aside, so the pieces are placed like the workout bar's own neighbors
     <div className="injury-section">
-      {(open.length > 0 || loadFailed || saveFailed) && (
+      {(open.length > 0 || loadFailed || saveFailed || saved !== null) && (
         <div className="injury-tags">
           {open.length > 0 && (
             <ul className="injury-list" aria-label={t("injuriesList")}>
@@ -129,7 +192,7 @@ function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripP
                   <button
                     className="injury-link"
                     aria-label={t("injuryRecoveredFor", { area: t(`injuryArea_${injury.area}`) })}
-                    onClick={() => recover(injury.id)}
+                    onClick={() => recover(injury)}
                   >
                     {t("injuryRecovered")}
                   </button>
@@ -144,6 +207,7 @@ function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripP
             </>
           )}
           {saveFailed && <p className="error" role="alert">{t("injurySaveError")}</p>}
+          {saved !== null && <p className="injury-saved" role="status">{t(saved)}</p>}
         </div>
       )}
       {children}
@@ -158,9 +222,18 @@ function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripP
         <FeelDialog
           questions={questions}
           nameOf={nameOf}
-          onSave={(answers) => feel.answer(feel.pending!.workout_id, answers).then(() => setAnswering(false))}
+          onSave={(answers) => feel.answer(feel.pending!.workout_id, answers).then(() => {
+            setAnswering(false)
+            setSaved(answers.some((answer) => answer.hurt) ? "feelSavedHurt" : "feelSaved")
+          })}
           onSkip={() => { feel.skip(feel.pending!.workout_id); setAnswering(false) }}
         />
+      )}
+      {healing !== null && (
+        <div className="toast">
+          <span role="status">{t("injuryHealed", { area: t(`injuryArea_${healing.area}`) })}</span>
+          <button className="undo-button" onClick={undoRecover}>{t("undo")}</button>
+        </div>
       )}
       {choosing && (
         <AreaDialog taken={open.map((injury) => injury.area)} onChoose={mark} onClose={() => setChoosing(false)} />

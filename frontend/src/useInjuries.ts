@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Alternative, InjuryMark } from './types'
 
-// What the open injuries mean for building a plan.
-// traineePath says whose injuries: "" for the user's own, "/trainees/7" when a coach builds the plan
-export function useInjuries(request: (path: string) => Promise<Response>, traineePath: string) {
+const NO_MARKS: Map<number, InjuryMark> = new Map()
+
+// What the open injuries mean for building a plan and for the running workout.
+// traineePath says whose injuries: "" for the user's own, "/trainees/7" when a coach builds the plan,
+// null when nobody is logged in
+export function useInjuries(request: (path: string) => Promise<Response>, traineePath: string | null) {
   const [marks, setMarks] = useState<Map<number, InjuryMark>>(new Map())
 
   // Also returns the fresh list, for whoever can't wait for the next render
@@ -25,8 +28,9 @@ export function useInjuries(request: (path: string) => Promise<Response>, traine
   )
   // A failure here shows no marks. The server still refuses, and saving asks for them again
   useEffect(() => {
-    loadMarks().catch(() => {})
-  }, [loadMarks])
+    if (traineePath !== null) loadMarks().catch(() => {})
+  }, [traineePath, loadMarks])
 
-  return { marks, loadMarks, loadAlternatives }
+  // After logging out, the marks of the last user mean nothing
+  return { marks: traineePath === null ? NO_MARKS : marks, loadMarks, loadAlternatives }
 }
