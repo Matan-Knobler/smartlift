@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
+import Greeting from './Greeting'
 import LoginForm from './LoginForm'
 import SignUpForm from './SignUpForm'
 import { useLeaveGuard } from './leaveGuard'
@@ -22,7 +23,7 @@ import LastTime from './LastTime'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
 import { useRest } from './useRest'
-import { dayFromKey, greetingKey, startOfWeek } from './time'
+import { dayFromKey, startOfWeek } from './time'
 import { areaOf } from './areas'
 import { problemKey } from './problem'
 import { readStored, writeStored } from './storage'
@@ -839,22 +840,7 @@ function App() {
         // and a wide main column with adding a set and the exercises
         <div className="workout-layout">
           <div className="workout-side">
-            <div className="greeting">
-              <span className="greeting-hello">{t(greetingKey(new Date().getHours()))}</span>
-              <h2 className="greeting-title">
-                {workout === null ? (
-                  t("titleReady")
-                ) : dayArea ? (
-                  <>
-                    {t("dayPrefix")}
-                    <span className="accent-text">{t(`area_${dayArea}`)}</span>
-                    {t("daySuffix")}
-                  </>
-                ) : (
-                  t("titleActive")
-                )}
-              </h2>
-            </div>
+            <Greeting request={request} running={workout !== null} dayArea={dayArea} lastSetAt={sets.at(-1)?.created_at ?? null} />
             <WeekStrip workouts={weekWorkouts} />
             {/* What hurts shows above the start button, and marking a new injury is right below it */}
             <InjuryStrip request={request}>
