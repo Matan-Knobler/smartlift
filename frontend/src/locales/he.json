@@ -438,5 +438,11 @@
   "tabProgram": "תוכנית",
   "tabGoals": "מטרות",
   "bottomNav": "תפריט",
-  "navHistory": "היסטוריה"
+  "navHistory": "היסטוריה",
+  "titleToday": "היום {{day}}",
+  "dayOf": "יום {{day}}",
+  "firstWorkout": "זה יהיה האימון הראשון שלך",
+  "lastWorkout": "האימון האחרון: {{when}}",
+  "titleReadyName": "{{name}}, מוכן להתאמן?",
+  "titleTodayName": "{{name}}, היום {{day}}"
 }

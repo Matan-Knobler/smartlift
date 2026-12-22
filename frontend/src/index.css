@@ -1242,6 +1242,19 @@ button:disabled {
   line-height: 1.1;
 }
 
+/* Under the title: how much is planned, or when the last workout was */
+.greeting-details {
+  margin: 2px 0 0;
+  line-height: 1.3;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+/* The height of the title and the line, so nothing below moves when they arrive */
+.greeting-waiting {
+  min-height: 60px;
+}
+
 .accent-text {
   color: var(--accent);
 }
@@ -2374,7 +2387,7 @@ button:disabled {
     row-gap: 12px;
     /* The screen's height minus the header above and the menu below.
        Never less than 440px, so a very short window still shows the whole form */
-    min-height: max(440px, calc(100svh - 84px - 64px));
+    min-height: max(420px, calc(100svh - 84px - 64px));
     grid-template-rows: auto auto auto auto minmax(0, 1fr);
   }
 
@@ -2382,7 +2395,8 @@ button:disabled {
     font-size: 24px;
   }
 
-  .greeting-hello {
+  .greeting-hello,
+  .greeting-details {
     font-size: 15px;
   }
 
@@ -2651,7 +2665,7 @@ input:focus-visible {
 }
 
 /* The way in from the workout screen to the trainee's programs */
-.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-top: 12px; padding: 0 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
+.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 4px; padding: 0 6px; color: var(--muted); font-size: 15px; font-weight: 600; text-decoration: none; }
 /* On a computer the workout screen is a grid that fits one screen exactly, so the card stays out of it. The account menu has the way in */
 @media (min-width: 900px) { .program-link { display: none; } }
 

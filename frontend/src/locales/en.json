@@ -426,5 +426,11 @@
   "tabProgram": "Program",
   "tabGoals": "Goals",
   "bottomNav": "Menu",
-  "navHistory": "History"
+  "navHistory": "History",
+  "titleToday": "Today: {{day}}",
+  "dayOf": "{{day}}",
+  "firstWorkout": "This will be your first workout",
+  "lastWorkout": "Last workout: {{when}}",
+  "titleReadyName": "Ready to train, {{name}}?",
+  "titleTodayName": "{{name}}, today: {{day}}"
 }
