@@ -53,7 +53,7 @@ Readiness = Literal["tired", "sick"]
 
 
 # Where it hurts. Coarse on purpose: the coach reads it as "no exercises that load this", not as a diagnosis
-BodyArea = Literal["neck", "shoulder", "elbow", "wrist", "back", "hip", "knee", "ankle"]
+BodyArea = Literal["neck", "shoulder", "elbow", "wrist", "upper_back", "lower_back", "hip", "knee", "ankle"]
 
 
 class InjuryCreate(Input):
@@ -258,6 +258,24 @@ class ProgramExercisePublic(BaseModel):
     note: str | None
     # The trainee's open injuries that this exercise loads. Empty means it is fine to do
     blocked_by: list[BodyArea] = []
+    # What the trainee does instead until the injury heals. Empty when nothing was chosen
+    swap_exercise_id: int | None = None
+
+
+class SwapIn(Input):
+    """What to do instead of an exercise that loads an injured area."""
+
+    exercise_id: int = Field(ge=1, le=MAX_ID)
+
+
+class PainReport(BaseModel):
+    """An exercise that hurt an area that is still injured, for the coach."""
+
+    exercise_id: int
+    area: BodyArea
+    # In how many workouts, and when was the last one
+    times: int
+    last_at: datetime
 
 
 class InjuryMark(BaseModel):

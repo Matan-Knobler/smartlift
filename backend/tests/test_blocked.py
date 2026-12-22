@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from alternatives import load_gentle
+from alternatives import GENTLE_PATH, load_json
 from database import get_session
 from helpers import log_in
 from main import app
@@ -100,7 +100,7 @@ def test_the_marks_match_what_saving_refuses(yossi, ids):
     assert knee_id not in marks
     assert marks[chest_id] == {"exercise_id": chest_id, "areas": ["shoulder"], "caution": False}
     careful = [exercise_id for exercise_id, mark in marks.items() if mark["caution"]]
-    assert len(careful) == len(load_gentle()["shoulder"])
+    assert len(careful) == len(load_json(GENTLE_PATH)["shoulder"])
     assert yossi.post("/programs", json=plan(careful)).status_code == 201
 
 

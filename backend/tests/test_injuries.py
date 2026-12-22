@@ -60,7 +60,7 @@ def test_an_injury_needs_a_known_area_and_nothing_else(yossi, body):
 def test_the_same_area_cannot_be_marked_twice(yossi):
     assert yossi.post("/injuries", json={"area": "knee"}).status_code == 201
     assert yossi.post("/injuries", json={"area": "knee"}).status_code == 409
-    assert yossi.post("/injuries", json={"area": "back"}).status_code == 201
+    assert yossi.post("/injuries", json={"area": "lower_back"}).status_code == 201
     assert len(yossi.get("/injuries").json()) == 2
 
 
@@ -86,13 +86,13 @@ def test_injuries_are_listed_oldest_first(yossi):
 
 def test_an_injury_belongs_to_its_owner(client, yossi):
     noa = person(client, "noa@example.com")
-    injury_id = yossi.post("/injuries", json={"area": "back"}).json()["id"]
+    injury_id = yossi.post("/injuries", json={"area": "lower_back"}).json()["id"]
     assert noa.get("/injuries").json() == []
     # Someone else's injury answers like one that isn't there, and stays open
     assert noa.post(f"/injuries/{injury_id}/resolve").status_code == 404
     assert len(yossi.get("/injuries").json()) == 1
     # Both can mark the same area: the rule is per person
-    assert noa.post("/injuries", json={"area": "back"}).status_code == 201
+    assert noa.post("/injuries", json={"area": "lower_back"}).status_code == 201
 
 
 @pytest.mark.parametrize("injury_id", [999, 0, -1])
@@ -144,7 +144,7 @@ def test_another_coach_sees_nothing(client, dana, yossi):
 def test_the_trainees_own_list_has_no_injuries_of_the_coach_view(dana, yossi):
     # The trainee's list shows the coach, whose injuries are not a trainee's business
     link_up(yossi, dana)
-    dana.post("/injuries", json={"area": "back"})
+    dana.post("/injuries", json={"area": "lower_back"})
     assert hurting(yossi) == {"dana@example.com": []}
 
 
@@ -155,7 +155,7 @@ def test_listing_links_sends_the_same_queries_for_one_injured_trainee_or_many(cl
     for number in range(5):
         trainee = person(client, f"trainee{number}@example.com")
         link_up(trainee, dana)
-        trainee.post("/injuries", json={"area": "back"})
+        trainee.post("/injuries", json={"area": "lower_back"})
         trainee.post("/injuries", json={"area": "hip"})
     assert len(dana.get("/coach-links").json()) == 6
     assert count_queries(dana, "/coach-links") == with_one

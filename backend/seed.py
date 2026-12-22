@@ -3,6 +3,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
+from exercise_load import areas_by_rule
 from models import Exercise
 
 # Free Exercise DB (public domain), saved in the repo so the server never depends on the internet
@@ -25,28 +26,8 @@ def load_hebrew_instructions() -> dict[str, list[str]]:
         return json.load(file)
 
 
-# Exercises where the main muscle alone misses something, e.g. a squat also loads the back
+# The exceptions to the rule in exercise_load.py
 AREAS_PATH = Path(__file__).parent / "data" / "exercise_areas.json"
-# A cautious rule of thumb, not medical knowledge
-AREAS_BY_MUSCLE: dict[str, list[str]] = {
-    "chest": ["shoulder", "elbow"],
-    "shoulders": ["shoulder"],
-    "triceps": ["elbow"],
-    "biceps": ["elbow"],
-    "forearms": ["elbow", "wrist"],
-    "lats": ["shoulder", "elbow"],
-    "middle back": ["back", "shoulder"],
-    "lower back": ["back"],
-    "abdominals": ["back"],
-    "traps": ["neck", "shoulder"],
-    "neck": ["neck"],
-    "quadriceps": ["knee"],
-    "hamstrings": ["knee", "hip"],
-    "glutes": ["hip"],
-    "adductors": ["hip"],
-    "abductors": ["hip"],
-    "calves": ["ankle"],
-}
 
 
 def load_area_overrides() -> dict[str, list[str]]:
@@ -54,9 +35,11 @@ def load_area_overrides() -> dict[str, list[str]]:
         return json.load(file)
 
 
-def areas_for(name: str, primary_muscle: str, overrides: dict[str, list[str]]) -> list[str]:
-    """A manual entry wins over the rule for the muscle."""
-    return overrides.get(name, AREAS_BY_MUSCLE.get(primary_muscle, []))
+def areas_for(exercise: Exercise, overrides: dict[str, list[str]]) -> list[str]:
+    """An exception wins over the rule. Sorted, so the same result is always the same list."""
+    if exercise.name in overrides:
+        return sorted(overrides[exercise.name])
+    return sorted(areas_by_rule(exercise.name, exercise.primary_muscle, exercise.category, exercise.equipment))
 
 
 def load_library() -> list[Exercise]:
@@ -131,7 +114,7 @@ def fill_loads_areas(session: Session) -> None:
     overrides = load_area_overrides()
     changed = False
     for exercise in session.exec(select(Exercise)):
-        areas = areas_for(exercise.name, exercise.primary_muscle, overrides)
+        areas = areas_for(exercise, overrides)
         if exercise.loads_areas != areas:
             exercise.loads_areas = areas
             session.add(exercise)

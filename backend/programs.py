@@ -5,18 +5,27 @@ A coach trains too, so their own plan is saved like anyone's: trainee_id means "
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, delete, select
 
-from alternatives import is_gentle, load_gentle
+from alternatives import is_gentle, pain_reports
 from auth import get_current_user
 from coaching import get_coached_trainee, require_role
-from database import get_session
+from database import MAX_ID, get_session
 from limits import PROGRAM_SAVES_PER_DAY, check_daily_limit
-from models import CoachLink, Exercise, Injury, Program, ProgramDay, ProgramExercise, User, WorkoutSet
-from schemas import InjuryMark, ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramProgress, ProgramPublic
+from models import CoachLink, Exercise, ExerciseSwap, Injury, Program, ProgramDay, ProgramExercise, User, WorkoutSet
+from schemas import (
+    InjuryMark,
+    PainReport,
+    ProgramDayPublic,
+    ProgramExercisePublic,
+    ProgramIn,
+    ProgramProgress,
+    ProgramPublic,
+    SwapIn,
+)
 
 router = APIRouter()
 
@@ -50,13 +59,12 @@ def injury_marks(session: Session, trainee_id: int, exercise_ids: set[int] | Non
     blocked = blocking_areas(session, trainee_id, exercise_ids)
     if not blocked:
         return []
-    gentle = load_gentle()
     exercises = session.exec(select(Exercise).where(col(Exercise.id).in_(blocked)))
     return [
         InjuryMark(
             exercise_id=exercise.id,
             areas=blocked[exercise.id],
-            caution=is_gentle(exercise, set(blocked[exercise.id]), gentle),
+            caution=is_gentle(exercise, set(blocked[exercise.id])),
         )
         for exercise in exercises
     ]
@@ -134,9 +142,35 @@ def blocking_areas(session: Session, trainee_id: int, exercise_ids: set[int] | N
     }
 
 
+def active_swaps(session: Session, trainee_id: int, blocked: dict[int, list[str]]) -> dict[int, int]:
+    """What the trainee does instead of each blocked exercise, by exercise id. Only a swap that is still right:
+    chosen during an injury that is still open, for an exercise that a newer injury didn't block too."""
+    if not blocked:
+        return {}
+    swaps = session.exec(
+        select(ExerciseSwap).where(ExerciseSwap.user_id == trainee_id, col(ExerciseSwap.exercise_id).in_(blocked))
+    ).all()
+    if not swaps:
+        return {}
+    since = dict(session.exec(
+        select(Injury.area, Injury.started_at).where(Injury.user_id == trainee_id, col(Injury.resolved_at).is_(None))
+    ).all())
+    refused = {
+        mark.exercise_id
+        for mark in injury_marks(session, trainee_id, {swap.swap_exercise_id for swap in swaps})
+        if not mark.caution
+    }
+    return {
+        swap.exercise_id: swap.swap_exercise_id
+        for swap in swaps
+        if swap.swap_exercise_id not in refused
+        and swap.created_at >= min(since[area] for area in blocked[swap.exercise_id])
+    }
+
+
 def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
     """Adds the days and exercises to these plans, all of one trainee, and marks what an injury blocks.
-    At most five queries in all, however many plans or days."""
+    A fixed number of queries, however many plans or days."""
     if not programs:
         return []
     days = session.exec(
@@ -150,10 +184,12 @@ def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
         .order_by(col(ProgramExercise.day_id), col(ProgramExercise.position))
     ).all()
     blocked = blocking_areas(session, programs[0].trainee_id, {item.exercise_id for item in items})
+    swaps = active_swaps(session, programs[0].trainee_id, blocked)
     items_of_day = defaultdict(list)
     for item in items:
         public = ProgramExercisePublic.model_validate(item, from_attributes=True)
         public.blocked_by = blocked.get(item.exercise_id, [])
+        public.swap_exercise_id = swaps.get(item.exercise_id)
         items_of_day[item.day_id].append(public)
     days_of_program = defaultdict(list)
     for day in days:
@@ -240,6 +276,59 @@ def list_trainee_injury_marks(
 ):
     """By the trainee's injuries, not the coach's."""
     return injury_marks(session, trainee.id)
+
+
+@router.get("/trainees/{trainee_id}/pain", response_model=list[PainReport])
+def list_trainee_pain(
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    """What the trainee said hurt, for the injuries that are still open. The newest first."""
+    return pain_reports(session, trainee.id)
+
+
+@router.put(
+    "/exercises/{exercise_id}/swap",
+    status_code=204,
+    responses={409: {"description": "Nothing to replace: the exercise loads no open injury"},
+               422: {"description": "The other exercise loads the injury too"}},
+)
+def save_swap(
+    body: SwapIn,
+    exercise_id: int = Path(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Do another exercise instead of this one, in every plan, until the injury heals."""
+    marks = {mark.exercise_id: mark for mark in injury_marks(session, user.id, {exercise_id, body.exercise_id})}
+    if exercise_id not in marks:
+        raise HTTPException(status_code=409, detail="This exercise loads no open injury")
+    other = marks.get(body.exercise_id)
+    if session.get(Exercise, body.exercise_id) is None or body.exercise_id == exercise_id or (other and not other.caution):
+        raise HTTPException(status_code=422, detail="This exercise can't be the replacement")
+    swap = session.exec(
+        select(ExerciseSwap).where(ExerciseSwap.user_id == user.id, ExerciseSwap.exercise_id == exercise_id)
+    ).first() or ExerciseSwap(user_id=user.id, exercise_id=exercise_id)
+    swap.swap_exercise_id = body.exercise_id
+    swap.created_at = datetime.now(timezone.utc)
+    session.add(swap)
+    try:
+        session.commit()
+    except IntegrityError:
+        # Two taps at the same moment. The other one is saved, and that is as good
+        session.rollback()
+
+
+@router.delete("/exercises/{exercise_id}/swap", status_code=204)
+def delete_swap(
+    exercise_id: int = Path(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Back to what the plan says. Nothing to delete is fine too."""
+    session.exec(delete(ExerciseSwap).where(ExerciseSwap.user_id == user.id, ExerciseSwap.exercise_id == exercise_id))
+    session.commit()
 
 
 # The user's own side. Coaches train too, so these are open to both roles,

@@ -206,6 +206,22 @@ class ExerciseFeel(SQLModel, table=True):
     hurt: bool
 
 
+class ExerciseSwap(SQLModel, table=True):
+    """What the trainee does instead of an exercise while an injury keeps them from it.
+
+    It is never deleted when the injury heals: it just stops counting, because the exercise isn't blocked any more."""
+
+    __table_args__ = (UniqueConstraint("user_id", "exercise_id", name="uq_one_swap_per_exercise"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
+    # What the plan says, and what is done instead
+    exercise_id: int = Field(foreign_key="exercise.id")
+    swap_exercise_id: int = Field(foreign_key="exercise.id")
+    # Chosen for an injury that was open then. A later injury starts with no swaps
+    created_at: datetime
+
+
 class Program(SQLModel, table=True):
     """A training plan for one trainee: from a coach, or built by the trainee (no coach).
 

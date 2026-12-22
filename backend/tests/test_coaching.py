@@ -225,6 +225,7 @@ TRAINEE_ADDRESSES = [
     ("GET", "/trainees/{trainee_id}/programs/current"),
     ("GET", "/trainees/{trainee_id}/programs/current/progress"),
     ("GET", "/trainees/{trainee_id}/programs/injury-marks"),
+    ("GET", "/trainees/{trainee_id}/pain"),
     ("GET", "/trainees/{trainee_id}/exercises/{exercise_id}/alternatives"),
     ("POST", "/trainees/{trainee_id}/notes"),
     ("GET", "/trainees/{trainee_id}/notes"),

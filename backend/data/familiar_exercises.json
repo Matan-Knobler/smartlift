@@ -1,0 +1,125 @@
+{
+  "quadriceps": [
+    "Leg Press",
+    "Leg Extensions",
+    "Hack Squat",
+    "Barbell Squat",
+    "Goblet Squat",
+    "Dumbbell Lunges",
+    "Dumbbell Squat",
+    "Bodyweight Squat",
+    "Smith Machine Squat",
+    "Front Barbell Squat",
+    "Split Squat with Dumbbells",
+    "Dumbbell Step Ups"
+  ],
+  "hamstrings": [
+    "Lying Leg Curls",
+    "Seated Leg Curl",
+    "Romanian Deadlift",
+    "Stiff-Legged Dumbbell Deadlift",
+    "Ball Leg Curl"
+  ],
+  "glutes": [
+    "Barbell Hip Thrust",
+    "Butt Lift (Bridge)",
+    "Glute Kickback",
+    "One-Legged Cable Kickback",
+    "Pull Through"
+  ],
+  "lower back": [
+    "Hyperextensions (Back Extensions)",
+    "Barbell Deadlift"
+  ],
+  "adductors": [
+    "Thigh Adductor"
+  ],
+  "abductors": [
+    "Thigh Abductor"
+  ],
+  "calves": [
+    "Standing Calf Raises",
+    "Seated Calf Raise",
+    "Calf Press On The Leg Press Machine"
+  ],
+  "chest": [
+    "Dumbbell Bench Press",
+    "Barbell Bench Press - Medium Grip",
+    "Leverage Chest Press",
+    "Incline Dumbbell Press",
+    "Butterfly",
+    "Cable Crossover",
+    "Dumbbell Flyes",
+    "Incline Dumbbell Flyes",
+    "Pushups",
+    "Barbell Incline Bench Press - Medium Grip",
+    "Dips - Chest Version"
+  ],
+  "shoulders": [
+    "Machine Shoulder (Military) Press",
+    "Dumbbell Shoulder Press",
+    "Side Lateral Raise",
+    "Reverse Machine Flyes",
+    "Face Pull",
+    "Front Dumbbell Raise",
+    "Cable Seated Lateral Raise",
+    "Reverse Flyes",
+    "Standing Military Press"
+  ],
+  "lats": [
+    "Wide-Grip Lat Pulldown",
+    "Close-Grip Front Lat Pulldown",
+    "V-Bar Pulldown",
+    "Straight-Arm Pulldown",
+    "Pullups",
+    "Chin-Up",
+    "Leverage Iso Row"
+  ],
+  "middle back": [
+    "Lying T-Bar Row",
+    "One-Arm Dumbbell Row",
+    "Seated Cable Rows",
+    "Dumbbell Incline Row",
+    "Leverage High Row",
+    "Bent Over Barbell Row",
+    "Inverted Row"
+  ],
+  "traps": [
+    "Dumbbell Shrug",
+    "Barbell Shrug",
+    "Cable Shrugs"
+  ],
+  "triceps": [
+    "Triceps Pushdown",
+    "Triceps Pushdown - Rope Attachment",
+    "Tricep Dumbbell Kickback",
+    "EZ-Bar Skullcrusher",
+    "Cable Rope Overhead Triceps Extension",
+    "Machine Triceps Extension",
+    "Close-Grip Barbell Bench Press",
+    "Bench Dips"
+  ],
+  "biceps": [
+    "Dumbbell Bicep Curl",
+    "Hammer Curls",
+    "Standing Biceps Cable Curl",
+    "Barbell Curl",
+    "EZ-Bar Curl",
+    "Machine Preacher Curls",
+    "Incline Dumbbell Curl",
+    "Concentration Curls"
+  ],
+  "forearms": [
+    "Palms-Up Dumbbell Wrist Curl Over A Bench"
+  ],
+  "abdominals": [
+    "Plank",
+    "Dead Bug",
+    "Crunches",
+    "Pallof Press",
+    "Cable Crunch",
+    "Hanging Leg Raise",
+    "Side Bridge",
+    "Reverse Crunch"
+  ]
+}

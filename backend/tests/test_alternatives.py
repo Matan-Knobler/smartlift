@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from alternatives import load_gentle
+from alternatives import FAMILIAR_PATH, GENTLE_PATH, load_json, pick
 from database import get_session
 from helpers import log_in
 from main import app
@@ -39,33 +39,78 @@ def test_nothing_to_replace_without_an_injury(yossi, library):
 def test_a_hurt_shoulder_still_gets_chest_exercises_with_a_warning(yossi, library):
     yossi.post("/injuries", json={"area": "shoulder"})
     offered = alternatives(yossi, library, "Barbell Bench Press - Medium Grip")
-    assert {library[o["exercise_id"]].name for o in offered} <= set(load_gentle()["shoulder"])
+    assert {library[o["exercise_id"]].name for o in offered} <= set(load_json(GENTLE_PATH)["shoulder"])
     assert all(library[o["exercise_id"]].primary_muscle == "chest" for o in offered)
     assert len(offered) == 3
     assert all(o["caution"] and not o["other_muscle"] for o in offered)
 
 
-def test_the_same_muscle_without_the_injured_area_comes_first(yossi, library):
-    yossi.post("/injuries", json={"area": "back"})
-    offered = alternatives(yossi, library, "Barbell Squat")
-    assert len(offered) == 3
-    for one in offered:
-        exercise = library[one["exercise_id"]]
-        assert exercise.primary_muscle == "quadriceps" and "back" not in exercise.loads_areas
-        assert not one["caution"]
+# What a trainee should see first. Each line was read by a person, so a change in the rule shows up here
+EXPECTED = [
+    ("lower_back", "Barbell Squat", "Leg Press"),
+    ("lower_back", "Romanian Deadlift", "Lying Leg Curls"),
+    ("lower_back", "Barbell Deadlift", "Barbell Hip Thrust"),
+    ("lower_back", "Bent Over Barbell Row", "Lying T-Bar Row"),
+    ("lower_back", "Standing Military Press", "Machine Shoulder (Military) Press"),
+    ("lower_back", "Crunches", "Plank"),
+    ("hip", "Barbell Squat", "Leg Extensions"),
+    ("knee", "Barbell Squat", "Barbell Hip Thrust"),
+    ("knee", "Lying Leg Curls", "Romanian Deadlift"),
+    ("wrist", "Barbell Bench Press - Medium Grip", "Butterfly"),
+    ("wrist", "Barbell Curl", "Dumbbell Bicep Curl"),
+    ("elbow", "Wide-Grip Lat Pulldown", "Straight-Arm Pulldown"),
+    ("neck", "Dumbbell Shoulder Press", "Side Lateral Raise"),
+    ("upper_back", "Barbell Deadlift", "Hyperextensions (Back Extensions)"),
+    ("ankle", "Dumbbell Lunges", "Leg Press"),
+]
 
 
-def test_another_muscle_when_the_same_one_has_nothing(yossi, library):
-    yossi.post("/injuries", json={"area": "knee"})
-    offered = alternatives(yossi, library, "Barbell Squat")
-    assert len(offered) == 3
-    for one in offered:
-        assert one["other_muscle"] and "knee" not in library[one["exercise_id"]].loads_areas
+@pytest.mark.parametrize("area, name, first", EXPECTED)
+def test_the_first_suggestion_is_a_sensible_one(yossi, library, area, name, first):
+    yossi.post("/injuries", json={"area": area})
+    offered = alternatives(yossi, library, name)
+    assert library[offered[0]["exercise_id"]].name == first
+    assert offered[0]["other_muscle"] == (library[offered[0]["exercise_id"]].primary_muscle != next(
+        e.primary_muscle for e in library.values() if e.name == name))
 
 
-def test_gentle_names_are_real_exercises():
+def test_nothing_offered_without_a_warning_loads_the_injury(library):
+    """Every familiar exercise with every area it loads."""
+    everything = list(library.values())
+    familiar = {name for names in load_json(FAMILIAR_PATH).values() for name in names}
+    for original in everything:
+        if original.name not in familiar:
+            continue
+        for area in original.loads_areas:
+            for offer in pick(original, [e for e in everything if e is not original], {area}):
+                offered = library[offer.exercise_id]
+                assert offer.caution or area not in offered.loads_areas, (area, original.name, offered.name)
+                assert offered.category != "olympic weightlifting", (area, original.name, offered.name)
+
+
+def test_an_exercise_that_hurt_is_not_offered_again(yossi, library):
+    ids = {exercise.name: exercise_id for exercise_id, exercise in library.items()}
+    injury = yossi.post("/injuries", json={"area": "shoulder"}).json()
+    bench = "Barbell Bench Press - Medium Grip"
+    first = alternatives(yossi, library, bench)[0]["exercise_id"]
+
+    workout_id = yossi.post("/sets", json={"exercise_id": first, "weight_kg": 20, "reps": 8}).json()["workout_id"]
+    yossi.post(f"/workouts/{workout_id}/end")
+    answer = {"exercise_id": first, "area": "shoulder", "hurt": True}
+    assert yossi.post(f"/workouts/{workout_id}/feel", json={"answers": [answer]}).status_code == 204
+    assert first not in [offer["exercise_id"] for offer in alternatives(yossi, library, bench)]
+
+    # Healed, and later the same area again: a new injury starts with a clean slate
+    yossi.post(f"/injuries/{injury['id']}/resolve")
+    yossi.post("/injuries", json={"area": "shoulder"})
+    assert first in [offer["exercise_id"] for offer in alternatives(yossi, library, bench)]
+    assert ids[bench] not in [offer["exercise_id"] for offer in alternatives(yossi, library, bench)]
+
+
+def test_the_lists_use_real_names():
     names = {exercise.name for exercise in load_library()}
-    assert all(set(listed) <= names for listed in load_gentle().values())
+    for path in (GENTLE_PATH, FAMILIAR_PATH):
+        assert all(set(listed) <= names for listed in load_json(path).values())
 
 
 def test_unknown_exercise_and_login(client, yossi):
