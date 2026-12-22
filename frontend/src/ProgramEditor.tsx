@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IMAGE_BASE, newClientId } from './api'
+import { newClientId } from './api'
+import { photoUrl } from './photos'
 import { PROGRAM_LIMITS, type Exercise, type ProgramBody } from './types'
 import { useUnsavedChanges } from './leaveGuard'
 import { useInjuries } from './useInjuries'
@@ -208,7 +209,7 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
             return (
               <div className="program-exercise" key={exercise.key}>
                 <div className="program-exercise-head">
-                  {found?.image_start && <img src={IMAGE_BASE + found.image_start} alt="" loading="lazy" />}
+                  {found?.image_start && <img src={photoUrl(found.image_start, "small")} alt="" loading="lazy" />}
                   <b>{found === undefined ? "" : nameOf(found)}</b>
                   <button
                     className="program-remove"

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from models import Exercise
@@ -99,3 +101,11 @@ def test_seeding_stores_the_hebrew_instructions():
     squat = session.exec(select(Exercise).where(Exercise.name == "Barbell Squat")).one()
     assert squat.instructions_he == load_hebrew_instructions()["Barbell Squat"]
 
+
+
+def test_every_exercise_photo_is_part_of_the_site():
+    photos = Path(__file__).parents[2] / "frontend/public/assets/photos-1"
+    for exercise in seeded_session().exec(select(Exercise)):
+        for path in filter(None, [exercise.image_start, exercise.image_end]):
+            for size in ["small", "large"]:
+                assert (photos / size / path).with_suffix(".webp").is_file(), f"{size} photo of {exercise.name}"

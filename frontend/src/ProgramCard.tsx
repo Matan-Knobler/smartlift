@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IMAGE_BASE } from './api'
+import { photoUrl } from './photos'
 import { calendarDaysAgo } from './time'
 import type { Exercise, Program } from './types'
 import './programs.css'
@@ -53,7 +53,7 @@ function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true }: Pro
                   {/* Someone who doesn't know the exercise, and got it from a coach, can see what it looks like.
                       A tap opens the full details: photos, muscles and how to do it */}
                   <button className="program-exercise-open" disabled={found === undefined} onClick={() => found && onOpen(found)}>
-                    {found?.image_start && <img src={IMAGE_BASE + found.image_start} alt="" loading="lazy" />}
+                    {found?.image_start && <img src={photoUrl(found.image_start, "small")} alt="" loading="lazy" />}
                     <span>
                       {found === undefined ? "" : nameOf(found)}
                       {swap && <small className="program-swap">{t("swapNow", { name: nameOf(swap) })}</small>}
