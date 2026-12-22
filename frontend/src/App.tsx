@@ -765,8 +765,9 @@ function App() {
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
-      {checkingLogin && <p className="status">{t("loading")}</p>}
-      {!checkingLogin && user === null && authMode !== null && (
+      {/* On a browser nobody logged in from, the form shows at once and can be filled while the server wakes up */}
+      {checkingLogin && knownHere && <p className="status">{t("loading")}</p>}
+      {(!checkingLogin || !knownHere) && user === null && authMode !== null && (
         <section className="auth">
           {joinCode !== undefined && <p className="auth-invite">{t("joinInvite")}</p>}
           {/* Both forms report the same way, so App doesn't care which one was used */}

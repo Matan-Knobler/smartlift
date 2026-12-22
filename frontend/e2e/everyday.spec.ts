@@ -34,6 +34,9 @@ test('a first-time visitor sees the landing page without waiting for the server'
   await page.route('**/me', () => {})
   await page.goto('/')
   await expect(page).toHaveURL(/\/welcome\/index\.html$/)
+  // The sign-up form is there too, to be filled while the server wakes up
+  await page.goto('/?auth=signup')
+  await expect(page.locator('input[type=email]')).toBeVisible()
   await context.close()
 })
 
