@@ -463,6 +463,8 @@
   "goalReachedShort": "✓ הושג",
   "shareGoals": "הצג למאמן את המטרות שלי",
   "shareGoalsError": "הבחירה לא נשמרה. נסה שוב.",
+  "weightGoalReached": "הגעת למשקל היעד! לפי הממוצע של השבוע האחרון",
+  "joinShareGoalsHint": "המטרות והמשקל שלך. לא חובה, ואפשר לשנות אחר כך ב״המאמן שלי״",
   "traineeGoals": "המטרות של המתאמן",
   "traineeGoalsNone": "עדיין אין מטרות.",
   "titleToday": "היום {{day}}",

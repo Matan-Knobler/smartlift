@@ -187,6 +187,8 @@ class CoachLinkCreate(Input):
 
     # No NUL character: PostgreSQL can't compare with one and would fail the request
     code: str = Field(min_length=1, max_length=20, pattern=NO_NUL)
+    # Off unless the trainee turned it on. It can be changed later, on the coach's screen of the trainee
+    share_goals: bool = False
 
 
 class CoachLinkPublic(BaseModel):
@@ -428,6 +430,12 @@ class ProfilePublic(BaseModel):
     goal: Goal | None = None
 
 
+class ProfileSaved(ProfilePublic):
+    """The answer to saving: the profile, and whether this weight is what reached the weight goal."""
+
+    weight_goal_reached: bool
+
+
 class WeightGoalIn(Input):
     """The body weight to aim for. The same limits as the weight in the profile."""
 
@@ -448,6 +456,7 @@ class StrengthGoalIn(Input):
 class WeightGoalPublic(BaseModel):
     start_kg: float | None
     target_kg: float
+    achieved_at: datetime | None
 
 
 class StrengthGoalPublic(BaseModel):

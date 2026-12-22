@@ -3,11 +3,11 @@
 from helpers import log_in
 
 
-def request_a_coach(client) -> int:
+def request_a_coach(client, **choice) -> int:
     log_in(client, email="dana@example.com", role="coach")
     code = client.post("/coach-code").json()["coach_code"]
     log_in(client)
-    return client.post("/coach-links", json={"code": code}).json()["id"]
+    return client.post("/coach-links", json={"code": code, **choice}).json()["id"]
 
 
 def accept(client, link_id: int) -> None:
@@ -36,6 +36,22 @@ def test_sharing_is_off_until_the_trainee_turns_it_on(client):
 def test_a_waiting_request_shares_nothing(client):
     link_id = request_a_coach(client)
     assert client.put(f"/coach-links/{link_id}/sharing", json={"share_goals": True}).status_code == 404
+
+
+def test_sharing_can_be_chosen_with_the_request_and_starts_when_the_coach_accepts(client):
+    link_id = request_a_coach(client, share_goals=True)
+    client.put("/goals/weight", json={"target_kg": 75.0})
+    trainee_id = client.get("/me").json()["id"]
+    # The coach didn't accept yet, so there is nothing to read
+    log_in(client, email="dana@example.com", role="coach")
+    assert client.get(f"/trainees/{trainee_id}/goals").status_code == 404
+    accept(client, link_id)
+    assert shared_at(client) is not None
+    log_in(client, email="dana@example.com", role="coach")
+    assert client.get(f"/trainees/{trainee_id}/goals").json()["weight"]["target_kg"] == 75.0
+    log_in(client)
+    client.put(f"/coach-links/{link_id}/sharing", json={"share_goals": False})
+    assert shared_at(client) is None
 
 
 def test_the_coach_cannot_turn_it_on(client):

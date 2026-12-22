@@ -17,7 +17,6 @@ type GoalCardProps = {
   title: string
   // The server's goal. null for one that wasn't saved yet
   goal: WeightGoal | null
-  achievedAt?: string | null
   min: number
   max: number
   step: number
@@ -27,7 +26,7 @@ type GoalCardProps = {
 }
 
 // One target: its box, where the user started, saving and deleting
-function GoalCard({ title, goal, achievedAt, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
+function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
   const { t, i18n } = useTranslation()
   const [target, setTarget] = useState(goal ? String(goal.target_kg) : "")
 
@@ -39,9 +38,9 @@ function GoalCard({ title, goal, achievedAt, min, max, step, busy, onSave, onDel
   return (
     <form className="goal-card" onSubmit={handleSubmit}>
       <h3>{title}</h3>
-      {achievedAt && (
+      {goal?.achieved_at && (
         <p className="goal-reached">
-          {t("goalReachedOn", { date: new Date(achievedAt).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }) })}
+          {t("goalReachedOn", { date: new Date(goal.achieved_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }) })}
         </p>
       )}
       {goal?.start_kg != null && <p className="goal-start">{t("goalStart", { kg: goal.start_kg })}</p>}
@@ -125,7 +124,7 @@ function Goals({ request, exercises, nameOf, backTo }: GoalsProps) {
         onDelete={goals.weight ? () => send("/goals/weight", { method: "DELETE" }) : undefined} />
 
       {goals.strength.map((goal) => (
-        <GoalCard key={goal.exercise_id} title={titleOf(goal.exercise_id)} goal={goal} achievedAt={goal.achieved_at}
+        <GoalCard key={goal.exercise_id} title={titleOf(goal.exercise_id)} goal={goal}
           min={0.25} max={600} step={0.25} busy={busy}
           onSave={(kg) => save(`/goals/strength/${goal.exercise_id}`, kg)}
           onDelete={() => send(`/goals/strength/${goal.exercise_id}`, { method: "DELETE" })} />

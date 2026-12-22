@@ -87,3 +87,34 @@ test('the share window explains when copying is not available', async ({ page })
   await expect(page.getByRole('button', { name: 'הועתק' })).toHaveCount(0)
   await expect(page.getByRole('dialog').locator('code')).toContainText('/join/')
 })
+
+test('sharing goals is a choice on the join screen, off until the trainee turns it on', async ({ page, browser }) => {
+  const API = 'http://localhost:8000'
+  const PASSWORD = 'lift-test-pass-9'
+  const coach = await (await browser.newContext()).newPage()
+  const coachEmail = `sharecoach${Date.now()}@example.com`
+  await coach.request.post(`${API}/users`, { data: { email: coachEmail, password: PASSWORD, role: 'coach' } })
+  await coach.request.post(`${API}/login`, { data: { email: coachEmail, password: PASSWORD } })
+  const { coach_code: code } = await (await coach.request.post(`${API}/coach-code`)).json()
+  const email = `share${Date.now()}@example.com`
+  await page.request.post(`${API}/users`, { data: { email, password: PASSWORD, role: 'trainee' } })
+  await page.request.post(`${API}/login`, { data: { email, password: PASSWORD } })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const shares of [false, true]) {
+    await page.goto(`/join/${code}`)
+    const share = page.getByLabel('הצג למאמן את המטרות שלי')
+    await expect(share).not.toBeChecked()
+    if (shares) await share.check()
+    await page.screenshot({ path: 'test-results/join-share.png', fullPage: true })
+    await page.getByRole('button', { name: 'שלח בקשה' }).click()
+    await expect(page.getByText('הבקשה נשלחה')).toBeVisible()
+    const [link] = await (await coach.request.get(`${API}/coach-links`)).json()
+    await coach.request.post(`${API}/coach-links/${link.id}/accept`)
+
+    await page.goto('/my-coach')
+    await expect(share).toBeChecked({ checked: shares })
+    expect((await coach.request.get(`${API}/trainees/${link.trainee_id}/goals`)).status()).toBe(shares ? 200 : 403)
+    await page.request.delete(`${API}/coach-links/${link.id}`)
+  }
+})

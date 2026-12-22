@@ -129,7 +129,11 @@ def request_coach(
 ):
     coach = find_coach(session, request.code)
     check_daily_limit(session, CoachLink, CoachLink.trainee_id == trainee.id, limit=LINK_REQUESTS_PER_DAY)
-    link = CoachLink(coach_id=coach.id, trainee_id=trainee.id, created_at=datetime.now(timezone.utc))
+    now = datetime.now(timezone.utc)
+    # The coach still sees nothing before accepting: get_coached_trainee checks that on every request
+    link = CoachLink(
+        coach_id=coach.id, trainee_id=trainee.id, created_at=now, goals_shared_at=now if request.share_goals else None
+    )
     session.add(link)
     try:
         session.commit()

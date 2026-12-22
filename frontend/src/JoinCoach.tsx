@@ -25,6 +25,8 @@ function JoinCoach({ code, request }: JoinCoachProps) {
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
+  // Off until the trainee turns it on. It can be changed later in "my coach"
+  const [shareGoals, setShareGoals] = useState(false)
 
   const showRefusal = (caught: Error) => setError(REFUSALS[caught.message] ?? "joinError")
 
@@ -46,7 +48,8 @@ function JoinCoach({ code, request }: JoinCoachProps) {
     request("/coach-links", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
+      // Only when it is on: a server from before this choice refuses a field it doesn't know
+      body: JSON.stringify(shareGoals ? { code, share_goals: true } : { code }),
     })
       .then(() => setSent(true))
       .catch(showRefusal)
@@ -90,6 +93,10 @@ function JoinCoach({ code, request }: JoinCoachProps) {
         <li>{t("joinSeesPain")}<small>{t("joinSeesPainHint")}</small></li>
         <li>{t("joinSeesNotes")}<small>{t("joinSeesNotesHint")}</small></li>
       </ul>
+      <label className="share-goals">
+        <input type="checkbox" checked={shareGoals} onChange={(event) => setShareGoals(event.target.checked)} />
+        <span>{t("shareGoals")}<small>{t("joinShareGoalsHint")}</small></span>
+      </label>
       <p className="join-leave">
         {t("joinLeave")} <a href={t("privacyUrl")} target="_blank" rel="noopener">{t("privacyLink")}</a>
       </p>

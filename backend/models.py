@@ -372,9 +372,12 @@ class WeightGoal(SQLModel, table=True):
 
     # The owner is also the key, so a user can't have two weight goals
     user_id: int = Field(foreign_key="user.id", primary_key=True)
-    # Where the user was when the goal was set, filled by the server. Empty if never weighed
+    # Where the user was when the goal was set, filled by the server. Empty until the first weighing.
+    # Below the target means gaining, above it means losing
     start_kg: float | None = None
     target_kg: float
+    # When the average of a week first reached the target. A new target clears it
+    achieved_at: datetime | None = None
 
 
 class StrengthGoal(SQLModel, table=True):

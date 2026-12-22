@@ -15,6 +15,8 @@ FULL = {
     "height_cm": 180, "weight_kg": 80.0, "goal": "bulk",
 }
 EMPTY = {key: None for key in FULL}
+# What saving adds to the profile when there is no weight goal
+SAVED = {"weight_goal_reached": False}
 
 
 def weighings() -> list[float]:
@@ -44,19 +46,19 @@ def test_a_new_user_has_an_empty_profile(client):
 
 def test_saved_fields_come_back(client):
     log_in(client)
-    assert client.put("/profile", json=FULL).json() == FULL
+    assert client.put("/profile", json=FULL).json() == {**FULL, **SAVED}
     assert client.get("/profile").json() == FULL
 
 
 def test_every_field_is_optional(client):
     log_in(client)
-    assert client.put("/profile", json={"goal": "cut"}).json() == {**EMPTY, "goal": "cut"}
+    assert client.put("/profile", json={"goal": "cut"}).json() == {**EMPTY, "goal": "cut", **SAVED}
 
 
 def test_saving_replaces_the_fields_but_keeps_the_weight(client):
     log_in(client)
     client.put("/profile", json=FULL)
-    assert client.put("/profile", json={}).json() == {**EMPTY, "weight_kg": 80.0}
+    assert client.put("/profile", json={}).json() == {**EMPTY, "weight_kg": 80.0, **SAVED}
 
 
 def test_the_same_weight_is_not_saved_twice(client):
@@ -122,7 +124,7 @@ def test_two_first_saves_at_once_are_both_accepted(client, monkeypatch):
 
     assert raced
     assert answer.status_code == 200
-    assert answer.json() == FULL
+    assert answer.json() == {**FULL, **SAVED}
     assert weighings() == [80.0]
 
 

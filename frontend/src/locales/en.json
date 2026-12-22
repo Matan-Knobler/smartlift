@@ -451,6 +451,8 @@
   "goalReachedShort": "✓ Reached",
   "shareGoals": "Show my goals to my coach",
   "shareGoalsError": "Your choice wasn't saved. Try again.",
+  "weightGoalReached": "You reached your target weight! By the average of the last week",
+  "joinShareGoalsHint": "Your goals and your weight. Optional, and you can change it later in \"My coach\"",
   "traineeGoals": "Trainee's goals",
   "traineeGoalsNone": "No goals yet.",
   "titleToday": "Today: {{day}}",

@@ -39,7 +39,8 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
   const [form, setForm] = useState<Form | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [sending, setSending] = useState(false)
-  const [saved, setSaved] = useState(false)
+  // What to say after saving. null: nothing was saved since the last change
+  const [saved, setSaved] = useState<"profileSaved" | "weightGoalReached" | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
 
   const load = useCallback(() => {
@@ -72,7 +73,7 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
   function change(field: keyof Form, value: string) {
     setForm((current) => current && { ...current, [field]: value })
     // The "saved" message no longer describes what is on the screen
-    setSaved(false)
+    setSaved(null)
   }
 
   function handleSubmit(event: FormEvent) {
@@ -81,7 +82,7 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
       return
     }
     setSending(true)
-    setSaved(false)
+    setSaved(null)
     setSaveFailed(false)
     request("/profile", {
       method: "PUT",
@@ -103,7 +104,7 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
         }
         // Shows what the server really keeps, e.g. the last weight if the box was emptied
         setForm(toForm(profile))
-        setSaved(true)
+        setSaved(profile.weight_goal_reached ? "weightGoalReached" : "profileSaved")
       })
       .catch(() => setSaveFailed(true))
       .finally(() => setSending(false))
@@ -168,7 +169,7 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
       {saveFailed && <p role="alert" className="error">{t("profileError")}</p>}
       <button type="submit" className="primary-button" disabled={sending}>{t("profileSave")}</button>
       {/* Always on the page, so screen readers announce the text when it appears */}
-      <p role="status" className="profile-saved">{saved ? t("profileSaved") : ""}</p>
+      <p role="status" className="profile-saved">{saved === null ? "" : t(saved)}</p>
       {onDone && <button type="button" className="profile-skip" onClick={onDone}>{t("profileSkip")}</button>}
     </form>
   )
