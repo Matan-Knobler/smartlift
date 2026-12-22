@@ -46,3 +46,13 @@ test('with less motion asked for, nothing on the landing page waits', async ({ p
   await expect(page.locator('.plan li')).toHaveCount(4)
   await expect(page.locator('.wait')).toHaveCount(0)
 })
+
+test('the plates that wait outside the page do not make it scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 1040, height: 900 })
+  await page.goto('/welcome/')
+  // They take a moment to get there, and until then there is nothing to see
+  await expect.poll(() => page.evaluate(() =>
+    Math.min(...[...document.querySelectorAll('.wait .bar .on')].map((plate) => plate.getBoundingClientRect().left))
+  )).toBeLessThan(-20)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+})
