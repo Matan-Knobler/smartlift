@@ -158,7 +158,7 @@ function App() {
   useEffect(() => {
     if (user?.role !== "trainee") return
     const preload = () => {
-      for (const screen of [() => import('./Programs'), () => import('./History'), () => import('./Goals'), () => import('./ProfileForm')]) {
+      for (const screen of [() => import('./MuscleMap'), () => import('./Programs'), () => import('./History'), () => import('./Goals'), () => import('./ProfileForm')]) {
         screen().catch(() => {})
       }
     }

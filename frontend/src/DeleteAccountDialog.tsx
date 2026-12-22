@@ -18,7 +18,7 @@ function DeleteAccountDialog({ email, role, onDeleted, onSessionExpired, onClose
   const [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false)
   // A translation key and its numbers, or null while there is nothing to report
-  const [error, setError] = useState<{ key: string; minutes?: number } | null>(null)
+  const [error, setError] = useState<{ key: string; seconds?: number } | null>(null)
 
   useEffect(() => {
     dialog.current?.showModal()
@@ -42,7 +42,7 @@ function DeleteAccountDialog({ email, role, onDeleted, onSessionExpired, onClose
           setError({ key: "wrongPassword" })
         } else if (response.status === 429) {
           const seconds = Number(response.headers.get("Retry-After"))
-          setError({ key: "deleteBlocked", minutes: Math.ceil(seconds / 60) || 1 })
+          setError({ key: "deleteBlocked", seconds: seconds || 1 })
         } else {
           setError({ key: "deleteAccountFailed" })
         }
@@ -76,7 +76,7 @@ function DeleteAccountDialog({ email, role, onDeleted, onSessionExpired, onClose
             onChange={(event) => { setPassword(event.target.value); setError(null) }}
           />
         </label>
-        {error && <p role="alert" className="error">{t(error.key, { minutes: error.minutes })}</p>}
+        {error && <p role="alert" className="error">{t(error.key, { seconds: error.seconds })}</p>}
         <div className="confirm-actions">
           <button type="button" onClick={() => dialog.current?.close()}>{t("cancel")}</button>
           <button className="danger-button" disabled={busy || password === ""}>{t("deleteAccountConfirm")}</button>
