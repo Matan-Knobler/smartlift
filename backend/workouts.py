@@ -126,7 +126,7 @@ def create_workout(
 # The week strip asks from Sunday; a monthly summary will ask from the 1st
 @router.get("/workouts", response_model=list[Workout])
 def list_workouts(
-    since: datetime,
+    since: QueryTime,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):

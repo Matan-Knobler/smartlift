@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from threading import BoundedSemaphore
 
 import jwt
 from pwdlib import PasswordHash
@@ -12,13 +13,19 @@ ALGORITHM = "HS256"
 # A week, so users rarely log in again. Refresh tokens should replace this before real use
 TOKEN_LIFETIME = timedelta(days=7)
 
+# Each check fills 64 MB on purpose, which is what makes guessing expensive. The free server has 512 MB,
+# and eight logins at once went over it. So at most two run together and the rest wait their turn
+password_slots = BoundedSemaphore(2)
+
 def hash_password(password: str) -> str:
     """Turn a password into a one-way hash with a random salt, safe to store."""
-    return password_hash.hash(password)
+    with password_slots:
+        return password_hash.hash(password)
 
 def verify_password(password: str, hashed_password: str) -> bool:
     """Hash the typed password with the stored salt and compare. The hash is never reversed."""
-    return password_hash.verify(password, hashed_password)
+    with password_slots:
+        return password_hash.verify(password, hashed_password)
 
 # A real hash of a password nobody uses, made once when the server starts, with the same settings
 # as every user's hash. Login checks against it when the email has no account, so an unknown email

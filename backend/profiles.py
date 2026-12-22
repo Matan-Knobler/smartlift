@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -60,16 +60,23 @@ def save_profile(
     session: Session = Depends(get_session),
 ):
     """Replaces the whole profile. An empty weight keeps the history as it is."""
-    profile = session.get(Profile, user.id) or Profile(user_id=user.id)
-    for field, value in data.model_dump(exclude={"weight_kg"}).items():
-        setattr(profile, field, value)
-    session.add(profile)
-    if data.weight_kg is not None:
-        record_weight(session, user.id, data.weight_kg)
-    try:
+    fields = data.model_dump(exclude={"weight_kg"})
+    user_id = user.id
+
+    def save() -> None:
+        profile = session.get(Profile, user_id) or Profile(user_id=user_id)
+        for field, value in fields.items():
+            setattr(profile, field, value)
+        session.add(profile)
+        if data.weight_kg is not None:
+            record_weight(session, user_id, data.weight_kg)
         session.commit()
+
+    try:
+        save()
     except IntegrityError:
-        # Two first saves at the same moment: the second one is refused and can be sent again
+        # Two first saves at the same moment, like a double tap: the other one created the row,
+        # so this one updates it
         session.rollback()
-        raise HTTPException(status_code=409, detail="Could not save the profile, try again")
-    return public_profile(session, user.id)
+        save()
+    return public_profile(session, user_id)
