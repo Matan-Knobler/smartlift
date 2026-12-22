@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BODY_AREAS, type BodyArea, type Injury } from './types'
+import FeelDialog from './FeelDialog'
+import { useFeelQuestion } from './useFeelQuestion'
 import './join.css'
 import './injury.css'
 
@@ -8,6 +10,8 @@ type InjuryStripProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   // What sits between the injuries above and the button to mark a new one below: the workout bar
   children: ReactNode
+  workoutRunning: boolean
+  nameOf: (exerciseId: number) => string
 }
 
 const PLUS_ICON = "M12 5v14M5 12h14"
@@ -62,13 +66,14 @@ function AreaDialog({ taken, onChoose, onClose }: AreaDialogProps) {
 // What still hurts, always on the home screen: a coach reads this, so it must not stay open by forgetting.
 // The open injuries come before the start of a workout, because they decide what to train, and the button
 // to mark a new one comes after it, so it never competes with starting
-function InjuryStrip({ request, children }: InjuryStripProps) {
+function InjuryStrip({ request, children, workoutRunning, nameOf }: InjuryStripProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [injuries, setInjuries] = useState<Injury[] | undefined>(undefined)
   const [loadFailed, setLoadFailed] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const [choosing, setChoosing] = useState(false)
+  const [answering, setAnswering] = useState(false)
 
   const load = useCallback(() => {
     request("/injuries")
@@ -100,6 +105,9 @@ function InjuryStrip({ request, children }: InjuryStripProps) {
   }
 
   const open = injuries ?? []
+  const feel = useFeelQuestion(request, workoutRunning, open.map((injury) => injury.area).join())
+  // An area that healed since the question was fetched is not asked about
+  const questions = feel.pending?.questions.filter((question) => open.some((injury) => injury.area === question.area)) ?? []
 
   return (
     // The wrapper steps aside, so the pieces are placed like the workout bar's own neighbors
@@ -109,8 +117,15 @@ function InjuryStrip({ request, children }: InjuryStripProps) {
           {open.length > 0 && (
             <ul className="injury-list" aria-label={t("injuriesList")}>
               {open.map((injury) => (
-                <li key={injury.id}>
-                  <span className="injury-tag">{t(`injuryArea_${injury.area}`)}</span>
+                <li key={injury.id} className={questions.some((q) => q.area === injury.area) ? "injury-asking" : undefined}>
+                  {/* The injury itself asks, so nothing pops up and nothing takes more room */}
+                  {questions.some((q) => q.area === injury.area) ? (
+                    <button className="injury-ask" onClick={() => setAnswering(true)}>
+                      {t("feelAsk", { area: t(`injuryArea_${injury.area}`) })}
+                    </button>
+                  ) : (
+                    <span className="injury-tag">{t(`injuryArea_${injury.area}`)}</span>
+                  )}
                   <button
                     className="injury-link"
                     aria-label={t("injuryRecoveredFor", { area: t(`injuryArea_${injury.area}`) })}
@@ -138,6 +153,14 @@ function InjuryStrip({ request, children }: InjuryStripProps) {
             strokeLinecap="round" aria-hidden="true"><path d={PLUS_ICON} /></svg>
           {t("injuryMark")}
         </button>
+      )}
+      {answering && feel.pending !== null && questions.length > 0 && (
+        <FeelDialog
+          questions={questions}
+          nameOf={nameOf}
+          onSave={(answers) => feel.answer(feel.pending!.workout_id, answers).then(() => setAnswering(false))}
+          onSkip={() => { feel.skip(feel.pending!.workout_id); setAnswering(false) }}
+        />
       )}
       {choosing && (
         <AreaDialog taken={open.map((injury) => injury.area)} onChoose={mark} onClose={() => setChoosing(false)} />

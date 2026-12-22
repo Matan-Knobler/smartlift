@@ -755,7 +755,7 @@ function App() {
             </div>
             <WeekStrip workouts={weekWorkouts} />
             {/* What hurts shows above the start button, and marking a new injury is right below it */}
-            <InjuryStrip request={request}>
+            <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName}>
               <WorkoutBar
                 workout={workout}
                 busy={workoutBusy}

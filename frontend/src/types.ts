@@ -182,3 +182,8 @@ export type ProgramProgress = {
   program_id: number
   done: Record<number, number>
 }
+
+// The exercises of the last workout that load an injured area
+export type FeelQuestion = { area: BodyArea; exercise_ids: number[] }
+export type PendingFeel = { workout_id: number; questions: FeelQuestion[] }
+export type FeelAnswer = { area: BodyArea; exercise_id: number; hurt: boolean }
