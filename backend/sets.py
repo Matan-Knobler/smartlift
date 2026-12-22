@@ -10,6 +10,7 @@ from sqlmodel import Session, col, select
 import workouts
 from auth import get_current_user
 from database import MAX_ID, get_session
+from goals import find_strength_goal
 from limits import SETS_PER_DAY, check_daily_limit
 from models import Exercise, User, Workout, WorkoutSet
 from schemas import WorkoutSetCreate, WorkoutSetUpdate
@@ -107,6 +108,25 @@ def find_set_by_client_id(session: Session, user: User, client_id: str | None) -
     ).first()
 
 
+def mark_goal_reached(session: Session, user: User, new_set: WorkoutSet) -> bool:
+    """True when this set is the first to reach the user's strength goal in its exercise."""
+    goal = find_strength_goal(session, user.id, new_set.exercise_id)
+    if goal is None or goal.achieved_at is not None or new_set.weight_kg < goal.target_kg:
+        return False
+    goal.achieved_at = new_set.created_at
+    session.add(goal)
+    session.commit()
+    return True
+
+
+def take_back_goal(session: Session, user: User, warm_up: WorkoutSet) -> None:
+    """The set that reached the goal turned out to be a warm-up, so the goal isn't reached yet."""
+    goal = find_strength_goal(session, user.id, warm_up.exercise_id)
+    if goal is not None and goal.achieved_at == warm_up.created_at:
+        goal.achieved_at = None
+        session.add(goal)
+
+
 @router.post("/sets", status_code=201)
 def create_set(
     new_set: WorkoutSetCreate,
@@ -152,7 +172,7 @@ def create_set(
         return winner
     # Reload from the database to get the id it assigned
     session.refresh(db_set)
-    return db_set
+    return {**db_set.model_dump(), "goal_reached": mark_goal_reached(session, user, db_set)}
 
 
 def get_own_set(session: Session, user: User, set_id: int) -> WorkoutSet:
@@ -175,7 +195,11 @@ def update_set(
     changed.warmup = body.warmup
     session.add(changed)
     refresh_records(session, user, changed.exercise_id)
+    if body.warmup:
+        take_back_goal(session, user, changed)
     session.commit()
+    if not body.warmup:
+        mark_goal_reached(session, user, changed)
     session.refresh(changed)
     return changed
 
