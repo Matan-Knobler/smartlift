@@ -239,10 +239,18 @@ class TraineeSet(BaseModel):
     warmup: bool
 
 
+class SwapDone(BaseModel):
+    """An exercise of a workout that was done instead of the one in the plan."""
+
+    exercise_id: int
+    instead_of: int
+
+
 class WorkoutDetail(BaseModel):
     """What opens when a day is opened, by the trainee or by their coach."""
 
     sets: list[TraineeSet]
+    swaps: list[SwapDone]
 
 
 class ProgramExerciseIn(TextInput):
@@ -281,7 +289,7 @@ class ProgramExercisePublic(BaseModel):
 
 
 class SwapIn(Input):
-    """What to do instead of an exercise that loads an injured area."""
+    """What to do instead of a planned exercise."""
 
     exercise_id: int = Field(ge=1, le=MAX_ID)
 
@@ -315,6 +323,13 @@ class Alternative(BaseModel):
     other_muscle: bool
 
 
+class PlaceSwap(BaseModel):
+    """What one workout did instead of the exercise in this place of the day."""
+
+    position: int
+    exercise_id: int
+
+
 class DayDone(BaseModel):
     """The last workout that followed a day of the plan. Every workout starts from zero, so this is only about that one."""
 
@@ -322,6 +337,7 @@ class DayDone(BaseModel):
     started_at: datetime
     # How many of the day's exercises were finished in it
     done: int
+    swaps: list[PlaceSwap] = []
 
 
 class ProgramDayPublic(BaseModel):

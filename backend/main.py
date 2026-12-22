@@ -24,6 +24,7 @@ import programs
 import sets
 import templates
 import users
+import workout_swaps
 import workouts
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, run_migrations
@@ -100,6 +101,7 @@ app.include_router(injuries.router)
 app.include_router(feel.router)
 app.include_router(alternatives.router)
 app.include_router(programs.router)
+app.include_router(workout_swaps.router)
 app.include_router(templates.router)
 app.include_router(notes.router)
 app.include_router(profiles.router)

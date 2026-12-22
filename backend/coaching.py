@@ -13,7 +13,7 @@ from sqlmodel import Session, col, select
 from auth import get_current_user
 from database import MAX_ID, get_session
 from limits import LINK_REQUESTS_PER_DAY, check_daily_limit
-from models import CoachLink, Injury, User, Workout, WorkoutSet
+from models import CoachLink, Injury, ProgramExercise, User, Workout, WorkoutSet, WorkoutSwap
 from schemas import (
     QueryTime,
     NO_NUL,
@@ -248,7 +248,7 @@ def end_link(
 
 
 def workout_detail(session: Session, user_id: int, workout_id: int):
-    """One workout's sets, in the order they were done. Only for the user the workout belongs to.
+    """One workout's sets, in the order they were done, and what was swapped. Only for the user the workout belongs to.
 
     Someone else's workout answers like one that doesn't exist, so ids can't be probed."""
     workout = session.get(Workout, workout_id)
@@ -257,7 +257,13 @@ def workout_detail(session: Session, user_id: int, workout_id: int):
     sets = session.exec(
         select(WorkoutSet).where(WorkoutSet.workout_id == workout.id).order_by(col(WorkoutSet.id))
     ).all()
-    return {"sets": sets}
+    swaps = session.exec(
+        select(WorkoutSwap.exercise_id, ProgramExercise.exercise_id.label("instead_of"))
+        .join(ProgramExercise, col(ProgramExercise.position) == WorkoutSwap.position)
+        .where(WorkoutSwap.workout_id == workout.id, ProgramExercise.day_id == workout.program_day_id)
+        .order_by(col(WorkoutSwap.position))
+    ).all()
+    return {"sets": sets, "swaps": swaps}
 
 
 def workout_summaries(session: Session, user_id: int, since: datetime, until: datetime | None = None):

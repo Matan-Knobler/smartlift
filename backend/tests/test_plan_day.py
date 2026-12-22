@@ -47,7 +47,7 @@ def test_every_workout_starts_from_zero(yossi):
     first, answer = start(yossi, legs)
     assert answer.json()["program_day_id"] == legs
     log(yossi, 1, times=2)
-    assert days(yossi)[0]["last"] == {"workout_id": first, "started_at": answer.json()["started_at"], "done": 1}
+    assert days(yossi)[0]["last"] == {"workout_id": first, "started_at": answer.json()["started_at"], "done": 1, "swaps": []}
     log(yossi, 2)
     assert days(yossi)[0]["last"]["done"] == 2
     yossi.post(f"/workouts/{first}/end")
