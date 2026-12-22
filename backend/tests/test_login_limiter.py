@@ -2,9 +2,12 @@ import threading
 
 from login_limiter import (
     CLEANUP_EVERY_SECONDS,
+    FIRST_WAIT_SECONDS,
+    FORGET_AFTER_SECONDS,
+    LONGEST_WAIT_SECONDS,
     MAX_FAILURES,
-    WINDOW_SECONDS,
     LoginLimiter,
+    wait_after,
 )
 
 
@@ -28,37 +31,40 @@ def test_first_attempts_are_allowed():
     assert fail(limiter, MAX_FAILURES) == [0] * MAX_FAILURES
 
 
-def test_blocked_after_max_failures():
-    limiter = LoginLimiter(FakeClock())
-    fail(limiter, MAX_FAILURES)
-    assert limiter.start_attempt("matan@example.com", "1.2.3.4") == WINDOW_SECONDS
-
-
-def test_wait_shrinks_as_time_passes():
+def test_the_wait_doubles_up_to_a_minute():
     clock = FakeClock()
     limiter = LoginLimiter(clock)
     fail(limiter, MAX_FAILURES)
-    clock.now += 60
-    assert limiter.start_attempt("matan@example.com", "1.2.3.4") == WINDOW_SECONDS - 60
+    waits = []
+    for _ in range(6):
+        wait = limiter.start_attempt("matan@example.com", "1.2.3.4")
+        waits.append(wait)
+        clock.now += wait
+        # Waited it out, so the next guess goes through and fails too
+        assert limiter.start_attempt("matan@example.com", "1.2.3.4") == 0
+    assert waits == [5, 10, 20, 40, 60, 60]
 
 
-def test_allowed_again_after_the_window():
+def test_the_wait_shrinks_as_time_passes():
     clock = FakeClock()
     limiter = LoginLimiter(clock)
     fail(limiter, MAX_FAILURES)
-    clock.now += WINDOW_SECONDS
-    # A whole new set of tries, not just one
-    assert fail(limiter, MAX_FAILURES) == [0] * MAX_FAILURES
+    clock.now += 2
+    assert limiter.start_attempt("matan@example.com", "1.2.3.4") == FIRST_WAIT_SECONDS - 2
 
 
 def test_blocked_attempts_are_not_counted():
     clock = FakeClock()
     limiter = LoginLimiter(clock)
     fail(limiter, MAX_FAILURES)
-    # Hammering while blocked must not push the end of the block further away
+    # Hammering while blocked must not make the wait longer
     fail(limiter, 20)
-    clock.now += WINDOW_SECONDS
+    clock.now += FIRST_WAIT_SECONDS
     assert limiter.start_attempt("matan@example.com", "1.2.3.4") == 0
+
+
+def test_a_stranger_can_delay_the_owner_by_a_minute_at_most():
+    assert wait_after(100_000) == LONGEST_WAIT_SECONDS == 60
 
 
 def test_success_resets_the_email():
@@ -88,7 +94,7 @@ def test_old_counts_are_forgotten():
     clock = FakeClock()
     limiter = LoginLimiter(clock)
     fail(limiter, 1)
-    clock.now += max(WINDOW_SECONDS, CLEANUP_EVERY_SECONDS)
+    clock.now += max(FORGET_AFTER_SECONDS, CLEANUP_EVERY_SECONDS)
     # Any later attempt triggers the cleanup. Only the new attempt's counts are left
     limiter.start_attempt("other@example.com", "5.5.5.5")
     assert len(limiter._counts) == 1
@@ -113,17 +119,14 @@ def test_parallel_attempts_cannot_slip_past_the_limit():
     assert answers.count(0) == MAX_FAILURES
 
 
-def test_ended_window_starts_fresh_before_cleanup():
-    """A count whose window ended is treated as empty right away, even if the once-a-minute
-    cleanup hasn't removed it yet. Otherwise new failures would join the old, ended window
-    and never block."""
+def test_an_old_count_starts_over_even_before_the_cleanup():
     clock = FakeClock()
     limiter = LoginLimiter(clock)
-    fail(limiter, 1)
-    # The cleanup runs here, a second before the window ends, so it keeps the count
-    clock.now += WINDOW_SECONDS - 1
-    fail(limiter, 1)
-    # Now the window has ended, but the next cleanup isn't due for another minute
+    fail(limiter, MAX_FAILURES - 1)
+    # The cleanup runs here for someone else, a second too early, so it keeps the count
+    clock.now += FORGET_AFTER_SECONDS - 1
+    limiter.start_attempt("other@example.com", "5.5.5.5")
     clock.now += 1
+    # A whole new set of tries, not just the one that was left
     assert fail(limiter, MAX_FAILURES) == [0] * MAX_FAILURES
     assert limiter.start_attempt("matan@example.com", "1.2.3.4") > 0
