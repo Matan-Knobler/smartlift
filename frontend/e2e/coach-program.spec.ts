@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('a coach opens their own program from the menu and goes back to their workouts', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`coachplan${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.getByRole('radio', { name: 'מאמן' }).click()
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()

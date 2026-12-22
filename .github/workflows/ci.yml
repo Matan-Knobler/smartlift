@@ -58,3 +58,43 @@ jobs:
       - run: npm run lint
       # tsc checks the types first, so a TypeScript mistake fails here
       - run: npm run build
+
+  # Real user flows in a real browser, against a real server with an empty SQLite database
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SECRET_KEY: ci-test-key-not-used-anywhere-else
+      # The browser reaches the server over plain http on localhost
+      COOKIE_SECURE: "false"
+      VITE_API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: python -m pip install -r requirements.txt
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      # The server stays on in the background, and the step ends once it answers
+      - name: Start the server
+        working-directory: backend
+        run: |
+          fastapi run main.py --port 8000 > server.log 2>&1 &
+          curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8000/
+      # Playwright starts the frontend by itself (playwright.config.ts)
+      - run: npm run test:e2e
+        working-directory: frontend
+      - name: Show the server log
+        if: failure()
+        run: cat backend/server.log

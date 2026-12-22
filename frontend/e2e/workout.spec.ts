@@ -23,7 +23,7 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
 
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`e2e${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
 
@@ -76,7 +76,7 @@ test('laptop screen does not scroll while the rest timer shows', async ({ page }
   await page.setViewportSize({ width: 1152, height: 660 })
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`fit${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
 
@@ -95,7 +95,7 @@ test('laptop screen does not scroll while the rest timer shows', async ({ page }
 test('rest timer survives a reload', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`rest${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
 
@@ -113,7 +113,7 @@ test('rest timer survives a reload', async ({ page }) => {
 test('a new set shows before the server answers, and goes away if saving fails', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`opt${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
 

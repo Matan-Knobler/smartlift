@@ -8,6 +8,7 @@ import ConfirmDialog from './ConfirmDialog'
 import ExercisePicker from './ExercisePicker'
 import InjuryTag from './InjuryTag'
 import Stepper from './Stepper'
+import { useBackStep } from './useBackStep'
 import './programs.css'
 
 type ProgramEditorProps = {
@@ -119,6 +120,13 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
   // Every way out of the screen asks first while something is not saved
   useUnsavedChanges(changed)
   const missing = missingOf(body)
+
+  function close() {
+    if (changed) setLeaving(true)
+    else onClose()
+  }
+
+  useBackStep(1, close)
 
   function changeDay(key: string, change: (day: DraftDay) => DraftDay) {
     setDraft((current) => ({ ...current, days: current.days.map((day) => (day.key === key ? change(day) : day)) }))
@@ -277,7 +285,7 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
         <button className="primary-button" disabled={missing !== null || saving || !changed} onClick={save}>
           {saving ? t("programSaving") : t("programSave")}
         </button>
-        <button className="program-cancel" onClick={() => (changed ? setLeaving(true) : onClose())}>{t("cancel")}</button>
+        <button className="program-cancel" onClick={close}>{t("cancel")}</button>
       </div>
       {pickingFor !== null && (
         <ExercisePicker exercises={exercises} nameOf={nameOf} onSelect={addExercise} onClose={() => setPickingFor(null)}

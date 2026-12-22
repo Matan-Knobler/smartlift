@@ -1,4 +1,5 @@
 // Following a program during a workout: the rules, with no React and no server in them
+import { readStored, writeStored } from './storage'
 import type { Program, ProgramExercise, WorkoutSet } from './types'
 
 // What the user picked for one workout. programId null means "without a program"
@@ -9,22 +10,17 @@ export type PlanItem = ProgramExercise & { done: number }
 const CHOICE_KEY = "planChoice"
 const lastDayKey = (programId: number) => `planLastDay:${programId}`
 
-// The choice is a convenience kept in this browser only. Storage can be blocked or full,
-// and then the user is simply asked again
+// The choice is a convenience kept in this browser only. Without it the user is simply asked again
 function read<T>(key: string): T | null {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null
+    return JSON.parse(readStored(key) ?? "null") as T | null
   } catch {
     return null
   }
 }
 
 function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // Nothing to do, see above
-  }
+  writeStored(key, JSON.stringify(value))
 }
 
 export function loadChoice(workoutId: number): PlanChoice | null {

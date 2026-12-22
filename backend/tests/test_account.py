@@ -21,9 +21,9 @@ PASSWORD = {"password": "mypassword1"}
 
 
 @pytest.fixture(autouse=True)
-def fresh_delete_limiter(monkeypatch):
+def fresh_password_limiter(monkeypatch):
     """Every test starts with no wrong passwords counted."""
-    monkeypatch.setattr(account, "delete_limiter", LoginLimiter())
+    monkeypatch.setattr(account, "password_limiter", LoginLimiter())
 
 
 def count_rows() -> dict[str, int]:
@@ -142,3 +142,51 @@ def test_the_email_can_sign_up_again(client):
     client.post("/me/delete", json=PASSWORD)
     log_in(client)
     assert client.get("/me").status_code == 200
+
+
+NEW_PASSWORD = "a-better-one-9"
+
+
+def change_password(client, current="mypassword1", new=NEW_PASSWORD):
+    return client.post("/me/password", json={"current_password": current, "new_password": new})
+
+
+def can_log_in(password: str) -> bool:
+    answer = TestClient(app).post("/login", json={"email": "matan@example.com", "password": password})
+    return answer.status_code == 200
+
+
+def test_changing_the_password(client):
+    log_in(client)
+    assert change_password(client).status_code == 204
+    assert can_log_in(NEW_PASSWORD)
+    assert not can_log_in("mypassword1")
+
+
+def test_changing_the_password_logs_out_only_the_other_devices(client):
+    log_in(client)
+    other_phone = TestClient(app)
+    other_phone.post("/login", json={"email": "matan@example.com", "password": "mypassword1"})
+    change_password(client)
+    assert client.get("/me").status_code == 200
+    assert other_phone.get("/me").status_code == 401
+
+
+def test_changing_the_password_needs_the_current_one(client):
+    log_in(client)
+    assert change_password(client, current="wrongpassword").status_code == 403
+    assert can_log_in("mypassword1")
+    assert TestClient(app).post("/me/password", json={"current_password": "a", "new_password": NEW_PASSWORD}).status_code == 401
+
+
+def test_the_new_password_follows_the_sign_up_rules(client):
+    log_in(client)
+    for bad in ("short", "password123", "a" * 129):
+        assert change_password(client, new=bad).status_code == 422, bad
+
+
+def test_guessing_the_current_password_is_blocked(client):
+    log_in(client)
+    for _ in range(5):
+        change_password(client, current="wrongpassword")
+    assert change_password(client).status_code == 429

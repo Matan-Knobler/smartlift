@@ -1,28 +1,47 @@
 # SmartLift
 
-A strength training app I'm building as my semester project in the developer club at the College of Management. The idea is to log workouts, see real progress over time, and later let coaches follow and guide their trainees.
+A strength training app for trainees and their coaches. I started it as my semester project in the developer club at the College of Management, because I wanted one place for my workouts, a direct line to a coach, training plans and a way to keep track of injuries.
 
-It's still early. What works right now:
+Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in can take up to a minute while the server wakes up)
 
-- Sign-up and login as a trainee or a coach, with argon2 password hashing and a JWT in an httpOnly cookie
-- An exercise library of 876 exercises from the free-exercise-db, picked by body area and equipment, with a muscle map for each one
-- Workouts with a running timer. Sets belong to a workout, and the first set starts one if you forgot to
-- A daily readiness mark (tired, sick, slept badly) on each workout
-- Logging sets with weight and reps, with a 5 second undo when deleting
-- Hebrew and English, Hebrew by default with a right-to-left layout
-- A welcome page for people who aren't logged in yet
-- A responsive layout: one column on a phone, two columns on a laptop
-- Database changes managed with Alembic migrations, and foreign keys enforced by SQLite itself
-- 86 backend tests, run by GitHub Actions on every pull request together with the frontend lint and build, plus a browser test of a whole workout
+## What it does
 
-A rest timer and personal records are done. Coming next: coach and trainee linking, injuries and nutrition, and counting reps and bar speed with the phone's motion sensors (video analysis of the bar path is optional, later).
+- Log workouts with a running timer, sets, reps, weight and personal records
+- A library of 876 exercises, searchable by body area and equipment
+- A coach and a trainee link by invite code. The coach sees nothing until the link is accepted, and either side can end it
+- Training plans, from a coach or built by yourself, with progress against the plan
+- Coach notes on a workout or a single exercise
+- Mark an injured area so your coach sees it (this is not medical advice)
+- Body weight and strength goals
+- Hebrew and English, with a right-to-left layout
 
-## Stack
+## Under the hood
 
-- **Backend:** Python, FastAPI, SQLModel with SQLite, Alembic, pytest
-- **Frontend:** React with TypeScript, Vite, react-i18next
+| Part | What is used |
+|---|---|
+| Backend | Python, FastAPI, SQLModel, Alembic |
+| Frontend | React, TypeScript, Vite |
+| Database | PostgreSQL (Neon) in production, SQLite locally |
+| Hosting | Render, with the frontend as a static site and the API as a web service |
+| Tests | pytest for the API, Playwright for browser flows |
 
-It runs in the phone browser, since the plan is to read the phone's motion sensors to measure lifts.
+### Delivery
+
+- GitHub Actions runs on every pull request: backend tests, browser tests, a check that the migrations match the models, frontend lint and build
+- Merging to `main` deploys to Render, and the server applies new database migrations when it starts
+- The Render setup is written down in [render.yaml](render.yaml), and secrets live only in environment variables
+
+### Security
+
+- Passwords are hashed with argon2
+- The login token is a JWT in an httpOnly cookie, and logging out revokes it on every device
+- Permissions are checked on the server: each role has its own routes, and someone else's data returns 404
+- Failed logins are rate limited, request size is capped and heavy actions have daily limits
+- Users can delete their account and data
+
+## What's next
+
+Filtering plans around injuries, swapping exercises, nutrition targets, and measuring reps and bar speed by filming the bar with the phone's camera.
 
 ## Running it locally
 

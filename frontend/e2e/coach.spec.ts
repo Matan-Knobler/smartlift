@@ -7,7 +7,7 @@ const API = 'http://localhost:8000'
 
 async function signUpTrainee(request: APIRequestContext, name: string) {
   const email = `${name}${Date.now()}@example.com`
-  const credentials = { email, password: 'password123' }
+  const credentials = { email, password: 'lift-test-pass-9' }
   await request.post(`${API}/users`, { data: { ...credentials, role: 'trainee' } })
   await request.post(`${API}/login`, { data: credentials })
   return email
@@ -16,7 +16,7 @@ async function signUpTrainee(request: APIRequestContext, name: string) {
 test('a coach accepts a trainee and sees their week', async ({ page, playwright }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`coach${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.getByRole('radio', { name: 'מאמן' }).click()
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
@@ -38,7 +38,7 @@ test('a coach accepts a trainee and sees their week', async ({ page, playwright 
   expect((await trainee.post(`${API}/coach-links`, { data: { code } })).status()).toBe(201)
 
   await page.reload()
-  await page.getByRole('button', { name: /מבקש אחד להצטרף/ }).click()
+  await page.getByRole('button', { name: /בקשת הצטרפות אחת/ }).click()
   await expectReadableButtons(page)
   // On a phone too, the coach sees the whole address before letting someone in
   const desktop = page.viewportSize()!

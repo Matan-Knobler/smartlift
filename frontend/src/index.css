@@ -350,6 +350,23 @@ button {
   cursor: pointer;
 }
 
+/* One press feel for every button: a small shrink while it is held, so a tap is felt at once.
+   :where() keeps the rule weak (specificity 0 for the selector), so a button that already sets its
+   own transform or press style keeps it. Only transform changes, so nothing around it moves. */
+:where(button:not(:disabled)) {
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:where(button:not(:disabled)):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button):active {
+    transform: none;
+  }
+}
+
 .primary-button {
   font-weight: 600;
   color: var(--accent-text);
@@ -500,6 +517,14 @@ button:disabled {
 .picker {
   position: fixed;
   inset: 0;
+  /* The whole screen, without the frame and the size limits a dialog gets from the browser */
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  color: inherit;
+  border: 0;
   /* Above the app's header (z-index 2), or the logo and buttons would cover the back button */
   z-index: 10;
   overflow-y: auto;
@@ -1629,6 +1654,11 @@ button:disabled {
   /* An email is written left to right in both languages */
   direction: ltr;
   text-align: start;
+  /* A long one is cut short, so the menu never grows past the screen */
+  max-width: min(260px, calc(100vw - 60px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-menu button,

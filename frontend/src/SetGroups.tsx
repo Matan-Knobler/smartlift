@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { IMAGE_BASE } from './api'
 import { areaOf } from './areas'
 import { describeSet } from './describeSet'
+import { groupByExercise } from './groupByExercise'
 import type { Exercise } from './types'
 import { CHECK, TROPHY } from './icons'
 import type { WorkoutSet } from './types'
@@ -21,15 +22,10 @@ type SetGroupsProps = {
   onDelete: (set: WorkoutSet) => void
 }
 
-// Puts the sets of each exercise together, the exercise with the latest set first,
-// so what you're doing now is always at the top. A set added to an earlier exercise
-// joins its card and brings it back up. Returns [exerciseId, sets] pairs
-function groupByExercise(list: WorkoutSet[]) {
-  const groups = new Map<number, WorkoutSet[]>()
-  for (const set of list) {
-    groups.set(set.exercise_id, [...(groups.get(set.exercise_id) ?? []), set])
-  }
-  return [...groups.entries()].sort(([, a], [, b]) => b[b.length - 1].id - a[a.length - 1].id)
+// The exercise with the latest set first, so what you're doing now is always at the top.
+// A set added to an earlier exercise joins its card and brings it back up
+function latestFirst(list: WorkoutSet[]) {
+  return groupByExercise(list).sort(([, a], [, b]) => b[b.length - 1].id - a[a.length - 1].id)
 }
 
 // One card per exercise. Only the current one is open; earlier ones fold into one line,
@@ -46,7 +42,7 @@ function SetGroups({ workoutSets, allSets, exercises, nameOf, onDelete }: SetGro
 
   return (
     <div className="set-groups">
-      {groupByExercise(workoutSets).map(([id, group], position) => {
+      {latestFirst(workoutSets).map(([id, group], position) => {
         const exercise = exercises.find((item) => item.id === id)
         const name = exercise ? nameOf(exercise) : ""
         const area = exercise ? areaOf(exercise) : null

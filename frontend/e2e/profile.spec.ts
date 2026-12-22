@@ -5,7 +5,7 @@ const API = 'http://localhost:8000'
 async function signUp(page: Page) {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`profile${Date.now()}@example.com`)
-  await page.locator('input[type=password]').fill('password123')
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
   await page.locator('button[type=submit]').click()
   await expect(page.getByRole('heading', { name: 'כמה פרטים עליך' })).toBeVisible()
 }
@@ -18,7 +18,7 @@ test('a new user fills in the profile and it is saved', async ({ page }) => {
   await page.getByLabel('גובה').fill('178')
   await page.getByLabel('משקל').fill('80.5')
   await page.getByRole('button', { name: 'עלייה במסה' }).click()
-  await page.getByRole('button', { name: 'שמירה', exact: true }).click()
+  await page.getByRole('button', { name: 'שמור', exact: true }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
   const saved = await (await page.request.get(`${API}/profile`)).json()
@@ -47,7 +47,7 @@ test('my profile opens from the menu with the saved details, and changing one ke
   await expect(page.getByRole('button', { name: 'דלג' })).toHaveCount(0)
 
   await page.getByLabel('גובה').fill('180')
-  await page.getByRole('button', { name: 'שמירה', exact: true }).click()
+  await page.getByRole('button', { name: 'שמור', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('הפרטים נשמרו')
 
   const saved = await (await page.request.get(`${API}/profile`)).json()
@@ -62,5 +62,5 @@ test('when the profile does not load, no empty form is shown that could erase it
   await page.getByRole('button', { name: 'חשבון' }).click()
   await page.getByRole('link', { name: 'הפרופיל שלי' }).click()
   await expect(page.getByRole('alert')).toContainText('לא הצלחנו לטעון את הפרופיל')
-  await expect(page.getByRole('button', { name: 'שמירה', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'שמור', exact: true })).toHaveCount(0)
 })

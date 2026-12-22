@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
+import { problemKey } from './problem'
 import type { User } from './types'
 
 type Role = "trainee" | "coach"
@@ -34,8 +35,14 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
         if (response.status === 409) {
           throw new Error("emailTaken")
         }
+        // 422 with "too common": the password is on the list of famous passwords, so say that
+        if (response.status === 422) {
+          return response.text().then((body) => {
+            throw new Error(body.includes("too common") ? "passwordCommon" : "signUpError")
+          })
+        }
         if (!response.ok) {
-          throw new Error("signUpError")
+          throw new Error(String(response.status))
         }
         // Log straight in, so a new user doesn't type the same details twice
         return apiFetch("/login", {
@@ -46,12 +53,15 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       })
       .then((response) => {
         if (!response.ok) {
-          throw new Error("signUpError")
+          throw new Error(String(response.status))
         }
         return response.json()
       })
       .then((user) => onLogin(user))
-      .catch((caught: Error) => setError(caught.message === "emailTaken" ? "emailTaken" : "signUpError"))
+      .catch((caught: Error) => {
+        const known = ["emailTaken", "passwordCommon"]
+        setError(known.includes(caught.message) ? caught.message : problemKey(caught, "signUpError"))
+      })
       .finally(() => setSending(false))
   }
 
