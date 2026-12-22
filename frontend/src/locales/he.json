@@ -455,5 +455,11 @@
   "shareGoals": "הצג למאמן את המטרות שלי",
   "shareGoalsError": "הבחירה לא נשמרה. נסה שוב.",
   "traineeGoals": "המטרות של המתאמן",
-  "traineeGoalsNone": "עדיין אין מטרות."
+  "traineeGoalsNone": "עדיין אין מטרות.",
+  "titleToday": "היום {{day}}",
+  "dayOf": "יום {{day}}",
+  "firstWorkout": "זה יהיה האימון הראשון שלך",
+  "lastWorkout": "האימון האחרון: {{when}}",
+  "titleReadyName": "{{name}}, מוכן להתאמן?",
+  "titleTodayName": "{{name}}, היום {{day}}"
 }

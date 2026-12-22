@@ -443,5 +443,11 @@
   "shareGoals": "Show my goals to my coach",
   "shareGoalsError": "Your choice wasn't saved. Try again.",
   "traineeGoals": "Trainee's goals",
-  "traineeGoalsNone": "No goals yet."
+  "traineeGoalsNone": "No goals yet.",
+  "titleToday": "Today: {{day}}",
+  "dayOf": "{{day}}",
+  "firstWorkout": "This will be your first workout",
+  "lastWorkout": "Last workout: {{when}}",
+  "titleReadyName": "Ready to train, {{name}}?",
+  "titleTodayName": "{{name}}, today: {{day}}"
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
 import ExercisePicker from './ExercisePicker'
+import Greeting from './Greeting'
 import { withoutWarmups } from './groupByExercise'
 import LoginForm from './LoginForm'
 import SignUpForm from './SignUpForm'
@@ -24,7 +25,7 @@ import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
 import { useInjuries } from './useInjuries'
 import { useRest } from './useRest'
-import { dayFromKey, greetingKey, startOfWeek } from './time'
+import { dayFromKey, startOfWeek } from './time'
 import { areaOf } from './areas'
 import InjuryTag from './InjuryTag'
 import { problemKey } from './problem'
@@ -76,8 +77,6 @@ function App() {
   const joinCode = matchPath("/join/:code", pathname)?.params.code
   // null means nobody is logged in, so a login or sign-up form is shown
   const [user, setUser] = useState<User | null>(null)
-  // The name from the profile, with whose it is, so it's never shown to the next person who logs in
-  const [profileName, setProfileName] = useState<{ userId: number; name: string | null } | null>(null)
   // This week's workouts, for the day rings at the top and the week summary
   const [weekWorkouts, setWeekWorkouts] = useState<WorkoutDay[]>([])
   // The record just broken, shown for a few seconds as a notice
@@ -771,18 +770,6 @@ function App() {
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
   const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onGoals && joinCode === undefined
 
-  // Read every time the workout screen opens, so a name changed on the profile page shows right away.
-  // A failure only means a greeting without a name
-  const userId = user?.id
-  useEffect(() => {
-    if (!onWorkout || userId === undefined) return
-    request("/profile")
-      .then((response) => response.json())
-      .then((profile: { name: string | null }) => setProfileName({ userId, name: profile.name }))
-      .catch(() => {})
-  }, [onWorkout, userId, request])
-  const name = profileName?.userId === userId ? profileName?.name : null
-
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
@@ -919,26 +906,7 @@ function App() {
         // and a wide main column with adding a set and the exercises
         <div className="workout-layout">
           <div className="workout-side">
-            <div className="greeting">
-              <span className="greeting-hello">
-                {t(greetingKey(new Date().getHours()))}
-                {/* bdi keeps a name in the other language from moving the comma */}
-                {name && <>, <bdi>{name}</bdi></>}
-              </span>
-              <h2 className="greeting-title">
-                {workout === null ? (
-                  t("titleReady")
-                ) : dayArea ? (
-                  <>
-                    {t("dayPrefix")}
-                    <span className="accent-text">{t(`area_${dayArea}`)}</span>
-                    {t("daySuffix")}
-                  </>
-                ) : (
-                  t("titleActive")
-                )}
-              </h2>
-            </div>
+            <Greeting request={request} running={workout !== null} dayArea={dayArea} lastSetAt={sets.at(-1)?.created_at ?? null} />
             <WeekStrip workouts={weekWorkouts} />
             {/* What hurts shows above the start button, and marking a new injury is right below it */}
             <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName} onChange={injuriesChanged}>
