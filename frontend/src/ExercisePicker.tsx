@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import Alternatives from './Alternatives'
 import { IMAGE_BASE } from './api'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
+import InjuryTag from './InjuryTag'
 import Thumb from './Thumb'
 import { useBackStep } from './useBackStep'
-import type { Exercise } from './types'
+import type { Alternative, Exercise, InjuryMark } from './types'
 
 // The photo on each area card: a well-known exercise of that area, from the library
 const AREA_PHOTOS: Record<string, string> = {
@@ -24,9 +26,16 @@ type ExercisePickerProps = {
   nameOf: (exercise: Exercise) => string
   onSelect: (exercise: Exercise) => void
   onClose: () => void
+  // Only when building a plan: what the injuries of the person it is for mean
+  injuries?: {
+    marks: Map<number, InjuryMark>
+    // Already in the current plan, so the server lets them stay even when they load an injured area
+    kept: Set<number>
+    loadAlternatives: (exerciseId: number) => Promise<Alternative[]>
+  }
 }
 
-function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePickerProps) {
+function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: ExercisePickerProps) {
   const { t } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
@@ -48,6 +57,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
 
   const inChosenArea = exercises.filter((exercise) => area === null || inArea(exercise, area))
 
+  const viewingBlocked = viewing === null ? undefined : blockedMark(viewing.id)
+
   function countWith(item: string) {
     return inChosenArea.filter((exercise) => exercise.equipment === item).length
   }
@@ -59,6 +70,18 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
     // Most used first. "Other" says the least, so it always goes last
     .sort((a, b) => Number(a === "other") - Number(b === "other") || countWith(b) - countWith(a))
 
+  // The mark of an exercise that can't be added, or undefined when it can
+  function blockedMark(id: number) {
+    const mark = injuries?.marks.get(id)
+    return mark && !mark.caution && !injuries?.kept.has(id) ? mark : undefined
+  }
+
+  // What can be done comes first: free exercises, then "careful", and the blocked ones last
+  function injuryRank(id: number) {
+    if (blockedMark(id)) return 2
+    return injuries?.marks.has(id) ? 1 : 0
+  }
+
   const shown = inChosenArea
     .filter((exercise) => equipment === null || exercise.equipment === equipment)
     // Both names, since most exercises only have the English one
@@ -67,7 +90,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
         exercise.name.toLowerCase().includes(search) ||
         (exercise.name_he ?? "").includes(search)
     )
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
+    .sort((a, b) => injuryRank(a.id) - injuryRank(b.id) || nameOf(a).localeCompare(nameOf(b)))
 
   function handleBack() {
     // From a list, go back to the areas. From the areas, leave the picker
@@ -189,9 +212,17 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
           <ul className="picker-list">
             {/* Inside a list only <li> is allowed, so the message is one too */}
             {shown.length === 0 && <li className="status">{t("noResults")}</li>}
-            {shown.map((exercise) => (
-              <li key={exercise.id}>
-                <button className="picker-option" onClick={() => setViewing(exercise)}>
+            {shown.map((exercise, index) => {
+              const mark = injuries?.marks.get(exercise.id)
+              const firstBlocked = blockedMark(exercise.id) && (index === 0 || !blockedMark(shown[index - 1].id))
+              return (
+              <Fragment key={exercise.id}>
+              {firstBlocked && <li className="picker-blocked-title">{t("injuryBlockedTitle")}</li>}
+              <li>
+                <button
+                  className={blockedMark(exercise.id) ? "picker-option picker-option-blocked" : "picker-option"}
+                  onClick={() => setViewing(exercise)}
+                >
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
                     <span className="picker-option-name">{nameOf(exercise)}</span>
@@ -201,11 +232,14 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
                       {exercise.equipment && (
                         <span className="option-tag">{t(`equipment_${exercise.equipment}`)}</span>
                       )}
+                      {mark && <InjuryTag areas={mark.areas} caution={mark.caution} />}
                     </span>
                   </span>
                 </button>
               </li>
-            ))}
+              </Fragment>
+              )
+            })}
           </ul>
         )}
       </div>
@@ -213,8 +247,18 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose }: ExercisePicker
         <ExerciseDetails
           exercise={viewing}
           nameOf={nameOf}
-          onAdd={() => onSelect(viewing)}
+          onAdd={viewingBlocked ? undefined : () => onSelect(viewing)}
           onBack={() => setViewing(null)}
+          notice={
+            viewingBlocked && injuries ? (
+              <Alternatives key={viewing.id} mark={viewingBlocked} exercises={exercises} nameOf={nameOf}
+                load={injuries.loadAlternatives} onAdd={onSelect} />
+            ) : (
+              injuries?.marks.get(viewing.id) && (
+                <InjuryTag areas={injuries.marks.get(viewing.id)!.areas} caution={injuries.marks.get(viewing.id)!.caution} />
+              )
+            )
+          }
         />
       )}
     </dialog>

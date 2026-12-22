@@ -5,17 +5,27 @@ A coach trains too, so their own plan is saved like anyone's: trainee_id means "
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, delete, select
 
+from alternatives import is_gentle, pain_reports
 from auth import get_current_user
 from coaching import get_coached_trainee, require_role
-from database import get_session
+from database import MAX_ID, get_session
 from limits import PROGRAM_SAVES_PER_DAY, check_daily_limit
-from models import CoachLink, Exercise, Program, ProgramDay, ProgramExercise, User, WorkoutSet
-from schemas import ProgramDayPublic, ProgramExercisePublic, ProgramIn, ProgramProgress, ProgramPublic
+from models import CoachLink, Exercise, ExerciseSwap, Injury, Program, ProgramDay, ProgramExercise, User, WorkoutSet
+from schemas import (
+    InjuryMark,
+    PainReport,
+    ProgramDayPublic,
+    ProgramExercisePublic,
+    ProgramIn,
+    ProgramProgress,
+    ProgramPublic,
+    SwapIn,
+)
 
 router = APIRouter()
 
@@ -25,6 +35,39 @@ def same_side(coach_id: int | None):
 
     An empty coach is not equal to an empty coach in SQL, so "no coach" is asked with is_(None)."""
     return col(Program.coach_id).is_(None) if coach_id is None else Program.coach_id == coach_id
+
+
+def refuse_new_injuring(session: Session, trainee_id: int, coach_id: int | None, wanted: set[int]) -> None:
+    """Refuses to add an exercise that loads an injured area, unless it is on the gentle list.
+
+    What is already in the current plan may stay, so an injury never forces anyone to delete it."""
+    kept = set(session.exec(
+        select(ProgramExercise.exercise_id)
+        .join(ProgramDay, col(ProgramDay.id) == ProgramExercise.day_id)
+        .join(Program, col(Program.id) == ProgramDay.program_id)
+        .where(Program.trainee_id == trainee_id, same_side(coach_id), col(Program.replaced_at).is_(None))
+    ))
+    marks = injury_marks(session, trainee_id, wanted - kept)
+    if any(not mark.caution for mark in marks):
+        raise HTTPException(status_code=422, detail="This exercise loads an injured area")
+
+
+def injury_marks(session: Session, trainee_id: int, exercise_ids: set[int] | None = None) -> list[InjuryMark]:
+    """What the injuries open right now mean for these exercises, or for the whole library when none are named.
+
+    Saving a plan and the screen that builds it both ask here, so they can't disagree."""
+    blocked = blocking_areas(session, trainee_id, exercise_ids)
+    if not blocked:
+        return []
+    exercises = session.exec(select(Exercise).where(col(Exercise.id).in_(blocked)))
+    return [
+        InjuryMark(
+            exercise_id=exercise.id,
+            areas=blocked[exercise.id],
+            caution=is_gentle(exercise, set(blocked[exercise.id])),
+        )
+        for exercise in exercises
+    ]
 
 
 def replace_program(session: Session, trainee_id: int, coach_id: int | None, body: ProgramIn) -> Program:
@@ -37,6 +80,7 @@ def replace_program(session: Session, trainee_id: int, coach_id: int | None, bod
     found = set(session.exec(select(Exercise.id).where(col(Exercise.id).in_(wanted))))
     if found != wanted:
         raise HTTPException(status_code=422, detail="Unknown exercise")
+    refuse_new_injuring(session, trainee_id, coach_id, wanted)
     # Every save keeps the old plan as history, so saving in a loop would fill the database.
     # Counted per side: a coach's saves don't use up the trainee's own, or the other way round
     check_daily_limit(session, Program, Program.trainee_id == trainee_id, same_side(coach_id),
@@ -78,8 +122,55 @@ def replace_program(session: Session, trainee_id: int, coach_id: int | None, bod
     return program
 
 
+def blocking_areas(session: Session, trainee_id: int, exercise_ids: set[int] | None) -> dict[int, list[str]]:
+    """For each of these exercises (None: every exercise) that loads an area hurting right now: which areas, by exercise id.
+
+    Asked on every read and never saved, so a plan is back to normal once the injury is over."""
+    injured = set(session.exec(
+        select(Injury.area).where(Injury.user_id == trainee_id, col(Injury.resolved_at).is_(None))
+    ))
+    if not injured:
+        return {}
+    query = select(Exercise.id, Exercise.loads_areas)
+    if exercise_ids is not None:
+        query = query.where(col(Exercise.id).in_(exercise_ids))
+    rows = session.exec(query)
+    return {
+        exercise_id: [area for area in loads if area in injured]
+        for exercise_id, loads in rows
+        if injured.intersection(loads)
+    }
+
+
+def active_swaps(session: Session, trainee_id: int, blocked: dict[int, list[str]]) -> dict[int, int]:
+    """What the trainee does instead of each blocked exercise, by exercise id. Only a swap that is still right:
+    chosen during an injury that is still open, for an exercise that a newer injury didn't block too."""
+    if not blocked:
+        return {}
+    swaps = session.exec(
+        select(ExerciseSwap).where(ExerciseSwap.user_id == trainee_id, col(ExerciseSwap.exercise_id).in_(blocked))
+    ).all()
+    if not swaps:
+        return {}
+    since = dict(session.exec(
+        select(Injury.area, Injury.started_at).where(Injury.user_id == trainee_id, col(Injury.resolved_at).is_(None))
+    ).all())
+    refused = {
+        mark.exercise_id
+        for mark in injury_marks(session, trainee_id, {swap.swap_exercise_id for swap in swaps})
+        if not mark.caution
+    }
+    return {
+        swap.exercise_id: swap.swap_exercise_id
+        for swap in swaps
+        if swap.swap_exercise_id not in refused
+        and swap.created_at >= min(since[area] for area in blocked[swap.exercise_id])
+    }
+
+
 def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
-    """Adds the days and exercises to these plans. Three queries in all, however many plans or days."""
+    """Adds the days and exercises to these plans, all of one trainee, and marks what an injury blocks.
+    A fixed number of queries, however many plans or days."""
     if not programs:
         return []
     days = session.exec(
@@ -92,9 +183,14 @@ def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
         .where(col(ProgramExercise.day_id).in_([day.id for day in days]))
         .order_by(col(ProgramExercise.day_id), col(ProgramExercise.position))
     ).all()
+    blocked = blocking_areas(session, programs[0].trainee_id, {item.exercise_id for item in items})
+    swaps = active_swaps(session, programs[0].trainee_id, blocked)
     items_of_day = defaultdict(list)
     for item in items:
-        items_of_day[item.day_id].append(ProgramExercisePublic.model_validate(item, from_attributes=True))
+        public = ProgramExercisePublic.model_validate(item, from_attributes=True)
+        public.blocked_by = blocked.get(item.exercise_id, [])
+        public.swap_exercise_id = swaps.get(item.exercise_id)
+        items_of_day[item.day_id].append(public)
     days_of_program = defaultdict(list)
     for day in days:
         days_of_program[day.program_id].append(ProgramDayPublic(name=day.name, exercises=items_of_day[day.id]))
@@ -172,6 +268,69 @@ def read_trainee_progress(
     return count_done(session, trainee.id, [program]) if program else []
 
 
+@router.get("/trainees/{trainee_id}/programs/injury-marks", response_model=list[InjuryMark])
+def list_trainee_injury_marks(
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    """By the trainee's injuries, not the coach's."""
+    return injury_marks(session, trainee.id)
+
+
+@router.get("/trainees/{trainee_id}/pain", response_model=list[PainReport])
+def list_trainee_pain(
+    trainee: User = Depends(get_coached_trainee),
+    coach: User = Depends(require_role("coach")),
+    session: Session = Depends(get_session),
+):
+    """What the trainee said hurt, for the injuries that are still open. The newest first."""
+    return pain_reports(session, trainee.id)
+
+
+@router.put(
+    "/exercises/{exercise_id}/swap",
+    status_code=204,
+    responses={409: {"description": "Nothing to replace: the exercise loads no open injury"},
+               422: {"description": "The other exercise loads the injury too"}},
+)
+def save_swap(
+    body: SwapIn,
+    exercise_id: int = Path(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Do another exercise instead of this one, in every plan, until the injury heals."""
+    marks = {mark.exercise_id: mark for mark in injury_marks(session, user.id, {exercise_id, body.exercise_id})}
+    if exercise_id not in marks:
+        raise HTTPException(status_code=409, detail="This exercise loads no open injury")
+    other = marks.get(body.exercise_id)
+    if session.get(Exercise, body.exercise_id) is None or body.exercise_id == exercise_id or (other and not other.caution):
+        raise HTTPException(status_code=422, detail="This exercise can't be the replacement")
+    swap = session.exec(
+        select(ExerciseSwap).where(ExerciseSwap.user_id == user.id, ExerciseSwap.exercise_id == exercise_id)
+    ).first() or ExerciseSwap(user_id=user.id, exercise_id=exercise_id)
+    swap.swap_exercise_id = body.exercise_id
+    swap.created_at = datetime.now(timezone.utc)
+    session.add(swap)
+    try:
+        session.commit()
+    except IntegrityError:
+        # Two taps at the same moment. The other one is saved, and that is as good
+        session.rollback()
+
+
+@router.delete("/exercises/{exercise_id}/swap", status_code=204)
+def delete_swap(
+    exercise_id: int = Path(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Back to what the plan says. Nothing to delete is fine too."""
+    session.exec(delete(ExerciseSwap).where(ExerciseSwap.user_id == user.id, ExerciseSwap.exercise_id == exercise_id))
+    session.commit()
+
+
 # The user's own side. Coaches train too, so these are open to both roles,
 # and each request reads and writes only the logged-in user's own plans
 @router.post("/programs", status_code=201, response_model=ProgramPublic)
@@ -205,6 +364,14 @@ def current_programs(session: Session, trainee: User) -> list[Program]:
             .order_by(col(Program.id))
         ).all()
     )
+
+
+@router.get("/programs/injury-marks", response_model=list[InjuryMark])
+def list_my_injury_marks(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    return injury_marks(session, user.id)
 
 
 @router.get("/programs/current", response_model=list[ProgramPublic])

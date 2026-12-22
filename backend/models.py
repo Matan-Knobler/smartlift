@@ -151,6 +151,10 @@ class Exercise(SQLModel, table=True):
     instructions_he: list[str] = Field(
         default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'"))
     )
+    # Body areas the exercise puts load on, so it can be left out while one of them hurts
+    loads_areas: list[str] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'"))
+    )
 
 
 class Injury(SQLModel, table=True):
@@ -180,6 +184,42 @@ class Injury(SQLModel, table=True):
     started_at: datetime
     # Empty while it still hurts
     resolved_at: datetime | None = None
+
+
+class ExerciseFeel(SQLModel, table=True):
+    """Whether one exercise of a workout hurt an injured area, as the trainee answered when it ended.
+
+    No row means no answer, which is not the same as "it didn't hurt"."""
+
+    # One answer per exercise and area in a workout. The area is part of it, because one exercise
+    # can load two injured areas and hurt only one of them
+    __table_args__ = (
+        UniqueConstraint("workout_id", "exercise_id", "area", name="uq_feel_per_exercise_and_area"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    # The owner of the workout is the owner of the answer, so there is no user_id of its own
+    workout_id: int = Field(foreign_key="workout.id")
+    exercise_id: int = Field(foreign_key="exercise.id", index=True)
+    # One of the areas in schemas.py
+    area: str
+    hurt: bool
+
+
+class ExerciseSwap(SQLModel, table=True):
+    """What the trainee does instead of an exercise while an injury keeps them from it.
+
+    It is never deleted when the injury heals: it just stops counting, because the exercise isn't blocked any more."""
+
+    __table_args__ = (UniqueConstraint("user_id", "exercise_id", name="uq_one_swap_per_exercise"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
+    # What the plan says, and what is done instead
+    exercise_id: int = Field(foreign_key="exercise.id")
+    swap_exercise_id: int = Field(foreign_key="exercise.id")
+    # Chosen for an injury that was open then. A later injury starts with no swaps
+    created_at: datetime
 
 
 class Program(SQLModel, table=True):

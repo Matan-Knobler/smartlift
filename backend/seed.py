@@ -3,6 +3,7 @@ from pathlib import Path
 
 from sqlmodel import Session, select
 
+from exercise_load import areas_by_rule
 from models import Exercise
 
 # Free Exercise DB (public domain), saved in the repo so the server never depends on the internet
@@ -23,6 +24,22 @@ INSTRUCTIONS_HE_PATH = Path(__file__).parent / "data" / "exercise_instructions_h
 def load_hebrew_instructions() -> dict[str, list[str]]:
     with open(INSTRUCTIONS_HE_PATH, encoding="utf-8") as file:
         return json.load(file)
+
+
+# The exceptions to the rule in exercise_load.py
+AREAS_PATH = Path(__file__).parent / "data" / "exercise_areas.json"
+
+
+def load_area_overrides() -> dict[str, list[str]]:
+    with open(AREAS_PATH, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def areas_for(exercise: Exercise, overrides: dict[str, list[str]]) -> list[str]:
+    """An exception wins over the rule. Sorted, so the same result is always the same list."""
+    if exercise.name in overrides:
+        return sorted(overrides[exercise.name])
+    return sorted(areas_by_rule(exercise.name, exercise.primary_muscle, exercise.category, exercise.equipment))
 
 
 def load_library() -> list[Exercise]:
@@ -85,6 +102,21 @@ def fill_hebrew_instructions(session: Session) -> None:
         steps = instructions_he.get(exercise.name)
         if steps and not exercise.instructions_he:
             exercise.instructions_he = steps
+            session.add(exercise)
+            changed = True
+    if changed:
+        session.commit()
+
+
+def fill_loads_areas(session: Session) -> None:
+    """Keep every row in line with the rules and the overrides file, which are the source of truth.
+    Runs on every start and writes only the rows whose result changed."""
+    overrides = load_area_overrides()
+    changed = False
+    for exercise in session.exec(select(Exercise)):
+        areas = areas_for(exercise, overrides)
+        if exercise.loads_areas != areas:
+            exercise.loads_areas = areas
             session.add(exercise)
             changed = True
     if changed:

@@ -38,7 +38,14 @@ test('a trainee marks where it hurts and says when they are better', async ({ pa
   await page.reload()
   await expect(injuries.getByRole('listitem')).toHaveCount(2)
 
+  // One tap says it healed, and for a few seconds it can be taken back
   await page.getByRole('button', { name: 'חזרתי לכשירות: כתף' }).click()
+  await expect(injuries.getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('button', { name: 'בטל', exact: true }).click()
+  await expect(injuries.getByRole('listitem')).toHaveCount(2)
+  const healed = page.waitForResponse((response) => response.url().includes('/resolve'))
+  await page.getByRole('button', { name: 'חזרתי לכשירות: כתף' }).click()
+  await healed
   await expect(injuries.getByRole('listitem')).toHaveCount(1)
   await expect(injuries).not.toContainText('כתף')
   await page.reload()
@@ -52,13 +59,13 @@ test('when saving fails, the injury is not shown as saved', async ({ page }) => 
   await page.route('**/injuries', (route) =>
     broken && route.request().method() === 'POST' ? route.fulfill({ status: 500 }) : route.continue())
   await page.getByRole('button', { name: 'סמן פציעה' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'גב' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'גב תחתון' }).click()
   await expect(page.getByRole('alert')).toContainText('לא הצלחנו לשמור')
   await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toHaveCount(0)
 
   broken = false
   await page.getByRole('button', { name: 'סמן פציעה' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'גב' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'גב תחתון' }).click()
   await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText('גב')
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
@@ -71,7 +78,8 @@ test('when "I am better" fails, the injury stays', async ({ page }) => {
 
   await page.route('**/injuries/*/resolve', (route) => route.fulfill({ status: 500 }))
   await page.getByRole('button', { name: 'חזרתי לכשירות: מרפק' }).click()
-  await expect(page.getByRole('alert')).toContainText('לא הצלחנו לשמור')
+  // Undo is offered for five seconds first
+  await expect(page.getByRole('alert')).toContainText('לא הצלחנו לשמור', { timeout: 9000 })
   await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText('מרפק')
 })
 
@@ -97,7 +105,7 @@ test('when the injuries do not load, the trainee can try again', async ({ page }
 test('many injuries do not make the laptop screen scroll', async ({ page }) => {
   await page.setViewportSize({ width: 1152, height: 660 })
   await signUpTrainee(page)
-  for (const area of ['כתף', 'ברך', 'גב', 'צוואר']) {
+  for (const area of ['כתף', 'ברך', 'גב תחתון', 'צוואר']) {
     await page.getByRole('button', { name: 'סמן פציעה' }).click()
     await page.getByRole('dialog').getByRole('button', { name: area, exact: true }).click()
     await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText(area)
@@ -115,4 +123,41 @@ test('many injuries do not make the laptop screen scroll', async ({ page }) => {
     () => document.documentElement.scrollHeight - document.documentElement.clientHeight
   )
   expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('an exercise that loads an injury is marked during the workout, and a swap stays until it heals', async ({ page }) => {
+  await signUpTrainee(page)
+  const exercises: { id: number; name: string; name_he: string | null }[] = await (await page.request.get('http://localhost:8000/exercises')).json()
+  const named = (name: string) => exercises.find((exercise) => exercise.name === name)!
+  const [squat, legPress] = [named('Barbell Squat'), named('Leg Press')]
+  await page.request.post('http://localhost:8000/programs', {
+    data: { name: 'Legs', days: [{ name: 'A', exercises: [{ exercise_id: squat.id, sets: 3, reps: 8, weight_kg: 80 }] }] },
+  })
+  await page.reload()
+  await page.locator('.workout-start').click()
+  await page.locator('.plan-day').first().click()
+  await expect(page.locator('.exercise-choice')).toContainText(squat.name_he!)
+  await expect(page.locator('.injury-now')).toHaveCount(0)
+
+  // Marked in the middle of the workout, and the exercise in the form says so at once
+  await page.getByRole('button', { name: 'סמן פציעה' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'גב תחתון' }).click()
+  await expect(page.locator('.injury-now')).toContainText('מעמיס על גב תחתון')
+  await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()
+  await page.getByRole('dialog').getByRole('listitem').filter({ hasText: legPress.name_he! }).getByRole('button', { name: 'בחר' }).click()
+  await expect(page.locator('.exercise-choice')).toContainText(legPress.name_he!)
+  await expect(page.locator('.injury-now')).toHaveCount(0)
+  await expect(page.locator('.plan-head')).toContainText(legPress.name_he!)
+
+  // Still there after a reload, and the plan says what it stands in for
+  await page.reload()
+  await page.locator('.plan-head').click()
+  await expect(page.locator('.plan-list')).toContainText(`במקום ${squat.name_he}`)
+
+  // Healed: the plan is back to what it says
+  const healed = page.waitForResponse((response) => response.url().includes('/resolve'))
+  await page.getByRole('button', { name: 'חזרתי לכשירות: גב תחתון' }).click()
+  await healed
+  await expect(page.locator('.plan-list')).toContainText(squat.name_he!)
+  await expect(page.locator('.plan-list')).not.toContainText('במקום')
 })

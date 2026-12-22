@@ -1,0 +1,19 @@
+{
+  "shoulder": [
+    "Alternating Floor Press",
+    "Dumbbell Bench Press with Neutral Grip",
+    "One-Arm Kettlebell Floor Press",
+    "V-Bar Pulldown",
+    "Straight-Arm Pulldown",
+    "Dumbbell Incline Row",
+    "Seated Cable Rows"
+  ],
+  "elbow": [
+    "Hammer Curls",
+    "Triceps Pushdown - Rope Attachment"
+  ],
+  "upper_back": [
+    "Straight-Arm Pulldown",
+    "Close-Grip Front Lat Pulldown"
+  ]
+}

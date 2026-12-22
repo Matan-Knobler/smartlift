@@ -53,7 +53,7 @@ Readiness = Literal["tired", "sick"]
 
 
 # Where it hurts. Coarse on purpose: the coach reads it as "no exercises that load this", not as a diagnosis
-BodyArea = Literal["neck", "shoulder", "elbow", "wrist", "back", "hip", "knee", "ankle"]
+BodyArea = Literal["neck", "shoulder", "elbow", "wrist", "upper_back", "lower_back", "hip", "knee", "ankle"]
 
 
 class InjuryCreate(Input):
@@ -256,6 +256,45 @@ class ProgramExercisePublic(BaseModel):
     reps: int
     weight_kg: float | None
     note: str | None
+    # The trainee's open injuries that this exercise loads. Empty means it is fine to do
+    blocked_by: list[BodyArea] = []
+    # What the trainee does instead until the injury heals. Empty when nothing was chosen
+    swap_exercise_id: int | None = None
+
+
+class SwapIn(Input):
+    """What to do instead of an exercise that loads an injured area."""
+
+    exercise_id: int = Field(ge=1, le=MAX_ID)
+
+
+class PainReport(BaseModel):
+    """An exercise that hurt an area that is still injured, for the coach."""
+
+    exercise_id: int
+    area: BodyArea
+    # In how many workouts, and when was the last one
+    times: int
+    last_at: datetime
+
+
+class InjuryMark(BaseModel):
+    """An exercise that loads an injured area, for the screen where a plan is built."""
+
+    exercise_id: int
+    areas: list[BodyArea]
+    # On the gentle list, so it may still be added, with a warning. Without it, adding is refused
+    caution: bool
+
+
+class Alternative(BaseModel):
+    """An exercise to do instead of one that loads an injured area."""
+
+    exercise_id: int
+    # Still loads the injured area, only more gently
+    caution: bool
+    # Nothing for the same muscle was possible
+    other_muscle: bool
 
 
 class ProgramDayPublic(BaseModel):
@@ -382,3 +421,35 @@ class StrengthGoalPublic(BaseModel):
 class GoalsPublic(BaseModel):
     weight: WeightGoalPublic | None
     strength: list[StrengthGoalPublic]
+
+
+class FeelQuestion(BaseModel):
+    """One injured area, and the exercises of a workout that load it."""
+
+    area: BodyArea
+    exercise_ids: list[int]
+
+
+class PendingFeel(BaseModel):
+    """The workout the trainee is asked about, after it ended."""
+
+    workout_id: int
+    questions: list[FeelQuestion]
+
+
+class FeelAnswer(BaseModel):
+    """Whether one exercise hurt one injured area."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    exercise_id: int = Field(ge=1, le=MAX_ID)
+    area: BodyArea
+    hurt: bool
+
+
+class FeelAnswers(BaseModel):
+    """All the answers about one workout, sent together."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    answers: list[FeelAnswer] = Field(min_length=1, max_length=200)

@@ -11,6 +11,8 @@ from models import (
     BodyWeight,
     CoachLink,
     CoachNote,
+    ExerciseFeel,
+    ExerciseSwap,
     Injury,
     Profile,
     Program,
@@ -73,13 +75,16 @@ def delete_user_data(session: Session, user_id: int) -> None:
     A coach's notes and plans are deleted from their trainees too."""
     programs = select(Program.id).where(or_(Program.trainee_id == user_id, Program.coach_id == user_id))
     days = select(ProgramDay.id).where(col(ProgramDay.program_id).in_(programs))
+    workouts = select(Workout.id).where(Workout.user_id == user_id)
     statements = [
         delete(CoachNote).where(or_(CoachNote.trainee_id == user_id, CoachNote.coach_id == user_id)),
         delete(ProgramExercise).where(col(ProgramExercise.day_id).in_(days)),
         delete(ProgramDay).where(col(ProgramDay.program_id).in_(programs)),
         delete(Program).where(or_(Program.trainee_id == user_id, Program.coach_id == user_id)),
+        delete(ExerciseFeel).where(col(ExerciseFeel.workout_id).in_(workouts)),
         delete(WorkoutSet).where(WorkoutSet.user_id == user_id),
         delete(Workout).where(Workout.user_id == user_id),
+        delete(ExerciseSwap).where(ExerciseSwap.user_id == user_id),
         delete(Injury).where(Injury.user_id == user_id),
         delete(Profile).where(Profile.user_id == user_id),
         delete(BodyWeight).where(BodyWeight.user_id == user_id),

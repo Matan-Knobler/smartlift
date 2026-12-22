@@ -12,8 +12,10 @@ from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
 import account
+import alternatives
 import coaching
 import exercises
+import feel
 import goals
 import injuries
 import notes
@@ -26,7 +28,7 @@ import workouts
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, run_migrations
 from limits import BodySizeLimit
-from seed import fill_hebrew_instructions, fill_hebrew_names, seed_exercises
+from seed import fill_hebrew_instructions, fill_hebrew_names, fill_loads_areas, seed_exercises
 
 
 # Our own log lines (audit_log.py) go to the same place as the server's, so Render shows them
@@ -42,6 +44,7 @@ async def lifespan(app: FastAPI):
         seed_exercises(session)
         fill_hebrew_names(session)
         fill_hebrew_instructions(session)
+        fill_loads_areas(session)
     yield
 
 
@@ -96,6 +99,8 @@ app.include_router(sets.router)
 app.include_router(exercises.router)
 app.include_router(coaching.router)
 app.include_router(injuries.router)
+app.include_router(feel.router)
+app.include_router(alternatives.router)
 app.include_router(programs.router)
 app.include_router(templates.router)
 app.include_router(notes.router)

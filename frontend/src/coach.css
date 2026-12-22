@@ -177,3 +177,9 @@
 .note-form textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font: inherit; resize: vertical; }
 .note-form-buttons { display: flex; gap: 8px; }
 .workout-list > li > .link-button { margin: 0 0 8px; font-size: 14px; }
+
+/* What hurt in the last workouts, for the injuries that are still open */
+.trainee-pain h2 { margin: 16px 0 4px; font-size: 17px; font-weight: 600; }
+.trainee-pain li { display: flex; flex-direction: column; padding: 8px 0; }
+.trainee-pain li b { font-weight: 600; }
+.trainee-pain small { color: var(--muted); font-size: 14px; }

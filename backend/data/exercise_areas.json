@@ -1,0 +1,50 @@
+{
+  "Cable Hip Adduction": [
+    "hip"
+  ],
+  "Hip Flexion with Band": [
+    "hip"
+  ],
+  "Calf Press On The Leg Press Machine": [
+    "ankle"
+  ],
+  "Straight-Arm Pulldown": [
+    "shoulder",
+    "upper_back"
+  ],
+  "Rope Straight-Arm Pulldown": [
+    "shoulder",
+    "upper_back"
+  ],
+  "Plank": [
+    "shoulder"
+  ],
+  "Side Bridge": [
+    "shoulder"
+  ],
+  "Dead Bug": [],
+  "Pallof Press": [],
+  "Reverse Crunch": [
+    "lower_back"
+  ],
+  "Decline Reverse Crunch": [
+    "lower_back"
+  ],
+  "Cable Reverse Crunch": [
+    "lower_back"
+  ],
+  "Suspended Reverse Crunch": [
+    "lower_back"
+  ],
+  "Weighted Sissy Squat": [
+    "knee"
+  ],
+  "Reverse Machine Flyes": [
+    "shoulder",
+    "upper_back"
+  ],
+  "Dumbbell One-Arm Triceps Extension": [
+    "shoulder",
+    "elbow"
+  ]
+}

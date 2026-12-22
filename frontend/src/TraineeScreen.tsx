@@ -11,7 +11,7 @@ import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
 import TemplatePicker from './TemplatePicker'
 import WeekList from './WeekList'
-import { type CoachLink, type CoachNote, type Exercise, type Program, type ProgramBody, type ProgramProgress, type TraineeWorkout } from './types'
+import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type ProgramProgress, type TraineeWorkout } from './types'
 import './coach.css'
 
 // The coach sees this many days at first, and this many more each time they ask
@@ -78,6 +78,15 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       .then(() => request(`/trainees/${traineeId}/programs/current/progress`))
       .then((response) => response.json())
       .then((list: ProgramProgress[]) => setDone(list[0]?.done ?? {}))
+  }, [request, traineeId])
+
+  // An extra for the coach: without it the rest of the screen works as always
+  const [pain, setPain] = useState<PainReport[]>([])
+  useEffect(() => {
+    request(`/trainees/${traineeId}/pain`)
+      .then((response) => response.json())
+      .then(setPain)
+      .catch(() => {})
   }, [request, traineeId])
 
   const loadNotes = useCallback(() => {
@@ -162,6 +171,22 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
           {link.injuries.map((area) => <AreaTag key={area} area={area} />)}
         </p>
       )}
+      {pain.length > 0 && (
+        <section className="trainee-pain">
+          <h2>{t("painTitle")}</h2>
+          <ul>
+            {pain.map((report) => {
+              const exercise = exercises.find((item) => item.id === report.exercise_id)
+              return exercise && (
+                <li key={`${report.exercise_id}:${report.area}`}>
+                  <b>{nameOf(exercise)}</b>
+                  <small>{t("painLine", { area: t(`injuryArea_${report.area}`), count: report.times })}</small>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       <section className="programs trainee-program">
         <h2>{t("coachProgramTitle")}</h2>
         {editing ? (
@@ -171,10 +196,12 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
             nameOf={nameOf}
             onSave={saveProgram}
             onClose={() => setEditing(false)}
+            request={request}
+            traineePath={`/trainees/${traineeId}`}
           />
         ) : picking ? (
           <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}
-            replaces={program !== null && program !== undefined} onSave={saveProgram} onClose={() => setPicking(false)} />
+            replaces={program !== null && program !== undefined} onSave={saveProgram} onClose={() => setPicking(false)} traineePath={`/trainees/${traineeId}`} />
         ) : program === undefined ? (
           <p className="status">{t("loading")}</p>
         ) : (
