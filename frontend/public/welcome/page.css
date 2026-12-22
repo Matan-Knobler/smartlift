@@ -108,7 +108,7 @@ h1 em { color: var(--pain); font-style: normal; }
 /* Coach: a plate on the bar for every day a trainee trained */
 .week { display: grid; gap: 6px; }
 .week strong { padding-bottom: 8px; font-size: 20px; font-weight: 500; }
-.week li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 270px); align-items: center; gap: 16px; min-height: 60px; font-weight: 500; }
+.week li { display: grid; grid-template-columns: minmax(116px, 1fr) minmax(0, 270px); align-items: center; gap: 16px; min-height: 60px; font-weight: 500; }
 .week bdi { justify-self: start; }
 .bar { position: relative; display: flex; }
 .bar::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: #a9c1bd; }
