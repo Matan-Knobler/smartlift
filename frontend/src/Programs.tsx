@@ -37,13 +37,16 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
 
   const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
 
+  // Both calls start together, so the screen waits for the slower one, not for the two added up.
+  // The plans show as soon as they arrive, and the progress bars fill in after
   const load = useCallback(() => {
-    return request("/programs/current")
+    const plans = request("/programs/current")
       .then((response) => response.json())
       .then((list: Program[]) => setPrograms(list))
-      .then(() => request("/programs/progress"))
+    const done = request("/programs/progress")
       .then((response) => response.json())
       .then((list: ProgramProgress[]) => setProgress(new Map(list.map((item) => [item.program_id, item.done]))))
+    return Promise.all([plans, done])
   }, [request])
 
   useEffect(() => {
