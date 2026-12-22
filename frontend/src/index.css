@@ -202,11 +202,6 @@ h1 {
   border: 1px solid var(--border);
 }
 
-.subtitle {
-  margin: 4px 0 24px;
-  color: var(--muted);
-}
-
 /* Start button, or the running time with an End button */
 .workout-bar {
   display: flex;
@@ -239,16 +234,6 @@ h1 {
   color: var(--accent);
   font-size: 17px;
   font-weight: 600;
-}
-
-.workout-time {
-  display: flex;
-  flex-direction: column;
-}
-
-.workout-time-label {
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .workout-timer {
@@ -309,11 +294,6 @@ h1 {
   flex-direction: column;
   gap: 8px;
   margin-bottom: 24px;
-}
-
-.add-form-row {
-  display: flex;
-  gap: 8px;
 }
 
 input,
@@ -698,11 +678,6 @@ button:disabled {
   font-weight: 600;
 }
 
-.picker-option-meta {
-  font-size: 14px;
-  color: var(--muted);
-}
-
 /* Exercise picture: the start and end photos swap every second, like a short animation.
    The library's photos have a white background, so the frame is white on purpose and
    reads as a picture card instead of a bright hole in the dark screen */
@@ -928,12 +903,6 @@ button:disabled {
   font-size: 30px;
 }
 
-.details-meta {
-  margin: -12px 0 0;
-  font-size: 15px;
-  color: var(--muted);
-}
-
 .details-body h2 {
   margin: 0 0 10px;
   font-size: 18px;
@@ -963,6 +932,8 @@ button:disabled {
   display: flex;
   justify-content: center;
   gap: 8px;
+  /* The height of the drawing, so the page doesn't jump when it arrives */
+  min-height: 312px;
 }
 
 /* The body picture library draws the body in fixed dark grays; on the light page they become
@@ -1437,16 +1408,6 @@ button:disabled {
   border-radius: 22px;
 }
 
-.set-group-image {
-  display: block;
-  width: 100%;
-  height: 160px;
-  /* contain: the whole picture is shown, never cut. Most of the library's pictures are photos,
-     so the space beside a narrow one is dark like the card, not a white frame */
-  object-fit: contain;
-  background: var(--surface-raised);
-}
-
 .set-group-title {
   margin: 0;
   padding: 12px 16px 4px;
@@ -1654,6 +1615,10 @@ button:disabled {
   /* An email is written left to right in both languages */
   direction: ltr;
   text-align: start;
+  /* A long one is cut short, and the whole of it shows on hover */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   /* A long one is cut short, so the menu never grows past the screen */
   max-width: min(260px, calc(100vw - 60px));
   overflow: hidden;

@@ -19,7 +19,7 @@ function ChangePasswordDialog({ email, onSessionExpired, onClose }: ChangePasswo
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   // A translation key and its numbers, or null while there is nothing to report
-  const [error, setError] = useState<{ key: string; minutes?: number } | null>(null)
+  const [error, setError] = useState<{ key: string; seconds?: number } | null>(null)
 
   useEffect(() => {
     dialog.current?.showModal()
@@ -42,7 +42,7 @@ function ChangePasswordDialog({ email, onSessionExpired, onClose }: ChangePasswo
       } else if (response.status === 403) {
         setError({ key: "wrongPassword" })
       } else if (response.status === 429) {
-        setError({ key: "deleteBlocked", minutes: Math.ceil(Number(response.headers.get("Retry-After")) / 60) || 1 })
+        setError({ key: "deleteBlocked", seconds: Number(response.headers.get("Retry-After")) || 1 })
       } else if (response.status === 422) {
         const common = (await response.text()).includes("too common")
         setError({ key: common ? "passwordCommon" : "passwordHint" })
@@ -89,7 +89,7 @@ function ChangePasswordDialog({ email, onSessionExpired, onClose }: ChangePasswo
               value={next} onChange={(event) => { setNext(event.target.value); setError(null) }} />
           </label>
           <p id="new-password-hint" className="form-hint">{t("passwordHint")}</p>
-          {error && <p role="alert" className="error">{t(error.key, { minutes: error.minutes })}</p>}
+          {error && <p role="alert" className="error">{t(error.key, { seconds: error.seconds })}</p>}
           <div className="confirm-actions">
             <button type="button" onClick={() => dialog.current?.close()}>{t("cancel")}</button>
             <button className="primary-button" disabled={busy || current === "" || next === ""}>{t("changePasswordSave")}</button>
