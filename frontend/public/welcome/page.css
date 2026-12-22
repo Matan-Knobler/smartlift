@@ -40,11 +40,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .top nav { display: flex; gap: inherit; margin-inline-start: auto; }
 
 /* The question comes first. The word that hurts is the only red on the page until it is changed */
-.hero { padding: clamp(20px, 3.4vh, 44px) var(--side) clamp(64px, 10vh, 120px); }
+.hero { padding: clamp(12px, 2.6vh, 32px) var(--side) clamp(40px, 6vh, 72px); }
 h1 { font-size: clamp(42px, 5.8vw, 84px); line-height: 1.02; letter-spacing: -0.03em; }
 h1 span { display: block; }
 h1 em { color: var(--pain); font-style: normal; }
-.hero__body { display: grid; gap: 40px clamp(40px, 7vw, 120px); margin-top: clamp(28px, 5vh, 56px); }
+.hero__body { display: grid; gap: 30px clamp(40px, 7vw, 120px); margin-top: clamp(20px, 4vh, 44px); }
 .hero__text { display: grid; gap: 22px; justify-items: start; align-content: start; }
 @media (min-width: 960px) { .hero__body { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
 
@@ -77,15 +77,13 @@ h1 em { color: var(--pain); font-style: normal; }
 .plan + .fine { padding-top: 16px; }
 
 /* Try it: one exercise from the workout screen, working */
-/* The color fades in and out, so scrolling never crosses a hard line */
-.band { background: linear-gradient(var(--bg), var(--band) 140px calc(100% - 140px), var(--bg)); }
-.try, .coach, .end { display: grid; gap: 36px clamp(40px, 7vw, 120px); align-items: center; padding: clamp(64px, 11vh, 128px) var(--side); }
+.try, .coach, .end { display: grid; gap: 36px clamp(40px, 7vw, 120px); align-items: center; padding: clamp(52px, 8vh, 88px) var(--side); }
 .try > div:first-child, .coach > div:first-child { display: grid; gap: 20px; }
 @media (min-width: 960px) {
   .try { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
   .coach { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 }
-.log { padding: clamp(18px, 2.4vw, 32px); border-radius: 28px; background: #fff; }
+.log { padding: clamp(18px, 2.4vw, 32px); border: 1px solid var(--line); border-radius: 28px; background: #fff; }
 .log h3 { font-size: 26px; font-weight: 500; }
 .log dl { display: grid; grid-template-columns: 3fr 2fr 2fr; margin: 14px 0 18px; border-block: 1px solid var(--line); }
 .log dl div { padding: 10px 0; }
@@ -108,9 +106,6 @@ h1 em { color: var(--pain); font-style: normal; }
 .sets .fresh { animation: come-in 260ms var(--ease-out); }
 
 /* Coach: a plate on the bar for every day a trainee trained */
-.coach dl { display: grid; gap: 16px; }
-.coach dt { font-weight: 500; font-size: 20px; }
-.coach dd { max-width: 44ch; color: var(--muted); }
 .week { display: grid; gap: 6px; }
 .week strong { padding-bottom: 8px; font-size: 20px; font-weight: 500; }
 .week li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 270px); align-items: center; gap: 16px; min-height: 60px; font-weight: 500; }
@@ -122,19 +117,17 @@ h1 em { color: var(--pain); font-style: normal; }
 .bar .on::before { width: 13px; height: 42px; margin-inline-end: 9px; border-radius: 5px; background: var(--day); }
 .bar .on::after { width: 7px; height: 28px; margin-inline-start: 13px; border-radius: 3px; background: #4f8a5b; }
 
-.end { justify-items: start; gap: 28px; }
+.end { display: flex; flex-wrap: wrap; gap: 14px 24px; padding-top: 8px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding: 16px var(--side) 40px; color: var(--muted); font-size: 16px; }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Scrolling: what is still below the screen waits, and settles in when it is reached (page.js adds and removes .wait).
-   Without JavaScript nothing waits, so nothing can stay hidden */
-.reveal { transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); }
-.reveal + .reveal { transition-delay: 90ms; }
-.reveal.wait { opacity: 0; transform: translateY(28px); }
-/* The plates slide onto the bar from its open end, one day after the other */
+/* Scrolling: the page itself stands still. Only two things move, the ones that move in a gym: the sets are written
+   down one after the other, and the plates slide onto the bar from its open end. page.js adds and removes .wait,
+   so without JavaScript everything is simply there */
 [dir="rtl"] { --open-end: -1; }
 [dir="ltr"] { --open-end: 1; }
-.bar i { transition: opacity 500ms ease-out, transform 800ms var(--ease-out); transition-delay: calc(200ms + var(--day-order, 0) * 70ms); }
+.sets li, .bar i { transition: opacity 450ms ease-out, transform 800ms var(--ease-out); transition-delay: calc(var(--order, 0) * 80ms); }
+.wait .sets li { opacity: 0; }
 .wait .bar .on { opacity: 0; transform: translateX(calc(var(--open-end) * 90px)); }
 
 @media (max-width: 639px) {
@@ -157,5 +150,5 @@ h1 em { color: var(--pain); font-style: normal; }
   html { scroll-behavior: auto; }
   .plan .fresh > *, .sets .fresh { animation: none; }
   .plan .fresh .shot img + img { animation: none; opacity: 0; }
-  .cta, .areas button, .step button, .reveal, .bar i { transition: none; }
+  .cta, .areas button, .step button, .sets li, .bar i { transition: none; }
 }

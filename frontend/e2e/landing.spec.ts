@@ -8,7 +8,7 @@ for (const page of [
     const failed: string[] = []
     tab.on('pageerror', (error) => failed.push(error.message))
     await tab.goto(page.path)
-    // Two of the five exercises load the shoulder, which is the example the page opens with
+    // Two of the four exercises load the shoulder, which is the example the page opens with
     await expect(tab.locator('.plan small')).toHaveCount(2)
 
     await tab.locator('[data-area=lower_back]').click()
@@ -29,21 +29,20 @@ for (const page of [
   })
 }
 
-test('every part of the landing page shows up when it is scrolled to', async ({ page }) => {
+test('the sets and the plates are all there once they are scrolled to', async ({ page }) => {
   await page.goto('/welcome/index.html')
-  // Below the screen there is something waiting, and at the end nothing is left hidden
-  await expect(page.locator('.wait').first()).toBeAttached()
-  for (const part of ['.log', '.week', '.end h2', '.end .cta']) {
-    await page.locator(part).scrollIntoViewIfNeeded()
-    await expect(page.locator(part)).toHaveCSS('opacity', '1')
+  await expect(page.locator('.wait')).toHaveCount(2)
+  for (const part of ['.log', '.week']) {
+    await page.locator(part).evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await expect(page.locator(`${part} li`).last()).toHaveCSS('opacity', '1')
   }
-  await page.mouse.wheel(0, 5000)
+  await expect(page.locator('.bar .on').last()).toHaveCSS('opacity', '1')
   await expect(page.locator('.wait')).toHaveCount(0)
 })
 
 test('with less motion asked for, nothing on the landing page waits', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/welcome/index.html')
-  await expect(page.locator('.plan li')).toHaveCount(5)
+  await expect(page.locator('.plan li')).toHaveCount(4)
   await expect(page.locator('.wait')).toHaveCount(0)
 })
