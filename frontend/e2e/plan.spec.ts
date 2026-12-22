@@ -24,9 +24,12 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
   await expect(inputs.first()).toHaveValue('40')
   await expect(inputs.last()).toHaveValue('8')
 
+  // The form moves on before the server answers, so a reload has to wait until the set is really saved
+  const saved = page.waitForResponse((response) => response.url().endsWith('/sets') && response.request().method() === 'POST')
   await page.locator('.add-form .primary-button').click()
   await expect(inputs.first()).toHaveValue('15')
   await expect(inputs.last()).toHaveValue('12')
+  await saved
 
   // Everything planned for today, with what is already done. A reload keeps the choice
   await page.reload()
