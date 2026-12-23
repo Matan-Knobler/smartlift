@@ -164,6 +164,7 @@ for (const size of [{ width: 390, height: 664 }, { width: 393, height: 780 }]) {
       await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(done)
     }
     await expect(page.locator('.rest')).toBeVisible()
+    await expect(page.locator('.exercise-choice')).toContainText('2 מתוך 4 סטים')
 
     await page.locator('.workout-layout').evaluate((screen) => screen.scrollTo({ top: 0, behavior: 'instant' }))
     const menu = (await page.locator('.bottom-nav').boundingBox())!
@@ -173,3 +174,32 @@ for (const size of [{ width: 390, height: 664 }, { width: 393, height: 780 }]) {
     expect(time.y).toBeGreaterThanOrEqual(0)
   })
 }
+
+test('the same exercise twice in a day counts each place on its own, and an edited plan is read again', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`twice${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  const [first, second] = await (await page.request.get(`${API}/exercises`)).json()
+  const place = (exercise_id: number, reps: number) => ({ exercise_id, sets: 1, reps, weight_kg: 40 })
+  await page.request.post(`${API}/programs`, { data: { name: 'P', days: [{ name: 'Day A', exercises: [place(first.id, 8), place(second.id, 9), place(first.id, 12)] }] } })
+  await page.locator('.workout-start').click()
+  await page.getByRole('button', { name: 'Day A' }).click()
+  const choice = page.locator('.exercise-choice')
+  await expect(choice).toContainText('0 מתוך 1 סטים')
+  await page.locator('.add-form .primary-button').click()
+  await expect(page.locator('.stepper-row input').last()).toHaveValue('9')
+  // The last place is the first exercise again, and nothing in that place is done yet
+  await page.locator('.plan-item').nth(2).click()
+  await expect(choice).toContainText('0 מתוך 1 סטים')
+  await page.locator('.plan-item').nth(0).click()
+  await expect(choice).toContainText('1 מתוך 1 סטים')
+
+  // The program is replaced while the workout runs. Back on the workout screen the new one is offered
+  await page.locator('.bottom-nav').getByRole('link', { name: 'תוכנית' }).click()
+  await page.request.post(`${API}/programs`, { data: { name: 'Q', days: [{ name: 'Day B', exercises: [place(second.id, 5)] }] } })
+  await page.locator('.bottom-nav').getByRole('link', { name: 'אימון' }).click()
+  await expect(page.getByRole('button', { name: 'Day B' })).toBeVisible()
+})

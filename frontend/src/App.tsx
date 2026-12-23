@@ -25,6 +25,7 @@ import LastTime from './LastTime'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
 import { useInjuries } from './useInjuries'
+import { usePlan } from './usePlan'
 import { useRest } from './useRest'
 import { dayFromKey, startOfWeek } from './time'
 import InjuryTag from './InjuryTag'
@@ -843,6 +844,10 @@ function App() {
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
   const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onGoals && !onNutrition && joinCode === undefined
 
+  const plan = usePlan(request, workout, workoutSets, onWorkout, planVersion)
+  // Sets done out of the sets planned, for the exercise in the form
+  const planned = plannedPlace && plan.items[plannedPlace.position]
+
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
     <main className={user === null && authMode !== null ? "auth-page" : undefined}>
@@ -1012,7 +1017,10 @@ function App() {
                     <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
                   )}
                   <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
-                    <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
+                    <span>
+                      {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
+                      {planned && <small>{t("programSetsDone", { done: planned.done, sets: planned.sets })}</small>}
+                    </span>
                     {/* Shows that this opens another screen */}
                     <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M15 6l-6 6 6 6" />
@@ -1060,10 +1068,10 @@ function App() {
             </div>
             {workout && (
               <Suspense fallback={null}>
-                <PlanCard key={workout.id} request={request} workout={workout} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
+                <PlanCard key={workout.id} request={request} workout={workout} plan={plan} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
                   nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
                   formExercise={exerciseId === "" ? null : Number(exerciseId)} formPosition={plannedPlace?.position ?? null}
-                  onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} version={planVersion} onUndoSwap={undoSwap} />
+                  onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} onUndoSwap={undoSwap} />
               </Suspense>
             )}
             {workout && (

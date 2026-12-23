@@ -34,6 +34,7 @@
 .running .exercise-line-row { align-items: center; gap: 12px; }
 .exercise-photo { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
 .running .exercise-choice { min-height: 60px; padding: 0; border: 0; background: none; font-size: 19px; font-weight: 600; line-height: 1.25; }
+.running .exercise-choice small { display: block; margin-top: 2px; color: var(--muted); font-size: 15px; font-weight: 500; }
 .running .swap-button { border: 0; border-radius: 22px; background: var(--surface-raised); }
 
 /* Things for once in a while: at the end, and quiet */

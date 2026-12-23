@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeSet } from './describeSet'
 import { groupByExercise, withoutWarmups } from './groupByExercise'
-import { countDone, isFinished, isWithoutPlan, saveWithoutPlan, suggestedDay, type PlanItem } from './plan'
-import type { Exercise, Program, Workout, WorkoutSet } from './types'
+import { isFinished, isWithoutPlan, saveWithoutPlan, suggestedDay, type PlanItem } from './plan'
+import type { Exercise, Workout, WorkoutSet } from './types'
+import type { Plan } from './usePlan'
 import { CHECK } from './icons'
 import './plan.css'
 
 type PlanCardProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   workout: Workout
+  plan: Plan
   // The workout after its plan day or its marks changed on the server
   onWorkout: (workout: Workout) => void
   // The sets of the running workout
@@ -28,39 +30,19 @@ type PlanCardProps = {
   onPicked: () => void
   // Back to an exercise that was already done. Gets its last set
   onOpen: (set: WorkoutSet) => void
-  // Changes when an injury or a swap changed, so the plan is read again
-  version: number
   // Back to the exercise the plan asks for
   onUndoSwap: (item: PlanItem) => void
 }
 
-const withoutSwaps = (programs: Program[]) => programs.map((program) => ({
-  ...program,
-  days: program.days.map((day) => ({ ...day, last: day.last && { ...day.last, swaps: [] } })),
-}))
-
 // Everything in the running workout besides the exercise in the form: the day of the program, and what was done without it.
 // It suggests an order and never forces one, so a taken machine only means tapping another exercise
-function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, formPosition, onFill, onPicked, onOpen, version, onUndoSwap }: PlanCardProps) {
+function PlanCard({ request, workout, plan, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, formPosition, onFill, onPicked, onOpen, onUndoSwap }: PlanCardProps) {
   const { t } = useTranslation()
-  // undefined until the server answers, null when it failed
-  const [programs, setPrograms] = useState<Program[] | null | undefined>(undefined)
+  const { programs, followsDay, items, forgetSwaps } = plan
   const [without, setWithout] = useState(() => isWithoutPlan(workout.id))
   const [failed, setFailed] = useState(false)
   const [choosing, setChoosing] = useState(false)
 
-  // Once per workout, and after a swap. It is an extra: if it fails, logging sets works as always
-  useEffect(() => {
-    request("/programs/current")
-      .then((response) => response.json())
-      // The coach's program first
-      .then((list: Program[]) => setPrograms([...list].sort((a, b) => Number(b.by_coach) - Number(a.by_coach))))
-      .catch(() => setPrograms(null))
-  }, [request, workout.id, version])
-
-  const program = programs?.find((item) => item.days.some((one) => one.id === workout.program_day_id))
-  const day = program?.days.find((one) => one.id === workout.program_day_id)
-  const items = day === undefined ? [] : countDone(day, sets, workout)
   const nextIndex = items.findIndex((item) => !isFinished(item))
   const next: PlanItem | undefined = items[nextIndex]
 
@@ -74,8 +56,7 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
     })
       .then((response) => response.json())
       .then((updated: Workout) => {
-        // Leaving a day clears its swaps on the server, so they must not come back if it is chosen again
-        if (dayId !== workout.program_day_id) setPrograms((list) => list && withoutSwaps(list))
+        if (dayId !== workout.program_day_id) forgetSwaps()
         onWorkout(updated)
       })
       .catch(() => setFailed(true))
@@ -168,7 +149,7 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
     if (dayId !== workout.program_day_id) follow(dayId, [])
   }
 
-  if (choosing || (!without && day === undefined)) {
+  if (choosing || (!without && !followsDay)) {
     return (
       <div className="plan-card plan-choosing">
         <p className="plan-title">{t("planChoose")}</p>
