@@ -147,11 +147,10 @@ test('an exercise that loads an injury is marked during the workout, and a swap 
   await page.getByRole('dialog').getByRole('listitem').filter({ hasText: legPress.name_he! }).getByRole('button', { name: 'בחר' }).click()
   await expect(page.locator('.exercise-choice')).toContainText(legPress.name_he!)
   await expect(page.locator('.injury-now')).toHaveCount(0)
-  await expect(page.locator('.plan-head')).toContainText(legPress.name_he!)
+  await expect(page.locator('.plan-list .now')).toContainText(legPress.name_he!)
 
   // Still there after a reload, and the plan says what it stands in for
   await page.reload()
-  await page.locator('.plan-head').click()
   await expect(page.locator('.plan-list')).toContainText(`במקום ${squat.name_he}`)
 
   // Healed: the plan is back to what it says

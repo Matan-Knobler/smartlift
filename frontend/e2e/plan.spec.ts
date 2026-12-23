@@ -33,7 +33,6 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
 
   // Everything planned for today, with what is already done. A reload keeps the choice
   await page.reload()
-  await page.locator('.plan-head').click()
   await expect(page.locator('.plan-item')).toHaveCount(2)
   await expect(page.locator('.plan-item.done')).toHaveCount(1)
 
@@ -44,7 +43,6 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
   await checks.nth(1).click()
   await expect(page.locator('.plan-item.done')).toHaveCount(2)
   await page.reload()
-  await page.locator('.plan-head').click()
   await expect(page.locator('.plan-item.done')).toHaveCount(2)
   await checks.nth(1).click()
   await expect(page.locator('.plan-item.done')).toHaveCount(1)
@@ -85,7 +83,6 @@ test('every workout starts from zero, and suggests the day after the last one', 
   await expect(page.locator('.plan-day.suggested')).toHaveText('Day B')
   // Day A can still be chosen, and nothing in it is done yet
   await page.getByRole('button', { name: 'Day A' }).click()
-  await page.locator('.plan-head').click()
   await expect(page.locator('.plan-item')).toHaveCount(1)
   await expect(page.locator('.plan-item.done')).toHaveCount(0)
 })
@@ -133,4 +130,76 @@ test('a ready program is previewed, chosen, and asks before replacing', async ({
   await page.getByRole('button', { name: 'החלף' }).click()
   await expect(page.locator('.program-card h3')).toHaveText('A/B')
   await expect(page.locator('.program-card-day')).toHaveCount(2)
+})
+
+// A phone's browser keeps about 180px for its own bars, so an 844px phone shows about 664px of the page
+for (const size of [{ width: 390, height: 664 }, { width: 393, height: 780 }]) {
+  test(`between sets nothing has to be scrolled on a ${size.width}x${size.height} screen`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await page.goto('/?auth=signup')
+    await page.locator('input[type=email]').fill(`fits${size.height}${Date.now()}@example.com`)
+    await page.locator('input[type=password]').fill('lift-test-pass-9')
+    await page.locator('button[type=submit]').click()
+    await page.getByRole('button', { name: 'דלג' }).click()
+    await expect(page.locator('.workout-start')).toBeVisible()
+    const bench = (await (await page.request.get(`${API}/exercises`)).json()).find((one: { name: string }) => one.name === 'Barbell Bench Press - Medium Grip')
+    for (const reps of [10, 9, 7]) {
+      await page.request.post(`${API}/sets`, { data: { exercise_id: bench.id, weight_kg: 77.5, reps } })
+    }
+    const old = await (await page.request.get(`${API}/workouts/current`)).json()
+    await page.request.post(`${API}/workouts/${old.id}/end`)
+    await page.request.post(`${API}/programs`, { data: { name: 'P', days: [{ name: 'Day A', exercises: [{ exercise_id: bench.id, sets: 4, reps: 8, weight_kg: 80 }] }] } })
+    await page.reload()
+    await page.locator('.workout-start').click()
+    await page.getByRole('button', { name: 'Day A' }).click()
+
+    // A tap on last time's line brings the set that is up now
+    const last = page.getByRole('button', { name: /בפעם הקודמת/ })
+    await expect(last).toContainText('77.5 ק״ג × 10, 9, 7')
+    const reps = page.locator('.stepper-row input').last()
+    for (const [done, expected] of [[1, '10'], [2, '9']] as const) {
+      await last.click()
+      await expect(reps).toHaveValue(expected)
+      await page.locator('.add-form .primary-button').click()
+      await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(done)
+    }
+    await expect(page.locator('.rest')).toBeVisible()
+    await expect(page.locator('.exercise-choice')).toContainText('2 מתוך 4 סטים')
+
+    await page.locator('.workout-layout').evaluate((screen) => screen.scrollTo({ top: 0, behavior: 'instant' }))
+    const menu = (await page.locator('.bottom-nav').boundingBox())!
+    const add = (await page.locator('.add-form .primary-button').boundingBox())!
+    const time = (await page.locator('.workout-bar').boundingBox())!
+    expect(add.y + add.height).toBeLessThan(menu.y)
+    expect(time.y).toBeGreaterThanOrEqual(0)
+  })
+}
+
+test('the same exercise twice in a day counts each place on its own, and an edited plan is read again', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`twice${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  const [first, second] = await (await page.request.get(`${API}/exercises`)).json()
+  const place = (exercise_id: number, reps: number) => ({ exercise_id, sets: 1, reps, weight_kg: 40 })
+  await page.request.post(`${API}/programs`, { data: { name: 'P', days: [{ name: 'Day A', exercises: [place(first.id, 8), place(second.id, 9), place(first.id, 12)] }] } })
+  await page.locator('.workout-start').click()
+  await page.getByRole('button', { name: 'Day A' }).click()
+  const choice = page.locator('.exercise-choice')
+  await expect(choice).toContainText('0 מתוך 1 סטים')
+  await page.locator('.add-form .primary-button').click()
+  await expect(page.locator('.stepper-row input').last()).toHaveValue('9')
+  // The last place is the first exercise again, and nothing in that place is done yet
+  await page.locator('.plan-item').nth(2).click()
+  await expect(choice).toContainText('0 מתוך 1 סטים')
+  await page.locator('.plan-item').nth(0).click()
+  await expect(choice).toContainText('1 מתוך 1 סטים')
+
+  // The program is replaced while the workout runs. Back on the workout screen the new one is offered
+  await page.locator('.bottom-nav').getByRole('link', { name: 'תוכנית' }).click()
+  await page.request.post(`${API}/programs`, { data: { name: 'Q', days: [{ name: 'Day B', exercises: [place(second.id, 5)] }] } })
+  await page.locator('.bottom-nav').getByRole('link', { name: 'אימון' }).click()
+  await expect(page.getByRole('button', { name: 'Day B' })).toBeVisible()
 })

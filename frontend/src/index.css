@@ -381,63 +381,10 @@ button:disabled {
   text-underline-offset: 4px;
 }
 
-.delete-button {
-  color: var(--muted);
-  background: none;
-}
-
-.delete-button:hover {
-  color: var(--danger);
-}
-
 .undo-button {
   font-weight: 600;
   color: var(--accent);
   background: none;
-}
-
-/* Set list: one card per exercise, one row per set */
-
-.set-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.set-group {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  /* Keeps the rows inside the rounded corners */
-  overflow: hidden;
-}
-
-.set-group-title {
-  margin: 0;
-  padding: 14px 16px 10px;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.set-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.set-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
-  /* Start and end instead of left and right, so the spacing flips with the language */
-  padding-inline: 16px 4px;
-  font-size: 15px;
-  border-top: 1px solid var(--border);
-}
-
-.set-number {
-  color: var(--muted);
 }
 
 /* Undo message */
@@ -1244,12 +1191,6 @@ button:disabled {
   margin: 14px 0 16px;
 }
 
-.greeting-hello {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
 .greeting-title {
   margin: 2px 0 0;
   font-size: 30px;
@@ -1268,10 +1209,6 @@ button:disabled {
 /* The height of the title and the line, so nothing below moves when they arrive */
 .greeting-waiting {
   min-height: 60px;
-}
-
-.accent-text {
-  color: var(--accent);
 }
 
 /* The week: a green ring around days with a workout, today filled in */
@@ -1429,65 +1366,6 @@ button:disabled {
   border-radius: 20px;
 }
 
-/* An exercise: its whole picture, its name, then its sets as rows */
-.set-group {
-  background: var(--surface);
-  border: none;
-  border-radius: 22px;
-}
-
-.set-group-title {
-  margin: 0;
-  padding: 12px 16px 4px;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.set-list {
-  padding: 4px 12px 12px;
-}
-
-.set-row {
-  display: grid;
-  grid-template-columns: 26px 1fr 34px;
-  gap: 8px;
-  min-height: 0;
-  padding: 4px 0;
-  border: none;
-}
-
-/* The numbers of a saved set are one button: a tap marks a warm-up. The last column fits the word "warm-up" too,
-   so nothing moves when it appears */
-.set-values {
-  display: grid;
-  grid-template-columns: 1fr 1fr minmax(44px, auto);
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.set-values:disabled {
-  cursor: default;
-  opacity: 1;
-}
-
-/* A warm-up counts for nothing, so it steps back */
-.set-row.warmup .set-check {
-  color: var(--muted);
-  background: var(--surface-raised);
-}
-
-.set-row.warmup .set-pill {
-  color: var(--muted);
-}
-
 .set-check {
   display: flex;
   align-items: center;
@@ -1496,36 +1374,6 @@ button:disabled {
   height: 24px;
   color: var(--accent-text);
   background: var(--accent);
-  border-radius: 50%;
-}
-
-.set-pill {
-  padding: 8px;
-  font-size: 13px;
-  text-align: center;
-  background: var(--surface-raised);
-  border-radius: 12px;
-}
-
-.set-pill b {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.set-number {
-  font-size: 12px;
-  text-align: center;
-  color: var(--muted);
-}
-
-.set-row .delete-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  min-height: 0;
-  padding: 0;
   border-radius: 50%;
 }
 
@@ -1576,66 +1424,6 @@ button:disabled {
 
 .week-bar.trained {
   background: var(--purple);
-}
-
-/* The card's top row: two small pictures, then the name and its tags */
-.set-group-header {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 14px 14px 4px;
-}
-
-.set-group-images {
-  display: flex;
-  flex: none;
-  gap: 6px;
-}
-
-/* Square and cropped to the middle, where the person is */
-.set-group-images img {
-  width: 84px;
-  height: 84px;
-  object-fit: cover;
-  border-radius: 14px;
-}
-
-.set-group-header .set-group-title {
-  padding: 0;
-}
-
-/* An earlier exercise, folded into one line: name, then sets and the heaviest set */
-.set-group-folded {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 0 16px;
-  text-align: start;
-  color: var(--text);
-  background: var(--surface);
-  border: none;
-  border-radius: 18px;
-}
-
-.set-group-folded-name {
-  font-weight: 600;
-}
-
-.set-group-folded-meta {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* An opened earlier exercise: tapping its title folds it again */
-.set-group-fold {
-  width: 100%;
-  text-align: start;
-  color: var(--text);
-  background: none;
-  border: none;
 }
 
 /* "Not a normal day?": a quiet pill with a face, below the form */
@@ -1789,35 +1577,12 @@ button:disabled {
   border: 1px solid var(--border);
 }
 
-/* The current exercise's name: big, with its body area as a green tag */
-.set-group-title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  padding: 16px 16px 6px;
-  font-size: 22px;
-}
-
 .area-tag {
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-radius: 12px;
-}
-
-/* "5 earlier sets": a quiet dashed row above the last three */
-.more-sets {
-  display: block;
-  width: calc(100% - 24px);
-  margin: 6px 12px 0;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--muted);
-  background: none;
-  border: 1px dashed var(--border);
   border-radius: 12px;
 }
 
@@ -1835,15 +1600,6 @@ button:disabled {
 .set-check.record {
   color: #fff;
   background: var(--orange);
-}
-
-.record-tag {
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #9a3412; /* darker than --orange: 5.4:1 or more on the tag's tinted background on every surface */
-  background: color-mix(in srgb, var(--orange) 12%, transparent);
-  border-radius: 12px;
 }
 
 .record-tile {
@@ -2404,25 +2160,6 @@ button:disabled {
     padding: 0 18px;
   }
 
-  .workout-sets {
-    grid-column: 2;
-    grid-row: 4 / -1;
-    align-self: stretch;
-    min-height: 0;
-    margin: 0;
-    overflow-y: auto;
-    /* Its contents don't count toward the grid's row heights: without this, a long list
-       stretched the rows and with them the whole page. It takes exactly the space it's given */
-    contain: size;
-    /* The column still scrolls with the wheel or touchpad, but without the system's gray bar,
-       which doesn't fit the design. With folded exercises it rarely needs to scroll anyway */
-    scrollbar-width: none;
-  }
-
-  .workout-sets::-webkit-scrollbar {
-    display: none;
-  }
-
   /* The rest timer is one slim row on a laptop: label and time side by side. The tall version pushed the
      page 19px past the screen, and moved the form down by almost 100px when the first set was added */
   .rest {
@@ -2471,7 +2208,6 @@ button:disabled {
     font-size: 24px;
   }
 
-  .greeting-hello,
   .greeting-details {
     font-size: 15px;
   }
@@ -2588,14 +2324,6 @@ button:disabled {
     padding-inline: 24px;
   }
 
-  /* An empty list still fills its column, so the page doesn't look lopsided */
-  .workout-sets .status {
-    margin: 0;
-    padding: 56px 24px;
-    background: var(--surface);
-    border-radius: 20px;
-  }
-
   /* The exercise picker gets four area cards per row instead of two */
   .picker-top,
   .picker-content {
@@ -2690,14 +2418,6 @@ input:focus-visible {
   text-align: center;
 }
 
-/* A set shown before the server confirmed it: dimmer until it is saved */
-.set-row.pending {
-  opacity: 0.6;
-}
-.set-row.pending .delete-button {
-  visibility: hidden;
-}
-
 /* Why a sign-up form opened from a coach's link */
 .auth-invite {
   margin: 0 0 16px;
@@ -2744,11 +2464,6 @@ input:focus-visible {
   }
 }
 
-/* The way in from the workout screen to the trainee's programs */
-.program-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 4px; padding: 0 6px; color: var(--muted); font-size: 15px; font-weight: 600; text-decoration: none; }
-/* On a computer the workout screen is a grid that fits one screen exactly, so the card stays out of it. The account menu has the way in */
-@media (min-width: 900px) { .program-link { display: none; } }
-
 /* A link that looks like a button and doesn't stretch across the column */
 .back-link {
   align-self: flex-start;
@@ -2761,16 +2476,6 @@ input:focus-visible {
 .exercise-tip.open { display: block; }
 .exercise-tip strong { color: var(--accent); }
 
-/* What was done in this exercise the previous time, under the exercise choice */
-.last-time { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; color: var(--muted); }
-.last-time-label { flex: none; }
-/* The padding leaves room for the focus ring, which a scrolling box would cut off */
-.last-time-sets { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
-.last-time-set { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 72px; min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; scroll-snap-align: start; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease; }
-.last-time-set small { color: var(--muted); font-size: 13px; font-weight: 500; }
-.last-time-set[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-raised); }
-.last-time-set:active { transform: scale(0.97); }
-@media (prefers-reduced-motion: reduce) { .last-time-set:active { transform: none; } }
 
 /* Floats above the screen, so it moves nothing when it comes and goes */
 .server-waking { position: fixed; top: 12px; inset-inline: 16px; z-index: 30; max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgb(6 40 46 / 0.25); text-align: center; }
@@ -2782,3 +2487,6 @@ input:focus-visible {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* A quiet button under a list, for seeing more of it */
+.more-button { width: 100%; min-height: 48px; border: 1px solid var(--border); border-radius: 24px; background: none; color: var(--accent); font-weight: 600; }

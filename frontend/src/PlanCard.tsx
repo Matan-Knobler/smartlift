@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { countDone, isFinished, isWithoutPlan, saveWithoutPlan, suggestedDay, type PlanItem } from './plan'
-import type { Exercise, Program, Workout, WorkoutSet } from './types'
+import { describeSet } from './describeSet'
+import { groupByExercise, withoutWarmups } from './groupByExercise'
+import { isFinished, isWithoutPlan, saveWithoutPlan, suggestedDay, type PlanItem } from './plan'
+import type { Exercise, Workout, WorkoutSet } from './types'
+import type { Plan } from './usePlan'
 import { CHECK } from './icons'
 import './plan.css'
 
 type PlanCardProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   workout: Workout
+  plan: Plan
   // The workout after its plan day or its marks changed on the server
   onWorkout: (workout: Workout) => void
   // The sets of the running workout
@@ -18,43 +22,27 @@ type PlanCardProps = {
   formEmpty: boolean
   // The exercise in the form, or null
   formExercise: number | null
+  // Its place in the plan, or null when it was chosen freely
+  formPosition: number | null
   // Puts an exercise of the plan and its numbers in the form. Adding the set still takes a tap on the add button
   onFill: (item: PlanItem, weight: number | null, reps: number) => void
   // The user tapped an exercise in the list, so the screen can show where the set is added
   onPicked: () => void
-  // Changes when an injury or a swap changed, so the plan is read again
-  version: number
+  // Back to an exercise that was already done. Gets its last set
+  onOpen: (set: WorkoutSet) => void
   // Back to the exercise the plan asks for
   onUndoSwap: (item: PlanItem) => void
 }
 
-const withoutSwaps = (programs: Program[]) => programs.map((program) => ({
-  ...program,
-  days: program.days.map((day) => ({ ...day, last: day.last && { ...day.last, swaps: [] } })),
-}))
-
-// The program of the running workout: what is next, and on demand everything planned for the day.
+// Everything in the running workout besides the exercise in the form: the day of the program, and what was done without it.
 // It suggests an order and never forces one, so a taken machine only means tapping another exercise
-function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, onFill, onPicked, version, onUndoSwap }: PlanCardProps) {
+function PlanCard({ request, workout, plan, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, formPosition, onFill, onPicked, onOpen, onUndoSwap }: PlanCardProps) {
   const { t } = useTranslation()
-  const [programs, setPrograms] = useState<Program[] | null>(null)
+  const { programs, followsDay, items, forgetSwaps } = plan
   const [without, setWithout] = useState(() => isWithoutPlan(workout.id))
   const [failed, setFailed] = useState(false)
   const [choosing, setChoosing] = useState(false)
-  const [open, setOpen] = useState(false)
 
-  // Once per workout, and after a swap. It is an extra: if it fails, logging sets works as always
-  useEffect(() => {
-    request("/programs/current")
-      .then((response) => response.json())
-      // The coach's program first
-      .then((list: Program[]) => setPrograms([...list].sort((a, b) => Number(b.by_coach) - Number(a.by_coach))))
-      .catch(() => setPrograms(null))
-  }, [request, workout.id, version])
-
-  const program = programs?.find((item) => item.days.some((one) => one.id === workout.program_day_id))
-  const day = program?.days.find((one) => one.id === workout.program_day_id)
-  const items = day === undefined ? [] : countDone(day, sets, workout)
   const nextIndex = items.findIndex((item) => !isFinished(item))
   const next: PlanItem | undefined = items[nextIndex]
 
@@ -68,8 +56,7 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
     })
       .then((response) => response.json())
       .then((updated: Workout) => {
-        // Leaving a day clears its swaps on the server, so they must not come back if it is chosen again
-        if (dayId !== workout.program_day_id) setPrograms((list) => list && withoutSwaps(list))
+        if (dayId !== workout.program_day_id) forgetSwaps()
         onWorkout(updated)
       })
       .catch(() => setFailed(true))
@@ -120,8 +107,36 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
     fill(next)
   }, [nextKey, nextPlace, next, formEmpty, formExercise, fill])
 
-  if (programs === null || programs.length === 0) {
+  if (programs === undefined) {
     return null
+  }
+
+  const nameById = (id: number) => {
+    const found = exercises.find((exercise) => exercise.id === id)
+    return found === undefined ? "" : nameOf(found)
+  }
+
+  // Exercises that were done and are neither in the form nor in the list of the day. The latest first
+  const listed = new Set([formExercise, ...items.map((item) => item.exercise_id)])
+  const others = groupByExercise(sets).filter(([id]) => !listed.has(id)).reverse()
+  const doneList = others.length > 0 && (
+    <ul className="plan-list" aria-label={t("alsoDone")}>
+      {others.map(([id, group]) => {
+        const last = group[group.length - 1]
+        return (
+          <li key={id}>
+            <button type="button" className="plan-item done" onClick={() => onOpen(last)}>
+              <span className="plan-name">{nameById(id)}</span>
+              <small>{t("setsCount", { count: withoutWarmups(group).length })} · {describeSet(t, last.weight_kg, last.reps)}</small>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+
+  if (programs === null || programs.length === 0) {
+    return doneList && <div className="plan-card">{doneList}</div>
   }
 
   // null: without a program
@@ -134,9 +149,9 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
     if (dayId !== workout.program_day_id) follow(dayId, [])
   }
 
-  if (choosing || (!without && day === undefined)) {
+  if (choosing || (!without && !followsDay)) {
     return (
-      <div className="plan-card">
+      <div className="plan-card plan-choosing">
         <p className="plan-title">{t("planChoose")}</p>
         {programs.map((item) => {
           const suggested = suggestedDay(item, workout.id)
@@ -161,61 +176,53 @@ function PlanCard({ request, workout, onWorkout, sets, exercises, nameOf, formEm
   }
 
   if (without) {
-    return <button type="button" className="plan-link" onClick={() => setChoosing(true)}>{t("planUse")}</button>
-  }
-
-  const nameById = (id: number) => {
-    const found = exercises.find((exercise) => exercise.id === id)
-    return found === undefined ? "" : nameOf(found)
+    return (
+      <div className="plan-card">
+        {doneList}
+        <button type="button" className="plan-link" onClick={() => setChoosing(true)}>{t("planUse")}</button>
+      </div>
+    )
   }
 
   return (
     <div className="plan-card">
-      <button type="button" className="plan-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {next === undefined ? (
-          <span className="plan-name">{t("planAllDone")}</span>
-        ) : (
-          <>
-            <span className="plan-label">{t("planNext")}</span>
-            <span className="plan-name">{nameById(next.exercise_id)}</span>
-            <small>{t("programSetsDone", { done: next.done, sets: next.sets })}</small>
-          </>
-        )}
-      </button>
-      {open && (
-        <div className="plan-panel">
-          <ul className="plan-list">
-            {items.map((item, index) => (
-              <li key={index}>
-                <button type="button" className={isFinished(item) ? "plan-item done" : "plan-item"}
-                  onClick={() => { fill(item); setOpen(false); onPicked() }}>
-                  <span className="plan-name">{nameById(item.exercise_id)}</span>
-                  <small>
-                    {t("programSetsDone", { done: item.done, sets: item.sets })}
-                  </small>
-                  {item.swap !== null && (
-                    <small className="plan-note">
-                      {t(item.swap === "injury" ? "swapInsteadOf" : "swapInsteadToday", { name: nameById(item.planned.exercise_id) })}
-                    </small>
-                  )}
-                  {item.note !== null && item.swap === null && <small className="plan-note">{item.note}</small>}
-                </button>
-                {/* Marks itself when all the sets are in, and then there is nothing to press */}
-                <button type="button" className="plan-check" aria-pressed={isFinished(item)} disabled={item.done >= item.sets}
-                  aria-label={t("planMarkDone", { name: nameById(item.exercise_id) })} onClick={() => toggleDone(index)}>
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6"
-                    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={CHECK} /></svg>
-                </button>
+      {next === undefined && <p className="plan-title">{t("planAllDone")}</p>}
+      <ul className="plan-list">
+        {items.map((item, index) => {
+          const now = item.position === formPosition
+          return (
+            <li key={index} className={now ? "now" : undefined}>
+              <button type="button" className={isFinished(item) ? "plan-item done" : "plan-item"} aria-current={now ? "step" : undefined}
+                onClick={() => { fill(item); onPicked() }}>
+                <span className="plan-name">{nameById(item.exercise_id)}</span>
+                <small>
+                  {now || item.done > 0
+                    ? t("programSetsDone", { done: item.done, sets: item.sets })
+                    : <bdi>{item.sets} × {item.reps}</bdi>}
+                </small>
                 {item.swap !== null && (
-                  <button type="button" className="plan-link" onClick={() => onUndoSwap(item)}>{t("swapUndo")}</button>
+                  <small className="plan-note">
+                    {t(item.swap === "injury" ? "swapInsteadOf" : "swapInsteadToday", { name: nameById(item.planned.exercise_id) })}
+                  </small>
                 )}
-              </li>
-            ))}
-          </ul>
-          {failed && <p className="error" role="alert">{t("planSaveError")}</p>}
-          <button type="button" className="plan-link" onClick={() => setChoosing(true)}>{t("planChange")}</button>
-        </div>
-      )}
+                {item.note !== null && item.swap === null && <small className="plan-note">{item.note}</small>}
+              </button>
+              {/* Marks itself when all the sets are in, and then there is nothing to press */}
+              <button type="button" className="plan-check" aria-pressed={isFinished(item)} disabled={item.done >= item.sets}
+                aria-label={t("planMarkDone", { name: nameById(item.exercise_id) })} onClick={() => toggleDone(index)}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6"
+                  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={CHECK} /></svg>
+              </button>
+              {item.swap !== null && (
+                <button type="button" className="plan-link" onClick={() => onUndoSwap(item)}>{t("swapUndo")}</button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {doneList}
+      {failed && <p className="error" role="alert">{t("planSaveError")}</p>}
+      <button type="button" className="plan-link" onClick={() => setChoosing(true)}>{t("planChange")}</button>
     </div>
   )
 }

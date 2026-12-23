@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import BackLink from './BackLink'
 import ExercisePicker from './ExercisePicker'
 import type { Exercise, SavedGoals, WeightGoal } from './types'
 import './profile.css'
@@ -10,7 +9,6 @@ type GoalsProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   exercises: Exercise[]
   nameOf: (exercise: Exercise) => string
-  backTo: string
 }
 
 type GoalCardProps = {
@@ -29,15 +27,20 @@ type GoalCardProps = {
 function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
   const { t, i18n } = useTranslation()
   const [target, setTarget] = useState(goal ? String(goal.target_kg) : "")
+  // Nothing to save until the number is another one
+  const changed = target !== "" && Number(target) !== goal?.target_kg
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    onSave(Number(target))
+    if (changed) onSave(Number(target))
   }
 
   return (
     <form className="goal-card" onSubmit={handleSubmit}>
-      <h3>{title}</h3>
+      <div className="goal-top">
+        <h3>{title}</h3>
+        {onDelete && <button type="button" className="goal-delete" disabled={busy} aria-label={`${t("goalDelete")}: ${title}`} onClick={onDelete}>{t("setDelete")}</button>}
+      </div>
       {goal?.achieved_at && (
         <p className="goal-reached">
           {t("goalReachedOn", { date: new Date(goal.achieved_at).toLocaleDateString(i18n.language, { day: "numeric", month: "long" }) })}
@@ -50,14 +53,13 @@ function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalC
           <input type="number" inputMode="decimal" required min={min} max={max} step={step} value={target}
             onChange={(event) => setTarget(event.target.value)} />
         </label>
-        <button type="submit" className="primary-button" disabled={busy}>{t("profileSave")}</button>
+        {changed && <button type="submit" className="primary-button" disabled={busy}>{t("profileSave")}</button>}
       </div>
-      {onDelete && <button type="button" className="goal-delete" disabled={busy} onClick={onDelete}>{t("goalDelete")}</button>}
     </form>
   )
 }
 
-function Goals({ request, exercises, nameOf, backTo }: GoalsProps) {
+function Goals({ request, exercises, nameOf }: GoalsProps) {
   const { t } = useTranslation()
   // null until the saved goals arrive
   const [goals, setGoals] = useState<SavedGoals | null>(null)
@@ -103,7 +105,6 @@ function Goals({ request, exercises, nameOf, backTo }: GoalsProps) {
   if (goals === null) {
     return (
       <section className="profile-form">
-        <BackLink to={backTo} />
         {error ? <p role="alert" className="error">{t(error)}</p> : <p className="status">{t("loading")}</p>}
       </section>
     )
@@ -113,7 +114,6 @@ function Goals({ request, exercises, nameOf, backTo }: GoalsProps) {
 
   return (
     <section className="profile-form">
-      <BackLink to={backTo} />
       <h2>{t("myGoals")}</h2>
       {error && <p role="alert" className="error">{t(error)}</p>}
 

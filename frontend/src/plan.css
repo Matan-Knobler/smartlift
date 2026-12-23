@@ -1,41 +1,36 @@
-/* The program of the running workout, at the top of the add-set form. Closed, it is one row */
-.plan-card { position: relative; display: grid; gap: 8px; min-width: 0; }
-.plan-panel { display: grid; gap: 8px; min-width: 0; }
+/* The program of the running workout, under the add-set form */
+.plan-card { display: grid; gap: 8px; min-width: 0; }
 .plan-title { margin: 0; font-weight: 600; }
 .plan-program { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
 .plan-days { display: flex; flex-wrap: wrap; gap: 8px; }
 .plan-day,
-.plan-head,
-.plan-item { min-height: 44px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
-.plan-day { padding: 0 18px; border-radius: 22px; font-weight: 600; }
+.plan-item { min-height: 44px; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.plan-day { padding: 0 18px; border: 1px solid var(--border); background: var(--surface); border-radius: 22px; font-weight: 600; }
 .plan-day.suggested { border-color: var(--accent); border-width: 2px; }
-.plan-head,
-.plan-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 14px; border-radius: 14px; text-align: start; }
-.plan-label,
+.plan-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: start; }
 .plan-card small { color: var(--muted); font-size: 13px; }
-.plan-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A long day scrolls inside the card, so the form below stays within reach */
-.plan-list { display: grid; gap: 6px; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; list-style: none; }
-.plan-item { flex-wrap: wrap; padding-block: 6px; }
+.plan-name { flex: 1; min-width: 0; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+/* The exercise in the form */
+.plan-list .now .plan-name { font-weight: 700; }
+/* One card with a line between the exercises */
+.plan-list { margin: 0; padding: 0 14px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); list-style: none; }
+.plan-list li + li { border-top: 1px solid var(--border); }
+.plan-item { flex-wrap: wrap; min-height: 50px; padding: 6px 0; }
 .plan-item.done .plan-name { color: var(--muted); }
 .plan-note { flex-basis: 100%; }
-.plan-link { min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
-/* The laptop screen must not scroll, so there the open day floats over the form */
-@media (min-width: 900px) {
-  .plan-panel { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 4; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: 0 16px 40px rgb(6 40 46 / 0.25); }
-}
+.plan-link { min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
 
 /* Room for the bottom bar when a tap in the plan scrolls to the button */
 .add-form > .primary-button {
   scroll-margin-bottom: 110px;
 }
 
-/* The check at the end of each exercise of the day. 44px around it, the smallest size that is easy to hit */
+/* The check at the start of each exercise of the day. 44px around it, the smallest size that is easy to hit */
 .plan-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 .plan-list .plan-item { flex: 1; min-width: 0; }
 /* A line of its own, or it leaves no room for the name of the exercise */
-.plan-list .plan-link { flex-basis: 100%; padding-inline-start: 14px; text-align: start; }
-.plan-check { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: transparent; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.plan-list .plan-link { flex-basis: 100%; padding-inline-start: 40px; text-align: start; }
+.plan-check { order: -1; display: grid; place-items: center; width: 44px; height: 44px; margin-inline-start: -8px; padding: 0; border: 0; background: none; color: transparent; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
 .plan-check svg { padding: 3px; width: 28px; height: 28px; border: 2px solid #7fa39d; border-radius: 50%; }
 .plan-check[aria-pressed="true"] { color: #fff; }
 .plan-check[aria-pressed="true"] svg { border-color: var(--accent); background: var(--accent); }

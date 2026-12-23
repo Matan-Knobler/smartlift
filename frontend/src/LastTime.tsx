@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { describeSet } from './describeSet'
 import type { WorkoutSet } from './types'
 
 type LastTimeProps = {
@@ -8,30 +7,26 @@ type LastTimeProps = {
   exerciseId: string
   // The running workout, or null. When it ends it becomes "last time", so the line is asked for again
   workoutId: number | null
-  // What is in the form now, so the matching button looks chosen
-  weight: string
-  reps: string
-  // Puts the tapped set's numbers in the form. Adding it still takes a tap on the add button
+  // How many sets of it were already done today, so a tap brings the matching set
+  setsDone: number
+  // Puts a set's numbers in the form. Adding it still takes a tap on the add button
   onPick: (set: WorkoutSet) => void
 }
 
-// Sets with the same weight and reps become one entry with a count, in the order they were first done
-function mergeSame(sets: WorkoutSet[]) {
-  const merged = new Map<string, { set: WorkoutSet; count: number }>()
+// "77.5 kg × 8, 8, 7": sets in a row with the same weight share it
+function byWeight(sets: WorkoutSet[]) {
+  const groups: { weight: number; reps: number[] }[] = []
   for (const set of sets) {
-    const key = `${set.weight_kg}x${set.reps}`
-    const found = merged.get(key)
-    if (found === undefined) {
-      merged.set(key, { set, count: 1 })
-    } else {
-      found.count += 1
-    }
+    const last = groups.at(-1)
+    if (last?.weight === set.weight_kg) last.reps.push(set.reps)
+    else groups.push({ weight: set.weight_kg, reps: [set.reps] })
   }
-  return [...merged.values()]
+  return groups
 }
 
-// The sets of this exercise from the last finished workout. Nothing shows the first time
-function LastTime({ request, exerciseId, workoutId, weight, reps, onPick }: LastTimeProps) {
+// The sets of this exercise from the last finished workout, in one line. Nothing shows the first time.
+// A tap fills in the same set: the second one after one set was done, and the last one from there on
+function LastTime({ request, exerciseId, workoutId, setsDone, onPick }: LastTimeProps) {
   const { t } = useTranslation()
   // Remembers which question the sets answer, so another exercise's sets never show
   const question = `${exerciseId}:${workoutId}`
@@ -48,31 +43,19 @@ function LastTime({ request, exerciseId, workoutId, weight, reps, onPick }: Last
   if (answer === null || answer.question !== question || answer.sets.length === 0) {
     return null
   }
+  const { sets } = answer
 
   return (
-    <div className="last-time">
-      <span className="last-time-label">{t("lastTime")}</span>
-      {/* One line that scrolls sideways, so many sets never push the form down */}
-      <div className="last-time-sets">
-        {mergeSame(answer.sets).map(({ set, count }) => (
-          <button
-            key={set.id}
-            type="button"
-            className="last-time-set"
-            aria-pressed={weight !== "" && Number(weight) === set.weight_kg && Number(reps) === set.reps}
-            aria-label={`${describeSet(t, set.weight_kg, set.reps)}, ${t("setsCount", { count })}`}
-            onClick={() => onPick(set)}
-          >
-            {/* Both units are written, so weight and reps can't be mixed up */}
-            <span>
-              {set.weight_kg !== 0 && <><bdi>{set.weight_kg}</bdi> {t("kg")} · </>}
-              <bdi>{set.reps}</bdi> {t("repsShort")}
-            </span>
-            {count > 1 && <small>({count})</small>}
-          </button>
+    <button type="button" className="last-time" onClick={() => onPick(sets[Math.min(setsDone, sets.length - 1)])}>
+      <span>{t("lastTime")}</span>
+      <b>
+        {byWeight(sets).map(({ weight, reps }, index) => (
+          <span key={index}>
+            {weight === 0 ? t("bodyweight") : <><bdi>{weight}</bdi> {t("kg")}</>} × {reps.join(", ")}
+          </span>
         ))}
-      </div>
-    </div>
+      </b>
+    </button>
   )
 }
 

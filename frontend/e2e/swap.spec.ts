@@ -58,7 +58,7 @@ test('a taken bench: two sets, a swap, and only the third set is left', async ({
   await expect(choice(page)).toContainText(bench.name)
   await addSet(page)
   await addSet(page)
-  await expect(page.locator('.plan-head small')).toHaveText('2 מתוך 3 סטים')
+  await expect(page.locator('.plan-list .now small:not(.plan-note)')).toHaveText('2 מתוך 3 סטים')
 
   await swapButton(page).click()
   await expect(dialog(page)).toContainText('רק לאימון הזה')
@@ -71,25 +71,26 @@ test('a taken bench: two sets, a swap, and only the third set is left', async ({
   await expect(dialog(page)).toBeHidden()
   await expect(choice(page)).toContainText(dumbbells.name)
   await expect(weight(page)).toHaveValue('22.5')
-  await expect(page.locator('.plan-head .plan-name')).toHaveText(dumbbells.name)
-  await expect(page.locator('.plan-head small')).toHaveText('2 מתוך 3 סטים')
+  await expect(page.locator('.plan-list .now .plan-name')).toHaveText(dumbbells.name)
+  await expect(page.locator('.plan-list .now small:not(.plan-note)')).toHaveText('2 מתוך 3 סטים')
   await page.screenshot({ path: 'test-results/swap-after.png' })
 
   // One set finishes it, and the form moves on to the squat with its own weight
   await addSet(page)
   await expect(choice(page)).toContainText(squat.name)
   await expect(weight(page)).toHaveValue('90')
-  await page.locator('.plan-head').click()
   const first = page.locator('.plan-list li').first()
   await expect(first).toContainText(`במקום ${bench.name}, רק היום`)
-  await expect(page.locator('.plan-item.done')).toHaveCount(1)
-  await page.screenshot({ path: 'test-results/swap-list.png' })
+  await expect(page.locator('.plan-check[aria-pressed=true]')).toHaveCount(1)
+  // The two sets from before the swap can still be reached and corrected
+  const earlier = page.getByRole('list', { name: 'תרגילים נוספים שעשית' }).getByRole('button')
+  await expect(earlier).toContainText(bench.name)
+  await expect(earlier).toContainText('שני סטים')
 
   // On the server and not only here
   await page.reload()
-  await page.locator('.plan-head').click()
   await expect(first).toContainText(`במקום ${bench.name}, רק היום`)
-  await expect(page.locator('.plan-item.done')).toHaveCount(1)
+  await expect(page.locator('.plan-check[aria-pressed=true]')).toHaveCount(1)
 
   // The day in the history says what it was instead of
   await page.goto('/history')
@@ -110,7 +111,6 @@ test('going back: from the window, and from the list of the day', async ({ page 
   ]])
   await expect(weight(page)).toHaveValue('90')
   // The second exercise, not the next one
-  await page.locator('.plan-head').click()
   await page.locator('.plan-item').nth(1).click()
   await expect(weight(page)).toHaveValue('60')
   await swapButton(page).click()
@@ -129,7 +129,6 @@ test('going back: from the window, and from the list of the day', async ({ page 
   await swapButton(page).click()
   await dialog(page).locator('.swap-option').first().click()
   await expect(choice(page)).toContainText(dumbbells.name)
-  await page.locator('.plan-head').click()
   await page.locator('.plan-list li').nth(1).getByRole('button', { name: 'חזור לתרגיל שבתוכנית' }).click()
   await expect(choice(page)).toContainText(bench.name)
   await expect(page.locator('.plan-list')).not.toContainText('רק היום')
@@ -146,7 +145,7 @@ test('the weight typed while the swap is being saved stays', async ({ page }) =>
   await swapButton(page).click()
   await dialog(page).locator('.swap-option').first().click()
   await weight(page).fill('17.5')
-  await expect(page.locator('.plan-head .plan-name')).toHaveText(find(DUMBBELLS).name)
+  await expect(page.locator('.plan-list .now .plan-name')).toHaveText(find(DUMBBELLS).name)
   await expect(weight(page)).toHaveValue('17.5')
 })
 
@@ -178,7 +177,7 @@ test('no suggestion, and suggestions that fail, still lead to the whole library'
   await picker.locator('.picker-option').first().click()
   await page.getByRole('button', { name: 'הוסף לאימון' }).click()
   await expect(choice(page)).toContainText(fly.name)
-  await expect(page.locator('.plan-head .plan-name')).toHaveText(fly.name)
+  await expect(page.locator('.plan-list .now .plan-name')).toHaveText(fly.name)
 })
 
 test('another day clears the swap, and an exercise chosen freely has no swap button', async ({ page }) => {
@@ -190,14 +189,13 @@ test('another day clears the swap, and an exercise chosen freely has no swap but
   ])
   await swapButton(page).click()
   await dialog(page).locator('.swap-option').first().click()
-  await expect(page.locator('.plan-head .plan-name')).toHaveText(find(DUMBBELLS).name)
+  await expect(page.locator('.plan-list .now .plan-name')).toHaveText(find(DUMBBELLS).name)
 
   // The list of the day stays open between the two changes
-  await page.locator('.plan-head').click()
   for (const [day, planned] of [['Day 2', squat], ['Day 1', bench]] as const) {
     await page.getByRole('button', { name: 'החלף יום או תוכנית' }).click()
     await page.getByRole('button', { name: day }).click()
-    await expect(page.locator('.plan-head .plan-name')).toHaveText(planned.name)
+    await expect(page.locator('.plan-list .now .plan-name')).toHaveText(planned.name)
     await expect(choice(page)).toContainText(planned.name)
   }
 
@@ -222,8 +220,8 @@ test('an injury in the middle: the same button, but until it heals, and sets fro
   await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()
   await expect(dialog(page)).toContainText('עד שתסמן שהפציעה עברה')
   await dialog(page).getByRole('listitem').filter({ hasText: legPress.name }).getByRole('button', { name: 'בחר' }).click()
-  await expect(page.locator('.plan-head .plan-name')).toHaveText(legPress.name)
-  await expect(page.locator('.plan-head small')).toHaveText('2 מתוך 3 סטים')
+  await expect(page.locator('.plan-list .now .plan-name')).toHaveText(legPress.name)
+  await expect(page.locator('.plan-list .now small:not(.plan-note)')).toHaveText('2 מתוך 3 סטים')
 
   // Choosing again is about the squat, and not about the leg press that stands in for it
   await swapButton(page).click()

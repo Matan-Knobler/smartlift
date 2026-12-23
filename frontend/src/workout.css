@@ -1,0 +1,116 @@
+/* The workout screen: the add-set form, and what changes while a workout runs.
+   During a workout everything about the current exercise is one card, and the rest of the day is a list under it */
+
+/* Weight and reps: a row each, with buttons at both ends that are easy to hit with a tired hand */
+.add-form .stepper-row { flex-direction: column; gap: 8px; }
+.add-form .stepper { display: grid; grid-template-columns: auto 1fr auto; align-items: center; padding: 6px; border: 0; border-radius: 36px; background: var(--bg); }
+/* The unit beside the number says it, and the box has its name for screen readers */
+.add-form .stepper-label { display: none; }
+.add-form .stepper-value { grid-column: 2; grid-row: 1; }
+.add-form .stepper-input { background: var(--surface); }
+.add-form .stepper-buttons { display: contents; }
+.add-form .stepper-button { width: 60px; height: 60px; font-size: 28px; background: var(--surface); }
+.add-form .stepper-button:first-child { grid-column: 1; grid-row: 1; }
+.add-form .stepper-button:last-child { grid-column: 3; grid-row: 1; }
+
+/* The last workout's sets of this exercise, in one line that fills them in */
+.last-time { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 8px; min-height: 44px; padding: 0; background: none; color: var(--muted); font-size: 15px; text-align: start; }
+.last-time b { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Today's sets of this exercise */
+.logged-sets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.logged-set { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 22px; background: var(--surface-raised); color: var(--text); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.logged-set[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.logged-set .record { color: var(--orange); }
+/* A warm-up counts for nothing, so it steps back */
+.logged-set.warmup { background: none; box-shadow: inset 0 0 0 1px var(--border); color: var(--muted); }
+/* Shown before the server confirmed it: dimmer until it is saved */
+.logged-set.pending, .logged-set.pending:disabled { cursor: default; opacity: 0.6; }
+.logged-actions { display: flex; gap: 8px; margin-top: 8px; }
+.logged-actions button { flex: 1; border: 1px solid var(--border); border-radius: 22px; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
+.logged-actions .logged-delete { color: var(--danger); }
+
+.running .add-form { gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
+.running .exercise-line-row { align-items: center; gap: 12px; }
+.exercise-photo { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
+.running .exercise-choice { min-height: 60px; padding: 0; border: 0; background: none; font-size: 19px; font-weight: 600; line-height: 1.25; }
+.running .exercise-choice small { display: block; margin-top: 2px; color: var(--muted); font-size: 15px; font-weight: 500; }
+.running .swap-button { border: 0; border-radius: 22px; background: var(--surface-raised); }
+
+/* Things for once in a while: at the end, and quiet */
+.running .injury-add, .running .readiness-button { justify-content: center; width: auto; min-height: 44px; margin: 0; padding: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 500; }
+.running .readiness-button { gap: 8px; }
+.running .readiness-button > svg:first-child { width: 18px; height: 18px; padding: 0; background: none; color: inherit; }
+.running .readiness-button-text { flex: none; }
+.running .readiness-chevron { display: none; }
+
+@media (max-width: 899px) {
+  .running { display: flex; flex-direction: column; gap: 10px; }
+  /* The wrappers step aside, so every piece can take its own place in the column */
+  .running .workout-side, .running .workout-main { display: contents; }
+  .running .workout-side > *, .running .workout-main > *, .running .workout-bar, .running .injury-tags { flex: none; margin: 0; }
+  /* Choosing the day comes before the exercise. The rest of the day comes after it */
+  .running .plan-choosing { order: -1; }
+  .running .workout-bar { order: -3; }
+  .running .rest { order: -2; }
+  /* An exercise that loads an injury says so itself, so the injuries can wait at the end */
+  .running .injury-tags, .running .injury-add { order: 1; }
+  .running .injury-tags { align-items: center; }
+  .running .readiness { order: 2; align-items: center; }
+  .running .chips { justify-content: center; }
+
+  /* One low row: the time, the sets, and End at the far side */
+  .running .workout-bar { padding: 8px 14px; border: 1px solid var(--border); border-radius: 22px; }
+  .running .workout-ring { width: auto; }
+  .running .workout-ring svg, .running .workout-ring-label { display: none; }
+  .running .workout-ring-center { position: static; }
+  .running .workout-timer, .running .workout-ring .workout-timer.long { font-size: 26px; }
+  .running .workout-stats { flex-direction: row; align-items: center; gap: 0; font-size: 14px; }
+  /* The volume is in the history. Here it would only be one more number */
+  .running .workout-stats > div:first-child { display: none; }
+  .running .workout-stats > div { display: flex; align-items: baseline; gap: 5px; }
+  .running .stat-number { font-size: 18px; }
+  .running .workout-end { align-self: center; min-height: 44px; margin-inline-start: auto; }
+  .running .rest { padding: 6px 14px; border: 1px solid var(--border); }
+  .running .rest-text { flex-direction: row; align-items: baseline; gap: 8px; }
+  .running .rest-time { font-size: 26px; }
+
+  /* A phone's browser takes about 180px for its own bars. The add button has to stay above the menu there too */
+  @media (max-height: 760px) {
+    .header:has(~ .running) { margin-top: -14px; }
+    .header:has(~ .running) img { width: 40px; height: 40px; }
+    .running { gap: 8px; }
+    .running .workout-bar { padding-block: 4px; }
+    .running .rest { padding-block: 3px; }
+    .running .add-form { gap: 6px; padding: 10px 12px; }
+    .running .exercise-choice { min-height: 48px; font-size: 17px; }
+    .exercise-photo { width: 48px; height: 48px; }
+    .add-form .stepper-row { gap: 6px; }
+    .add-form .stepper { padding: 3px; }
+    .add-form .stepper-button { width: 54px; height: 54px; }
+    .add-form .stepper-input { font-size: 36px; }
+    .running .add-form > .primary-button { min-height: 50px; }
+  }
+}
+
+/* On a laptop the page is one screen: the current exercise on one side, the rest of the day on the other */
+@media (min-width: 900px) {
+  .add-form .stepper-row { flex-direction: row; }
+  .add-form .stepper-button { width: 48px; height: 48px; font-size: 24px; }
+  .add-form .stepper-input { font-size: 32px; }
+
+  .running { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+  .running .workout-bar { grid-row: 1; padding: 8px 20px; }
+  .running .workout-ring { width: 64px; }
+  .running .workout-ring .workout-timer { font-size: 17px; }
+  .running .workout-ring .workout-timer.long { font-size: 13px; }
+  .running .rest { grid-column: 2; grid-row: 1; }
+  .running .add-form { grid-row: 2 / -1; align-self: start; }
+  .workout-layout.running .injury-tags { grid-column: 2; grid-row: 2; max-width: 100%; }
+  /* A long day scrolls inside its own column. Its height doesn't count, so it can't stretch the page */
+  .running .plan-card { grid-column: 2; grid-row: 3; align-self: stretch; align-content: start; contain: size; overflow-y: auto; scrollbar-width: none; }
+  .workout-layout.running .injury-add { grid-column: 2; grid-row: 4; justify-self: start; min-height: 40px; padding: 0; }
+  .running .readiness { grid-column: 2; grid-row: 4; justify-self: end; }
+  /* The answers need the whole width */
+  .running .readiness:has(.chips) { grid-row: 5; justify-self: start; }
+}
