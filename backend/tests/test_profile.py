@@ -12,7 +12,7 @@ from models import BodyWeight, Profile
 
 FULL = {
     "name": "Matan", "birth_year": 2000, "sex": "male",
-    "height_cm": 180, "weight_kg": 80.0, "goal": "bulk",
+    "height_cm": 180, "weight_kg": 80.0, "goal": "bulk", "activity": "active",
 }
 EMPTY = {key: None for key in FULL}
 # What saving adds to the profile when there is no weight goal

@@ -101,6 +101,19 @@ export type TraineeSet = {
 // An exercise of a workout that was done instead of the one in the plan
 export type SwapDone = { exercise_id: number; instead_of: number }
 
+// What to eat in a day. When needs isn't empty, everything else is
+export type NutritionTargets = {
+  needs: ("birth_year" | "height_cm" | "weight_kg")[]
+  goal: "bulk" | "cut" | "maintain" | null
+  // Why the goal isn't the one in the profile, or why kcal isn't what the goal gives
+  reason: "minor" | "underweight" | "lowest" | null
+  kcal: number | null
+  burned_kcal: number | null
+  protein_g: number | null
+  // Left empty in the profile, so something usual was used instead
+  guessed: ("sex" | "activity")[]
+}
+
 // An exercise as the list shows it. The long fields (steps, secondary muscles) come with the details screen
 export type Exercise = {
   id: number

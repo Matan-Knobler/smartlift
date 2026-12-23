@@ -15,8 +15,9 @@ type ProfileFormProps = {
 // The same values the server accepts (schemas.py)
 const SEXES = ["male", "female", "non_binary", "undisclosed"]
 const GOALS = ["bulk", "cut", "maintain"]
+const ACTIVITIES = ["inactive", "low_active", "active", "very_active"]
 
-const EMPTY_FORM = { name: "", birth_year: "", sex: "", height_cm: "", weight_kg: "", goal: "" }
+const EMPTY_FORM = { name: "", birth_year: "", sex: "", height_cm: "", weight_kg: "", goal: "", activity: "" }
 type Form = typeof EMPTY_FORM
 
 // The server sends null for "not answered" and numbers as numbers. The boxes hold text
@@ -94,6 +95,8 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
         height_cm: numberOrNull(form.height_cm),
         weight_kg: numberOrNull(form.weight_kg),
         goal: form.goal || null,
+        // Only when chosen: a server from before this question refuses a field it doesn't know
+        ...(form.activity !== "" && { activity: form.activity }),
       }),
     })
       .then((response) => response.json())
@@ -165,6 +168,13 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
             ))}
           </div>
         </div>
+        <label>
+          {t("activityTitle")}
+          <select value={form.activity} onChange={(event) => change("activity", event.target.value)}>
+            <option value="">{t("profileNotChosen")}</option>
+            {ACTIVITIES.map((activity) => <option key={activity} value={activity}>{t(`activity_${activity}`)}</option>)}
+          </select>
+        </label>
       </fieldset>
       {saveFailed && <p role="alert" className="error">{t("profileError")}</p>}
       <button type="submit" className="primary-button" disabled={sending}>{t("profileSave")}</button>

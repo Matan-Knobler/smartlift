@@ -19,6 +19,7 @@ import feel
 import goals
 import injuries
 import notes
+import nutrition
 import profiles
 import programs
 import sets
@@ -105,6 +106,7 @@ app.include_router(workout_swaps.router)
 app.include_router(templates.router)
 app.include_router(notes.router)
 app.include_router(profiles.router)
+app.include_router(nutrition.router)
 app.include_router(goals.router)
 app.include_router(account.router)
 
