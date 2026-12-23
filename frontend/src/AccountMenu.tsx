@@ -11,7 +11,7 @@ type AccountMenuProps = {
   onDeleteAccount: () => void
 }
 
-// One round button with the first letter of the email, opening my profile, my coach (trainees), language, password, log out and account deletion
+// One round button with the first letter of the email, opening my profile, goals, nutrition, my coach (trainees), language, password, log out and account deletion
 function AccountMenu({ email, role, onLogout, onChangePassword, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
@@ -77,6 +77,13 @@ function AccountMenu({ email, role, onLogout, onChangePassword, onDeleteAccount 
               <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01" />
             </svg>
             {t("myGoals")}
+          </Link>
+          <Link to="/nutrition" onClick={(event) => { setOpen(false); askBeforeLeaving("/nutrition")(event) }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6z" />
+            </svg>
+            {t("nutritionTitle")}
           </Link>
           {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
           {role === "trainee" && (

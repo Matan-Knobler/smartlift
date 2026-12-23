@@ -18,11 +18,12 @@ test('a new user fills in the profile and it is saved', async ({ page }) => {
   await page.getByLabel('גובה').fill('178')
   await page.getByLabel('משקל').fill('80.5')
   await page.getByRole('button', { name: 'עלייה במסה' }).click()
+  await page.getByLabel('כמה אתה פעיל ביום?').selectOption('medium')
   await page.getByRole('button', { name: 'שמור', exact: true }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
   const saved = await (await page.request.get(`${API}/profile`)).json()
-  expect(saved).toEqual({ name: 'מתן', birth_year: 2000, sex: 'undisclosed', height_cm: 178, weight_kg: 80.5, goal: 'bulk' })
+  expect(saved).toEqual({ name: 'מתן', birth_year: 2000, sex: 'undisclosed', height_cm: 178, weight_kg: 80.5, goal: 'bulk', activity: 'medium' })
 })
 
 test('a new user can skip the profile', async ({ page }) => {
