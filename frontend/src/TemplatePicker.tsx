@@ -93,8 +93,11 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
         <>
           {templates === undefined && errorKey === null && <p className="status">{t("loading")}</p>}
           {templates?.map((template) => (
-            <button type="button" className="program-add" key={template.key} disabled={preparing} onClick={() => { setErrorKey(null); show(template) }}>
-              {t(`template_${template.key}`)} · {t("programDays", { count: template.days.length })}
+            <button type="button" className="template-option" key={template.key} disabled={preparing} onClick={() => { setErrorKey(null); show(template) }}>
+              <b>{t(`template_${template.key}`)}</b>
+              {template.days.length > 1 && <span>{template.days.map((day) => t(`templateDay_${day.key}`)).join(" · ")}</span>}
+              {/* Every big muscle twice a week, as the ACSM recommends (2026): each day of the plan is done twice */}
+              <small>{t("templateWeekly", { count: template.days.length * 2 })}</small>
             </button>
           ))}
           <button type="button" className="program-cancel" onClick={onClose}>{t("cancel")}</button>

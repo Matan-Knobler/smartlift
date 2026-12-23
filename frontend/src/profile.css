@@ -1,5 +1,5 @@
 .profile-form { display: grid; gap: 14px; max-width: 440px; margin: 24px auto; }
-.profile-form .back-link { justify-self: start; }
+.profile-form .back-link { justify-self: start; margin-bottom: 6px; }
 .profile-form h2 { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; }
 .profile-intro { margin: 0; color: var(--muted); text-wrap: pretty; }
 /* A fieldset refuses to shrink below its content unless told to */

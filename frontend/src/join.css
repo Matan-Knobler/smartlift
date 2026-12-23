@@ -1,6 +1,7 @@
 /* The screen a coach's link opens */
-.join { display: flex; flex-direction: column; max-width: 440px; margin: 28px auto 0; }
-.join h2 { margin: 0 0 8px; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
+.join { display: flex; flex-direction: column; max-width: 440px; margin: 24px auto 0; }
+.join h2 { margin: 0 0 8px; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; }
+.join .back-link { margin-bottom: 20px; }
 .join h3 { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
 .join p { margin: 0; color: var(--muted); }
 .join ul { list-style: none; margin: 0; padding: 0; }

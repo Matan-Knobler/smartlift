@@ -1,10 +1,10 @@
 import json
-import re
 from functools import lru_cache
 from pathlib import Path
 
 from sqlmodel import Session, select
 
+from exercise_corrections import corrected
 from exercise_load import areas_by_rule
 from models import Exercise
 
@@ -48,20 +48,6 @@ def load_area_overrides() -> dict[str, list[str]]:
         return json.load(file)
 
 
-# Spelling mistakes in the English steps. Fixed here, so the library file stays exactly as its authors published it
-TYPOS = {
-    "acclerate": "accelerate", "asborbing": "absorbing", "dumbell": "dumbbell", "exerise": "exercise", "foward": "forward",
-    "guage": "gauge", "initate": "initiate", "kettlebll": "kettlebell", "ketttlebell": "kettlebell", "medine": "medicine",
-    "parner": "partner", "pilling": "pulling", "postion": "position", "throught": "through", "througout": "throughout",
-    "yourshoulder": "your shoulder", "zurcher": "Zercher",
-}
-TYPO_PATTERN = re.compile(r"\b(" + "|".join(TYPOS) + r")(?=s?\b)")
-
-
-def without_typos(step: str) -> str:
-    return TYPO_PATTERN.sub(lambda found: TYPOS[found.group()], step)
-
-
 def load_library() -> list[Exercise]:
     """Read the library file, keep only the fields the app uses, and add what our own files know about each exercise."""
     with open(LIBRARY_PATH, encoding="utf-8") as file:
@@ -91,7 +77,7 @@ def load_library() -> list[Exercise]:
                 # A few exercises have no images at all
                 image_start=images[0] if len(images) > 0 else None,
                 image_end=images[1] if len(images) > 1 else None,
-                instructions=[without_typos(step) for step in entry["instructions"]],
+                instructions=[corrected(step) for step in entry["instructions"] if step],
                 instructions_he=instructions_he.get(name, []),
                 # Sorted, so the same result is always the same list
                 loads_areas=sorted(areas),

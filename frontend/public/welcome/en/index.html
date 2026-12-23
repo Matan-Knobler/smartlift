@@ -46,24 +46,25 @@
           <button type="button" data-area="none" aria-pressed="false">Nothing</button>
         </div>
         <ol class="plan">
-        <li style="--turn: 0">
-          <span class="shot"><img src="/assets/photos-1/small/Barbell_Squat/0.webp" alt=""><img src="/assets/photos-1/small/Barbell_Squat/1.webp" alt=""></span>
-          <strong>Barbell Squat</strong>
+        <li class="fresh" style="--turn: 0">
+          <span class="shot"><img src="/assets/photos-1/small/Leg_Press/0.webp" alt=""><img src="/assets/photos-1/small/Leg_Press/1.webp" alt=""></span>
+          <strong>Leg Press</strong>
+          <small>Instead of Barbell Squat</small>
           <span class="count" dir="ltr">4 × 6</span>
         </li>
-        <li class="fresh" style="--turn: 0">
+        <li class="fresh" style="--turn: 1">
           <span class="shot"><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/0.webp" alt=""><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/1.webp" alt=""></span>
           <strong>Dumbbell Bench Press</strong>
-          <small>Instead of Bench Press</small>
+          <small>Instead of Bench Press, with care</small>
           <span class="count" dir="ltr">4 × 8</span>
         </li>
-        <li class="fresh" style="--turn: 1">
+        <li class="fresh" style="--turn: 2">
           <span class="shot"><img src="/assets/photos-1/small/Seated_Cable_Rows/0.webp" alt=""><img src="/assets/photos-1/small/Seated_Cable_Rows/1.webp" alt=""></span>
           <strong>Seated Cable Row</strong>
-          <small>Instead of Barbell Row</small>
+          <small>Instead of Barbell Row, with care</small>
           <span class="count" dir="ltr">3 × 10</span>
         </li>
-        <li style="--turn: 2">
+        <li style="--turn: 0">
           <span class="shot"><img src="/assets/photos-1/small/Romanian_Deadlift/0.webp" alt=""><img src="/assets/photos-1/small/Romanian_Deadlift/1.webp" alt=""></span>
           <strong>Romanian Deadlift</strong>
           <span class="count" dir="ltr">3 × 8</span>
@@ -132,12 +133,13 @@
   <span dir="ltr">&copy; 2026 SmartLift</span>
   <a href="https://github.com/Matan-Knobler/smartlift">The code on GitHub</a>
   <a href="/privacy/en/">Privacy</a>
-  <span>Exercise photos: free-exercise-db, public domain</span>
+  <span>Exercises and photos: free-exercise-db</span>
 </footer>
 
 <script type="application/json" id="page-data">
 {
   "insteadOf": "Instead of",
+  "careful": "with care",
   "reps": "reps",
   "kg": "kg",
   "record": "new record",
@@ -167,13 +169,19 @@
     "shoulder": {
       "headline": "Sore <em>shoulder</em>?",
       "swaps": {
+        "Barbell_Squat": {
+          "photo": "Leg_Press",
+          "name": "Leg Press"
+        },
         "Barbell_Bench_Press_-_Medium_Grip": {
           "photo": "Dumbbell_Bench_Press_with_Neutral_Grip",
-          "name": "Dumbbell Bench Press"
+          "name": "Dumbbell Bench Press",
+          "careful": true
         },
         "Bent_Over_Barbell_Row": {
           "photo": "Seated_Cable_Rows",
-          "name": "Seated Cable Row"
+          "name": "Seated Cable Row",
+          "careful": true
         }
       }
     },

@@ -4,7 +4,7 @@
 const data = JSON.parse(document.getElementById('page-data').textContent)
 
 // 1. What hurts: the headline and the plan change around it.
-// The swaps are ones the app itself offers for these exercises
+// The swaps are ones the app itself offers for these exercises, and it says the same about the ones to do with care
 const plan = document.querySelector('.plan')
 const question = document.querySelector('h1 span')
 const areaButtons = document.querySelectorAll('.areas button')
@@ -17,7 +17,7 @@ function planRow(planned, swap, turn) {
   row.innerHTML = `
     <span class="shot">${[0, 1].map((frame) => `<img src="/assets/photos-1/small/${now.photo}/${frame}.webp" alt="">`).join('')}</span>
     <strong>${now.name}</strong>
-    ${swap ? `<small>${data.insteadOf} ${planned.name}</small>` : ''}
+    ${swap ? `<small>${data.insteadOf} ${planned.name}${swap.careful ? `, ${data.careful}` : ''}</small>` : ''}
     <span class="count" dir="ltr">${planned.count}</span>`
   return row
 }

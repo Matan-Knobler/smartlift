@@ -127,6 +127,7 @@ test('a ready program is previewed, chosen, and asks before replacing', async ({
   await expect(page.locator('.program-card h3')).toHaveText('דחיפה, משיכה, רגליים')
 
   await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+  await expect(page.getByRole('button', { name: /A\/B/ })).toContainText('4 אימונים בשבוע')
   await page.getByRole('button', { name: /A\/B/ }).click()
   await page.getByRole('button', { name: 'בחר בתוכנית הזאת' }).click()
   await page.getByRole('button', { name: 'החלף' }).click()
