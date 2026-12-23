@@ -36,7 +36,11 @@ def test_rules_and_overrides_use_real_names_and_areas():
 
 
 @pytest.mark.parametrize("name, areas", [
-    ("Barbell Squat", {"knee", "hip", "lower_back"}),
+    # The hands reach back to hold a bar that lies on the shoulders
+    ("Barbell Squat", {"knee", "hip", "lower_back", "shoulder"}),
+    ("Smith Machine Squat", {"knee", "hip", "lower_back", "shoulder"}),
+    ("Dumbbell Squat", {"knee", "hip"}),
+    ("Hack Squat", {"knee", "hip"}),
     ("Front Barbell Squat", {"knee", "hip", "lower_back", "shoulder", "wrist"}),
     ("Leg Press", {"knee", "hip"}),
     ("Leg Extensions", {"knee"}),
@@ -69,4 +73,4 @@ def test_fill_corrects_a_row_that_is_out_of_date():
         session.add(squat)
         session.commit()
         refresh_exercises(session)
-        assert areas_of(session, "Barbell Squat") == ["hip", "knee", "lower_back"]
+        assert areas_of(session, "Barbell Squat") == ["hip", "knee", "lower_back", "shoulder"]

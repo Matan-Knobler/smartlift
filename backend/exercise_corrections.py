@@ -36,6 +36,21 @@ FACTS: list[tuple[str, str]] = [
     # The chest and the triceps work harder with the hands closer than that (Cogley 2005, Marcolin 2015, Kim 2016)
     (r"about 36 inches apart( from each other)?", "about shoulder width apart"),
     (r"allow the weight to hyperextend the lower back( slightly)?", "keep the lower back straight"),
+    # Turning the thumbs down leaves less room above the shoulder joint (Thigpen 2006, Escamilla 2009)
+    (r"(and )?(the|your) hands? slightly tilted forward as if pouring water in a glass", "and the palms facing down"),
+    (r"slightly tilt the hand as if you were pouring water and keep", "keep the palms facing down and"),
+    (r"with the little finger slightly higher while lifting and lowering the weights as it will[^.]*", "while lifting and lowering the weights"),
+    # Further down, the lower back rounds and comes off the pad (NASM and PureGym exercise guides)
+    (r"(slowly lower the platform until your upper and lower legs make a 90-degree angle\.)(?! Your hips)",
+     r"\1 Your hips and lower back stay on the pad. If they start to lift, stop there."),
+    # How far down to go was missing (NSCA Exercise Technique Manual)
+    (r"(lower the bar by pushing the hips back, only slightly bending the knees, unlike when squatting\.)(?! Keep it)",
+     r"\1 Keep it close to the legs, and stop just below the knees, or earlier if the back starts to round."),
+    # Said right after the bar is already locked out overhead
+    (r" Hold at about shoulder level and slightly in front of your head\.", ""),
+    (r"hold this position as long as possible", "hold this position for as long as your body stays straight"),
+    # No study behind it that we could find
+    (r" Tip: Preferably use a leg curl machine that is angled[^.]*\.", ""),
     (r"Tip: At the top of the movement make sure that the little finger of your arm is higher than your thumb\.( This guarantees a good contraction\.)? ?", ""),
     # Breathing out on the hard part keeps the blood pressure lower than holding the breath (Narloch 1995)
     (r"(raise your torso back to the initial position as you )inhale", r"\1exhale"),

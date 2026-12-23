@@ -79,6 +79,8 @@ BY_NAME: list[tuple[str, set[str]]] = [
 
 # A bar across the back or in the hands makes the lower back hold it up
 SPINE = re.compile(r"squat|\blunge|step[- ]?ups?\b|calf raise")
+# The bar lies across the back of the shoulders and the hands reach back to hold it. In these it is held somewhere else
+BAR_ON_BACK = re.compile(r"^(?!.*(front|hack|jefferson|zercher|sissy|seated calf)).*(squat|\blunge|step[- ]?ups?\b|calf raise|good morning)")
 # Straight and EZ bars fix the wrists in one position
 BAR_IN_HANDS = re.compile(r"curl|triceps?|skull|pullover|front raise|raise over head|front squat|overhead squat|zercher")
 BARS = {"barbell", "e-z curl bar"}
@@ -108,6 +110,8 @@ def areas_by_rule(name: str, muscle: str, category: str, equipment: str | None) 
     # After the line above: a Smith machine guides the bar, but the back still carries it
     if SPINE.search(lower) and (equipment == "barbell" or "smith" in lower) and "seated" not in lower and "leg press" not in lower:
         areas.add("lower_back")
+    if BAR_ON_BACK.search(lower) and (equipment == "barbell" or "smith" in lower):
+        areas.add("shoulder")
     if STRAIGHT_LEG.search(lower):
         areas.discard("knee")
         areas |= {"hip", "lower_back"}

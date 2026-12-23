@@ -118,6 +118,10 @@ def test_every_correction_is_needed_and_nothing_is_left():
     ("Cable Crunch", "keep the lower back straight", "הגב התחתון ישר"),
     ("Hyperextensions (Back Extensions)", "initial position as you exhale", "חזרה לעמדת ההתחלה תוך כדי נשיפה"),
     ("Reverse Crunch", "While exhaling, move your legs", "תוך כדי נשיפה, הזז את הרגליים"),
+    ("Side Lateral Raise", "the palms facing down", "כפות הידיים פונות למטה"),
+    ("Leg Press", "lower back stay on the pad", "הגב התחתון נשארים צמודים לכרית"),
+    ("Romanian Deadlift", "stop just below the knees", "עצור מעט מתחת לברכיים"),
+    ("Plank", "as long as your body stays straight", "כל עוד הוא נשאר ישר"),
 ])
 def test_both_languages_say_the_corrected_thing(name, english, hebrew):
     exercise = next(exercise for exercise in load_library() if exercise.name == name)
@@ -129,6 +133,7 @@ def test_the_hebrew_steps_dont_bring_the_mistakes_back():
     for name, steps in load_hebrew_instructions().items():
         text = " ".join(steps)
         assert not re.search("פי שניים|פי 2|פשיטת יתר|יתר על המידה על", text), name
+        assert not re.search("(מוזג|שופך) מים|הזרת מעט גבוהה", text), name
         assert not re.search(r"(הברך|הברכיים) (לא )?(עוברות|עוברת) את (קו )?(ה)?(בהונות|אצבעות)|תיתן (לברך|לברכיים) לעבור", text), name
 
 

@@ -46,24 +46,25 @@
           <button type="button" data-area="none" aria-pressed="false">כלום</button>
         </div>
         <ol class="plan">
-        <li style="--turn: 0">
-          <span class="shot"><img src="/assets/photos-1/small/Barbell_Squat/0.webp" alt=""><img src="/assets/photos-1/small/Barbell_Squat/1.webp" alt=""></span>
-          <strong>סקוואט עם מוט</strong>
+        <li class="fresh" style="--turn: 0">
+          <span class="shot"><img src="/assets/photos-1/small/Leg_Press/0.webp" alt=""><img src="/assets/photos-1/small/Leg_Press/1.webp" alt=""></span>
+          <strong>לג פרס</strong>
+          <small>במקום סקוואט עם מוט</small>
           <span class="count" dir="ltr">4 × 6</span>
         </li>
-        <li class="fresh" style="--turn: 0">
+        <li class="fresh" style="--turn: 1">
           <span class="shot"><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/0.webp" alt=""><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/1.webp" alt=""></span>
           <strong>בנץ' עם דאמבלים</strong>
-          <small>במקום בנץ' פרס</small>
+          <small>במקום בנץ' פרס, בזהירות</small>
           <span class="count" dir="ltr">4 × 8</span>
         </li>
-        <li class="fresh" style="--turn: 1">
+        <li class="fresh" style="--turn: 2">
           <span class="shot"><img src="/assets/photos-1/small/Seated_Cable_Rows/0.webp" alt=""><img src="/assets/photos-1/small/Seated_Cable_Rows/1.webp" alt=""></span>
           <strong>חתירה בפולי בישיבה</strong>
-          <small>במקום חתירה עם מוט</small>
+          <small>במקום חתירה עם מוט, בזהירות</small>
           <span class="count" dir="ltr">3 × 10</span>
         </li>
-        <li style="--turn: 2">
+        <li style="--turn: 0">
           <span class="shot"><img src="/assets/photos-1/small/Romanian_Deadlift/0.webp" alt=""><img src="/assets/photos-1/small/Romanian_Deadlift/1.webp" alt=""></span>
           <strong>דדליפט רומני</strong>
           <span class="count" dir="ltr">3 × 8</span>
@@ -132,12 +133,13 @@
   <span dir="ltr">&copy; 2026 SmartLift</span>
   <a href="https://github.com/Matan-Knobler/smartlift">הקוד ב־GitHub</a>
   <a href="/privacy/">פרטיות</a>
-  <span>תמונות התרגילים: free-exercise-db, נחלת הכלל</span>
+  <span>התרגילים והתמונות: free-exercise-db</span>
 </footer>
 
 <script type="application/json" id="page-data">
 {
   "insteadOf": "במקום",
+  "careful": "בזהירות",
   "reps": "חזרות",
   "kg": "ק״ג",
   "record": "שיא חדש",
@@ -167,13 +169,19 @@
     "shoulder": {
       "headline": "כואבת לך <em>הכתף</em>?",
       "swaps": {
+        "Barbell_Squat": {
+          "photo": "Leg_Press",
+          "name": "לג פרס"
+        },
         "Barbell_Bench_Press_-_Medium_Grip": {
           "photo": "Dumbbell_Bench_Press_with_Neutral_Grip",
-          "name": "בנץ' עם דאמבלים"
+          "name": "בנץ' עם דאמבלים",
+          "careful": true
         },
         "Bent_Over_Barbell_Row": {
           "photo": "Seated_Cable_Rows",
-          "name": "חתירה בפולי בישיבה"
+          "name": "חתירה בפולי בישיבה",
+          "careful": true
         }
       }
     },
