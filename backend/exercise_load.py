@@ -34,6 +34,8 @@ WHOLE_BODY = {"lower_back", "upper_back", "hip", "knee", "shoulder", "wrist", "e
 BY_NAME: list[tuple[str, set[str]]] = [
     # Legs
     (r"squat|\blunge|split squat|step[- ]?ups?\b|leg press|pistol", {"knee", "hip"}),
+    # The bar rests on the front of the shoulders, with the wrists bent back under it
+    (r"front (barbell )?squat\b", {"shoulder", "wrist"}),
     (r"\blunge|split squat|step[- ]?ups?\b|pistol|single-leg|one-legged|one leg\b", {"ankle"}),
     (r"deadlift|rack pull|good morning|hyperextension|back extension|superman|pull through|swing", {"lower_back", "hip"}),
     (r"deadlift|rack pull", {"upper_back"}),

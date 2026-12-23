@@ -37,6 +37,7 @@ def test_rules_and_overrides_use_real_names_and_areas():
 
 @pytest.mark.parametrize("name, areas", [
     ("Barbell Squat", {"knee", "hip", "lower_back"}),
+    ("Front Barbell Squat", {"knee", "hip", "lower_back", "shoulder", "wrist"}),
     ("Leg Press", {"knee", "hip"}),
     ("Leg Extensions", {"knee"}),
     # The knees stay almost straight

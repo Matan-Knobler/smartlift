@@ -58,8 +58,25 @@ TYPOS = {
 TYPO_PATTERN = re.compile(r"\b(" + "|".join(TYPOS) + r")(?=s?\b)")
 
 
-def without_typos(step: str) -> str:
-    return TYPO_PATTERN.sub(lambda found: TYPOS[found.group()], step)
+# Many of the English squats and lunges say that knees past the toes are a mistake. They aren't: keeping them back
+# only moves the load to the hips and the back (Fry 2003, Illmeier and Rechberger 2023). The Hebrew steps say the same
+KNEE_FACT = "The knees may go past the toes, and that is fine. Keep them pointing the same way as the feet."
+KNEE_MYTH = re.compile(
+    r"If you performed the exercise correctly, the front of the knees? should make[^.]*\. If your knees? (are|is) past[^.]*\."
+    r"|(As in the other exercises, )?do not allow your knee to go forward beyond your toes[^.]*\."
+    r"( Make sure that you keep your front shin perpendicular to the ground\.)?"
+    r"|(Also remember to not let your knees|Make sure that the knees do not) go past (your|the) toes\.",
+    re.IGNORECASE,
+)
+# The same mistake about a machine for sitting, where nothing is over the toes
+LEG_EXTENSION_MYTH = re.compile(r"If the angle is less than 90-degrees then that means the knee is over the toes.*")
+LEG_EXTENSION_TIP = "If the bottom doesn't feel good in the knee, stop going down earlier."
+
+
+def corrected(step: str) -> str:
+    """An English step without its spelling mistakes and without what turned out to be wrong."""
+    step = TYPO_PATTERN.sub(lambda found: TYPOS[found.group()], step).removesuffix(" li>")
+    return LEG_EXTENSION_MYTH.sub(LEG_EXTENSION_TIP, KNEE_MYTH.sub(KNEE_FACT, step))
 
 
 def load_library() -> list[Exercise]:
@@ -91,7 +108,7 @@ def load_library() -> list[Exercise]:
                 # A few exercises have no images at all
                 image_start=images[0] if len(images) > 0 else None,
                 image_end=images[1] if len(images) > 1 else None,
-                instructions=[without_typos(step) for step in entry["instructions"]],
+                instructions=[corrected(step) for step in entry["instructions"]],
                 instructions_he=instructions_he.get(name, []),
                 # Sorted, so the same result is always the same list
                 loads_areas=sorted(areas),

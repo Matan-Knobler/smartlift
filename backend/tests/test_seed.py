@@ -1,9 +1,11 @@
+import re
 from pathlib import Path
 
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from models import Exercise
 from seed import (
+    KNEE_FACT,
     LIBRARY_FIELDS,
     TYPO_PATTERN,
     load_hebrew_instructions,
@@ -94,6 +96,18 @@ def test_spelling_mistakes_in_the_english_steps_are_fixed():
     text = " ".join(step for exercise in load_library() for step in exercise.instructions)
     assert not TYPO_PATTERN.search(text)
     assert "ketttlebells" not in text and "kettlebells" in text
+
+
+def test_no_exercise_says_that_knees_past_the_toes_are_a_mistake():
+    exercises = {exercise.name: exercise for exercise in load_library()}
+    for exercise in exercises.values():
+        # A stretch on one leg isn't a squat
+        if exercise.category == "stretching":
+            continue
+        english, hebrew = " ".join(exercise.instructions), " ".join(exercise.instructions_he)
+        assert not re.search(r"undue stress|(beyond|past) (your|the) toes(?!, and that is fine)", english), exercise.name
+        assert not re.search(r"(עובר\S*|לעבור|יעברו) את (קו )?(ה)?(בהונות|אצבעות)(?!, וזה תקין)", hebrew), exercise.name
+    assert KNEE_FACT in " ".join(exercises["Barbell Squat"].instructions)
 
 
 def test_seeding_stores_the_hebrew_instructions():
