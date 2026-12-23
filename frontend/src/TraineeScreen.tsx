@@ -227,7 +227,12 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
           <h2>{t("traineeGoals")}</h2>
           {goals.weight === null && goals.strength.length === 0 && <p>{t("traineeGoalsNone")}</p>}
           <ul className="trainee-goals">
-            {goals.weight && <li><span>{t("goalBodyWeight")}</span> <b>{goals.weight.target_kg} {t("kg")}</b></li>}
+            {goals.weight && (
+              <li>
+                <span>{t("goalBodyWeight")}</span> <b>{goals.weight.target_kg} {t("kg")}</b>
+                {goals.weight.achieved_at && <small>{t("goalReachedShort")}</small>}
+              </li>
+            )}
             {goals.strength.map((goal) => {
               const exercise = byId.get(goal.exercise_id)
               return (

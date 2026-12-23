@@ -187,6 +187,8 @@ class CoachLinkCreate(Input):
 
     # No NUL character: PostgreSQL can't compare with one and would fail the request
     code: str = Field(min_length=1, max_length=20, pattern=NO_NUL)
+    # Off unless the trainee turned it on. It can be changed later, on the coach's screen of the trainee
+    share_goals: bool = False
 
 
 class CoachLinkPublic(BaseModel):
@@ -239,10 +241,18 @@ class TraineeSet(BaseModel):
     warmup: bool
 
 
+class SwapDone(BaseModel):
+    """An exercise of a workout that was done instead of the one in the plan."""
+
+    exercise_id: int
+    instead_of: int
+
+
 class WorkoutDetail(BaseModel):
     """What opens when a day is opened, by the trainee or by their coach."""
 
     sets: list[TraineeSet]
+    swaps: list[SwapDone]
 
 
 class ProgramExerciseIn(TextInput):
@@ -281,7 +291,7 @@ class ProgramExercisePublic(BaseModel):
 
 
 class SwapIn(Input):
-    """What to do instead of an exercise that loads an injured area."""
+    """What to do instead of a planned exercise."""
 
     exercise_id: int = Field(ge=1, le=MAX_ID)
 
@@ -315,6 +325,13 @@ class Alternative(BaseModel):
     other_muscle: bool
 
 
+class PlaceSwap(BaseModel):
+    """What one workout did instead of the exercise in this place of the day."""
+
+    position: int
+    exercise_id: int
+
+
 class DayDone(BaseModel):
     """The last workout that followed a day of the plan. Every workout starts from zero, so this is only about that one."""
 
@@ -322,6 +339,7 @@ class DayDone(BaseModel):
     started_at: datetime
     # How many of the day's exercises were finished in it
     done: int
+    swaps: list[PlaceSwap] = []
 
 
 class ProgramDayPublic(BaseModel):
@@ -412,6 +430,12 @@ class ProfilePublic(BaseModel):
     goal: Goal | None = None
 
 
+class ProfileSaved(ProfilePublic):
+    """The answer to saving: the profile, and whether this weight is what reached the weight goal."""
+
+    weight_goal_reached: bool
+
+
 class WeightGoalIn(Input):
     """The body weight to aim for. The same limits as the weight in the profile."""
 
@@ -432,6 +456,7 @@ class StrengthGoalIn(Input):
 class WeightGoalPublic(BaseModel):
     start_kg: float | None
     target_kg: float
+    achieved_at: datetime | None
 
 
 class StrengthGoalPublic(BaseModel):

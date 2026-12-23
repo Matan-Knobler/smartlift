@@ -6,14 +6,25 @@ Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in 
 
 ## What it does
 
-- Log workouts with a running timer, sets, reps, weight and personal records
-- A library of 876 exercises, searchable by body area and equipment
-- A coach and a trainee link by invite code. The coach sees nothing until the link is accepted, and either side can end it
-- Training plans, from a coach or built by yourself, with progress against the plan
-- Coach notes on a workout or a single exercise
-- Mark an injured area so your coach sees it (this is not medical advice)
-- Body weight and strength goals
-- Hebrew and English, with a right-to-left layout
+**Working out**
+
+- Log workouts with a running timer, sets, reps, weight and personal records, and see what you lifted last time
+- A library of 876 exercises with pictures and instructions, searchable in Hebrew and English
+- Follow a training plan: ready-made, your own, or one from your coach
+- When a machine is taken, swap the exercise for one of the same movement. It lasts for that workout only, and sets you already did still count
+
+**Injuries**
+
+- Mark an area that hurts, and exercises that load it are flagged, kept out of new plans and offered a replacement until you say it healed
+- The suggestions come from a cautious rule and hand-checked lists. They are not medical advice
+
+**With a coach**
+
+- A trainee sends a request with the coach's code. The coach sees nothing until accepting it, and either side can end it at any time
+- The coach writes plans, follows progress and leaves notes on a workout or a single exercise
+- Goals and body weight stay private unless the trainee chooses to share them
+
+It also keeps body weight and strength goals, and works in Hebrew (right to left) and English.
 
 ## Under the hood
 
@@ -23,11 +34,23 @@ Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in 
 | Frontend | React, TypeScript, Vite |
 | Database | PostgreSQL (Neon) in production, SQLite locally |
 | Hosting | Render, with the frontend as a static site and the API as a web service |
-| Tests | pytest for the API, Playwright for browser flows |
+| Tests | pytest for the API, Playwright for real flows in a browser |
+
+```
+backend/     one file per topic (workouts.py, programs.py, injuries.py...), models.py for the tables
+  data/        exercises, Hebrew names, and the lists behind the suggestions
+  migrations/  every change to the database, in order
+  tests/
+frontend/
+  src/         the screens, and locales/ for the texts in both languages
+  e2e/         browser tests
+render.yaml  how it is hosted
+```
 
 ### Delivery
 
-- GitHub Actions runs on every pull request: backend tests, browser tests, a check that the migrations match the models, frontend lint and build
+- GitHub Actions runs on every pull request: backend tests, browser tests, frontend lint and build
+- The migrations are checked on PostgreSQL too, all the way down and up again, because SQLite forgives mistakes that production doesn't
 - Merging to `main` deploys to Render, and the server applies new database migrations when it starts
 - The Render setup is written down in [render.yaml](render.yaml), and secrets live only in environment variables
 
@@ -36,12 +59,12 @@ Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in 
 - Passwords are hashed with argon2
 - The login token is a JWT in an httpOnly cookie, and logging out revokes it on every device
 - Permissions are checked on the server: each role has its own routes, and someone else's data returns 404
-- Failed logins are rate limited, request size is capped and heavy actions have daily limits
-- Users can delete their account and data
+- Wrong passwords make the next try wait longer, request size is capped and heavy actions have daily limits
+- Users can delete their account and data, and a [privacy page](https://smartlift-vt9d.onrender.com/privacy/) says what is saved and who sees it
 
 ## What's next
 
-Filtering plans around injuries, swapping exercises, nutrition targets, and measuring reps and bar speed by filming the bar with the phone's camera.
+Nutrition targets, then counting reps and measuring bar speed with the phone.
 
 ## Running it locally
 
@@ -66,7 +89,7 @@ fastapi dev main.py
 
 The server creates the database and applies any new migrations by itself when it starts. After changing a model, create a migration with `python -m alembic revision --autogenerate -m "what changed"` and read it before running it.
 
-The API docs are at http://localhost:8000/docs. To run the backend tests: `python -m pytest`. The browser test (with the server and `npm run dev` running, once `npx playwright install chromium` is done): `npm run test:e2e` in `frontend`
+The API docs are at http://localhost:8000/docs.
 
 ### Frontend
 
@@ -82,3 +105,17 @@ npm run dev
 ```
 
 Open http://localhost:5173
+
+### Tests
+
+```
+cd backend
+python -m pytest
+```
+
+For the browser tests, run `npx playwright install chromium` once and add `SIGN_UPS_PER_HOUR=1000` to `backend/.env`, because every test signs up its own users. Then, with the server and `npm run dev` running:
+
+```
+cd frontend
+npm run test:e2e
+```

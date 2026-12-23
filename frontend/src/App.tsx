@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
+import Alternatives from './Alternatives'
 import ExercisePicker from './ExercisePicker'
 import Greeting from './Greeting'
 import { withoutWarmups } from './groupByExercise'
@@ -30,7 +31,9 @@ import { areaOf } from './areas'
 import InjuryTag from './InjuryTag'
 import { problemKey } from './problem'
 import { readStored, writeStored } from './storage'
+import type { PlanItem } from './plan'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
+import './swap.css'
 
 // Its own file, downloaded only by coaches
 const CoachHome = lazy(() => import('./CoachHome'))
@@ -48,9 +51,12 @@ const History = lazy(() => import('./History'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./TraineeScreen'))
 const DayView = lazy(() => import('./DayView'))
+// In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
+const NOTHING_KEPT: Set<number> = new Set()
 const PlanCard = lazy(() => import('./PlanCard'))
 // Only when an exercise loads an injury
 const SwapDialog = lazy(() => import('./SwapDialog'))
+const SwapToday = lazy(() => import('./SwapToday'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./ProfileForm'))
 const Goals = lazy(() => import('./Goals'))
@@ -261,7 +267,8 @@ function App() {
     loadMarks().catch(() => {})
     setPlanVersion((version) => version + 1)
   }, [loadMarks])
-  const [swapping, setSwapping] = useState(false)
+  // Choosing what to do instead of the exercise in the form: from the suggestions, or from the whole library
+  const [swapping, setSwapping] = useState<"options" | "all" | null>(null)
 
   // Reads a list or object from the server. Checked before reading: an error answer is an object,
   // not a list, and using it as a list crashed the whole page
@@ -433,38 +440,94 @@ function App() {
 
   function handlePick(exercise: Exercise) {
     setExerciseId(String(exercise.id))
+    setPlace(null)
     setPickerOpen(false)
   }
 
+  // Which exercise of the plan is in the form. null when it was chosen freely
+  const [place, setPlace] = useState<(PlanItem & { dayId: number | null }) | null>(null)
+  const planDay = workout?.program_day_id ?? null
+
   // Stable, so the program card can list it as a dependency
-  const fillForm = useCallback((id: number, plannedWeight: number | null, plannedReps: number) => {
-    setExerciseId(String(id))
+  const fillForm = useCallback((item: PlanItem, plannedWeight: number | null, plannedReps: number) => {
+    setExerciseId(String(item.exercise_id))
     setWeight(plannedWeight === null ? "" : String(plannedWeight))
     setReps(String(plannedReps))
-  }, [])
+    setPlace({ ...item, dayId: planDay })
+  }, [planDay])
 
+  // Another day, or no plan at all, and the exercise in the form is no longer a place in it
+  const plannedPlace = place !== null && planDay !== null && place.dayId === planDay ? place : null
   // The exercise in the form, when it loads an injured area
   const mark = exerciseId === "" ? undefined : injuries.marks.get(Number(exerciseId))
+  // What has to be replaced until it heals: the planned exercise, also when another one already stands in for it
+  const injured = plannedPlace === null ? mark : injuries.marks.get(plannedPlace.planned.exercise_id)
 
-  // Another exercise instead of the one in the form, in every plan, until the injury heals
-  function swapExercise(from: number, to: Exercise) {
-    setSwapping(false)
-    setExerciseId(String(to.id))
-    setWeight("")
-    request(`/exercises/${from}/swap`, {
+  // What the form shows right now, for an answer that arrives after it moved on
+  const shownExercise = useRef(exerciseId)
+  useEffect(() => { shownExercise.current = exerciseId }, [exerciseId])
+
+  // Shows another exercise in the form, with the weight that was lifted in it last. The planned reps stay
+  function showInForm(id: number, plannedWeight: number | null) {
+    const lifted = workoutSets.filter((set) => set.exercise_id === id).at(-1)?.weight_kg ?? plannedWeight
+    setExerciseId(String(id))
+    setWeight(lifted === null ? "" : String(lifted))
+    if (lifted !== null) return
+    getJson(`/sets/last?exercise_id=${id}`)
+      .then((last: WorkoutSet[]) => {
+        const found = last[0]?.weight_kg
+        // Only into an empty field, so a weight typed while waiting stays
+        if (found !== undefined && shownExercise.current === String(id)) setWeight((typed) => (typed === "" ? String(found) : typed))
+      })
+      // A hint only: without it the field waits for a number
+      .catch(() => {})
+  }
+
+  // Saves a swap, or takes one back (to: null), and reads the plan again. item is the place in the plan, null for an
+  // exercise that was chosen freely. When it fails the form returns to what it was
+  function sendSwap(path: string, item: PlanItem | null, to: Exercise | null, kind: PlanItem["swap"]) {
+    const before = { exerciseId, weight, place }
+    setSwapping(null)
+    // From the list of the day it can also be a place that isn't in the form, and then the form stays
+    if (item?.position === plannedPlace?.position) {
+      if (to !== null) showInForm(to.id, null)
+      else if (item !== null) showInForm(item.planned.exercise_id, item.planned.weight_kg)
+      setPlace((current) => current && { ...current, swap: kind })
+    }
+    request(path, to === null ? { method: "DELETE" } : {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ exercise_id: to.id }),
     })
-      .then(() => setPlanVersion((version) => version + 1))
-      .catch(showError("swapError"))
+      .then(() => {
+        setError(null)
+        setPlanVersion((version) => version + 1)
+      })
+      .catch((caught: Error) => {
+        setExerciseId(before.exerciseId)
+        setWeight(before.weight)
+        setPlace(before.place)
+        showError("swapError")(caught)
+      })
   }
 
-  function undoSwap(exerciseId: number) {
-    request(`/exercises/${exerciseId}/swap`, { method: "DELETE" })
-      .then(() => setPlanVersion((version) => version + 1))
-      .catch(showError("swapError"))
+  // In every plan, until the injury heals
+  const injurySwapPath = (id: number) => `/exercises/${id}/swap`
+  // In this workout only
+  const todaySwapPath = (item: PlanItem) => `/workouts/${workout?.id}/swaps/${item.position}`
+
+  function undoSwap(item: PlanItem) {
+    sendSwap(item.swap === "injury" ? injurySwapPath(item.planned.exercise_id) : todaySwapPath(item), item, null, null)
   }
+
+  function swapToday(item: PlanItem, to: Exercise) {
+    // Choosing what the plan asks for is the same as going back to it
+    if (to.id === item.planned.exercise_id) undoSwap(item)
+    else sendSwap(todaySwapPath(item), item, to, "today")
+  }
+
+  const swapPath = plannedPlace === null || workout === null ? null : `/workouts/${workout.id}/swaps/${plannedPlace.position}/options`
+  const loadSwapOptions = useCallback((): Promise<number[]> => getJson(swapPath!), [getJson, swapPath])
 
   const addButton = useRef<HTMLButtonElement>(null)
 
@@ -936,23 +999,29 @@ function App() {
               {workout && (
                 <Suspense fallback={null}>
                   <PlanCard key={workout.id} request={request} workout={workout} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
-                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""} onFill={fillForm} onPicked={showAddButton}
+                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
+                    formExercise={exerciseId === "" ? null : Number(exerciseId)} onFill={fillForm} onPicked={showAddButton}
                     version={planVersion} onUndoSwap={undoSwap} />
                 </Suspense>
               )}
               <div className="exercise-row">
                 {/* Looks like a field, but opens the full exercise list */}
-                <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
-                  <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
-                  {/* Shows that this opens another screen */}
-                  <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M15 6l-6 6 6 6" />
-                  </svg>
-                </button>
+                <div className="exercise-line-row">
+                  <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
+                    <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
+                    {/* Shows that this opens another screen */}
+                    <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M15 6l-6 6 6 6" />
+                    </svg>
+                  </button>
+                  {plannedPlace && !mark && (
+                    <button type="button" className="swap-button" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
+                  )}
+                </div>
                 {mark && (
                   <div className="injury-now">
                     <InjuryTag areas={mark.areas} caution={mark.caution} />
-                    <button className="injury-link" onClick={() => setSwapping(true)}>{t("swapButton")}</button>
+                    <button className="injury-link" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
                   </div>
                 )}
               </div>
@@ -1022,11 +1091,27 @@ function App() {
       {workout !== null && (
         <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} onContinue={pingWorkout} />
       )}
-      {swapping && mark && (
+      {swapping === "options" && injured && (
         <Suspense fallback={null}>
-          <SwapDialog mark={mark} exercises={exercises} nameOf={displayName} load={injuries.loadAlternatives}
-            onChoose={(exercise) => swapExercise(mark.exercise_id, exercise)} onClose={() => setSwapping(false)} />
+          <SwapDialog onClose={() => setSwapping(null)}>
+            <Alternatives mark={injured} exercises={exercises} nameOf={displayName} load={injuries.loadAlternatives}
+              note={t("swapUntilHealed")} action={t("swapChoose")} onAdd={(exercise) => sendSwap(injurySwapPath(injured.exercise_id), plannedPlace, exercise, "injury")} />
+          </SwapDialog>
         </Suspense>
+      )}
+      {swapping === "options" && !injured && plannedPlace && workout && (
+        <Suspense fallback={null}>
+          <SwapDialog onClose={() => setSwapping(null)}>
+            <SwapToday load={loadSwapOptions} exercises={exercises} nameOf={displayName} onAll={() => setSwapping("all")}
+              onChoose={(exercise) => swapToday(plannedPlace, exercise)}
+              onUndo={plannedPlace.swap === null ? undefined : () => undoSwap(plannedPlace)} />
+          </SwapDialog>
+        </Suspense>
+      )}
+      {swapping === "all" && plannedPlace && workout && (
+        // The server refuses what loads an injured area, so the library marks it here too
+        <ExercisePicker exercises={exercises} nameOf={displayName} injuries={{ marks: injuries.marks, kept: NOTHING_KEPT, loadAlternatives: injuries.loadAlternatives }}
+          onSelect={(exercise) => swapToday(plannedPlace, exercise)} onClose={() => setSwapping("options")} />
       )}
       {pickerOpen && (
         <ExercisePicker

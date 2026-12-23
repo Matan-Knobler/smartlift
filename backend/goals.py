@@ -75,12 +75,18 @@ def save_weight_goal(
     session: Session = Depends(get_session),
 ):
     goal = session.get(WeightGoal, user.id)
+    latest = latest_weighing(session, user.id)
+    now_kg = None if latest is None else latest.weight_kg
     if goal is None:
-        # Where the user starts is remembered once. Changing the target later keeps it
-        latest = latest_weighing(session, user.id)
-        goal = WeightGoal(user_id=user.id, target_kg=data.target_kg,
-                          start_kg=None if latest is None else latest.weight_kg)
-    goal.target_kg = data.target_kg
+        goal = WeightGoal(user_id=user.id, target_kg=data.target_kg, start_kg=now_kg)
+    elif goal.target_kg != data.target_kg:
+        goal.target_kg = data.target_kg
+        # A new target is a new goal, so an old achievement does not carry over
+        goal.achieved_at = None
+        # The start stays while the user keeps going the same way. When the new target is on the other side of
+        # today's weight, or is today's weight, the old start would say losing for a goal of gaining
+        if now_kg is not None and (goal.start_kg is None or (goal.start_kg - data.target_kg) * (now_kg - data.target_kg) <= 0):
+            goal.start_kg = now_kg
     session.add(goal)
     save(session)
     return goal

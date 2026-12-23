@@ -11,13 +11,13 @@ from database import get_session
 from helpers import VALID_PROGRAM, VALID_SET, log_in
 from login_limiter import LoginLimiter
 from main import app
-from models import ExerciseFeel, ExerciseSwap, StrengthGoal, WeightGoal, Workout
+from models import ExerciseFeel, ExerciseSwap, StrengthGoal, WeightGoal, Workout, WorkoutSwap
 
 # Every table delete_user_data knows about, plus the shared exercise library, which stays
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
     "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
-    "weightgoal", "strengthgoal", "exercisefeel", "exerciseswap",
+    "weightgoal", "strengthgoal", "exercisefeel", "exerciseswap", "workoutswap",
 }
 PASSWORD = {"password": "mypassword1"}
 
@@ -51,13 +51,14 @@ def add_goals(user_id: int) -> None:
 
 
 def add_feel(workout_id: int) -> None:
-    """An answer about an exercise of the workout and a swap for it, written straight into the test database."""
+    """An answer about an exercise of the workout and both kinds of swap, written straight into the test database."""
     sessions = app.dependency_overrides[get_session]()
     session: Session = next(sessions)
     exercise_id = VALID_SET["exercise_id"]
     session.add(ExerciseFeel(workout_id=workout_id, exercise_id=exercise_id, area="knee", hurt=True))
     owner = session.get(Workout, workout_id).user_id
     session.add(ExerciseSwap(user_id=owner, exercise_id=exercise_id, swap_exercise_id=exercise_id, created_at=datetime.now(timezone.utc)))
+    session.add(WorkoutSwap(workout_id=workout_id, position=0, exercise_id=exercise_id))
     session.commit()
     sessions.close()
 
@@ -102,7 +103,7 @@ def test_trainee_delete_removes_all_their_rows(client):
     assert count_rows() == {
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1, "exerciseswap": 1,
-        "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1,
+        "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1, "workoutswap": 1,
     }
     assert trainee.get("/me").status_code == 401
     assert client.get("/coach-links").json() == []

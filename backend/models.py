@@ -231,6 +231,21 @@ class ExerciseSwap(SQLModel, table=True):
     created_at: datetime
 
 
+class WorkoutSwap(SQLModel, table=True):
+    """Another exercise instead of a planned one, in one workout only. The next workout follows the plan again."""
+
+    # One per place in the day, so choosing again replaces the first choice, even for two taps at the same moment
+    __table_args__ = (UniqueConstraint("workout_id", "position", name="uq_one_swap_per_place"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    # The owner of the workout is the owner of the swap, so there is no user_id of its own
+    workout_id: int = Field(foreign_key="workout.id")
+    # Which exercise of the workout's plan day, from 0. The place and not the exercise, because a day may have one twice
+    position: int
+    # What is done instead
+    exercise_id: int = Field(foreign_key="exercise.id")
+
+
 class Program(SQLModel, table=True):
     """A training plan for one trainee: from a coach, or built by the trainee (no coach).
 
@@ -357,9 +372,12 @@ class WeightGoal(SQLModel, table=True):
 
     # The owner is also the key, so a user can't have two weight goals
     user_id: int = Field(foreign_key="user.id", primary_key=True)
-    # Where the user was when the goal was set, filled by the server. Empty if never weighed
+    # Where the user was when the goal was set, filled by the server. Empty until the first weighing.
+    # Below the target means gaining, above it means losing
     start_kg: float | None = None
     target_kg: float
+    # When the average of a week first reached the target. A new target clears it
+    achieved_at: datetime | None = None
 
 
 class StrengthGoal(SQLModel, table=True):

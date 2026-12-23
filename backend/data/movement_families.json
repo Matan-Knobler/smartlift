@@ -1,0 +1,151 @@
+{
+  "squat": [
+    "Barbell Squat",
+    "Leg Press",
+    "Hack Squat",
+    "Smith Machine Squat",
+    "Front Barbell Squat",
+    "Goblet Squat",
+    "Dumbbell Squat",
+    "Bodyweight Squat"
+  ],
+  "single leg": [
+    "Dumbbell Lunges",
+    "Split Squat with Dumbbells",
+    "Dumbbell Step Ups",
+    "Barbell Lunge",
+    "Smith Single-Leg Split Squat",
+    "Bodyweight Walking Lunge"
+  ],
+  "leg curl": [
+    "Seated Leg Curl",
+    "Lying Leg Curls",
+    "Standing Leg Curl",
+    "Ball Leg Curl"
+  ],
+  "romanian deadlift": [
+    "Romanian Deadlift",
+    "Stiff-Legged Barbell Deadlift",
+    "Stiff-Legged Dumbbell Deadlift",
+    "Smith Machine Stiff-Legged Deadlift",
+    "Pull Through",
+    "Hyperextensions (Back Extensions)"
+  ],
+  "deadlift": [
+    "Barbell Deadlift",
+    "Sumo Deadlift",
+    "Trap Bar Deadlift",
+    "Leverage Deadlift"
+  ],
+  "hip thrust": [
+    "Barbell Hip Thrust",
+    "Barbell Glute Bridge",
+    "Single Leg Glute Bridge",
+    "Butt Lift (Bridge)"
+  ],
+  "glute kickback": [
+    "One-Legged Cable Kickback",
+    "Glute Kickback"
+  ],
+  "calf raise, straight knee": [
+    "Standing Calf Raises",
+    "Calf Press On The Leg Press Machine",
+    "Smith Machine Calf Raise",
+    "Standing Dumbbell Calf Raise",
+    "Standing Barbell Calf Raise"
+  ],
+  "calf raise, bent knee": [
+    "Seated Calf Raise",
+    "Barbell Seated Calf Raise",
+    "Dumbbell Seated One-Leg Calf Raise"
+  ],
+  "flat chest press": [
+    "Barbell Bench Press - Medium Grip",
+    "Dumbbell Bench Press",
+    "Leverage Chest Press",
+    "Pushups"
+  ],
+  "incline chest press": [
+    "Incline Dumbbell Press",
+    "Barbell Incline Bench Press - Medium Grip",
+    "Leverage Incline Chest Press",
+    "Smith Machine Incline Bench Press",
+    "Incline Cable Chest Press"
+  ],
+  "chest fly": [
+    "Butterfly",
+    "Cable Crossover",
+    "Dumbbell Flyes",
+    "Incline Dumbbell Flyes"
+  ],
+  "shoulder press": [
+    "Dumbbell Shoulder Press",
+    "Machine Shoulder (Military) Press",
+    "Standing Military Press",
+    "Seated Dumbbell Press"
+  ],
+  "lateral raise": [
+    "Side Lateral Raise",
+    "Cable Seated Lateral Raise"
+  ],
+  "rear delt": [
+    "Face Pull",
+    "Reverse Machine Flyes",
+    "Reverse Flyes"
+  ],
+  "vertical pull": [
+    "Wide-Grip Lat Pulldown",
+    "Close-Grip Front Lat Pulldown",
+    "V-Bar Pulldown",
+    "Pullups",
+    "Chin-Up"
+  ],
+  "row": [
+    "Seated Cable Rows",
+    "One-Arm Dumbbell Row",
+    "Bent Over Barbell Row",
+    "Lying T-Bar Row",
+    "Leverage Iso Row",
+    "Leverage High Row",
+    "Dumbbell Incline Row",
+    "Inverted Row"
+  ],
+  "shrug": [
+    "Dumbbell Shrug",
+    "Barbell Shrug",
+    "Cable Shrugs"
+  ],
+  "triceps extension": [
+    "Triceps Pushdown",
+    "Triceps Pushdown - Rope Attachment",
+    "Machine Triceps Extension",
+    "EZ-Bar Skullcrusher",
+    "Cable Rope Overhead Triceps Extension",
+    "Tricep Dumbbell Kickback"
+  ],
+  "triceps press": [
+    "Close-Grip Barbell Bench Press",
+    "Bench Dips"
+  ],
+  "biceps curl": [
+    "Dumbbell Bicep Curl",
+    "Barbell Curl",
+    "EZ-Bar Curl",
+    "Standing Biceps Cable Curl",
+    "Machine Preacher Curls",
+    "Hammer Curls",
+    "Incline Dumbbell Curl",
+    "Concentration Curls"
+  ],
+  "crunch": [
+    "Crunches",
+    "Cable Crunch",
+    "Reverse Crunch",
+    "Hanging Leg Raise"
+  ],
+  "plank": [
+    "Plank",
+    "Dead Bug",
+    "Ab Roller"
+  ]
+}

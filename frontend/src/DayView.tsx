@@ -7,8 +7,9 @@ import { CHECK, TROPHY } from './icons'
 import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
 import Thumb from './Thumb'
-import type { Exercise, TraineeSet, TraineeWorkout } from './types'
+import type { Exercise, SwapDone, TraineeSet, TraineeWorkout } from './types'
 import './coach.css'
+import './swap.css'
 
 type DayViewProps = {
   // Where the day's workouts come from. One workout's sets are under the same address, at /{id}
@@ -26,6 +27,9 @@ type DayViewProps = {
   // Sends a note about one exercise of one workout. Only a coach's view has it
   onNote?: (text: string, clientId: string, workoutId: number, exerciseId: number) => Promise<unknown>
 }
+
+// One workout: its sets, and which exercises were done instead of planned ones. No swaps while the server is still the version before them
+type WorkoutDetail = { sets: TraineeSet[]; swaps?: SwapDone[] }
 
 // The heaviest set, and for equal weights the one with more reps
 function bestOf(sets: TraineeSet[]) {
@@ -49,7 +53,7 @@ function SetMark({ record }: { record: boolean }) {
 // One day, the same for a trainee looking back and for their coach: each workout of it on its own, earliest first, each exercise folded to one line
 function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request, onNote }: DayViewProps) {
   const { t, i18n } = useTranslation()
-  const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; sets: Record<number, TraineeSet[]> } | null>(null)
+  const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; details: Record<number, WorkoutDetail> } | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [failed, setFailed] = useState(false)
   // The exercise a note is being written on, and the ones already written on. Keys are "workout:exercise"
@@ -67,12 +71,12 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
         // The server sends the newest first, and a day reads from the morning on
         const earliestFirst = [...workouts].reverse()
         // All at once: the day is one screen, so there is no reason to wait for one workout before asking for the next
-        const details: { sets: TraineeSet[] }[] = await Promise.all(
+        const details: WorkoutDetail[] = await Promise.all(
           earliestFirst.map((workout) =>
             request(`${path}/${workout.id}`).then((response) => response.json())))
         setLoaded({
           workouts: earliestFirst,
-          sets: Object.fromEntries(earliestFirst.map((workout, index) => [workout.id, details[index].sets])),
+          details: Object.fromEntries(earliestFirst.map((workout, index) => [workout.id, details[index]])),
         })
       })
       .catch((caught: Error) => (caught.message === "404" ? setNotFound(true) : setFailed(true)))
@@ -114,7 +118,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
       <h1>{title.format(new Date(dayStart))}</h1>
       {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
       {loaded.workouts.map((workout, index) => {
-        const sets = loaded.sets[workout.id]
+        const { sets, swaps = [] } = loaded.details[workout.id]
         // With more than one workout, each one folds and only the latest starts open
         const folds = loaded.workouts.length > 1
         const Box = folds ? "details" : "section"
@@ -132,13 +136,20 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
             {sets.length === 0 && <p className="status">{t("workoutNoSets")}</p>}
             {groupByExercise(sets).map(([exerciseId, exerciseSets]) => {
               const exercise = exercises.find((item) => item.id === exerciseId)
+              const insteadOf = swaps.filter((swap) => swap.exercise_id === exerciseId)
+                .map((swap) => exercises.find((item) => item.id === swap.instead_of)).filter((item) => item !== undefined)
               const best = bestOf(exerciseSets)
               const noteKey = `${workout.id}:${exerciseId}`
               return (
                 <details key={exerciseId} className="exercise-line">
                   <summary>
                     {exercise && <Thumb exercise={exercise} />}
-                    <span className="exercise-name">{exercise ? nameOf(exercise) : ""}</span>
+                    <span className="exercise-name">
+                      {exercise ? nameOf(exercise) : ""}
+                      {insteadOf.length > 0 && (
+                        <small className="swap-instead">{t("swapInstead", { name: insteadOf.map(nameOf).join(", ") })}</small>
+                      )}
+                    </span>
                     <small>
                       {t("setsCount", { count: withoutWarmups(exerciseSets).length })} · {t("bestSet", { set: describeSet(t, best.weight_kg, best.reps) })}
                     </small>

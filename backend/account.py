@@ -23,6 +23,7 @@ from models import (
     WeightGoal,
     Workout,
     WorkoutSet,
+    WorkoutSwap,
 )
 from schemas import AccountDelete, PasswordChange
 from security import hash_password, verify_password
@@ -76,7 +77,11 @@ def delete_user_data(session: Session, user_id: int) -> None:
     programs = select(Program.id).where(or_(Program.trainee_id == user_id, Program.coach_id == user_id))
     days = select(ProgramDay.id).where(col(ProgramDay.program_id).in_(programs))
     workouts = select(Workout.id).where(Workout.user_id == user_id)
+    # The trainee's own, and those that followed a plan this user wrote: without the plan, a place in it means nothing
+    swapped_in = select(Workout.id).where(or_(Workout.user_id == user_id, col(Workout.program_day_id).in_(days)))
     statements = [
+        # Before the next line, which empties program_day_id
+        delete(WorkoutSwap).where(col(WorkoutSwap.workout_id).in_(swapped_in)),
         # A plan the coach wrote goes away with the coach, but the trainee's workouts stay
         update(Workout).where(col(Workout.program_day_id).in_(days)).values(program_day_id=None),
         delete(CoachNote).where(or_(CoachNote.trainee_id == user_id, CoachNote.coach_id == user_id)),
