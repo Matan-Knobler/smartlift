@@ -5,6 +5,7 @@ from sqlmodel import Session, SQLModel, create_engine, select
 
 from models import Exercise
 from seed import (
+    BREATHING,
     KNEE_FACT,
     LIBRARY_FIELDS,
     TYPO_PATTERN,
@@ -108,6 +109,17 @@ def test_no_exercise_says_that_knees_past_the_toes_are_a_mistake():
         assert not re.search(r"undue stress|(beyond|past) (your|the) toes(?!, and that is fine)", english), exercise.name
         assert not re.search(r"(עובר\S*|לעבור|יעברו) את (קו )?(ה)?(בהונות|אצבעות)(?!, וזה תקין)", hebrew), exercise.name
     assert KNEE_FACT in " ".join(exercises["Barbell Squat"].instructions)
+
+
+def test_breathing_out_is_on_the_hard_part():
+    exercises = {exercise.name: exercise for exercise in load_library()}
+    english = " ".join(step for exercise in exercises.values() for step in exercise.instructions)
+    for wrong, right in BREATHING.items():
+        assert wrong not in english and right in english, wrong
+    # The way back up, in both languages
+    for name in ("Hyperextensions (Back Extensions)", "Stiff-Legged Dumbbell Deadlift", "Smith Machine Stiff-Legged Deadlift"):
+        breathing = [step for step in exercises[name].instructions_he if re.search("שאיפה|שאף|נשיפה|נשוף", step)]
+        assert re.search("נשיפה|נשוף", breathing[-1]), name
 
 
 def test_seeding_stores_the_hebrew_instructions():

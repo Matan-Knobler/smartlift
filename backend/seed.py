@@ -73,8 +73,23 @@ LEG_EXTENSION_MYTH = re.compile(r"If the angle is less than 90-degrees then that
 LEG_EXTENSION_TIP = "If the bottom doesn't feel good in the knee, stop going down earlier."
 
 
+# Steps that tell to breathe in on the hard part and out on the easy one. Breathing out on the hard part keeps the
+# blood pressure lower (Narloch 1995), and the other exercises say it that way
+BREATHING = {
+    "Slowly raise your torso back to the initial position as you inhale.": "Slowly raise your torso back to the initial position as you exhale.",
+    "Bring down the weights slowly to your side as you breathe out.": "Bring down the weights slowly to your side as you breathe in.",
+    "so that your thighs are parallel to the floor while exhaling.": "so that your thighs are parallel to the floor while inhaling.",
+    "While inhaling, move your legs towards the torso": "While exhaling, move your legs towards the torso",
+    "move your legs back to the starting position while exhaling.": "move your legs back to the starting position while inhaling.",
+    "until you feel a stretch on the hamstrings. Exhale as you perform this movement": "until you feel a stretch on the hamstrings. Inhale as you perform this movement",
+    "until you are back at the starting position. Inhale as you perform this movement.": "until you are back at the starting position. Exhale as you perform this movement.",
+}
+
+
 def corrected(step: str) -> str:
     """An English step without its spelling mistakes and without what turned out to be wrong."""
+    for wrong, right in BREATHING.items():
+        step = step.replace(wrong, right)
     step = TYPO_PATTERN.sub(lambda found: TYPOS[found.group()], step).removesuffix(" li>")
     return LEG_EXTENSION_MYTH.sub(LEG_EXTENSION_TIP, KNEE_MYTH.sub(KNEE_FACT, step))
 
