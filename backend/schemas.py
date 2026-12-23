@@ -404,6 +404,7 @@ class NotePublic(BaseModel):
 
 Sex = Literal["male", "female", "non_binary", "undisclosed"]
 Goal = Literal["bulk", "cut", "maintain"]
+Activity = Literal["low", "medium", "high"]
 
 
 class ProfileIn(TextInput):
@@ -416,6 +417,7 @@ class ProfileIn(TextInput):
     height_cm: int | None = Field(default=None, ge=100, le=250)
     weight_kg: float | None = Field(default=None, ge=30, le=300, allow_inf_nan=False)
     goal: Goal | None = None
+    activity: Activity | None = None
 
 
 class ProfilePublic(BaseModel):
@@ -428,12 +430,30 @@ class ProfilePublic(BaseModel):
     height_cm: int | None = None
     weight_kg: float | None = None
     goal: Goal | None = None
+    activity: Activity | None = None
 
 
 class ProfileSaved(ProfilePublic):
     """The answer to saving: the profile, and whether this weight is what reached the weight goal."""
 
     weight_goal_reached: bool
+
+
+class NutritionTargets(BaseModel):
+    """What to eat in a day. When needs isn't empty, everything else is."""
+
+    # The details that are missing
+    needs: list[Literal["birth_year", "height_cm", "weight_kg"]] = []
+    # The goal the numbers are for. reason says why it isn't the one in the profile, or why kcal isn't what the goal gives
+    goal: Goal | None = None
+    reason: Literal["minor", "underweight", "lowest"] | None = None
+    # Empty for a minor, like burned_kcal
+    kcal: int | None = None
+    # About what the body burns in a day
+    burned_kcal: int | None = None
+    protein_g: int | None = None
+    # Left empty in the profile, so something usual was used instead
+    guessed: list[Literal["sex", "activity"]] = []
 
 
 class WeightGoalIn(Input):

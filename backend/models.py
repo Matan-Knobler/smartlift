@@ -355,6 +355,7 @@ class Profile(SQLModel, table=True):
     sex: str | None = None
     height_cm: int | None = None
     goal: str | None = None
+    activity: str | None = None
 
 
 class BodyWeight(SQLModel, table=True):
