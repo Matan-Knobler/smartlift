@@ -14,6 +14,6 @@ test('a coach opens their own program from the menu and goes back to their worko
   await page.locator('.account-menu a[href="/programs"]').click()
   await expect(page.locator('.programs .primary-button')).toBeVisible()
 
-  await page.locator('.programs .back-link').click()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'אימון' }).click()
   await expect(page).toHaveURL(/\/workout$/)
 })

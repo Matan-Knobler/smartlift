@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { suggestedDay } from './plan'
-import { calendarDaysAgo, greetingKey } from './time'
+import { calendarDaysAgo } from './time'
 import type { Program, ProgramDay } from './types'
 
 type GreetingProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
-  // A workout is running
-  running: boolean
-  // The area of the first exercise of the running workout
-  dayArea: string | null
   // When the latest set was logged. null when there is none yet
   lastSetAt: string | null
 }
@@ -17,8 +13,8 @@ type GreetingProps = {
 // The title adds the word "day" to a day called "Legs". One already called "Day A" or "Workout A" stays as it is
 const HAS_DAY_WORD = /^(יום|אימון|day|workout)/i
 
-// The title of the workout screen: what is planned for today, and during a workout what is being trained
-function Greeting({ request, running, dayArea, lastSetAt }: GreetingProps) {
+// The title of the workout screen before a workout: what is planned for today
+function Greeting({ request, lastSetAt }: GreetingProps) {
   const { t } = useTranslation()
   // Both are extras: without an answer there is still a title, only without them
   const [name, setName] = useState<string | null>(null)
@@ -33,9 +29,7 @@ function Greeting({ request, running, dayArea, lastSetAt }: GreetingProps) {
       .catch(() => {})
   }, [request])
 
-  // Again after a workout ends, because then the next day of the program is up
   useEffect(() => {
-    if (running) return
     request("/programs/current")
       .then((response) => response.json())
       .then((programs: Program[]) => {
@@ -44,26 +38,7 @@ function Greeting({ request, running, dayArea, lastSetAt }: GreetingProps) {
         setToday(program === undefined ? null : program.days[suggestedDay(program, 0)])
       })
       .catch(() => setToday(null))
-  }, [request, running])
-
-  if (running) {
-    return (
-      <div className="greeting">
-        <span className="greeting-hello">{t(greetingKey(now.getHours()))}{name && `, ${name}`}</span>
-        <h2 className="greeting-title">
-          {dayArea ? (
-            <>
-              {t("dayPrefix")}
-              <span className="accent-text">{t(`area_${dayArea}`)}</span>
-              {t("daySuffix")}
-            </>
-          ) : (
-            t("titleActive")
-          )}
-        </h2>
-      </div>
-    )
-  }
+  }, [request])
 
   if (today === undefined) {
     return <div className="greeting greeting-waiting" />

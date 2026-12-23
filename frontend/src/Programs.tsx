@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CoachNote, Exercise, Program, ProgramBody } from './types'
-import BackLink from './BackLink'
 import ExerciseDetails from './ExerciseDetails'
 import NotesList from './NotesList'
 import ProgramCard from './ProgramCard'
@@ -16,12 +15,10 @@ type ProgramsProps = {
   nameOf: (exercise: Exercise) => string
   // A coach has no coach, so there are no notes to ask for
   hasCoachNotes: boolean
-  // Where the back button leads: the workout screen
-  backTo: string
 }
 
 // The user's plans: their own, which they can edit, and for a trainee also the coach's, which they can only read
-function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: ProgramsProps) {
+function Programs({ request, exercises, nameOf, hasCoachNotes }: ProgramsProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [programs, setPrograms] = useState<Program[] | undefined>(undefined)
@@ -71,7 +68,6 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
   if (failed) {
     return (
       <section className="programs">
-        <BackLink to={backTo} />
         <h2 role="alert">{t("programLoadFailed")}</h2>
         <button className="primary-button" onClick={() => { setFailed(false); load().catch(() => setFailed(true)) }}>{t("retry")}</button>
       </section>
@@ -115,7 +111,6 @@ function Programs({ request, exercises, nameOf, hasCoachNotes, backTo }: Program
 
   return (
     <section className="programs">
-      <BackLink to={backTo} />
       <h2>{t("programsTitle")}</h2>
       {fromCoach !== undefined && (
         <>

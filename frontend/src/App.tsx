@@ -20,20 +20,21 @@ import AccountMenu from './AccountMenu'
 import WorkoutBar from './WorkoutBar'
 import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
-import SetGroups from './SetGroups'
+import LoggedSets from './LoggedSets'
 import LastTime from './LastTime'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
 import { useInjuries } from './useInjuries'
 import { useRest } from './useRest'
 import { dayFromKey, startOfWeek } from './time'
-import { areaOf } from './areas'
 import InjuryTag from './InjuryTag'
+import { photoUrl } from './photos'
 import { problemKey } from './problem'
 import { readStored, writeStored } from './storage'
 import type { PlanItem } from './plan'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 import './swap.css'
+import './workout.css'
 
 // Its own file, downloaded only by coaches
 const CoachHome = lazy(() => import('./CoachHome'))
@@ -439,6 +440,15 @@ function App() {
     return found === undefined ? "" : displayName(found)
   }
 
+  // Back to an exercise that was already done in this workout, with the numbers of its last set
+  function openLogged(set: WorkoutSet) {
+    setExerciseId(String(set.exercise_id))
+    setWeight(String(set.weight_kg))
+    setReps(String(set.reps))
+    setPlace(null)
+    showAddButton()
+  }
+
   function handlePick(exercise: Exercise) {
     setExerciseId(String(exercise.id))
     setPlace(null)
@@ -605,7 +615,7 @@ function App() {
   const weightOk = Number(weight) >= 0 && Number(weight) <= MAX_WEIGHT_KG
   const canAdd = exerciseId !== "" && repsOk && weightOk
   // What is still missing, as a translation key
-  const addHint = exerciseId === "" ? "hintChooseExercise" : !repsOk ? "hintReps" : "hintWeight"
+  const addHint = !repsOk ? "hintReps" : "hintWeight"
 
   function handleAdd() {
     if (!canAdd || addingNow.current) {
@@ -797,11 +807,9 @@ function App() {
           ...workoutSets.map((set) => new Date(set.created_at).getTime())
         )
 
-  // The title: the area of the first exercise ("Legs day"), or a general line before there is one
-  const firstExercise = workoutSets.length > 0
-    ? exercises.find((exercise) => exercise.id === workoutSets[0].exercise_id)
-    : undefined
-  const dayArea = firstExercise ? areaOf(firstExercise) : null
+  // The exercise in the form, and what was done in it in this workout
+  const chosen = exercises.find((exercise) => String(exercise.id) === exerciseId)
+  const chosenSets = workoutSets.filter((set) => String(set.exercise_id) === exerciseId)
   // The latest record across all workouts, for the orange tile
   const lastRecord = sets.filter((set) => set.is_record).at(-1) ?? null
   const recordTile = <RecordTile record={lastRecord} name={lastRecord ? exerciseName(lastRecord.exercise_id) : ""} />
@@ -941,9 +949,9 @@ function App() {
             onDone={onProfileSetup ? () => navigate("/", { replace: true }) : undefined} />
         </Suspense>
       )}
-      {onGoals && user && (
+      {onGoals && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <Goals request={request} exercises={exercises} nameOf={displayName} backTo={user.role === "coach" ? "/workout" : "/"} />
+          <Goals request={request} exercises={exercises} nameOf={displayName} />
         </Suspense>
       )}
       {onNutrition && user && (
@@ -959,13 +967,13 @@ function App() {
       {onPrograms && user && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           <Programs request={request} exercises={exercises} nameOf={displayName}
-            hasCoachNotes={user.role === "trainee"} backTo={user.role === "coach" ? "/workout" : "/"} />
+            hasCoachNotes={user.role === "trainee"} />
         </Suspense>
       )}
-      {onHistory && user && (
+      {onHistory && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {historyDayStart === undefined
-            ? <History request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
+            ? <History request={request} />
             : <DayView key={historyDayStart} path="/workouts/history" backTo={state?.backTo ?? "/history"}
                 notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request} />}
         </Suspense>
@@ -974,10 +982,11 @@ function App() {
       {onWorkout && !loading && (
         // One column on a phone. On a wide screen: a narrow side column with the overview,
         // and a wide main column with adding a set and the exercises
-        <div className="workout-layout">
+        <div className={workout ? "workout-layout running" : "workout-layout"}>
           <div className="workout-side">
-            <Greeting request={request} running={workout !== null} dayArea={dayArea} lastSetAt={sets.at(-1)?.created_at ?? null} />
-            <WeekStrip workouts={weekWorkouts} />
+            {/* During a workout only the workout is on the screen */}
+            {!workout && <Greeting request={request} lastSetAt={sets.at(-1)?.created_at ?? null} />}
+            {!workout && <WeekStrip workouts={weekWorkouts} />}
             {/* What hurts shows above the start button, and marking a new injury is right below it */}
             <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName} onChange={injuriesChanged}>
               <WorkoutBar
@@ -989,31 +998,19 @@ function App() {
                 onEnd={() => endWorkout(false)}
               />
             </InjuryStrip>
-            <WeekSummary workouts={weekWorkouts} />
-            <Link className="program-link" to="/programs">
-              <span>{t("myProgram")}</span>
-              {/* The same arrow as the exercise choice: this opens another screen */}
-              <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15 6l-6 6 6 6" />
-              </svg>
-            </Link>
-            {recordTile}
+            {!workout && <WeekSummary workouts={weekWorkouts} />}
+            {!workout && recordTile}
           </div>
           <div className="workout-main">
             {/* Shown after each set until it's closed or the next set is added */}
             {restEndsAt !== null && <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={stopRest} />}
             <div className="add-form">
-              {workout && (
-                <Suspense fallback={null}>
-                  <PlanCard key={workout.id} request={request} workout={workout} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
-                    nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
-                    formExercise={exerciseId === "" ? null : Number(exerciseId)} onFill={fillForm} onPicked={showAddButton}
-                    version={planVersion} onUndoSwap={undoSwap} />
-                </Suspense>
-              )}
               <div className="exercise-row">
                 {/* Looks like a field, but opens the full exercise list */}
                 <div className="exercise-line-row">
+                  {workout && chosen?.image_start && (
+                    <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
+                  )}
                   <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
                     <span>{exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}</span>
                     {/* Shows that this opens another screen */}
@@ -1035,48 +1032,52 @@ function App() {
               {workout && user.role === "trainee" && (
                 <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
               )}
+              {chosenSets.length > 0 && (
+                <LoggedSets key={exerciseId} sets={chosenSets} onDelete={startDelete} onWarmup={toggleWarmup} />
+              )}
               {exerciseId !== "" && (
                 <LastTime request={request} exerciseId={exerciseId} workoutId={workout?.id ?? null}
-                  weight={weight}
-                  reps={reps}
+                  setsDone={withoutWarmups(chosenSets).length}
                   onPick={(set) => {
                     setWeight(String(set.weight_kg))
                     setReps(String(set.reps))
                   }} />
               )}
-              <div className="stepper-row">
-                <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
-                <Stepper label={t("repsLabel")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
-              </div>
-              <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
-                {t("addButton")}
-              </button>
-              {/* Says what is still missing, so a grayed-out button never looks broken */}
-              {!canAdd && <p className="form-hint">{t(addHint)}</p>}
+              {/* Weight and reps of nothing in particular would only be in the way */}
+              {exerciseId !== "" && (
+                <>
+                  <div className="stepper-row">
+                    <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
+                    <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
+                  </div>
+                  <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
+                    {t("addButton")}
+                  </button>
+                  {/* Says what is still missing, so a grayed-out button never looks broken */}
+                  {!canAdd && <p className="form-hint">{t(addHint)}</p>}
+                </>
+              )}
             </div>
+            {workout && (
+              <Suspense fallback={null}>
+                <PlanCard key={workout.id} request={request} workout={workout} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
+                  nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
+                  formExercise={exerciseId === "" ? null : Number(exerciseId)} formPosition={plannedPlace?.position ?? null}
+                  onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} version={planVersion} onUndoSwap={undoSwap} />
+              </Suspense>
+            )}
             {workout && (
               <div className="readiness">
                 <ReadinessPicker readiness={workout.readiness} onMark={markReadiness} />
               </div>
             )}
-            <div className="workout-sets">
-              {!error && workoutSets.length === 0 && (
-                <p className="status">{workout === null ? t("noWorkout") : t("empty")}</p>
-              )}
-              <SetGroups
-                workoutSets={workoutSets}
-                allSets={sets}
-                exercises={exercises}
-                nameOf={displayName}
-                onDelete={startDelete}
-                onWarmup={toggleWarmup}
-              />
-            </div>
             {/* The same summary at the bottom on a phone, so it doesn't push the form down. CSS shows one of the two */}
-            <div className="week-summary-bottom">
-              <WeekSummary workouts={weekWorkouts} />
-              {recordTile}
-            </div>
+            {!workout && (
+              <div className="week-summary-bottom">
+                <WeekSummary workouts={weekWorkouts} />
+                {recordTile}
+              </div>
+            )}
           </div>
         </div>
       )}

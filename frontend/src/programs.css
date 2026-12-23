@@ -50,3 +50,6 @@
 .program-status.complete { color: var(--accent); font-weight: 600; }
 
 .program-swap { display: block; color: #9a3412; }
+/* Under a plan the two actions are the same size, and only the first one is filled */
+.programs:has(> .program-card) > .primary-button, .programs:has(> .program-card) > .secondary-button { width: 100%; min-height: 52px; border-radius: 26px; }
+.programs:has(> .program-card) > .secondary-button { border: 1px solid var(--border); background: none; }

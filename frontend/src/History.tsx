@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import BackLink from './BackLink'
 import type { TraineeWorkout } from './types'
 import WeekList from './WeekList'
 
@@ -10,12 +9,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 type HistoryProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
-  // Where the back button leads: the workout screen
-  backTo: string
 }
 
 // The user's own past workouts, by week and day
-function History({ request, backTo }: HistoryProps) {
+function History({ request }: HistoryProps) {
   const { t } = useTranslation()
   const [days, setDays] = useState(STEP_DAYS)
   // Remembers how many days it was asked for, so "show more" can wait for its own answer
@@ -34,7 +31,6 @@ function History({ request, backTo }: HistoryProps) {
 
   return (
     <section className="trainee-screen">
-      <BackLink to={backTo} />
       <h1>{t("navHistory")}</h1>
       {failed ? (
         <>
@@ -48,7 +44,7 @@ function History({ request, backTo }: HistoryProps) {
           {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
           <WeekList workouts={loaded.workouts} dayLink={(key) => `/history/${key}`} />
           <p className="status">{t("workoutsRange", { count: loaded.days })}</p>
-          <button className="primary-button" disabled={loaded.days !== days} onClick={() => setDays(days + STEP_DAYS)}>
+          <button className="more-button" disabled={loaded.days !== days} onClick={() => setDays(days + STEP_DAYS)}>
             {t("showMoreDays", { days: STEP_DAYS })}
           </button>
         </>
