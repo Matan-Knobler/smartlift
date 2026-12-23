@@ -15,7 +15,7 @@ type ProfileFormProps = {
 // The same values the server accepts (schemas.py)
 const SEXES = ["male", "female", "non_binary", "undisclosed"]
 const GOALS = ["bulk", "cut", "maintain"]
-const ACTIVITIES = ["low", "medium", "high"]
+const ACTIVITIES = ["inactive", "low_active", "active", "very_active"]
 
 const EMPTY_FORM = { name: "", birth_year: "", sex: "", height_cm: "", weight_kg: "", goal: "", activity: "" }
 type Form = typeof EMPTY_FORM

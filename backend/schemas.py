@@ -404,7 +404,7 @@ class NotePublic(BaseModel):
 
 Sex = Literal["male", "female", "non_binary", "undisclosed"]
 Goal = Literal["bulk", "cut", "maintain"]
-Activity = Literal["low", "medium", "high"]
+Activity = Literal["inactive", "low_active", "active", "very_active"]
 
 
 class ProfileIn(TextInput):

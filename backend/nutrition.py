@@ -16,21 +16,33 @@ from schemas import NutritionTargets
 
 router = APIRouter()
 
-# What the body burns in a day compared with full rest. The ranges are from FAO/WHO/UNU 2004, table 5.3:
-# 1.40-1.69 for a day of sitting, and an hour of exercise every day takes 1.55 up to 1.75
-ACTIVITY = {"low": 1.5, "medium": 1.65, "high": 1.85}
-USUAL_ACTIVITY = "medium"
-
-# Mifflin-St Jeor: the last number in the formula. Anyone else gets the middle of the two
-SEX_KCAL = {"male": 5, "female": -161}
-MIDDLE_KCAL = -78
+# What the body burns in a day, in kcal: start - per_year * age + per_cm * height + per_kg * weight.
+# The official equations of the US and Canada, built on measurements of whole days (Dietary Reference Intakes
+# for Energy, 2023, table S-1). For ages 19 and up. A typical miss is 339 kcal for a man and 246 for a woman
+PER_YEAR = {"male": 10.83, "female": 7.01}
+BURNED = {
+    "male": {
+        "inactive": (753.07, 6.50, 14.10),
+        "low_active": (581.47, 8.30, 14.94),
+        "active": (1004.82, 6.52, 15.91),
+        "very_active": (-517.88, 15.61, 19.11),
+    },
+    "female": {
+        "inactive": (584.90, 5.72, 11.71),
+        "low_active": (575.77, 6.60, 12.14),
+        "active": (710.25, 6.54, 12.34),
+        "very_active": (511.83, 9.07, 12.56),
+    },
+}
+USUAL_ACTIVITY = "low_active"
 
 # Compared with what the body burns. A bigger surplus adds mostly fat, and a bigger deficit costs muscle
 GOAL_SHARE = {"bulk": 1.10, "cut": 0.85, "maintain": 1.0}
 PROTEIN_G_PER_KG = {"bulk": 1.6, "cut": 2.0, "maintain": 1.6}
+MINOR_PROTEIN_G_PER_KG = 1.5
 
-# Never less than this, whatever the formula says
-LOWEST_KCAL = 1200
+# The bottom of what is prescribed for losing weight (AHA/ACC/TOS 2013). Without a sex, the higher one
+LOWEST_KCAL = {"male": 1500, "female": 1200}
 UNDERWEIGHT_BMI = 18.5
 # Protein is for muscle and not for fat, so above this BMI more weight doesn't ask for more protein
 PROTEIN_BMI = 30
@@ -41,33 +53,46 @@ def round_to(value: float, step: int) -> int:
     return round(value / step) * step
 
 
+def burned_in_a_day(profile: Profile, weight_kg: float, age: int) -> float:
+    """What keeps the weight as it is. Without male or female, the middle between the two."""
+    sexes = [profile.sex] if profile.sex in BURNED else list(BURNED)
+    results = []
+    for sex in sexes:
+        start, per_cm, per_kg = BURNED[sex][profile.activity or USUAL_ACTIVITY]
+        results.append(start - PER_YEAR[sex] * age + per_cm * profile.height_cm + per_kg * weight_kg)
+    return sum(results) / len(results)
+
+
 def work_out(profile: Profile, weight_kg: float, this_year: int) -> NutritionTargets:
     """The targets for a profile that has a birth year and a height."""
     height_m = profile.height_cm / 100
-    bmi = weight_kg / height_m**2
     age = this_year - profile.birth_year
+    protein_kg = min(weight_kg, PROTEIN_BMI * height_m**2)
+    # The equations are for adults. Only the year is known, so someone who turns 18 this year may still be 17
+    if age <= 18:
+        protein_g = round_to(protein_kg * MINOR_PROTEIN_G_PER_KG, 5)
+        return NutritionTargets(goal="maintain", reason="minor", protein_g=protein_g)
+
     goal = profile.goal or "maintain"
     reason = None
-    # Only the year is known, so someone who turns 18 this year may still be 17
-    if age <= 18:
-        goal, reason = "maintain", "minor"
-    elif goal == "cut" and bmi < UNDERWEIGHT_BMI:
+    if goal == "cut" and weight_kg / height_m**2 < UNDERWEIGHT_BMI:
         goal, reason = "maintain", "underweight"
 
-    protein_kg = min(weight_kg, PROTEIN_BMI * height_m**2)
-    targets = NutritionTargets(goal=goal, reason=reason, protein_g=round_to(protein_kg * PROTEIN_G_PER_KG[goal], 5))
-    if reason == "minor":
-        # The formula was built on adults
-        return targets
+    burned = burned_in_a_day(profile, weight_kg, age)
+    kcal = burned * GOAL_SHARE[goal]
+    # Someone small and old may burn less than the lowest, and a cut shouldn't make them gain
+    lowest = min(LOWEST_KCAL.get(profile.sex, LOWEST_KCAL["male"]), burned)
+    if kcal < lowest:
+        kcal, reason = lowest, "lowest"
 
-    at_rest = 10 * weight_kg + 6.25 * profile.height_cm - 5 * age + SEX_KCAL.get(profile.sex, MIDDLE_KCAL)
-    burned = at_rest * ACTIVITY[profile.activity or USUAL_ACTIVITY]
-    targets.burned_kcal = round_to(burned, 50)
-    targets.kcal = round_to(burned * GOAL_SHARE[goal], 50)
-    if targets.kcal < LOWEST_KCAL:
-        targets.kcal, targets.reason = LOWEST_KCAL, "lowest"
-    targets.guessed = [field for field in ("sex", "activity") if getattr(profile, field) is None]
-    return targets
+    return NutritionTargets(
+        goal=goal,
+        reason=reason,
+        kcal=round_to(kcal, 50),
+        burned_kcal=round_to(burned, 50),
+        protein_g=round_to(protein_kg * PROTEIN_G_PER_KG[goal], 5),
+        guessed=[field for field in ("sex", "activity") if getattr(profile, field) is None],
+    )
 
 
 @router.get("/nutrition/targets", response_model=NutritionTargets)

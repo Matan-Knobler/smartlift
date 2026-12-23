@@ -51,7 +51,7 @@ test('choosing an activity changes the calories at once, and it is saved', async
   await page.getByRole('link', { name: 'שנה מטרה או פרטים' }).click()
   await page.getByRole('button', { name: 'שמור', exact: true }).click()
   await expect(page.locator('.profile-saved')).toHaveText('הפרטים נשמרו')
-  expect((await (await page.request.get(`${API}/profile`)).json()).activity).toBe('high')
+  expect((await (await page.request.get(`${API}/profile`)).json()).activity).toBe('active')
 })
 
 test('up to 18 there is protein, and no calories to chase', async ({ page }) => {

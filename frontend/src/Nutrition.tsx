@@ -13,7 +13,7 @@ type NutritionProps = {
 
 type Profile = Record<string, string | number | null>
 
-const ACTIVITIES = ["low", "medium", "high"]
+const ACTIVITIES = ["inactive", "low_active", "active", "very_active"]
 // The same limits as the server (schemas.py)
 const LIMITS = {
   birth_year: { label: "profileBirthYear", min: 1920, max: 2012, step: 1 },
