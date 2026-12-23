@@ -56,3 +56,36 @@ test('the plates that wait outside the page do not make it scroll sideways', asy
   )).toBeLessThan(-20)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 })
+
+// Each photo is two pictures taking turns, so one look can miss a bad one: it was once almost black every other second
+for (const path of ['/welcome/', '/welcome/en/']) {
+  test(`${path}: every photo is as bright as its file in both steps of the movement`, async ({ page }) => {
+    // How much red there is on average. The page's own dark color has none, so it can't hide a photo that went dark
+    const red = (source: string) => page.evaluate(async (address) => {
+      const image = await createImageBitmap(await (await fetch(address)).blob())
+      const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+      context.drawImage(image, 0, 0)
+      const pixels = context.getImageData(0, 0, image.width, image.height).data
+      let sum = 0
+      for (let i = 0; i < pixels.length; i += 4) sum += pixels[i]
+      return sum / (pixels.length / 4)
+    }, source)
+
+    await page.goto(path)
+    for (const area of await page.locator('.areas button').all()) {
+      await area.click()
+      await expect.poll(() => page.locator('.plan img').evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete))).toBe(true)
+      for (const moment of [600, 1600]) {
+        await page.evaluate((time) => document.getAnimations().forEach((animation) => {
+          animation.pause()
+          animation.currentTime = time
+        }), moment)
+        for (const photo of await page.locator('.shot').all()) {
+          const file = (await photo.locator('img').first().getAttribute('src'))!
+          const shown = await red(`data:image/png;base64,${(await photo.screenshot()).toString('base64')}`)
+          expect(shown / await red(file), `${file} at ${moment}`).toBeGreaterThan(0.7)
+        }
+      }
+    }
+  })
+}
