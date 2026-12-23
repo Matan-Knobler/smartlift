@@ -1,5 +1,6 @@
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { useLeaveGuard } from './leaveGuard'
 
 // One stroke icon, drawn from a path, so the icons need no extra library
@@ -22,6 +23,7 @@ const TARGET = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 
 function BottomNav({ workoutPath }: { workoutPath: string }) {
   const { t } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
+  const { pathname } = useLocation()
   const screens = [
     { to: workoutPath, icon: DUMBBELL, name: t("tabWorkout") },
     { to: "/history", icon: CALENDAR, name: t("tabHistory") },
@@ -29,8 +31,13 @@ function BottomNav({ workoutPath }: { workoutPath: string }) {
     { to: "/goals", icon: TARGET, name: t("tabGoals") },
   ]
 
+  // The day screen of the history is under it too
+  const current = screens.findIndex(({ to }) => (to === "/" ? pathname === "/" : pathname.startsWith(to)))
+
   return (
     <nav className="bottom-nav" aria-label={t("bottomNav")}>
+      {/* Slides to the chosen screen. The words and aria-current already say it, so it is only for the eye */}
+      <span className="bottom-nav-mark" aria-hidden="true" style={{ "--tab": current } as CSSProperties} hidden={current === -1} />
       {screens.map(({ to, icon, name }) => (
         <NavLink key={to} to={to} end={to === "/"} onClick={askBeforeLeaving(to)}>
           <Icon path={icon} />

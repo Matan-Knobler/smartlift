@@ -353,6 +353,8 @@
     "templatesOpen": "תוכניות מוכנות",
     "templatesTitle": "תוכניות מוכנות",
     "templateChoose": "בחר בתוכנית הזאת",
+    "templateWeekly_other": "{{count}} אימונים בשבוע, וכל שריר גדול עובד פעמיים",
+    "templateWeekly_two": "שני אימונים בשבוע, וכל שריר גדול עובד פעמיים",
     "templateReplaceText": "התוכנית הקיימת תוחלף בתוכנית הזאת.",
     "templateReplace": "החלף",
     "template_fullBody": "כל הגוף",

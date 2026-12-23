@@ -1,0 +1,36 @@
+/* Movement between screens, in one place. Short, because these happen dozens of times in a workout,
+   and only opacity and transform move, so a phone can keep up. Buttons and dialogs keep theirs in their own files */
+:root {
+  /* Fast at the start: the screen answers the tap at once */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* For something that slides from place to place */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A side screen comes in when it is opened. The header and the bottom menu stay where they are */
+  main > section { animation: screen-in 200ms var(--ease-out); }
+  /* The workout screen is long and has parts that stick to the top, so it only fades */
+  main > .workout-layout { animation: fade-in 200ms var(--ease-out); }
+  /* An exercise's page lies over the list it was opened from */
+  .details { animation: screen-in 200ms var(--ease-out); }
+  /* From the corner of the button that opens it */
+  .account-menu { transform-origin: top left; animation: menu-in 160ms var(--ease-out); }
+  [dir="ltr"] .account-menu { transform-origin: top right; }
+
+  dialog::backdrop { transition: opacity 200ms ease-out; }
+  @starting-style { dialog[open]::backdrop { opacity: 0; } }
+
+  /* The links that look like buttons are pressed like buttons */
+  .nav-button, .bottom-nav a svg { transition: transform 160ms var(--ease-out); }
+  .nav-button:active { transform: scale(0.97); }
+  .bottom-nav a:active svg { transform: scale(0.9); }
+  .bottom-nav-mark { transition: translate 240ms var(--ease-in-out); }
+}
+
+/* Most screens are ready sooner than this, and then "Loading" never flashes. Not a movement, so it is for everyone */
+main > .status { animation: fade-in 200ms ease-out 250ms backwards; }
+
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.96); } }

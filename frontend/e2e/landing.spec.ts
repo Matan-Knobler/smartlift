@@ -8,8 +8,8 @@ for (const page of [
     const failed: string[] = []
     tab.on('pageerror', (error) => failed.push(error.message))
     await tab.goto(page.path)
-    // Two of the four exercises load the shoulder, which is the example the page opens with
-    await expect(tab.locator('.plan small')).toHaveCount(2)
+    // Three of the four exercises load the shoulder, which is the example the page opens with
+    await expect(tab.locator('.plan small')).toHaveCount(3)
 
     await tab.locator('[data-area=lower_back]').click()
     await expect(tab.locator('h1 span')).toHaveText(page.back)
