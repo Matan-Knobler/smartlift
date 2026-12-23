@@ -342,6 +342,7 @@
   "templatesOpen": "Ready-made programs",
   "templatesTitle": "Ready-made programs",
   "templateChoose": "Choose this program",
+  "templateWeekly_other": "{{count}} workouts a week, and every big muscle works twice",
   "templateReplaceText": "The existing program will be replaced by this one.",
   "templateReplace": "Replace",
   "template_fullBody": "Full Body",
