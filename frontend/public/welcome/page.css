@@ -61,8 +61,7 @@ h1 em { color: var(--pain); font-style: normal; }
 .plan li:last-child { border-bottom: 1px solid var(--line); }
 /* The library's photos come from many gyms. In one tint they look like one set */
 .shot { position: relative; grid-row: 1 / span 2; width: 124px; height: 80px; overflow: hidden; border-radius: 10px; background: #dbe7e4; }
-.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); mix-blend-mode: multiply; }
-.shot::after { content: ""; position: absolute; inset: 0; background: var(--ink); mix-blend-mode: lighten; }
+.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .plan strong { font-size: clamp(21px, 2.3vw, 31px); font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; }
 .plan strong:only-of-type:not(:has(+ small)) { grid-row: 1 / span 2; }
 .plan small { grid-column: 2; align-self: start; color: var(--pain); font-size: 16px; line-height: 1.3; }
