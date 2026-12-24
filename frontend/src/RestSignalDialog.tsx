@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { canVibrate, isSignalOn, playSignal, prepareSound, setSignalOn, type RestSignal } from './restSignal'
+import { canVibrate, isSignalOn, playSignal, prepareSound, restTone, setRestTone, setSignalOn, type RestSignal, type RestTone } from './restSignal'
 import './join.css'
 
 // Sound, vibration, both or neither when a rest is over. Each tap is saved at once, so there is nothing to confirm
@@ -8,6 +8,7 @@ function RestSignalDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const [on, setOn] = useState({ sound: isSignalOn("sound"), vibration: isSignalOn("vibration") })
+  const [tone, setTone] = useState(restTone)
   const vibrates = canVibrate()
 
   useEffect(() => {
@@ -18,9 +19,19 @@ function RestSignalDialog({ onClose }: { onClose: () => void }) {
     setSignalOn(signal, value)
     setOn((current) => ({ ...current, [signal]: value }))
     if (!value) return
-    // Played right away, so it is clear what was chosen and that it works on this phone
+    playNow(signal)
+  }
+
+  // Played right away, so it is clear what was chosen and that it works on this phone
+  function playNow(signal: RestSignal) {
     if (signal === "sound") prepareSound()
     setTimeout(() => playSignal(signal), 100)
+  }
+
+  function chooseTone(value: RestTone) {
+    setRestTone(value)
+    setTone(value)
+    playNow("sound")
   }
 
   return (
@@ -38,6 +49,22 @@ function RestSignalDialog({ onClose }: { onClose: () => void }) {
             <input type="checkbox" checked={on.sound} onChange={(event) => choose("sound", event.target.checked)} />
             {t("restSound")}
           </label>
+          {on.sound && (
+            <div className="role-choice" role="radiogroup" aria-label={t("restTone")}>
+              {(["beep", "buzz"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={tone === value}
+                  className={tone === value ? "role-option active" : "role-option"}
+                  onClick={() => chooseTone(value)}
+                >
+                  {t(value === "beep" ? "restBeep" : "restBuzz")}
+                </button>
+              ))}
+            </div>
+          )}
           {vibrates && (
             <label className="check-row">
               <input type="checkbox" checked={on.vibration} onChange={(event) => choose("vibration", event.target.checked)} />

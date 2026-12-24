@@ -40,6 +40,9 @@ export function useRest() {
     if (endsAt === null || endsAt <= Date.now()) return
     const left = endsAt - Date.now()
     const release = keepScreenOn()
+    // A reload or a trip to another app leaves no sound ready, so the next tap anywhere prepares it.
+    // pointerup, because a browser doesn't count a finger that only touched down
+    window.addEventListener('pointerup', prepareSound, true)
     const signal = setTimeout(() => {
       if (Date.now() - endsAt > TOO_LATE_MS) return
       playSignal("sound")
@@ -47,6 +50,7 @@ export function useRest() {
     }, left)
     const dim = setTimeout(release, left + SCREEN_ON_AFTER_MS)
     return () => {
+      window.removeEventListener('pointerup', prepareSound, true)
       clearTimeout(signal)
       clearTimeout(dim)
       release()

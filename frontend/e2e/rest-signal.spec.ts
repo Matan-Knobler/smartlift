@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // What the phone was asked to do. A test browser has no motor, no speaker and no screen to keep on
-type Asked = { vibrations: number; tones: number; locks: number; released: number }
+type Asked = { vibrations: number; tones: number; buzzes: number; loudest: number; locks: number; released: number }
 
 // A phone with a vibration motor, or an iPhone, which has none
 async function openPhone(page: Page, vibrates: boolean) {
   await page.addInitScript((vibrates) => {
-    const asked: Asked = { vibrations: 0, tones: 0, locks: 0, released: 0 }
+    const asked: Asked = { vibrations: 0, tones: 0, buzzes: 0, loudest: 0, locks: 0, released: 0 }
     Object.assign(window, { asked })
     const real = window.matchMedia.bind(window)
     window.matchMedia = (query) => (query === '(pointer: coarse)' ? { ...real(query), matches: true } : real(query))
@@ -20,6 +20,12 @@ async function openPhone(page: Page, vibrates: boolean) {
     Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { type: 'auto' } })
     const start = OscillatorNode.prototype.start
     OscillatorNode.prototype.start = function (when) { asked.tones++; start.call(this, when) }
+    const play = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (when) {
+      asked.buzzes++
+      asked.loudest = this.buffer!.getChannelData(0).reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)
+      play.call(this, when)
+    }
   }, vibrates)
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`signal${Date.now()}@example.com`)
@@ -62,7 +68,7 @@ test('sound instead of vibration, and the choice survives a reload', async ({ pa
   test.slow()
   await openPhone(page, true)
   await openChoice(page)
-  await page.getByLabel('צליל').check()
+  await page.getByRole('checkbox', { name: 'צליל' }).check()
   await page.getByLabel('רטט').uncheck()
   // Turning it on plays it once
   await expect.poll(async () => (await asked(page)).tones).toBe(2)
@@ -72,14 +78,43 @@ test('sound instead of vibration, and the choice survives a reload', async ({ pa
   expect((await asked(page)).vibrations).toBe(0)
   expect(await page.evaluate(() => (navigator as unknown as { audioSession: { type: string } }).audioSession.type)).toBe('ambient')
   await openChoice(page)
-  await expect(page.getByLabel('צליל')).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'צליל' })).toBeChecked()
   await expect(page.getByLabel('רטט')).not.toBeChecked()
+})
+
+test('the buzz can be chosen instead of the beep', async ({ page }) => {
+  test.slow()
+  await openPhone(page, false)
+  await openChoice(page)
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await page.getByRole('checkbox', { name: 'צליל' }).check()
+  await expect.poll(async () => (await asked(page)).tones).toBe(2)
+  await page.getByRole('radio', { name: 'זמזום' }).click()
+  await expect.poll(async () => (await asked(page)).buzzes).toBe(1)
+  expect((await asked(page)).loudest).toBeCloseTo(0.8, 2)
+  await page.reload()
+  await restAlmostOver(page)
+  await expect.poll(async () => (await asked(page)).buzzes, { timeout: 20000 }).toBe(1)
+  expect((await asked(page)).tones).toBe(0)
+})
+
+test('after a reload in the middle of a rest, one tap brings the sound back', async ({ page }) => {
+  await openPhone(page, true)
+  await page.locator('.workout-start').click()
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    localStorage.setItem('restSound', '1')
+    localStorage.setItem('restEndsAt', String(Date.now() + 8000))
+  })
+  await page.reload()
+  await page.locator('.bottom-nav a[href="/history"]').click()
+  await expect.poll(async () => (await asked(page)).tones, { timeout: 12000 }).toBe(2)
 })
 
 test('an iPhone is not offered a vibration it does not have', async ({ page }) => {
   await openPhone(page, false)
   await openChoice(page)
-  await expect(page.getByLabel('צליל')).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'צליל' })).toBeVisible()
   await expect(page.getByLabel('רטט')).toHaveCount(0)
 })
 

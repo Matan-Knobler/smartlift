@@ -21,19 +21,40 @@ export function canVibrate() {
   return "vibrate" in navigator && window.matchMedia("(pointer: coarse)").matches
 }
 
-let audio: AudioContext | null = null
+// Which sound: two beeps, or a buzz like a phone that vibrates, for a phone that can't
+export type RestTone = "beep" | "buzz"
+const TONE_KEY = "restTone"
 
-// A browser plays sound only after a tap, so this is called from the tap that starts the rest,
-// long before the sound itself
+export function restTone(): RestTone {
+  return readStored(TONE_KEY) === "buzz" ? "buzz" : "beep"
+}
+
+export function setRestTone(tone: RestTone) {
+  writeStored(TONE_KEY, tone)
+}
+
+let audio: AudioContext | null = null
+// The page was hidden since the context was made. An iPhone can leave such a context "running" but silent
+let stale = false
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") stale = true
+})
+
+// A browser plays sound only after a tap, so this is called from taps: the one that starts the rest
+// and any other while it runs
 export function prepareSound() {
   if (!isSignalOn("sound")) return
   try {
     // iPhones: play over the music instead of stopping it. Other browsers don't have this
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
     if (session) session.type = "ambient"
-    // A new one on every tap: after a call or another app, an iPhone can leave the old one "running" but silent
-    audio?.close().catch(() => {})
-    audio = new AudioContext()
+    // A new one only when the old one can't be trusted: a browser allows just a few at a time.
+    // "interrupted" is an iPhone's word for a context that a call took over
+    if (audio === null || stale || audio.state === "closed" || (audio.state as string) === "interrupted") {
+      audio?.close().catch(() => {})
+      audio = new AudioContext()
+      stale = false
+    }
     audio.resume().catch(() => {})
   } catch {
     // No sound on this browser. The green bar still shows
@@ -41,28 +62,55 @@ export function prepareSound() {
 }
 
 // Two short beeps, made here, so there is no file to download
-function beep() {
-  if (audio === null || audio.state !== "running") return
+function beep(context: AudioContext) {
   for (const [after, pitch] of [[0, 880], [0.22, 1175]]) {
-    const start = audio.currentTime + after
-    const tone = audio.createOscillator()
-    const volume = audio.createGain()
+    const start = context.currentTime + after
+    const tone = context.createOscillator()
+    const volume = context.createGain()
     tone.frequency.value = pitch
     // Fades in and out, because a tone that starts or stops at once clicks
     volume.gain.setValueAtTime(0.0001, start)
     volume.gain.exponentialRampToValueAtTime(0.5, start + 0.02)
     volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.18)
-    tone.connect(volume).connect(audio.destination)
+    tone.connect(volume).connect(context.destination)
     tone.start(start)
     tone.stop(start + 0.2)
   }
 }
 
+// Two buzzes, computed sample by sample: a rough low tone, smoothed a little and shaken like a motor
+function buzz(context: AudioContext) {
+  const rate = context.sampleRate
+  const sound = context.createBuffer(1, Math.ceil(rate * 0.5), rate)
+  const samples = sound.getChannelData(0)
+  const smoothing = 1 - Math.exp((-2 * Math.PI * 1400) / rate)
+  const length = 0.2
+  for (const start of [0, 0.3]) {
+    let smooth = 0
+    for (let i = 0; i < Math.floor(length * rate); i++) {
+      const time = i / rate
+      const saw = 2 * ((time * 175) % 1) - 1
+      smooth += smoothing * (saw - smooth)
+      const fade = Math.min(1, time / 0.015, (length - time) / 0.03)
+      const shake = 0.7 + 0.3 * Math.sin(2 * Math.PI * 30 * time)
+      samples[Math.floor(start * rate) + i] = smooth * fade * shake
+    }
+  }
+  // As loud as a sound can be without distorting, with a little to spare
+  const peak = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)
+  samples.forEach((sample, i) => { samples[i] = (sample / peak) * 0.8 })
+  const player = context.createBufferSource()
+  player.buffer = sound
+  player.connect(context.destination)
+  player.start()
+}
+
 // Plays one signal, if it is on. Also lets someone who just turned it on hear or feel it
 export function playSignal(signal: RestSignal) {
   if (!isSignalOn(signal)) return
-  if (signal === "sound") beep()
-  else if (canVibrate()) navigator.vibrate([200, 100, 200])
+  if (signal === "sound") {
+    if (audio?.state === "running") (restTone() === "buzz" ? buzz : beep)(audio)
+  } else if (canVibrate()) navigator.vibrate([200, 100, 200])
 }
 
 // Keeps the screen on until the returned function is called. The browser lets go of it whenever the page is hidden,
