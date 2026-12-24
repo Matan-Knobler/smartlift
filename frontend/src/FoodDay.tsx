@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import BackLink from './BackLink'
+import FoodAmount from './FoodAmount'
+import FoodImage from './FoodImage'
+import FoodPicker from './FoodPicker'
+import { eaten, firstPortion, ownFood, total, unitsOf } from './portions'
+import { problemKey } from './problem'
+import ProductForm from './ProductForm'
+import { calendarDaysAgo, dayFromKey, dayKey } from './time'
+import type { Food, FoodEntry, FoodPortion, NutritionTargets, UserFood } from './types'
+import { useBackStep } from './useBackStep'
+import type { FoodLog } from './useFoodLog'
+import './food.css'
+
+type FoodDayProps = {
+  request: (path: string, options?: RequestInit) => Promise<Response>
+  log: FoodLog
+  backTo: string
+}
+
+// The same as the server (food.py)
+const DAYS_BACK = 7
+
+function moveDay(key: string, by: number) {
+  const day = dayFromKey(key)!
+  day.setDate(day.getDate() + by)
+  return dayKey(day)
+}
+
+// What was eaten on one day, next to the daily target
+function FoodDay({ request, log, backTo }: FoodDayProps) {
+  const { t, i18n } = useTranslation()
+  // null is today, whatever the date is by now
+  const [chosenDay, setChosenDay] = useState<string | null>(null)
+  const [today, setToday] = useState(() => dayKey(new Date()))
+  const [targets, setTargets] = useState<NutritionTargets | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+  const [foods, setFoods] = useState<Food[] | null>(null)
+  const [foodsFailed, setFoodsFailed] = useState(false)
+  const [recent, setRecent] = useState<FoodEntry[]>([])
+  const [picking, setPicking] = useState(false)
+  // The food whose amount is being chosen, or the entry that is being changed
+  const [choosing, setChoosing] = useState<FoodPortion | FoodEntry | null>(null)
+
+  // The product being typed in, or the one being fixed
+  const [form, setForm] = useState<{ product: Food | null; name: string } | null>(null)
+
+  const day = chosenDay ?? today
+  const { load } = log
+
+  // A phone keeps the page open overnight, and then "today" has to move on
+  useEffect(() => {
+    const refresh = () => setToday(dayKey(new Date()))
+    document.addEventListener("visibilitychange", refresh)
+    return () => document.removeEventListener("visibilitychange", refresh)
+  }, [])
+
+  const loadDay = useCallback(() => (
+    load(day).then(() => setFailed(null)).catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
+  ), [load, day])
+  const loadTargets = useCallback(() => (
+    request("/nutrition/targets").then((response) => response.json()).then(setTargets)
+      .catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
+  ), [request])
+  const loadFoods = useCallback(() => (
+    Promise.all(["/foods/mine", "/foods"].map((path) => request(path).then((response) => response.json())))
+      .then(([own, list]) => { setFoods([...own.map(ownFood), ...list]); setFoodsFailed(false) })
+      .catch(() => setFoodsFailed(true))
+  ), [request])
+  // Only a shortcut, so without it the search still works
+  const loadRecent = useCallback(() => {
+    request("/food-log/recent").then((response) => response.json()).then(setRecent).catch(() => {})
+  }, [request])
+
+  useEffect(() => { loadDay() }, [loadDay])
+  useEffect(() => {
+    // Read before "add" is tapped, so the list is already there
+    loadTargets()
+    loadFoods()
+    loadRecent()
+  }, [loadTargets, loadFoods, loadRecent])
+
+  useBackStep(Number(picking) + Number(choosing !== null), () => {
+    if (choosing !== null) setChoosing(null)
+    else setPicking(false)
+  })
+
+  const entries = log.days[day]
+  if (targets === null || entries === undefined) {
+    return (
+      <section className="food-day">
+        <BackLink to={backTo} />
+        {failed === null ? <p className="status">{t("loading")}</p> : (
+          <>
+            <p role="alert" className="error">{t(failed)}</p>
+            <button className="primary-button" onClick={() => { setFailed(null); loadDay(); if (targets === null) loadTargets() }}>{t("retry")}</button>
+          </>
+        )}
+      </section>
+    )
+  }
+
+  // A saved entry can arrive with the day before its own answer does, and then it is here twice
+  const saved = new Set(entries.map((entry) => entry.client_id))
+  const unsent = log.unsent.filter((food) => food.day === day && !saved.has(food.client_id))
+  const elsewhere = log.unsent.find((food) => food.day !== day && food.state === "failed")
+  // What failed isn't counted until it is saved
+  const counted = [...entries, ...unsent.filter((food) => food.state === "saving")]
+
+  const showKcal = targets.reason !== "minor"
+  const canChange = calendarDaysAgo(dayFromKey(day)!.toISOString(), dayFromKey(today)!.getTime()) <= DAYS_BACK
+  const number = (value: number) => Math.round(value).toLocaleString(i18n.language)
+
+  function nameOf(portion: FoodPortion) {
+    const food = foodOf(portion)
+    return food && !i18n.language.startsWith("he") ? food.name_en : portion.name
+  }
+
+  function foodOf(portion: FoodPortion) {
+    return foods?.find((food) => (portion.user_food_id === null ? food.key === portion.food_key : food.own_id === portion.user_food_id))
+  }
+
+  function productSaved(saved: UserFood) {
+    const food = ownFood(saved)
+    setForm(null)
+    if (form?.product) return productChanged(food)
+    // Without the list there is nothing to put it in, and it will come with the list
+    setFoods((current) => current && [food, ...current])
+    setChoosing(firstPortion(food))
+  }
+
+  // Fixed, or deleted when there is no new version
+  function productChanged(next?: Food) {
+    const old = form?.product
+    setForm(null)
+    setChoosing(null)
+    setFoods((current) => current && current.flatMap((food) => (food.own_id !== old?.own_id ? [food] : next ? [next] : [])))
+    loadRecent()
+    log.reload(day).catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
+  }
+
+  function amountText({ amount, unit }: FoodPortion) {
+    return t(`foodAmount_${unit}`, { count: amount, amount: amount.toLocaleString(i18n.language) })
+  }
+
+  function dayName(key: string) {
+    if (key === today) return t("today")
+    if (key === moveDay(today, -1)) return t("foodYesterday")
+    return dayFromKey(key)!.toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long" })
+  }
+
+  function moveTo(key: string) {
+    setChosenDay(key >= today ? null : key)
+  }
+
+  // The last amount, with the values the food has now, because these are what the server will save
+  function again(entry: FoodEntry): FoodPortion {
+    const food = foodOf(entry)
+    if (food === undefined) return entry
+    const unit = unitsOf(firstPortion(food), food).find((item) => item.unit === entry.unit)
+    return unit ? { ...firstPortion(food), amount: entry.amount, unit: unit.unit, unit_grams: unit.grams } : firstPortion(food)
+  }
+
+  // How much of the target was eaten. Going over it just fills the bar: it is not a mistake to scold about
+  function bar(value: number, target: number | null) {
+    return target !== null && (
+      <span className="food-bar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, value / target)})` }} /></span>
+    )
+  }
+
+  const kcal = total(counted, "kcal")
+  const protein = total(counted, "protein_g")
+  const carbs = total(counted, "carbs_g")
+  const side = (portion: FoodPortion) => (
+    showKcal ? number(eaten(portion, "kcal")) : t("foodGrams", { value: number(eaten(portion, "protein_g")) })
+  )
+
+  return (
+    <section className="food-day">
+      <BackLink to={backTo} />
+      <header className="food-days">
+        <button className="food-arrow" aria-label={t("foodDayBefore")} onClick={() => moveTo(moveDay(day, -1))}>
+          <svg aria-hidden="true" className="back-arrow" width="22" height="22" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+        <h2>{dayName(day)}</h2>
+        <button className="food-arrow" aria-label={t("foodDayAfter")} disabled={day === today} onClick={() => moveTo(moveDay(day, 1))}>
+          <svg aria-hidden="true" className="back-arrow" width="22" height="22" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
+        </button>
+      </header>
+
+      <div className="food-card food-summary">
+        {showKcal && (
+          <div>
+            <p><b className="food-big">{number(kcal)}</b> {targets.kcal === null ? t("foodKcalOnly") : t("foodKcalOf", { target: number(targets.kcal) })}</p>
+            {bar(kcal, targets.kcal)}
+          </div>
+        )}
+        <div className="food-pair">
+          <div>
+            <p><b>{number(protein)}</b> {targets.protein_g === null ? t("foodProteinOnly") : t("foodProteinOf", { target: number(targets.protein_g) })}</p>
+            {bar(protein, targets.protein_g)}
+          </div>
+          {showKcal && (
+            <div>
+              <p><b>{number(carbs)}</b> {targets.carbs_g === null ? t("foodCarbsOnly") : t("foodCarbsOf", { target: number(targets.carbs_g) })}</p>
+              {bar(carbs, targets.carbs_g)}
+            </div>
+          )}
+        </div>
+        <Link className="food-target" to="/nutrition/target">{t(targets.needs.length > 0 ? "foodSetTarget" : "foodHowTarget")}</Link>
+      </div>
+
+      {failed !== null && <p role="alert" className="error">{t(failed)}</p>}
+      {elsewhere && (
+        <button className="food-elsewhere" onClick={() => moveTo(elsewhere.day)}>{t("foodNotSavedOn", { day: dayName(elsewhere.day) })}</button>
+      )}
+
+      {entries.length + unsent.length === 0 ? <p className="status">{t("foodEmpty")}</p> : (
+        <ul className="food-card food-list">
+          {entries.map((entry) => (
+            <li key={entry.client_id ?? entry.id}>
+              <button className="food-row" disabled={!canChange} onClick={() => setChoosing(entry)}>
+                <FoodImage foodKey={entry.food_key} />
+                <span className="food-text"><b>{nameOf(entry)}</b><small>{amountText(entry)}</small></span>
+                <span className="food-side">{side(entry)}</span>
+              </button>
+            </li>
+          ))}
+          {unsent.map((food) => (
+            <li key={food.client_id} className="food-row">
+              <FoodImage foodKey={food.food_key} />
+              <span className="food-text">
+                <b>{nameOf(food)}</b>
+                {food.state === "saving"
+                  ? <small>{amountText(food)} · {t("foodSaving")}</small>
+                  : <small role="alert" className="food-failed">{t("foodNotSaved")}</small>}
+              </span>
+              {food.state === "saving" ? <span className="food-side">{side(food)}</span> : (
+                <>
+                  <button className="food-small" onClick={() => log.discard(food)}>{t("foodRemove")}</button>
+                  <button className="food-small food-again" onClick={() => log.retry(food)}>{t("retry")}</button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {canChange
+        ? <button className="primary-button food-add" onClick={() => { setPicking(true); loadRecent(); if (foods === null) loadFoods() }}>+ {t("foodAdd")}</button>
+        : <p className="status">{t("foodTooOld")}</p>}
+
+      {picking && (
+        <FoodPicker foods={foods} failed={foodsFailed} onRetry={loadFoods} recent={recent.map(again)} covered={choosing !== null || form !== null}
+          nameOf={nameOf} amountText={amountText} showKcal={showKcal}
+          onAdd={(portion) => log.add(portion, day)} onChoose={setChoosing}
+          onNewProduct={(name) => setForm({ product: null, name })} onClose={() => setPicking(false)} />
+      )}
+      {choosing !== null && (
+        <FoodAmount portion={choosing} food={foodOf(choosing)} name={nameOf(choosing)} showKcal={showKcal}
+          isNew={!("id" in choosing)} onClose={() => setChoosing(null)}
+          onSave={async (portion) => {
+            if ("id" in choosing) {
+              await log.change(choosing, portion.amount, portion.unit)
+            } else {
+              log.add(portion, day)
+              // Back on the day, where the new line shows
+              setPicking(false)
+            }
+          }}
+          onDelete={"id" in choosing ? () => log.remove(choosing) : undefined}
+          onFix={foodOf(choosing)?.own_id === undefined ? undefined : () => setForm({ product: foodOf(choosing)!, name: "" })} />
+      )}
+      {form !== null && (
+        <ProductForm request={request} product={form.product} startName={form.name} showKcal={showKcal}
+          onSaved={productSaved} onDeleted={() => productChanged()} onClose={() => setForm(null)} />
+      )}
+    </section>
+  )
+}
+
+export default FoodDay

@@ -6,9 +6,8 @@ import type { NutritionTargets } from './types'
 import './profile.css'
 import './nutrition.css'
 
-type NutritionProps = {
+type NutritionTargetProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
-  backTo: string
 }
 
 type Profile = Record<string, string | number | null>
@@ -22,7 +21,7 @@ const LIMITS = {
 }
 
 // How much to eat in a day. The server works the numbers out from the profile, so every change here is saved there
-function Nutrition({ request, backTo }: NutritionProps) {
+function NutritionTarget({ request }: NutritionTargetProps) {
   const { t, i18n } = useTranslation()
   // null until both answers arrive
   const [loaded, setLoaded] = useState<{ targets: NutritionTargets; profile: Profile } | null>(null)
@@ -44,7 +43,7 @@ function Nutrition({ request, backTo }: NutritionProps) {
   if (loadFailed) {
     return (
       <section className="profile-form">
-        <BackLink to={backTo} />
+        <BackLink to="/nutrition" label={t("foodBackToDay")} />
         <p role="alert" className="error">{t("nutritionLoadError")}</p>
         <button className="primary-button" onClick={() => { setLoadFailed(false); load().catch(() => setLoadFailed(true)) }}>{t("retry")}</button>
       </section>
@@ -79,8 +78,8 @@ function Nutrition({ request, backTo }: NutritionProps) {
 
   return (
     <section className="profile-form">
-      <BackLink to={backTo} />
-      <h2>{t("nutritionTitle")}</h2>
+      <BackLink to="/nutrition" label={t("foodBackToDay")} />
+      <h2>{t("nutritionTargetTitle")}</h2>
       {targets.needs.length > 0 ? (
         <form className="profile-card" onSubmit={handleMissing}>
           <p className="nutrition-needs">{t("nutritionNeeds")}</p>
@@ -104,6 +103,9 @@ function Nutrition({ request, backTo }: NutritionProps) {
               <p className="nutrition-number"><b>{number(targets.kcal)}</b> {t("nutritionKcal")}</p>
             )}
             <p className="nutrition-number"><b>{number(targets.protein_g!)}</b> {t("nutritionProtein")}</p>
+            {targets.carbs_g !== null && (
+              <p className="nutrition-number"><b>{number(targets.carbs_g)}</b> {t("nutritionCarbs")}</p>
+            )}
             {targets.burned_kcal !== null && targets.reason !== "lowest" && (
               <p>{t(`nutritionWhy_${targets.goal}`, { kcal: number(targets.burned_kcal) })}</p>
             )}
@@ -133,4 +135,4 @@ function Nutrition({ request, backTo }: NutritionProps) {
   )
 }
 
-export default Nutrition
+export default NutritionTarget

@@ -8,11 +8,15 @@ for (const page of [
     const failed: string[] = []
     tab.on('pageerror', (error) => failed.push(error.message))
     await tab.goto(page.path)
+    // The first thing to see is the workout, and not what hurts
+    await expect(tab.locator('h1')).toBeInViewport()
+    await expect(tab.locator('#add-set')).toBeInViewport()
+    await expect(tab.locator('.areas')).not.toBeInViewport()
     // Three of the four exercises load the shoulder, which is the example the page opens with
     await expect(tab.locator('.plan small')).toHaveCount(3)
 
     await tab.locator('[data-area=lower_back]').click()
-    await expect(tab.locator('h1 span')).toHaveText(page.back)
+    await expect(tab.locator('.swap h2 span')).toHaveText(page.back)
     await expect(tab.locator('.plan li').first()).toContainText(page.instead)
     await expect(tab.locator('.areas [aria-pressed=true]')).toHaveCount(1)
     await tab.locator('[data-area=none]').click()
@@ -29,9 +33,9 @@ for (const page of [
   })
 }
 
-test('the sets and the plates are all there once they are scrolled to', async ({ page }) => {
+test('the sets are there from the start, and the plates once they are scrolled to', async ({ page }) => {
   await page.goto('/welcome/')
-  await expect(page.locator('.wait')).toHaveCount(2)
+  await expect(page.locator('.wait')).toHaveCount(1)
   for (const part of ['.log', '.week']) {
     await page.locator(part).evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await expect(page.locator(`${part} li`).last()).toHaveCSS('opacity', '1')

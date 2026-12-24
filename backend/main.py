@@ -16,6 +16,7 @@ import alternatives
 import coaching
 import exercises
 import feel
+import food
 import goals
 import injuries
 import notes
@@ -107,6 +108,7 @@ app.include_router(templates.router)
 app.include_router(notes.router)
 app.include_router(profiles.router)
 app.include_router(nutrition.router)
+app.include_router(food.router)
 app.include_router(goals.router)
 app.include_router(account.router)
 

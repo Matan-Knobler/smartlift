@@ -26,6 +26,13 @@ def test_a_man_of_25(goal, kcal, protein_g):
     assert (answer.kcal, answer.protein_g, answer.burned_kcal, answer.goal, answer.reason) == (kcal, protein_g, 3000, goal, None)
 
 
+# By hand: a quarter of the calories is fat, and the rest after the protein is carbs, 4 kcal per gram.
+# (3000 * 0.75 - 130 * 4) / 4 = 432, (2550 * 0.75 - 160 * 4) / 4 = 318, (3300 * 0.75 - 130 * 4) / 4 = 489
+@pytest.mark.parametrize("goal, carbs_g", [("maintain", 430), ("cut", 320), ("bulk", 490)])
+def test_carbs_are_what_is_left(goal, carbs_g):
+    assert targets(goal=goal).carbs_g == carbs_g
+
+
 # By hand, from table S-1, before rounding
 @pytest.mark.parametrize("person, weight_kg, burned", [
     (MAN, 80, {"inactive": 2780.32, "low_active": 2999.92, "active": 3180.47, "very_active": 3549.97}),
@@ -55,6 +62,7 @@ def test_what_was_left_empty_is_guessed_and_said():
 def test_under_18_there_is_protein_and_no_calories(birth_year, minor):
     answer = targets(birth_year=birth_year, goal="cut")
     assert (answer.kcal is None, answer.burned_kcal is None, answer.reason == "minor") == (minor, minor, minor)
+    assert (answer.carbs_g is None) == minor
     # And not the higher protein of a cut
     assert answer.protein_g == (120 if minor else 160)
 
@@ -97,7 +105,7 @@ FULL = {"birth_year": 1996, "height_cm": 180, "weight_kg": 80.0, "sex": "male", 
 
 def test_what_is_missing_is_asked_for(client):
     log_in(client)
-    nothing = {"goal": None, "reason": None, "kcal": None, "burned_kcal": None, "protein_g": None, "guessed": []}
+    nothing = {"goal": None, "reason": None, "kcal": None, "burned_kcal": None, "protein_g": None, "carbs_g": None, "guessed": []}
     assert client.get("/nutrition/targets").json() == {"needs": ["birth_year", "height_cm", "weight_kg"], **nothing}
     client.put("/profile", json={"height_cm": 180, "weight_kg": 80.0})
     assert client.get("/nutrition/targets").json() == {"needs": ["birth_year"], **nothing}

@@ -19,6 +19,8 @@ NOTES_PER_DAY = 200
 SETS_PER_DAY = 500
 INJURIES_PER_DAY = 50
 LINK_REQUESTS_PER_DAY = 20
+FOOD_ENTRIES_PER_DAY = 200
+USER_FOODS_PER_DAY = 50
 
 
 def count_since(session: Session, model, saved_at, ago: timedelta, *conditions) -> int:

@@ -7,7 +7,7 @@
 <meta name="description" content="A free workout log in the browser. Logs a set in two taps, and swaps exercises around what hurts.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SmartLift: your workout log for the gym">
-<meta property="og:description" content="Something hurts? Mark it, and the plan suggests another exercise. Free, in Hebrew and English.">
+<meta property="og:description" content="Logs every set in two taps, and offers another exercise when something hurts. Free, in Hebrew and English.">
 <meta property="og:image" content="https://smartlift-vt9d.onrender.com/welcome/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -28,60 +28,15 @@
 </header>
 
 <main id="top">
-  <section class="hero">
-    <h1><span aria-live="polite">Sore <em>shoulder</em>?</span> You can still train.</h1>
-    <div class="hero__body">
-      <div class="hero__text">
-        <p class="lead">SmartLift is a free workout log for the gym. Mark what hurts, and instead of an exercise that loads it you are offered another one.</p>
-        <a class="cta" href="/?auth=signup">Sign up free</a>
-        <p class="fine">Nothing to download, no credit card.</p>
-      </div>
-      <div>
-        <div class="areas" role="group" aria-label="What hurts today?">
-          <b>What hurts today?</b>
-          <button type="button" data-area="shoulder" aria-pressed="true">Shoulder</button>
-          <button type="button" data-area="lower_back" aria-pressed="false">Lower back</button>
-          <button type="button" data-area="knee" aria-pressed="false">Knee</button>
-          <button type="button" data-area="elbow" aria-pressed="false">Elbow</button>
-          <button type="button" data-area="none" aria-pressed="false">Nothing</button>
-        </div>
-        <ol class="plan">
-        <li class="fresh" style="--turn: 0">
-          <span class="shot"><img src="/assets/photos-1/small/Leg_Press/0.webp" alt=""><img src="/assets/photos-1/small/Leg_Press/1.webp" alt=""></span>
-          <strong>Leg Press</strong>
-          <small>Instead of Barbell Squat</small>
-          <span class="count" dir="ltr">4 × 6</span>
-        </li>
-        <li class="fresh" style="--turn: 1">
-          <span class="shot"><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/0.webp" alt=""><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/1.webp" alt=""></span>
-          <strong>Dumbbell Bench Press</strong>
-          <small>Instead of Bench Press, with care</small>
-          <span class="count" dir="ltr">4 × 8</span>
-        </li>
-        <li class="fresh" style="--turn: 2">
-          <span class="shot"><img src="/assets/photos-1/small/Seated_Cable_Rows/0.webp" alt=""><img src="/assets/photos-1/small/Seated_Cable_Rows/1.webp" alt=""></span>
-          <strong>Seated Cable Row</strong>
-          <small>Instead of Barbell Row, with care</small>
-          <span class="count" dir="ltr">3 × 10</span>
-        </li>
-        <li style="--turn: 0">
-          <span class="shot"><img src="/assets/photos-1/small/Romanian_Deadlift/0.webp" alt=""><img src="/assets/photos-1/small/Romanian_Deadlift/1.webp" alt=""></span>
-          <strong>Romanian Deadlift</strong>
-          <span class="count" dir="ltr">3 × 8</span>
-        </li>
-        </ol>
-        <p class="fine">Real swaps from the app, and you choose. Not medical advice: if the pain goes on, see a doctor.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="try" id="workout">
-    <div>
-      <h2>Now log a set.</h2>
-      <p class="lead">The weight and reps of the last set are already there. The rest timer starts by itself, and a record is marked the moment it happens.</p>
+  <section class="hero" id="workout">
+    <div class="hero__text">
+      <h1>Log every set in two taps.</h1>
+      <p class="lead">SmartLift is a free workout log for the gym. The weight from your last set is already there, the rest timer starts by itself, and a record is marked the moment it happens.</p>
+      <a class="cta" href="/?auth=signup">Sign up free</a>
+      <p class="fine">Nothing to download, no credit card.</p>
     </div>
     <div class="log">
-      <h3>Romanian Deadlift</h3>
+      <h3><span class="shot"><img src="/assets/photos-1/small/Romanian_Deadlift/0.webp" alt=""><img src="/assets/photos-1/small/Romanian_Deadlift/1.webp" alt=""></span>Romanian Deadlift</h3>
       <dl>
         <div><dt>Volume</dt><dd><span data-show="volume">1,780</span> <small>kg</small></dd></div>
         <div><dt>Sets</dt><dd data-show="count">3</dd></div>
@@ -105,6 +60,49 @@
         <li><span>2</span><span>8 reps</span><b>80 kg</b></li>
         <li><span>3</span><span>6 reps</span><b>90 kg</b></li>
       </ol>
+    </div>
+  </section>
+
+  <section class="swap" id="swap">
+    <div>
+      <h2><span aria-live="polite">Sore <em>shoulder</em>?</span> You can still train.</h2>
+      <p class="lead">Mark what hurts, and instead of an exercise that loads it you are offered another one.</p>
+    </div>
+    <div>
+      <div class="areas" role="group" aria-label="What hurts today?">
+        <b>What hurts today?</b>
+        <button type="button" data-area="shoulder" aria-pressed="true">Shoulder</button>
+        <button type="button" data-area="lower_back" aria-pressed="false">Lower back</button>
+        <button type="button" data-area="knee" aria-pressed="false">Knee</button>
+        <button type="button" data-area="elbow" aria-pressed="false">Elbow</button>
+        <button type="button" data-area="none" aria-pressed="false">Nothing</button>
+      </div>
+      <ol class="plan">
+      <li class="fresh" style="--turn: 0">
+        <span class="shot"><img src="/assets/photos-1/small/Leg_Press/0.webp" alt=""><img src="/assets/photos-1/small/Leg_Press/1.webp" alt=""></span>
+        <strong>Leg Press</strong>
+        <small>Instead of Barbell Squat</small>
+        <span class="count" dir="ltr">4 × 6</span>
+      </li>
+      <li class="fresh" style="--turn: 1">
+        <span class="shot"><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/0.webp" alt=""><img src="/assets/photos-1/small/Dumbbell_Bench_Press_with_Neutral_Grip/1.webp" alt=""></span>
+        <strong>Dumbbell Bench Press</strong>
+        <small>Instead of Bench Press, with care</small>
+        <span class="count" dir="ltr">4 × 8</span>
+      </li>
+      <li class="fresh" style="--turn: 2">
+        <span class="shot"><img src="/assets/photos-1/small/Seated_Cable_Rows/0.webp" alt=""><img src="/assets/photos-1/small/Seated_Cable_Rows/1.webp" alt=""></span>
+        <strong>Seated Cable Row</strong>
+        <small>Instead of Barbell Row, with care</small>
+        <span class="count" dir="ltr">3 × 10</span>
+      </li>
+      <li style="--turn: 0">
+        <span class="shot"><img src="/assets/photos-1/small/Romanian_Deadlift/0.webp" alt=""><img src="/assets/photos-1/small/Romanian_Deadlift/1.webp" alt=""></span>
+        <strong>Romanian Deadlift</strong>
+        <span class="count" dir="ltr">3 × 8</span>
+      </li>
+      </ol>
+      <p class="fine">Real swaps from the app, and you choose. Not medical advice: if the pain goes on, see a doctor.</p>
     </div>
   </section>
 

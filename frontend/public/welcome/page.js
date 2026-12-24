@@ -3,10 +3,10 @@
 
 const data = JSON.parse(document.getElementById('page-data').textContent)
 
-// 1. What hurts: the headline and the plan change around it.
+// 1. What hurts: the question and the plan change around it.
 // The swaps are ones the app itself offers for these exercises, and it says the same about the ones to do with care
 const plan = document.querySelector('.plan')
-const question = document.querySelector('h1 span')
+const question = document.querySelector('.swap h2 span')
 const areaButtons = document.querySelectorAll('.areas button')
 
 function planRow(planned, swap, turn) {
