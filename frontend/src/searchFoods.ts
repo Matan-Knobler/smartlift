@@ -1,8 +1,8 @@
 import type { Food } from './types'
 
-// Capitals, quote marks (קוטג' and קוטג׳ and קוטג), commas and double spaces don't matter
+// Capitals, quote marks (קוטג' and קוטג׳ and קוטג), commas and double spaces don't matter, and לחמניה is also לחמנייה
 function wordsOf(text: string) {
-  return text.toLowerCase().replace(/['"’׳״`]/g, "").replace(/[-,()]/g, " ").split(/\s+/).filter((word) => word !== "")
+  return text.toLowerCase().replace(/['"’׳״`]/g, "").replace(/ייה/g, "יה").replace(/[-,()]/g, " ").split(/\s+/).filter((word) => word !== "")
 }
 
 // The start of a word, also after one joined letter: שמן finds בשמן, but תה doesn't find פיתה
@@ -48,8 +48,11 @@ function rank(words: string[], forms: string[]) {
   // An egg without oil is the last thing to show for "oil"
   const without = words.findIndex((word) => word === "בלי" || word === "ללא")
   const name = without === -1 ? words : words.slice(0, without)
-  if (forms.includes(name[0])) return 0
-  if (forms.some((form) => name.includes(form))) return 1
+  // One of many is a bit lower, because it can be another word: פירות (fruit) is not פירה (mash)
+  if (forms.includes(name[0])) return typed.endsWith("ות") && name[0].endsWith("ה") ? 0.05 : 0
+  // What comes after "with" is only a part of the dish: an onion is not a liver with onion
+  const joined = name.findIndex((word) => word === "עם" || word === "במילוי")
+  if (forms.some((form) => (joined === -1 ? name : name.slice(0, joined)).includes(form))) return 1
   if (name.some((word) => word.startsWith(typed))) return 2
   if (name.some((word) => starts(word, typed))) return 3
   // Found through one of the other words people use for it
@@ -64,10 +67,11 @@ function textOf(food: Food) {
   if (text === undefined) {
     const names = [wordsOf(food.name_he), wordsOf(food.name_en)]
     const aliases = food.aliases_he.map(wordsOf)
-    // What people call a basic food, like תפוחים for one apple. In the Ministry's lines the other words are mostly brands
+    // What people call a basic food, like תפוחים for one apple. In the Ministry's lines single words are too general
+    // (fish, salad), and only a whole phrase counts, like חלב שקדים for almond drink
     // תפוחי is also תפוחי אדמה: the other word takes the place of the first one in the name
     const rest = wordsOf(food.name_he.split(",")[0]).slice(1)
-    const calledAs = food.group === "moh" ? [] : aliases.flatMap((words) => [words.join(" "), [...words, ...rest].join(" ")])
+    const calledAs = food.group === "moh" ? aliases.filter((words) => words.length > 1).map((words) => words.join(" ")) : aliases.flatMap((words) => [words.join(" "), [...words, ...rest].join(" ")])
     // In English the food itself comes last: white rice is rice, and tuna in oil is not oil
     const kind = wordsOf(food.name_en.split(/,| in | with /)[0]).at(-1)
     text = { names, words: [...names.flat(), ...aliases.flat()], calledAs, kind }
@@ -92,10 +96,12 @@ export function searchFoods(foods: Food[], query: string): { foods: Food[]; gues
       // Typing exactly what a basic food is called puts it above every dish that has the word in its name
       const best = calledAs.includes(asked) || (kind !== undefined && asked === typed[0] && forms[0].includes(kind)) ? 0 : Math.min(...names.map((name) => rank(name, forms[0])))
       // People write down rice from the plate, and dry rice has almost three times the calories
-      const dry = names[0].some((word) => word.startsWith("יבש")) ? 0.5 : 0
+      const dry = names[0].some((word) => /^(יבש|מיובש|אבק)/.test(word)) ? 0.5 : 0
+      // An onion before a spring onion
+      const exact = names.some((name) => name.join(" ") === asked) ? 0.1 : 0
       // For מרק עוף, chicken soup comes before vegetable soup with chicken
       const apart = typed.length === 1 || calledAs.includes(asked) || names.some((name) => name.join(" ").startsWith(asked)) ? 0 : 0.25
-      return best + dry + apart - (food.own_id === undefined ? 0 : 1)
+      return best + dry + apart - exact - (food.own_id === undefined ? 0 : 1)
     }
     return { foods: found.sort((a, b) => place(a) - place(b)).map(({ food }) => food), guess: false }
   }
