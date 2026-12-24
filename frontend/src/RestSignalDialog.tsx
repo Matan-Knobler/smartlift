@@ -24,8 +24,9 @@ function RestSignalDialog({ onClose }: { onClose: () => void }) {
 
   // Played right away, so it is clear what was chosen and that it works on this phone
   function playNow(signal: RestSignal) {
-    if (signal === "sound") prepareSound()
-    setTimeout(() => playSignal(signal), 100)
+    // A sound waits until the browser is ready for it, which can take a moment with wireless headphones
+    if (signal === "sound") prepareSound().then(() => playSignal(signal))
+    else playSignal(signal)
   }
 
   function chooseTone(value: RestTone) {

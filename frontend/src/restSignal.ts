@@ -7,13 +7,25 @@ const KEYS: Record<RestSignal, string> = { sound: "restSound", vibration: "restV
 
 // Vibration was always on, so it stays on until someone turns it off. Sound is only for who asked for it:
 // a phone that beeps by surprise in a gym is worse than one that is quiet
+// Also kept here, for a browser that refuses to store: without it a ticked box would play nothing
+const chosen = new Map<string, string>()
+
+function read(key: string) {
+  return chosen.get(key) ?? readStored(key)
+}
+
+function write(key: string, value: string) {
+  chosen.set(key, value)
+  writeStored(key, value)
+}
+
 export function isSignalOn(signal: RestSignal) {
-  const saved = readStored(KEYS[signal])
+  const saved = read(KEYS[signal])
   return saved === null ? signal === "vibration" : saved === "1"
 }
 
 export function setSignalOn(signal: RestSignal, on: boolean) {
-  writeStored(KEYS[signal], on ? "1" : "0")
+  write(KEYS[signal], on ? "1" : "0")
 }
 
 // Safari has no vibration at all. A computer may say it has, so it also has to be a touch screen
@@ -26,11 +38,11 @@ export type RestTone = "beep" | "buzz"
 const TONE_KEY = "restTone"
 
 export function restTone(): RestTone {
-  return readStored(TONE_KEY) === "buzz" ? "buzz" : "beep"
+  return read(TONE_KEY) === "buzz" ? "buzz" : "beep"
 }
 
 export function setRestTone(tone: RestTone) {
-  writeStored(TONE_KEY, tone)
+  write(TONE_KEY, tone)
 }
 
 let audio: AudioContext | null = null
@@ -41,9 +53,9 @@ document.addEventListener("visibilitychange", () => {
 })
 
 // A browser plays sound only after a tap, so this is called from taps: the one that starts the rest
-// and any other while it runs
-export function prepareSound() {
-  if (!isSignalOn("sound")) return
+// and any other while it runs. The promise settles once the sound can be played
+export function prepareSound(): Promise<void> {
+  if (!isSignalOn("sound")) return Promise.resolve()
   try {
     // iPhones: play over the music instead of stopping it. Other browsers don't have this
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
@@ -55,9 +67,10 @@ export function prepareSound() {
       audio = new AudioContext()
       stale = false
     }
-    audio.resume().catch(() => {})
+    return audio.resume().catch(() => {})
   } catch {
     // No sound on this browser. The green bar still shows
+    return Promise.resolve()
   }
 }
 
