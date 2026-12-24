@@ -17,7 +17,7 @@ from models import ExerciseFeel, ExerciseSwap, StrengthGoal, WeightGoal, Workout
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
     "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
-    "weightgoal", "strengthgoal", "exercisefeel", "exerciseswap", "workoutswap",
+    "weightgoal", "strengthgoal", "exercisefeel", "exerciseswap", "workoutswap", "foodentry", "userfood",
 }
 PASSWORD = {"password": "mypassword1"}
 
@@ -77,6 +77,10 @@ def linked_pair(coach: TestClient) -> TestClient:
         assert person.post("/sets", json=VALID_SET).status_code == 201
         assert person.post("/injuries", json={"area": "knee"}).status_code == 201
         assert person.put("/profile", json={"height_cm": 180, "weight_kg": 80}).status_code == 200
+        product = {"name": "Protein bar", "kcal": 380, "protein_g": 33, "carbs_g": 35, "fat_g": 12}
+        food_id = person.post("/foods/mine", json=product).json()["id"]
+        eaten = {"day": datetime.now(timezone.utc).date().isoformat(), "user_food_id": food_id, "amount": 60, "unit": "gram"}
+        assert person.post("/food-log", json=eaten).status_code == 201
         add_goals(person.get("/me").json()["id"])
         add_feel(person.get("/workouts/current").json()["id"])
     assert trainee.post("/programs", json=VALID_PROGRAM).status_code == 201
@@ -99,11 +103,12 @@ def test_trainee_delete_removes_all_their_rows(client):
 
     assert trainee.post("/me/delete", json=PASSWORD).status_code == 204
 
-    # Only the coach's own set, workout, injury, profile and goals are left
+    # Only the coach's own set, workout, injury, profile, goals and food are left
     assert count_rows() == {
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1, "exerciseswap": 1,
         "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1, "workoutswap": 1,
+        "foodentry": 1, "userfood": 1,
     }
     assert trainee.get("/me").status_code == 401
     assert client.get("/coach-links").json() == []

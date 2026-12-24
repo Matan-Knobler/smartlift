@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import JSON, Column, Index, UniqueConstraint, false, text
 from sqlmodel import Field, SQLModel
@@ -395,3 +395,67 @@ class StrengthGoal(SQLModel, table=True):
     target_kg: float
     # When a set first reached the target. Stays even if that set is deleted. A new target clears it
     achieved_at: datetime | None = None
+
+
+class FoodValues(SQLModel):
+    """What is in 100 grams of a food, like the table on a package. Not a table: the two below start from it.
+
+    None means that the package or the source doesn't say, which is not the same as 0."""
+
+    kcal: float
+    protein_g: float
+    # Without the fiber, as on an Israeli package
+    carbs_g: float
+    fat_g: float
+    saturated_fat_g: float | None = None
+    sugars_g: float | None = None
+    fiber_g: float | None = None
+    sodium_mg: float | None = None
+
+
+class UserFood(FoodValues, table=True):
+    """A product that a user typed in from its package. Only its owner sees it."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    name: str
+    # What one unit weighs, like a tub of 150 grams. Empty: only grams
+    unit_grams: float | None = None
+    created_at: datetime
+
+
+class FoodEntry(FoodValues, table=True):
+    """Something a user ate on one day.
+
+    It keeps the name and the values of that moment, so a later fix in the food list or in a product
+    doesn't change days that already passed."""
+
+    __table_args__ = (
+        # The same tap sent twice is one entry, like with sets
+        Index(
+            "uq_food_entry_client_id",
+            "user_id",
+            "client_id",
+            unique=True,
+            sqlite_where=text("client_id IS NOT NULL"),
+            postgresql_where=text("client_id IS NOT NULL"),
+        ),
+        # The day's list, and what was eaten lately
+        Index("ix_foodentry_user_day", "user_id", "day"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
+    # The day on the user's own calendar, so a late dinner doesn't move to tomorrow
+    day: date
+    # One of the two: a food from data/foods.json, or a product of the user. Both are empty after that product was deleted
+    food_key: str | None = None
+    user_food_id: int | None = Field(default=None, foreign_key="userfood.id", index=True)
+    name: str
+    # As the user chose it: 2 of "unit", or 250 of "gram"
+    amount: float
+    unit: str
+    # What one of that unit weighs. 1 for grams
+    unit_grams: float
+    created_at: datetime
+    client_id: str | None = None

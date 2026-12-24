@@ -1,4 +1,4 @@
-"""How much to eat in a day: calories and protein, worked out from the profile.
+"""How much to eat in a day: calories, protein and carbs, worked out from the profile.
 
 An estimate and not medical advice. Nothing here is saved: the numbers are worked out again on every request,
 so they always fit the latest weight. What the user decides (goal, activity) is saved in the profile."""
@@ -40,6 +40,10 @@ USUAL_ACTIVITY = "low_active"
 GOAL_SHARE = {"bulk": 1.10, "cut": 0.85, "maintain": 1.0}
 PROTEIN_G_PER_KG = {"bulk": 1.6, "cut": 2.0, "maintain": 1.6}
 MINOR_PROTEIN_G_PER_KG = 1.5
+
+# Inside the 15% to 30% that the WHO advises. The carbs get what is left after the protein and this
+FAT_SHARE = 0.25
+KCAL_PER_G = {"protein": 4, "carbs": 4}
 
 # The bottom of what is prescribed for losing weight (AHA/ACC/TOS 2013). Without a sex, the higher one
 LOWEST_KCAL = {"male": 1500, "female": 1200}
@@ -85,12 +89,18 @@ def work_out(profile: Profile, weight_kg: float, this_year: int) -> NutritionTar
     if kcal < lowest:
         kcal, reason = lowest, "lowest"
 
+    # From the rounded numbers, so what the screen shows adds up
+    kcal = round_to(kcal, 50)
+    protein_g = round_to(protein_kg * PROTEIN_G_PER_KG[goal], 5)
+    carbs_kcal = kcal * (1 - FAT_SHARE) - protein_g * KCAL_PER_G["protein"]
+
     return NutritionTargets(
         goal=goal,
         reason=reason,
-        kcal=round_to(kcal, 50),
+        kcal=kcal,
         burned_kcal=round_to(burned, 50),
-        protein_g=round_to(protein_kg * PROTEIN_G_PER_KG[goal], 5),
+        protein_g=protein_g,
+        carbs_g=round_to(max(carbs_kcal, 0) / KCAL_PER_G["carbs"], 5),
         guessed=[field for field in ("sex", "activity") if getattr(profile, field) is None],
     )
 
