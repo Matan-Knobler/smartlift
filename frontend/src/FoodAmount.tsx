@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import FoodImage from './FoodImage'
 import { convert, eaten, MOST_GRAMS, unitsOf } from './portions'
 import { problemKey } from './problem'
 import type { Food, FoodPortion, FoodUnit } from './types'
@@ -14,11 +15,13 @@ type FoodAmountProps = {
   isNew: boolean
   onSave: (portion: FoodPortion) => Promise<void>
   onDelete?: () => Promise<void>
+  // Only for a product that the user typed in
+  onFix?: () => void
   onClose: () => void
 }
 
 // How much of a food, with what is in that amount
-function FoodAmount({ portion, food, name, showKcal, isNew, onSave, onDelete, onClose }: FoodAmountProps) {
+function FoodAmount({ portion, food, name, showKcal, isNew, onSave, onDelete, onFix, onClose }: FoodAmountProps) {
   const { t, i18n } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const units = unitsOf(portion, food)
@@ -83,6 +86,7 @@ function FoodAmount({ portion, food, name, showKcal, isNew, onSave, onDelete, on
           <h1 id="food-amount-title">{name}</h1>
           <button type="button" className="nav-button" onClick={onClose}>{t("close")}</button>
         </div>
+        <FoodImage foodKey={portion.food_key} large />
         {units.length > 1 && (
           <div className="food-units" role="group" aria-label={t("foodUnitLabel")}>
             {units.map((item) => (
@@ -108,6 +112,7 @@ function FoodAmount({ portion, food, name, showKcal, isNew, onSave, onDelete, on
           <summary>{t("foodPer100")}</summary>
           <dl>{values.map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl>
         </details>
+        {onFix && <button type="button" className="food-small" disabled={busy} onClick={onFix}>{t("productFix")}</button>}
         {tooMuch && <p role="alert" className="error">{t("foodTooMuch")}</p>}
         {error && <p role="alert" className="error">{t(error)}</p>}
         <div className="food-actions">

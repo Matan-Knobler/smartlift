@@ -32,6 +32,21 @@
 .food-head h1 { font-size: 24px; }
 .food-heading { margin: 4px 0 8px; font-size: 16px; font-weight: 600; }
 .food-hint { margin: 10px 0 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+/* The pictures have a white background, so they sit on a white tile in both themes */
+.food-photo { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: #fff; object-fit: cover; }
+.food-photo-large { align-self: center; width: 112px; height: 112px; border-radius: 20px; }
+.food-photo svg { fill: none; stroke: #4a4f55; stroke-width: 1.5; stroke-linejoin: round; }
+.food-open { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: start; }
+.food-new { width: 100%; min-height: 48px; margin-top: 14px; border: 1px dashed var(--border); border-radius: 14px; background: transparent; color: var(--accent); font-size: 15px; font-weight: 600; }
+.product-name { display: grid; gap: 6px; font-weight: 600; }
+.product-name input { height: 52px; border-radius: 14px; background: var(--surface); }
+.product-question { margin: 0 0 6px; font-weight: 600; }
+.product-fields { padding-block: 4px; }
+.product-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+.product-field + .product-field { border-top: 1px solid var(--border); }
+.product-field input { flex: none; width: 104px; height: 44px; border-radius: 12px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
+.product-field input[aria-invalid] { border-color: var(--danger); }
+.product-warning { margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised); text-wrap: pretty; }
 /* For screen readers. On the screen the + turns into a check mark */
 .food-announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .food-plus, .food-stepper button { display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 14px; background: var(--surface-raised); color: var(--text); }

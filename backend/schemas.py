@@ -584,6 +584,11 @@ class UserFoodIn(TextInput):
         return self
 
 
+class NewUserFood(UserFoodIn):
+    # Like on an entry: a form that is sent again after a lost answer doesn't make a second product
+    client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
+
+
 class UserFoodPublic(BaseModel):
     id: int
     name: str

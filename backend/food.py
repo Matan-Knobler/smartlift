@@ -16,7 +16,7 @@ from database import MAX_ID, get_session
 from exercises import LIBRARY_CACHE
 from limits import FOOD_ENTRIES_PER_DAY, USER_FOODS_PER_DAY, check_daily_limit
 from models import FoodEntry, FoodValues, User, UserFood
-from schemas import FoodAmount, FoodEntryIn, FoodEntryPublic, FoodPublic, UserFoodIn, UserFoodPublic
+from schemas import FoodAmount, FoodEntryIn, FoodEntryPublic, FoodPublic, NewUserFood, UserFoodIn, UserFoodPublic
 
 router = APIRouter()
 
@@ -62,14 +62,32 @@ def read_my_foods(user: User = Depends(get_current_user), session: Session = Dep
 
 @router.post("/foods/mine", status_code=201, response_model=UserFoodPublic)
 def create_my_food(
-    data: UserFoodIn,
+    data: NewUserFood,
+    response: Response,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
+    if data.client_id is not None:
+        saved = session.exec(
+            select(UserFood).where(UserFood.user_id == user.id, UserFood.client_id == data.client_id)
+        ).first()
+        if saved is not None:
+            # Saved before, and only the answer was lost. The form may have changed since, so its last values stay
+            response.status_code = 200
+            saved.sqlmodel_update(data.model_dump())
+            session.add(saved)
+            session.commit()
+            session.refresh(saved)
+            return saved
     check_daily_limit(session, UserFood, UserFood.user_id == user.id, limit=USER_FOODS_PER_DAY)
     food = UserFood(**data.model_dump(), user_id=user.id, created_at=datetime.now(timezone.utc))
     session.add(food)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # The same form twice at the same moment. Trying again finds the one that was saved
+        session.rollback()
+        raise HTTPException(status_code=409, detail="Could not save, try again")
     session.refresh(food)
     return food
 
@@ -81,10 +99,16 @@ def update_my_food(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Fixes a product. What was already eaten keeps the old values."""
+    """Fixes a product, and also what was eaten of it on the days that can still change. Older days stay as they were."""
     food = get_own(session, UserFood, user, food_id)
     food.sqlmodel_update(data.model_dump())
     session.add(food)
+    eaten = select(FoodEntry).where(FoodEntry.user_food_id == food.id, FoodEntry.day >= first_open_day())
+    for entry in session.exec(eaten):
+        entry.sqlmodel_update({field: getattr(food, field) for field in ("name", *VALUES)})
+        if entry.unit == "unit" and food.unit_grams is not None:
+            entry.unit_grams = food.unit_grams
+        session.add(entry)
     session.commit()
     session.refresh(food)
     return food
@@ -103,10 +127,13 @@ def delete_my_food(
     session.commit()
 
 
+def first_open_day() -> date:
+    """The oldest day that can still change. The server doesn't know the user's time zone, so there is a day to spare."""
+    return datetime.now(timezone.utc).date() - timedelta(days=DAYS_BACK + 1)
+
+
 def check_day(day: date) -> None:
-    """Only the last week can change. The server doesn't know the user's time zone, so a day is allowed on each side."""
-    today = datetime.now(timezone.utc).date()
-    if not today - timedelta(days=DAYS_BACK + 1) <= day <= today + timedelta(days=1):
+    if not first_open_day() <= day <= datetime.now(timezone.utc).date() + timedelta(days=1):
         raise HTTPException(status_code=422, detail="This day can't be changed")
 
 

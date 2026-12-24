@@ -1,4 +1,4 @@
-import type { Food, FoodPortion, FoodUnit, FoodUnitName } from './types'
+import type { Food, FoodPortion, FoodUnit, FoodUnitName, UserFood } from './types'
 
 type Eaten = "kcal" | "protein_g" | "carbs_g"
 
@@ -28,6 +28,14 @@ export function convert(amount: number, from: FoodUnit, to: FoodUnit) {
   return to.unit === "gram" ? Math.round(grams) : Math.max(0.5, Math.round((grams / to.grams) * 2) / 2)
 }
 
+// A product that the user typed in, in the shape of the foods in the list, so the search and the screens treat them alike
+export function ownFood({ id, name, unit_grams, ...values }: UserFood): Food {
+  return {
+    ...values, key: `mine-${id}`, own_id: id, name_he: name, name_en: name, group: "mine", aliases_he: [],
+    units: unit_grams === null ? [] : [{ unit: "unit", grams: unit_grams }],
+  }
+}
+
 // What the amount screen starts from: one of what is counted, a spoon of oil or honey and not 100 grams of it
 export function firstPortion(food: Food): FoodPortion {
   const spooned = food.group === "nuts_oils" || food.group === "other" || food.fat_g > 50
@@ -35,12 +43,12 @@ export function firstPortion(food: Food): FoodPortion {
   const start = order
     .map((name) => food.units.find(({ unit }) => unit === name))
     // Nobody eats one almond, or a cup of them
-    .find((unit) => unit !== undefined && unit.grams >= 5 && !(food.group === "nuts_oils" && unit.unit === "cup"))
+    .find((unit) => unit !== undefined && (unit.grams >= 5 || food.own_id !== undefined) && !(food.group === "nuts_oils" && unit.unit === "cup"))
   return {
     ...food,
     name: food.name_he,
-    food_key: food.key,
-    user_food_id: null,
+    food_key: food.own_id === undefined ? food.key : null,
+    user_food_id: food.own_id ?? null,
     amount: start ? 1 : spooned ? 30 : 100,
     unit: start?.unit ?? "gram",
     unit_grams: start?.grams ?? 1,

@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import BackLink from './BackLink'
 import FoodAmount from './FoodAmount'
+import FoodImage from './FoodImage'
 import FoodPicker from './FoodPicker'
-import { eaten, firstPortion, total, unitsOf } from './portions'
+import { eaten, firstPortion, ownFood, total, unitsOf } from './portions'
 import { problemKey } from './problem'
+import ProductForm from './ProductForm'
 import { calendarDaysAgo, dayFromKey, dayKey } from './time'
-import type { Food, FoodEntry, FoodPortion, NutritionTargets } from './types'
+import type { Food, FoodEntry, FoodPortion, NutritionTargets, UserFood } from './types'
 import { useBackStep } from './useBackStep'
 import type { FoodLog } from './useFoodLog'
 import './food.css'
@@ -42,6 +44,9 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   // The food whose amount is being chosen, or the entry that is being changed
   const [choosing, setChoosing] = useState<FoodPortion | FoodEntry | null>(null)
 
+  // The product being typed in, or the one being fixed
+  const [form, setForm] = useState<{ product: Food | null; name: string } | null>(null)
+
   const day = chosenDay ?? today
   const { load } = log
 
@@ -60,8 +65,8 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
       .catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
   ), [request])
   const loadFoods = useCallback(() => (
-    request("/foods").then((response) => response.json())
-      .then((list) => { setFoods(list); setFoodsFailed(false) })
+    Promise.all(["/foods/mine", "/foods"].map((path) => request(path).then((response) => response.json())))
+      .then(([own, list]) => { setFoods([...own.map(ownFood), ...list]); setFoodsFailed(false) })
       .catch(() => setFoodsFailed(true))
   ), [request])
   // Only a shortcut, so without it the search still works
@@ -114,7 +119,26 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   }
 
   function foodOf(portion: FoodPortion) {
-    return foods?.find((food) => food.key === portion.food_key)
+    return foods?.find((food) => (portion.user_food_id === null ? food.key === portion.food_key : food.own_id === portion.user_food_id))
+  }
+
+  function productSaved(saved: UserFood) {
+    const food = ownFood(saved)
+    setForm(null)
+    if (form?.product) return productChanged(food)
+    // Without the list there is nothing to put it in, and it will come with the list
+    setFoods((current) => current && [food, ...current])
+    setChoosing(firstPortion(food))
+  }
+
+  // Fixed, or deleted when there is no new version
+  function productChanged(next?: Food) {
+    const old = form?.product
+    setForm(null)
+    setChoosing(null)
+    setFoods((current) => current && current.flatMap((food) => (food.own_id !== old?.own_id ? [food] : next ? [next] : [])))
+    loadRecent()
+    log.reload(day).catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
   }
 
   function amountText({ amount, unit }: FoodPortion) {
@@ -198,6 +222,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
           {entries.map((entry) => (
             <li key={entry.client_id ?? entry.id}>
               <button className="food-row" disabled={!canChange} onClick={() => setChoosing(entry)}>
+                <FoodImage foodKey={entry.food_key} />
                 <span className="food-text"><b>{nameOf(entry)}</b><small>{amountText(entry)}</small></span>
                 <span className="food-side">{side(entry)}</span>
               </button>
@@ -205,6 +230,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
           ))}
           {unsent.map((food) => (
             <li key={food.client_id} className="food-row">
+              <FoodImage foodKey={food.food_key} />
               <span className="food-text">
                 <b>{nameOf(food)}</b>
                 {food.state === "saving"
@@ -227,9 +253,10 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
         : <p className="status">{t("foodTooOld")}</p>}
 
       {picking && (
-        <FoodPicker foods={foods} failed={foodsFailed} onRetry={loadFoods} recent={recent.map(again)} covered={choosing !== null}
+        <FoodPicker foods={foods} failed={foodsFailed} onRetry={loadFoods} recent={recent.map(again)} covered={choosing !== null || form !== null}
           nameOf={nameOf} amountText={amountText} showKcal={showKcal}
-          onAdd={(portion) => log.add(portion, day)} onChoose={setChoosing} onClose={() => setPicking(false)} />
+          onAdd={(portion) => log.add(portion, day)} onChoose={setChoosing}
+          onNewProduct={(name) => setForm({ product: null, name })} onClose={() => setPicking(false)} />
       )}
       {choosing !== null && (
         <FoodAmount portion={choosing} food={foodOf(choosing)} name={nameOf(choosing)} showKcal={showKcal}
@@ -243,7 +270,12 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
               setPicking(false)
             }
           }}
-          onDelete={"id" in choosing ? () => log.remove(choosing) : undefined} />
+          onDelete={"id" in choosing ? () => log.remove(choosing) : undefined}
+          onFix={foodOf(choosing)?.own_id === undefined ? undefined : () => setForm({ product: foodOf(choosing)!, name: "" })} />
+      )}
+      {form !== null && (
+        <ProductForm request={request} product={form.product} startName={form.name} showKcal={showKcal}
+          onSaved={productSaved} onDeleted={() => productChanged()} onClose={() => setForm(null)} />
       )}
     </section>
   )

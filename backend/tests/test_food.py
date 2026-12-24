@@ -178,13 +178,40 @@ def test_a_product_that_is_refused(me, change):
     assert me.post("/foods/mine", json={**BAR, **change}).status_code == 422
 
 
-def test_changing_or_deleting_a_product_keeps_the_past(me):
+def test_fixing_a_product_fixes_the_last_week_only(me, monkeypatch):
+    bar_id = me.post("/foods/mine", json=BAR).json()["id"]
+    long_ago = TODAY - timedelta(days=9)
+    eaten = {"day": RICE["day"], "user_food_id": bar_id, "amount": 1, "unit": "unit"}
+    me.post("/food-log", json=eaten)
+    me.post("/food-log", json={**eaten, "amount": 30, "unit": "gram"})
+    me.post("/food-log", json=RICE)
+    with monkeypatch.context() as patch:
+        patch.setattr(food, "DAYS_BACK", 30)
+        assert me.post("/food-log", json={**eaten, "day": long_ago.isoformat()}).status_code == 201
+
+    fixed = {**BAR, "name": "Bar", "kcal": 400, "unit_grams": 50}
+    assert me.put(f"/foods/mine/{bar_id}", json=fixed).json()["kcal"] == 400
+    assert [(entry["name"], entry["kcal"], entry["unit_grams"]) for entry in day_of(me)] == [
+        ("Bar", 400, 50), ("Bar", 400, 1), ("אורז לבן, מבושל", 130, 1),
+    ]
+    assert [(entry["name"], entry["kcal"], entry["unit_grams"]) for entry in day_of(me, long_ago)] == [("Protein bar", 380, 60)]
+
+
+def test_the_same_form_sent_again_is_one_product(me, other):
+    form = {**BAR, "client_id": "form-0001-abcdef"}
+    first = me.post("/foods/mine", json=form)
+    # Fixed on the screen before trying again
+    second = me.post("/foods/mine", json={**form, "kcal": 390})
+    assert (first.status_code, second.status_code) == (201, 200)
+    assert [(item["id"], item["kcal"]) for item in me.get("/foods/mine").json()] == [(first.json()["id"], 390)]
+    # The same id from someone else is their own product
+    assert other.post("/foods/mine", json=form).status_code == 201
+
+
+def test_deleting_a_product_keeps_the_past(me):
     bar_id = me.post("/foods/mine", json=BAR).json()["id"]
     eaten = {"day": RICE["day"], "user_food_id": bar_id, "amount": 1, "unit": "unit"}
     entry_id = me.post("/food-log", json=eaten).json()["id"]
-    assert me.put(f"/foods/mine/{bar_id}", json={**BAR, "kcal": 400, "unit_grams": 50}).json()["kcal"] == 400
-    assert (day_of(me)[0]["kcal"], day_of(me)[0]["unit_grams"]) == (380, 60)
-
     assert me.delete(f"/foods/mine/{bar_id}").status_code == 204
     assert (day_of(me)[0]["name"], day_of(me)[0]["user_food_id"]) == ("Protein bar", None)
     assert me.get("/food-log/recent").json() == []

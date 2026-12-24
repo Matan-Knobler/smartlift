@@ -33,6 +33,13 @@ export function useFoodLog(request: (path: string, options?: RequestInit) => Pro
     }
   }, [request])
 
+  // A product was fixed or deleted, and that changes what was eaten of it on any open day
+  const reload = useCallback((day: string) => {
+    changes.current++
+    setDays((current) => (current[day] === undefined ? {} : { [day]: current[day] }))
+    return load(day)
+  }, [load])
+
   // Puts a saved entry in its day, instead of the older copy if there is one
   const keep = useCallback((saved: FoodEntry) => {
     changes.current++
@@ -112,7 +119,7 @@ export function useFoodLog(request: (path: string, options?: RequestInit) => Pro
       })
   }
 
-  return { days, unsent, load, add, retry: send, discard, change, remove, clear }
+  return { days, unsent, load, reload, add, retry: send, discard, change, remove, clear }
 }
 
 export type FoodLog = ReturnType<typeof useFoodLog>

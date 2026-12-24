@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import FoodImage from './FoodImage'
 import { eaten, firstPortion } from './portions'
 import { searchFoods } from './searchFoods'
 import type { Food, FoodPortion } from './types'
@@ -18,13 +19,15 @@ type FoodPickerProps = {
   // Adds as it is. onChoose asks for the amount first
   onAdd: (portion: FoodPortion) => void
   onChoose: (portion: FoodPortion) => void
+  // A product that isn't in the list, with what was typed in the search
+  onNewProduct: (name: string) => void
   onClose: () => void
 }
 
 // A second tap by mistake, right after the first, doesn't add the food twice
 const ADDED_MS = 1500
 
-function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountText, showKcal, onAdd, onChoose, onClose }: FoodPickerProps) {
+function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountText, showKcal, onAdd, onChoose, onNewProduct, onClose }: FoodPickerProps) {
   const { t } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const [query, setQuery] = useState("")
@@ -74,9 +77,12 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountTex
                   const key = keyOf(portion)
                   return (
                     <li key={key} className="food-row">
-                      <button className="food-text" onClick={() => onChoose(portion)}>
-                        <b>{nameOf(portion)}</b>
-                        <small>{amountText(portion)}{showKcal && ` · ${Math.round(eaten(portion, "kcal"))} ${t("foodKcalOnly")}`}</small>
+                      <button className="food-open" onClick={() => onChoose(portion)}>
+                        <FoodImage foodKey={portion.food_key} />
+                        <span className="food-text">
+                          <b>{nameOf(portion)}</b>
+                          <small>{amountText(portion)}{showKcal && ` · ${Math.round(eaten(portion, "kcal"))} ${t("foodKcalOnly")}`}</small>
+                        </span>
                       </button>
                       <button className="food-plus" disabled={added === key} onClick={() => addAgain(portion)}
                         aria-label={t("foodAddSame", { food: nameOf(portion), amount: amountText(portion) })}>
@@ -105,6 +111,7 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountTex
                 return (
                   <li key={food.key}>
                     <button className="food-row" onClick={() => onChoose(portion)}>
+                      <FoodImage foodKey={portion.food_key} />
                       <span className="food-text">
                         <b>{nameOf(portion)}</b>
                         <small>{amountText(portion)}{showKcal && ` · ${Math.round(eaten(portion, "kcal"))} ${t("foodKcalOnly")}`}</small>
@@ -116,6 +123,7 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountTex
             </ul>
           </>
         )}
+        <button className="food-new" onClick={() => onNewProduct(query.trim())}>{t("productNew")}</button>
       </div>
     </dialog>
   )

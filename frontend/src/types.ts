@@ -260,7 +260,11 @@ export type Food = FoodValues & {
   aliases_he: string[]
   // Besides grams, which always work
   units: FoodUnit[]
+  // Only on a product that the user typed in
+  own_id?: number
 }
+
+export type UserFood = FoodValues & { id: number; name: string; unit_grams: number | null }
 
 // Something that was eaten: a food, how much of it, and on which day
 export type FoodPortion = FoodValues & {

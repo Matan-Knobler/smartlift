@@ -56,8 +56,11 @@ export function searchFoods(foods: Food[], query: string): { foods: Food[]; gues
 
   const found = all.filter(({ words }) => typed.every((part) => words.some((word) => starts(word, part))))
   if (found.length > 0) {
-    const place = (names: string[][]) => Math.min(...names.map((name) => rank(name, typed[0])))
-    return { foods: found.sort((a, b) => place(a.names) - place(b.names)).map(({ food }) => food), guess: false }
+    // What the user typed in moves up one place: it is probably what they came back for
+    const place = ({ food, names }: (typeof found)[number]) => (
+      Math.min(...names.map((name) => rank(name, typed[0]))) - (food.own_id === undefined ? 0 : 1)
+    )
+    return { foods: found.sort((a, b) => place(a) - place(b)).map(({ food }) => food), guess: false }
   }
 
   // Counted in letters, so in לחם קל the bread matters more than the "light"

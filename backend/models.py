@@ -416,19 +416,32 @@ class FoodValues(SQLModel):
 class UserFood(FoodValues, table=True):
     """A product that a user typed in from its package. Only its owner sees it."""
 
+    __table_args__ = (
+        # The same form sent twice is one product, like with entries
+        Index(
+            "uq_user_food_client_id",
+            "user_id",
+            "client_id",
+            unique=True,
+            sqlite_where=text("client_id IS NOT NULL"),
+            postgresql_where=text("client_id IS NOT NULL"),
+        ),
+    )
+
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
     name: str
     # What one unit weighs, like a tub of 150 grams. Empty: only grams
     unit_grams: float | None = None
     created_at: datetime
+    client_id: str | None = None
 
 
 class FoodEntry(FoodValues, table=True):
     """Something a user ate on one day.
 
-    It keeps the name and the values of that moment, so a later fix in the food list or in a product
-    doesn't change days that already passed."""
+    It keeps the name and the values of that moment, so a later fix in the food list doesn't change
+    days that already passed. A product that its owner fixes does change the last week (food.py)."""
 
     __table_args__ = (
         # The same tap sent twice is one entry, like with sets

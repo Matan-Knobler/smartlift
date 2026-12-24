@@ -31,10 +31,15 @@ def upgrade() -> None:
         sa.Column('name', sqlmodel.sql.sqltypes.AutoString(), nullable=False),
         sa.Column('unit_grams', sa.Float(), nullable=True),
         sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
+        sa.Column('client_id', sqlmodel.sql.sqltypes.AutoString(), nullable=True),
         sa.ForeignKeyConstraint(['user_id'], ['user.id']),
         sa.PrimaryKeyConstraint('id'),
     )
     op.create_index('ix_userfood_user_id', 'userfood', ['user_id'])
+    op.create_index(
+        'uq_user_food_client_id', 'userfood', ['user_id', 'client_id'], unique=True,
+        sqlite_where=sa.text('client_id IS NOT NULL'), postgresql_where=sa.text('client_id IS NOT NULL'),
+    )
     op.create_table(
         'foodentry',
         *values(),
