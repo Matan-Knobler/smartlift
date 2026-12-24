@@ -32,7 +32,8 @@ function ConfirmDialog({ text, confirmLabel, onConfirm, onClose }: ConfirmDialog
         <p>{text}</p>
         <div className="confirm-actions">
           {/* Cancel is first, so it gets the focus and Enter does not end anything by accident */}
-          <button autoFocus onClick={() => dialog.current?.close()}>{t("cancel")}</button>
+          {/* onClose here too: the browser reports a close a moment later, and the back button could come in between */}
+          <button autoFocus onClick={() => { dialog.current?.close(); onClose() }}>{t("cancel")}</button>
           <button className="danger-button" onClick={onConfirm}>{confirmLabel}</button>
         </div>
       </div>

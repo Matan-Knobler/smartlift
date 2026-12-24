@@ -27,8 +27,15 @@ function oneMistake(word: string, typed: string) {
 // In a short word one letter changes everything, so only longer ones are forgiven
 const LONG_ENOUGH = 4
 
+// One or many: נקניקיה is also נקניקיות
+function withoutEnding(typed: string) {
+  return typed.replace(/(ות|ים|ה)$/, "")
+}
+
 function similar(word: string, typed: string) {
-  return starts(word, typed) || (typed.length >= LONG_ENOUGH && oneMistake(word, typed))
+  if (starts(word, typed)) return true
+  if (typed.length < LONG_ENOUGH) return false
+  return oneMistake(word, typed) || (withoutEnding(typed).length >= LONG_ENOUGH && word.startsWith(withoutEnding(typed)))
 }
 
 // How close the name is to the typed word. Lower comes first
@@ -76,7 +83,9 @@ export function searchFoods(foods: Food[], query: string): { foods: Food[]; gues
     const place = ({ food, names, calledAs }: (typeof found)[number]) => {
       // Typing exactly what a basic food is called puts it above every dish that has the word in its name
       const best = calledAs.includes(asked) ? 0 : Math.min(...names.map((name) => rank(name, typed[0])))
-      return best - (food.own_id === undefined ? 0 : 1)
+      // People write down rice from the plate, and dry rice has almost three times the calories
+      const dry = names[0].some((word) => word.startsWith("יבש")) ? 0.5 : 0
+      return best + dry - (food.own_id === undefined ? 0 : 1)
     }
     return { foods: found.sort((a, b) => place(a) - place(b)).map(({ food }) => food), guess: false }
   }

@@ -34,6 +34,15 @@ test('the words people really type', () => {
   expect(names('גבינה')).toEqual(expect.arrayContaining(["קוטג' 5%", 'מוצרלה', 'גבינה לבנה 5%']))
 })
 
+test('what is on the plate comes first', () => {
+  for (const [typed, first] of [
+    ['אורז', 'אורז לבן, מבושל'], ['פסטה', 'פסטה, מבושלת'], ['קוסקוס', 'קוסקוס, מבושל'], ['עדשים', 'עדשים, מבושלות'],
+    ['חומוס', 'חומוס ביתי (סלט)'], ['המבורגר', 'בקר טחון, מבושל'], ['תפוח', 'תפוח עץ'], ['לחמניה', 'לחמניה ביתית, קמח לבן'],
+  ]) expect(names(typed)[0], typed).toBe(first)
+  expect(names('אורז יבש')[0]).toBe('אורז לבן, יבש')
+  expect(names('נקניקיה')[0]).toMatch(/^נקניקיות/)
+})
+
 test('a mistake or an extra word brings a guess, and it is marked as one', () => {
   for (const [typed, first] of [['קורונפלקס אלופים', 'קורנפלקס'], ['בננהה', 'בננה'], ['אבוקוד', 'אבוקדו'], ['חזה עוף 200 גרם', 'חזה עוף, לא מבושל']]) {
     expect(searchFoods(foods, typed).guess, typed).toBe(true)

@@ -118,11 +118,9 @@ test('back asks before what was typed is lost, and deleting keeps the day', asyn
   await fill(page, BAR)
   await page.goBack()
   await page.getByRole('button', { name: 'ביטול' }).click()
-  // Not by role: a closed dialog is hidden at once, but the app only removes it a moment later,
-  // and going back in between would not bring the question up again
-  await expect(page.locator('.confirm-dialog')).toHaveCount(0)
-  await expect(page.getByLabel('חלבון', { exact: true })).toHaveValue('33')
+  // Right away, without waiting: the question has to come up again
   await page.goBack()
+  await expect(page.getByLabel('חלבון', { exact: true })).toHaveValue('33')
   await page.getByRole('button', { name: 'צא בלי לשמור' }).click()
   await expect(page.getByRole('searchbox')).toBeVisible()
   await page.getByRole('button', { name: /הקלד מוצר מהאריזה/ }).click()

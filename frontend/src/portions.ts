@@ -49,8 +49,8 @@ export function firstPortion(food: Food): FoodPortion {
     .find((unit) => unit !== undefined && (unit.grams >= 5 || food.own_id !== undefined) && !(food.group === "nuts_oils" && unit.unit === "cup")
       // What the user typed in is theirs to say
       && (food.own_id !== undefined || (food.kcal * unit.grams) / 100 <= MOST_FIRST_KCAL))
-  // Without a unit, 100 grams. Of something dense like chips or halva that is too much to start from
-  const small = spooned || food.kcal >= 400
+  // Without a unit, 100 grams. Of a powder, or something dense like chips or halva, that is too much to start from
+  const small = spooned || food.kcal >= 400 || /(^|\s)אבק[הת]/.test(food.name_he)
   return {
     ...food,
     name: food.name_he,
