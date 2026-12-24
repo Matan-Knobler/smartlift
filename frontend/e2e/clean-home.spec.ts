@@ -95,3 +95,87 @@ test('with a program the day comes first, and the exercises open only without it
   await page.getByRole('button', { name: 'בלי תוכנית' }).click()
   await expect(page.locator('.picker')).toBeVisible()
 })
+
+// Opens the list from the form and chooses an exercise
+async function pickNext(page: Page, name: string) {
+  await page.locator('.exercise-choice').click()
+  await page.locator('.search-input').fill(name)
+  await page.locator('.picker-option').first().click()
+  await page.locator('.details-action .primary-button').click()
+}
+
+const numbers = (page: Page) => page.locator('.stepper-row input').evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value))
+
+test('another exercise never gets the numbers of the one before', async ({ page }) => {
+  await signUp(page)
+  await page.locator('.workout-start').click()
+  await firstSet(page)
+
+  // Never done: nothing to suggest, and nothing can be saved by mistake
+  await pickNext(page, 'Side Lateral Raise')
+  await expect.poll(() => numbers(page)).toEqual(['', ''])
+  await expect(page.locator('.add-form .primary-button')).toBeDisabled()
+
+  // Back to the one from today, with its numbers. Choosing it again keeps what was typed since
+  await pickNext(page, 'Barbell Squat')
+  await expect.poll(() => numbers(page)).toEqual(['60', '8'])
+  await page.locator('.stepper-row input').nth(0).fill('70')
+  await pickNext(page, 'Barbell Squat')
+  await expect.poll(() => numbers(page)).toEqual(['70', '8'])
+})
+
+test('an exercise from an earlier workout starts with the first set of last time, unless something was typed', async ({ page }) => {
+  await signUp(page)
+  const library: { id: number; name: string }[] = await (await page.request.get(`${API}/exercises`)).json()
+  const id = (name: string) => library.find((exercise) => exercise.name === name)!.id
+  const workout = await (await page.request.post(`${API}/workouts`)).json()
+  for (const [name, weight_kg, reps] of [['Barbell Squat', 80, 5], ['Barbell Squat', 85, 3], ['Leg Press', 120, 10]] as const) {
+    expect((await page.request.post(`${API}/sets`, { data: { exercise_id: id(name), weight_kg, reps } })).ok()).toBe(true)
+  }
+  await page.request.post(`${API}/workouts/${workout.id}/end`)
+  await page.reload()
+  await page.locator('.workout-start').click()
+  await page.locator('.picker .nav-button').click()
+  await pickNext(page, 'Barbell Squat')
+  await expect.poll(() => numbers(page)).toEqual(['80', '5'])
+  await expect(page.locator('.add-form .primary-button')).toBeEnabled()
+
+  // A slow answer: locked until it comes, and it doesn't erase what was typed meanwhile
+  let answer = () => {}
+  const released = new Promise<void>((resolve) => { answer = resolve })
+  await page.route(`**/sets/last?exercise_id=${id('Leg Press')}`, async (route) => {
+    await released
+    await route.continue()
+  })
+  await pickNext(page, 'Leg Press')
+  await expect(page.locator('.add-form .primary-button')).toBeDisabled()
+  await page.locator('.stepper-row input').nth(0).fill('100')
+  answer()
+  await expect(page.locator('.last-time')).toContainText('120')
+  expect(await numbers(page)).toEqual(['100', ''])
+})
+
+test('a late answer about one exercise does not reach the next one', async ({ page }) => {
+  await signUp(page)
+  const library: { id: number; name: string }[] = await (await page.request.get(`${API}/exercises`)).json()
+  const squat = library.find((exercise) => exercise.name === 'Barbell Squat')!.id
+  const workout = await (await page.request.post(`${API}/workouts`)).json()
+  await page.request.post(`${API}/sets`, { data: { exercise_id: squat, weight_kg: 80, reps: 5 } })
+  await page.request.post(`${API}/workouts/${workout.id}/end`)
+  await page.reload()
+  let answer = () => {}
+  const released = new Promise<void>((resolve) => { answer = resolve })
+  await page.route(`**/sets/last?exercise_id=${squat}`, async (route) => {
+    await released
+    await route.continue()
+  })
+  await page.locator('.workout-start').click()
+  await page.locator('.picker .nav-button').click()
+  await pickNext(page, 'Barbell Squat')
+  await pickNext(page, 'Side Lateral Raise')
+  const late = page.waitForResponse(`**/sets/last?exercise_id=${squat}`)
+  answer()
+  await (await late).finished()
+  await page.waitForTimeout(300)
+  expect(await numbers(page)).toEqual(['', ''])
+})

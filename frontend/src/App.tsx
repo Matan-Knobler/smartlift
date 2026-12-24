@@ -472,8 +472,29 @@ function App() {
     showAddButton()
   }
 
+  // Another exercise, chosen freely. The numbers of the one before must not stay: they would be saved with one tap.
+  // Its own from today, or empty until LastTime brings the ones from last time. Without reps the add button is locked
+  function startExercise(id: number) {
+    const today = workoutSets.filter((set) => set.exercise_id === id).at(-1)
+    setExerciseId(String(id))
+    setWeight(today === undefined ? "" : String(today.weight_kg))
+    setReps(today === undefined ? "" : String(today.reps))
+  }
+
+  // Kept in a ref, for an answer that arrives after something was typed
+  const numbersEmpty = useRef(true)
+  useEffect(() => { numbersEmpty.current = weight === "" && reps === "" }, [weight, reps])
+
+  // Both numbers of one real set, and only into an empty form
+  const fillFromLastTime = useCallback((last: WorkoutSet[]) => {
+    if (!numbersEmpty.current) return
+    setWeight(String(last[0].weight_kg))
+    setReps(String(last[0].reps))
+  }, [])
+
   function handlePick(exercise: Exercise) {
-    setExerciseId(String(exercise.id))
+    // The same one again keeps what was typed
+    if (String(exercise.id) !== exerciseId) startExercise(exercise.id)
     setPlace(null)
     closePicker()
   }
@@ -526,11 +547,13 @@ function App() {
   // Saves a swap, or takes one back (to: null), and reads the plan again. item is the place in the plan, null for an
   // exercise that was chosen freely. When it fails the form returns to what it was
   function sendSwap(path: string, item: PlanItem | null, to: Exercise | null, kind: PlanItem["swap"]) {
-    const before = { exerciseId, weight, place }
+    const before = { exerciseId, weight, reps, place }
     setSwapping(null)
     // From the list of the day it can also be a place that isn't in the form, and then the form stays
     if (item?.position === plannedPlace?.position) {
-      if (to !== null) showInForm(to.id, null)
+      // Not from a plan, so there are no planned reps to keep
+      if (to !== null && item === null) startExercise(to.id)
+      else if (to !== null) showInForm(to.id, null)
       else if (item !== null) showInForm(item.planned.exercise_id, item.planned.weight_kg)
       setPlace((current) => current && { ...current, swap: kind })
     }
@@ -546,6 +569,7 @@ function App() {
       .catch((caught: Error) => {
         setExerciseId(before.exerciseId)
         setWeight(before.weight)
+        setReps(before.reps)
         setPlace(before.place)
         showError("swapError")(caught)
       })
@@ -1076,7 +1100,7 @@ function App() {
                 )}
                 {exerciseId !== "" && (
                   <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
-                    setsDone={withoutWarmups(chosenSets).length}
+                    setsDone={withoutWarmups(chosenSets).length} onLoaded={fillFromLastTime}
                     onPick={(set) => {
                       setWeight(String(set.weight_kg))
                       setReps(String(set.reps))

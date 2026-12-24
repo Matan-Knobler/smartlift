@@ -294,9 +294,14 @@ test('without a program an injured exercise can be replaced from the whole libra
     await page.getByRole('button', { name: 'הוסף לאימון' }).click()
   }
   await pick(squat.name)
+  await weight(page).fill('100')
+  await page.locator('.add-form input').last().fill('5')
   await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()
   await dialog(page).getByRole('button', { name: 'כל התרגילים' }).click()
   await pick(curl.name)
   await expect(choice(page)).toContainText(curl.name)
+  // Never done, so nothing of the squat stays in the form
+  await expect(weight(page)).toHaveValue('')
+  await expect(page.locator('.add-form .primary-button')).toBeDisabled()
   await expect(page.locator('.injury-now')).toHaveCount(0)
 })
