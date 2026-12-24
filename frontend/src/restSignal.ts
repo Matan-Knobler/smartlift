@@ -24,12 +24,17 @@ export function canVibrate() {
 let audio: AudioContext | null = null
 
 // A browser plays sound only after a tap, so this is called from the tap that starts the rest,
-// long before the sound itself. iPhones also pause it after a call or another app
+// long before the sound itself
 export function prepareSound() {
   if (!isSignalOn("sound")) return
   try {
-    audio ??= new AudioContext()
-    if (audio.state !== "running") audio.resume().catch(() => {})
+    // iPhones: play over the music instead of stopping it. Other browsers don't have this
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    if (session) session.type = "ambient"
+    // A new one on every tap: after a call or another app, an iPhone can leave the old one "running" but silent
+    audio?.close().catch(() => {})
+    audio = new AudioContext()
+    audio.resume().catch(() => {})
   } catch {
     // No sound on this browser. The green bar still shows
   }

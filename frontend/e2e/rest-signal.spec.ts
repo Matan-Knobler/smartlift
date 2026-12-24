@@ -16,6 +16,8 @@ async function openPhone(page: Page, vibrates: boolean) {
       configurable: true,
       value: { request: async () => { asked.locks++; return { release: async () => { asked.released++ } } } },
     })
+    // Only Safari has this, and it decides whether the beep stops the music
+    Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { type: 'auto' } })
     const start = OscillatorNode.prototype.start
     OscillatorNode.prototype.start = function (when) { asked.tones++; start.call(this, when) }
   }, vibrates)
@@ -68,6 +70,7 @@ test('sound instead of vibration, and the choice survives a reload', async ({ pa
   await restAlmostOver(page)
   await expect.poll(async () => (await asked(page)).tones, { timeout: 20000 }).toBe(2)
   expect((await asked(page)).vibrations).toBe(0)
+  expect(await page.evaluate(() => (navigator as unknown as { audioSession: { type: string } }).audioSession.type)).toBe('ambient')
   await openChoice(page)
   await expect(page.getByLabel('צליל')).toBeChecked()
   await expect(page.getByLabel('רטט')).not.toBeChecked()
