@@ -54,6 +54,13 @@ def test_every_food_can_be_shown_and_has_a_source():
         assert len({unit["unit"] for unit in item["units"]}) == len(item["units"]), item["key"]
 
 
+def test_one_line_for_a_dish():
+    """The same schnitzel fried in four oils is one line, and a brand stays something to search by."""
+    names = [item["name_he"] for item in food.load_foods().values()]
+    assert names.count("שניצל עוף מטוגן") == 1
+    assert not [name for name in names if "שניצל" in name and "בשמן" in name]
+
+
 def test_the_list(me):
     answer = me.get("/foods")
     rice = next(item for item in answer.json() if item["key"] == "white-rice-cooked")

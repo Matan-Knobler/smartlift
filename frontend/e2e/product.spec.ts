@@ -46,10 +46,12 @@ test('numbers from the package', () => {
 })
 
 test('every food in the list has a picture', () => {
-  const foods: { key: string }[] = JSON.parse(readFileSync(new URL('../../backend/data/foods.json', import.meta.url), 'utf8'))
-  for (const { key } of foods) {
-    const { size } = statSync(new URL(`../public/assets/foods-1/${key}.webp`, import.meta.url))
-    expect(size, key).toBeLessThan(20_000)
+  const foods: { key: string; picture: string }[] = JSON.parse(readFileSync(new URL('../../backend/data/foods.json', import.meta.url), 'utf8'))
+  // Every basic food has one, and every name that a dish points to is a real file
+  expect(foods.filter(({ key, picture }) => !key.startsWith('moh-') && picture !== key)).toEqual([])
+  for (const picture of new Set(foods.map(({ picture }) => picture))) {
+    const { size } = statSync(new URL(`../public/assets/foods-1/${picture}.webp`, import.meta.url))
+    expect(size, picture).toBeLessThan(20_000)
   }
 })
 
@@ -116,11 +118,9 @@ test('back asks before what was typed is lost, and deleting keeps the day', asyn
   await fill(page, BAR)
   await page.goBack()
   await page.getByRole('button', { name: 'ביטול' }).click()
-  // Not by role: a closed dialog is hidden at once, but the app only removes it a moment later,
-  // and going back in between would not bring the question up again
-  await expect(page.locator('.confirm-dialog')).toHaveCount(0)
-  await expect(page.getByLabel('חלבון', { exact: true })).toHaveValue('33')
+  // Right away, without waiting: the question has to come up again
   await page.goBack()
+  await expect(page.getByLabel('חלבון', { exact: true })).toHaveValue('33')
   await page.getByRole('button', { name: 'צא בלי לשמור' }).click()
   await expect(page.getByRole('searchbox')).toBeVisible()
   await page.getByRole('button', { name: /הקלד מוצר מהאריזה/ }).click()

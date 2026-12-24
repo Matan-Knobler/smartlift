@@ -498,6 +498,7 @@
   "foodFirstHint": "Search for what you ate. Next time it will be waiting here.",
   "foodMaybe": "Maybe you meant...",
   "foodNotFound": "Nothing found. Try another word.",
+  "foodTypeMore": "{{count}} more results. Type another word to narrow them down.",
   "foodLoadError": "Couldn't load the list of foods.",
   "foodAddSame": "Add {{food}}, {{amount}}",
   "foodAdded": "Added: {{food}}",

@@ -10,6 +10,17 @@ function starts(word: string, typed: string) {
   return word.startsWith(typed) || (typed.length > 1 && /^[בהולמכש]/.test(word) && word.slice(1).startsWith(typed))
 }
 
+// The same word for one, for many, or before another word: קציצה is also קציצות and קציצת, and egg is also eggs
+function formsOf(typed: string) {
+  const root = typed.replace(/(ות|ים|[הת]|s)$/, "")
+  if (root.length < 3) return [typed]
+  if (/s$/.test(typed)) return [typed, root]
+  if (/[a-z]$/.test(typed)) return [typed, `${typed}s`]
+  if (/ים$/.test(typed)) return [typed, root, `${root}ה`]
+  if (root !== typed) return [typed, `${root}ה`, `${root}ת`, `${root}ות`, `${root}ים`]
+  return [typed, `${typed}ים`, `${typed}ות`]
+}
+
 // One letter missing, extra or wrong, or two that changed places
 function oneMistake(word: string, typed: string) {
   let i = 0
@@ -32,16 +43,37 @@ function similar(word: string, typed: string) {
 }
 
 // How close the name is to the typed word. Lower comes first
-function rank(words: string[], typed: string) {
+function rank(words: string[], forms: string[]) {
+  const [typed] = forms
   // An egg without oil is the last thing to show for "oil"
   const without = words.findIndex((word) => word === "בלי" || word === "ללא")
   const name = without === -1 ? words : words.slice(0, without)
-  if (name[0] === typed) return 0
-  if (name.includes(typed)) return 1
+  if (forms.includes(name[0])) return 0
+  if (forms.some((form) => name.includes(form))) return 1
   if (name.some((word) => word.startsWith(typed))) return 2
   if (name.some((word) => starts(word, typed))) return 3
   // Found through one of the other words people use for it
   return 4
+}
+
+// The list is long and this runs on every letter, so each food is split into words once
+const split = new WeakMap<Food, { names: string[][]; words: string[]; calledAs: string[]; kind?: string }>()
+
+function textOf(food: Food) {
+  let text = split.get(food)
+  if (text === undefined) {
+    const names = [wordsOf(food.name_he), wordsOf(food.name_en)]
+    const aliases = food.aliases_he.map(wordsOf)
+    // What people call a basic food, like תפוחים for one apple. In the Ministry's lines the other words are mostly brands
+    // תפוחי is also תפוחי אדמה: the other word takes the place of the first one in the name
+    const rest = wordsOf(food.name_he.split(",")[0]).slice(1)
+    const calledAs = food.group === "moh" ? [] : aliases.flatMap((words) => [words.join(" "), [...words, ...rest].join(" ")])
+    // In English the food itself comes last: white rice is rice, and tuna in oil is not oil
+    const kind = wordsOf(food.name_en.split(/,| in | with /)[0]).at(-1)
+    text = { names, words: [...names.flat(), ...aliases.flat()], calledAs, kind }
+    split.set(food, text)
+  }
+  return text
 }
 
 // Foods that have every typed word. When there are none, guess is true and these are the closest ones,
@@ -49,17 +81,22 @@ function rank(words: string[], typed: string) {
 export function searchFoods(foods: Food[], query: string): { foods: Food[]; guess: boolean } {
   const typed = wordsOf(query)
   if (typed.length === 0) return { foods: [], guess: false }
-  const all = foods.map((food) => {
-    const names = [wordsOf(food.name_he), wordsOf(food.name_en)]
-    return { food, names, words: [...names.flat(), ...food.aliases_he] }
-  })
+  const all = foods.map((food) => ({ food, ...textOf(food) }))
 
-  const found = all.filter(({ words }) => typed.every((part) => words.some((word) => starts(word, part))))
+  const forms = typed.map(formsOf)
+  const found = all.filter(({ words }) => forms.every((each) => words.some((word) => starts(word, each[0]) || each.includes(word))))
   if (found.length > 0) {
     // What the user typed in moves up one place: it is probably what they came back for
-    const place = ({ food, names }: (typeof found)[number]) => (
-      Math.min(...names.map((name) => rank(name, typed[0]))) - (food.own_id === undefined ? 0 : 1)
-    )
+    const asked = typed.join(" ")
+    const place = ({ food, names, calledAs, kind }: (typeof found)[number]) => {
+      // Typing exactly what a basic food is called puts it above every dish that has the word in its name
+      const best = calledAs.includes(asked) || (kind !== undefined && asked === typed[0] && forms[0].includes(kind)) ? 0 : Math.min(...names.map((name) => rank(name, forms[0])))
+      // People write down rice from the plate, and dry rice has almost three times the calories
+      const dry = names[0].some((word) => word.startsWith("יבש")) ? 0.5 : 0
+      // For מרק עוף, chicken soup comes before vegetable soup with chicken
+      const apart = typed.length === 1 || calledAs.includes(asked) || names.some((name) => name.join(" ").startsWith(asked)) ? 0 : 0.25
+      return best + dry + apart - (food.own_id === undefined ? 0 : 1)
+    }
     return { foods: found.sort((a, b) => place(a) - place(b)).map(({ food }) => food), guess: false }
   }
 

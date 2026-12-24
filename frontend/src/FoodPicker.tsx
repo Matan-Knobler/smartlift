@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FoodImage from './FoodImage'
 import { eaten, firstPortion } from './portions'
@@ -14,6 +14,7 @@ type FoodPickerProps = {
   // Another screen is open on top of this one
   covered: boolean
   nameOf: (portion: FoodPortion) => string
+  pictureOf: (portion: FoodPortion) => string | null
   amountText: (portion: FoodPortion) => string
   showKcal: boolean
   // Adds as it is. onChoose asks for the amount first
@@ -26,8 +27,10 @@ type FoodPickerProps = {
 
 // A second tap by mistake, right after the first, doesn't add the food twice
 const ADDED_MS = 1500
+// A short word can fit hundreds of foods, more than anyone scrolls through
+const MOST_SHOWN = 50
 
-function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountText, showKcal, onAdd, onChoose, onNewProduct, onClose }: FoodPickerProps) {
+function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, pictureOf, amountText, showKcal, onAdd, onChoose, onNewProduct, onClose }: FoodPickerProps) {
   const { t } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const [query, setQuery] = useState("")
@@ -39,8 +42,10 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountTex
     return () => window.clearTimeout(timer.current)
   }, [])
 
-  const results = useMemo(() => searchFoods(foods ?? [], query), [foods, query])
-  const searching = query.trim() !== ""
+  // The letter shows at once on a slow phone, and the list of thousands of foods follows
+  const searched = useDeferredValue(query)
+  const results = useMemo(() => searchFoods(foods ?? [], searched), [foods, searched])
+  const searching = searched.trim() !== ""
 
   function addAgain(portion: FoodPortion) {
     onAdd(portion)
@@ -78,7 +83,7 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountTex
                   return (
                     <li key={key} className="food-row">
                       <button className="food-open" onClick={() => onChoose(portion)}>
-                        <FoodImage foodKey={portion.food_key} />
+                        <FoodImage picture={pictureOf(portion)} />
                         <span className="food-text">
                           <b>{nameOf(portion)}</b>
                           <small>{amountText(portion)}{showKcal && ` · ${Math.round(eaten(portion, "kcal"))} ${t("foodKcalOnly")}`}</small>
@@ -106,12 +111,12 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountTex
           <>
             {results.guess && <h2 className="food-heading">{t("foodMaybe")}</h2>}
             <ul className="food-card food-list">
-              {results.foods.map((food) => {
+              {results.foods.slice(0, MOST_SHOWN).map((food) => {
                 const portion = firstPortion(food)
                 return (
                   <li key={food.key}>
                     <button className="food-row" onClick={() => onChoose(portion)}>
-                      <FoodImage foodKey={portion.food_key} />
+                      <FoodImage picture={food.picture} />
                       <span className="food-text">
                         <b>{nameOf(portion)}</b>
                         <small>{amountText(portion)}{showKcal && ` · ${Math.round(eaten(portion, "kcal"))} ${t("foodKcalOnly")}`}</small>
@@ -121,6 +126,7 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, amountTex
                 )
               })}
             </ul>
+            {results.foods.length > MOST_SHOWN && <p className="food-hint">{t("foodTypeMore", { count: results.foods.length - MOST_SHOWN })}</p>}
           </>
         )}
         <button className="food-new" onClick={() => onNewProduct(query.trim())}>{t("productNew")}</button>
