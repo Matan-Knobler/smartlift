@@ -11,11 +11,13 @@ type StepperProps = {
   max: number
   // Whole numbers only, like reps: the phone shows a keyboard without a decimal point
   wholeNumbers?: boolean
+  // Shown while empty. Not 0 when the number is still missing, or it looks like it was entered
+  placeholder?: string
 }
 
 // A big number with - and + under it. Easier mid-workout than typing,
 // and the number can still be typed for a jump like 60 to 100
-function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false }: StepperProps) {
+function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false, placeholder = "0" }: StepperProps) {
   const { t } = useTranslation()
 
   function change(direction: 1 | -1) {
@@ -39,7 +41,7 @@ function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false
           onChange={(event) => onChange(event.target.value)}
           // Selects the whole number, so typing 60 replaces 22.5 instead of adding to it
           onFocus={(event) => event.target.select()}
-          placeholder="0"
+          placeholder={placeholder}
           aria-label={label}
         />
         {unit && <span className="stepper-unit">{unit}</span>}

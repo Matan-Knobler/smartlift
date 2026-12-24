@@ -179,3 +179,50 @@ test('a late answer about one exercise does not reach the next one', async ({ pa
   await page.waitForTimeout(300)
   expect(await numbers(page)).toEqual(['', ''])
 })
+
+// A program with one exercise and no weight in it, on its first day
+async function startWithoutPlannedWeight(page: Page, name: string) {
+  const library: { id: number; name: string }[] = await (await page.request.get(`${API}/exercises`)).json()
+  const id = library.find((exercise) => exercise.name === name)!.id
+  await page.request.post(`${API}/programs`, { data: { name: 'P', days: [{ name: 'Day A', exercises: [{ exercise_id: id, sets: 3, reps: 8 }] }] } })
+  await page.locator('.workout-start').click()
+  await page.getByRole('button', { name: 'Day A' }).click()
+  await expect.poll(() => numbers(page)).toEqual(['', '8'])
+}
+
+test('a barbell exercise with no weight anywhere waits for one, and 0 has to be meant', async ({ page }) => {
+  await signUp(page)
+  await startWithoutPlannedWeight(page, 'Barbell Squat')
+  const add = page.locator('.add-form .primary-button')
+  await expect(add).toBeDisabled()
+  await expect(page.locator('.form-hint')).toHaveText('הוסף משקל. אם אין משקל, הקלד 0')
+  await page.locator('.stepper-row input').nth(0).fill('0')
+  await expect(add).toBeEnabled()
+  await page.locator('.stepper-row input').nth(0).fill('')
+  await expect(add).toBeDisabled()
+  await page.locator('.stepper-row input').nth(0).fill('20')
+  await add.click()
+  await expect(page.locator('.logged-set:not(.pending)')).toContainText('20')
+})
+
+test('a bodyweight exercise needs no weight', async ({ page }) => {
+  await signUp(page)
+  await startWithoutPlannedWeight(page, 'Pullups')
+  await expect(page.locator('.add-form .primary-button')).toBeEnabled()
+  await page.locator('.add-form .primary-button').click()
+  await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
+  const sets = await (await page.request.get(`${API}/sets`)).json()
+  expect(sets.map((set: { weight_kg: number; reps: number }) => [set.weight_kg, set.reps])).toEqual([[0, 8]])
+})
+
+test('a workout that follows a program can go on without it, and keeps its sets', async ({ page }) => {
+  await signUp(page)
+  await startWithoutPlannedWeight(page, 'Pullups')
+  await page.locator('.add-form .primary-button').click()
+  await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
+  await page.getByRole('button', { name: 'החלף יום או תוכנית' }).click()
+  await page.getByRole('button', { name: 'בלי תוכנית' }).click()
+  await expect(page.locator('.logged-set')).toHaveCount(1)
+  await page.getByRole('button', { name: 'הוסף תרגיל' }).click()
+  await expect(page.locator('.picker')).toBeVisible()
+})
