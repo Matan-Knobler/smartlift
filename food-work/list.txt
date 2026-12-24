@@ -1,0 +1,169 @@
+# code|he|en|include|exclude
+@meat
+X1|חזה עוף, לא מבושל|Chicken breast, raw|chicken.*breast.*raw|skin on|with skin|meat and skin|breaded|coat|roll|sausage|meat & skin|bone|tender
+805|חזה עוף, צלוי|Chicken breast, roasted|chicken.*breast.*(roast|grill|bak)|skin|bread|coat|deli|roll|sandwich|sauce|rotis|fat-free|marin
+807|חזה עוף, מבושל|Chicken breast, boiled|chicken.*breast.*(stew|boil|poach|cooked)|skin|bread|coat|deli|roll|sauce|rotis|fat-free|grill|roast|fried|marin
+883|ירך עוף בלי עור, לא מבושל|Chicken thigh, skinless, raw|chicken.*(thigh|dark meat).*raw|with skin|and skin|skin on
+873|ירך עוף בלי עור, צלוי|Chicken thigh, skinless, roasted|chicken.*thigh.*(roast|grill|bak|cook)|with skin|and skin|bread|coat|sauce|fried|rotis
+1055|כבד עוף, לא מבושל|Chicken liver, raw|chicken.*liver.*raw|pate
+1053|כבד עוף, מאודה|Chicken liver, cooked|chicken.*liver.*(cook|simmer|boil|brais|stew)|pate|raw|fried
+946|חזה הודו, לא מבושל|Turkey breast, raw|turkey.*(breast|white|light).*raw|skin|roll|smoked
+655|בקר טחון כ-20% שומן, לא מבושל|Ground beef, about 20% fat, raw|(beef.*(ground|mince).*raw)|lean|extra|patt|veal|pork|95|97|93|90|85|horse
+1478|בקר טחון, מבושל|Ground beef, cooked|(beef.*(ground|mince).*(cook|stew|broil|fried|brown))|lean|patt|pork|97|95|93|90|85|onion|raw
+605|סינטה בקר, לא מבושל|Beef sirloin, raw|beef.*sirloin.*raw|ground|tri-tip|bottom
+600|אנטריקוט בקר, לא מבושל|Beef ribeye, raw|beef.*(rib.?eye|entrec).*raw|bone|cap
+@fish
+1297|סלמון, לא מבושל|Salmon, raw|salmon.*(raw|atlantic, farmed)|smok|pink|chum|coho|sockeye|wild|chinook|cook|roe|oil|dry|bak
+1298|סלמון, אפוי|Salmon, baked|salmon.*(bak|cook|roast|grill|steam)|smok|pink|chum|coho|sockeye|wild|chinook|raw|bread|sauce|cake|canned
+1311|סלמון מעושן|Smoked salmon|salmon.*smoked|canned|spread|hot|dip|pate|wild
+1360|טונה במים, מסוננת|Tuna in water, drained|tuna.*(water|brine).*(drain)|oil|salad
+1358|טונה בשמן, מסוננת|Tuna in oil, drained|tuna.*oil.*drain|water|salad
+8259|אמנון (מושט), לא מבושל|Tilapia, raw|tilapia.*raw|
+1152|אמנון (מושט), מבושל|Tilapia, cooked|tilapia.*(cook|bak|grill)|bread|raw|fried
+1344|טונה טרייה, לא מבושלת|Fresh tuna, raw|tuna.*(raw|fresh)|can|bluefin|skip
+1322|סרדינים בשמן, מסוננים|Sardines in oil, drained|sardine.*oil|tomato|olive
+@egg_dairy
+1561|ביצה|Egg|egg.*(whole).*raw|dried|duck|goose|quail|frozen|yolk|turkey|white only
+1564|ביצה קשה|Hard-boiled egg|egg.*(hard|boiled)|duck|quail|goose|yolk|white|scotch|salad|soft
+1570|ביצה מטוגנת בשמן זית|Egg, fried in olive oil
+1573|ביצה מטוגנת בלי שמן|Egg, fried without oil
+1591|שקשוקה בשמן זית (בערך)|Shakshuka in olive oil (roughly)
+1574|חלבון ביצה|Egg white|egg.*white.*raw|dried|duck|frozen|quail
+1578|חלמון ביצה|Egg yolk|egg.*yolk.*raw|dried|duck|frozen|quail|sugar
+15|חלב 3%|Milk, 3%|milk.*(3\.25|3,25|3\.5|whole)|chocolate|powder|dry|evap|condens|goat|sheep|human|sugar|cream|dried|flavo|coffee|shake|yog|pudding|cheese|tea|cocoa|cereal|butter|made with|prepared|porridge
+25|חלב 1%|Milk, 1%|milk.*(1%|1 %|semi|1\.0|1,0|1\.5|1,5)|chocolate|powder|dry|evap|condens|goat|sheep|sugar|cream|dried|flavo|coffee|shake|yog|pudding|cheese|tea|cocoa|cereal|butter|made with|prepared|porridge|drink
+494|קוטג' 5%|Cottage cheese, 5%|cottage.*(cheese)|fruit|low|nonfat|dry|reduced|vegetable|pineapple|plain fat free|cream
+500|קוטג' 3%|Cottage cheese, 3%|cottage.*(cheese).*(2%|low|reduced|light|3)|fruit|nonfat|dry|vegetable|1%
+532|גבינה לבנה 5%|White cheese, 5%
+62|יוגורט 3%|Plain yogurt, 3%|yog.*(plain|natural|nature).*(whole|3|full)|greek|fruit|goat|sheep|sugar|soy|drink|low|frozen|strained
+8485|מוצרלה|Mozzarella|mozzarella|low|part|skim|light|breaded|fried|substitute|imitation|salad|pizza|stick|tomato|buffalo|dry
+447|פטה 24%|Feta, 24% fat|feta|light|reduced|low|salad|substitute
+415|פרמזן|Parmesan|parmesan|grated.*reduced|topping|sauce|low|substitute|fat free|dry grated
+426|גבינה צהובה 28% שומן|Yellow cheese|(gouda|edam|emmental)|light|reduced|low|smoked|substitute
+510|ריקוטה 9%|Ricotta, 9% fat|ricotta|part|low|light|cake|fat free|spinach
+4388|חמאה|Butter|^butter|peanut|almond|bean|milk|ghee|light|reduced|oil|biscuit|nut|clarif|half|bread|cookie|scotch|cream|squash|lett|whip|garlic|herb|cake
+271|שמנת מתוקה 32%|Whipping cream, 32%|cream.*(whip|30|35|heavy)|topping|sour|ice|light|press|sugar|vanilla|soy|imit|cheese|cake|stabil|coconut
+285|שמנת חמוצה 15%|Sour cream, 15%|(sour.*cream|cream.*sour)|reduced|imit|fat free|dip|sauce|light|non|filled|potato|low|onion
+1760|משקה סויה ללא סוכר|Soy drink, unsweetened|soy.*(milk|drink).*(unsweet|plain|natural|nature|without)|choc|vanilla|powder|light|sweetened, |fruit|yog
+8549|משקה שקדים|Almond drink|almond.*(milk|drink)|choc|vanilla|powder|barista
+@grains
+2730|אורז לבן, יבש|White rice, dry|rice.*white.*(raw|uncook|dry)|flour|glut|noodle|wild|parboil|instant|bran|mix
+2721|אורז לבן, מבושל|White rice, cooked|rice.*white.*(cook|boil)|raw|uncook|glut|fried|wild|noodle|pudding|with|mix
+2726|אורז מלא, יבש|Brown rice, dry|rice.*(brown|whole).*(raw|uncook|dry)|flour|noodle|parboil|cake|instant|mix
+2727|אורז מלא, מבושל|Brown rice, cooked|rice.*(brown|whole).*(cook|boil)|raw|uncook|noodle|cake|pudding|mix
+8823|פסטה, יבשה|Pasta, dry|(pasta|spaghetti|macaroni|noodle).*(dry|raw|uncook)|whole|egg|fresh|spinach|gluten|rice|cook|corn|filled|vegetable|sauce|soba|glass|soy|wholemeal|mung|cheese|chickpea|lentil|protein|somen|stuffed|chinese|tomato
+8552|פסטה, מבושלת|Pasta, cooked|(pasta|spaghetti|macaroni).*(cook|boil)|whole|egg|fresh|spinach|gluten|rice|corn|filled|vegetable|sauce|raw|uncook|wholemeal|cheese|protein|stuffed|tomato|meat|lentil|chickpea|bean|dish|tuna|fried
+2620|פסטה מחיטה מלאה, יבשה|Whole wheat pasta, dry|(pasta|spaghetti|macaroni).*whole.*(dry|raw|uncook)|cook
+2621|אטריות ביצים, מבושלות|Egg noodles, cooked
+8818|אטריות אורז, מבושלות|Rice noodles, cooked
+2768|קוסקוס, יבש|Couscous, dry|couscous.*(dry|raw|uncook)|whole|flav
+10127|קוסקוס, מבושל|Couscous, cooked|couscous.*(cook|prep|steam)|whole|flav|vegetable|uncook|meat|raw|dry|merguez|lamb|chicken|fat
+8812|בורגול, יבש|Bulgur, dry|bulgu?r.*(dry|raw|uncook)|
+2771|קינואה, יבשה|Quinoa, dry|quinoa.*(uncook|raw|dry)|flour|flake
+2773|קינואה, מבושלת|Quinoa, cooked|quinoa.*(cook|boil)|uncook|raw|salad|vegetable|mix
+2671|כוסמת, יבשה|Buckwheat, dry|buckwheat.*(raw|dry|whole|grain|groat)|flour|cook|pancake|noodle|soba|bread
+8199|שיבולת שועל|Oats, dry|(oat|oats).*(rolled|flake|dry|quick)|cook|bread|milk|cookie|bar|bran|mues|instant.*(fruit|maple|cinn)|flavo|sugar|cereal, ready|biscuit|drink|flour|raisin|prepared|chocolate
+2826|קורנפלקס|Cornflakes|corn ?flakes|frost|honey|nut|sugar|choc|crumb|gluten
+2849|גרנולה|Granola|granola|bar|homemade|home|low|reduced|choc
+1910|קמח לבן|White flour|(wheat.*flour|flour.*wheat).*(white|all-purpose|plain)|whole|self|brown|bread|gluten|cake|tort|enriched, calc|durum
+1915|קמח מלא|Whole wheat flour|flour.*(whole)|soft|rye|bread|rice|barley|oat|spelt|corn|sorgh|buck|millet|teff|quinoa|soy
+@bread
+1919|לחם לבן|White bread|bread.*white|toast|low|reduced|diet|fried|roll|pita|garlic|fibre|fiber|light|flour|brown|gluten|milk|high|butter|sour|with|whole|crumb|naan|cheese|salt-free|homemade
+2062|לחם אחיד|Standard dark bread|bread.*(brown|wheat, mixed|mixed)|toast|low|reduced|sourdough|raisin|pumper
+8348|לחם מחיטה מלאה|Whole wheat bread|bread.*(whole ?-?(wheat|meal|grain))|toast|low|reduced|diet|fried|roll|pita|light|seed|crisp|raisin|rye|spelt|nut|with|crust|crumb|homemade|multi|sweet
+8354|לחם שיפון|Rye bread|bread.*rye|toast|low|reduced|crisp|light|seed|sourdough with|with|nut|raisin|syrup
+1955|פיתה|Pita bread|pitt?a|whole|falafel|chip|filled|with|wholemeal|pizza|crisp
+1958|חלה|Challah|(challah|brioche, plain|bread, egg)|toast|filled|choc
+1932|בגט|Baguette|(baguette|french bread|bread, french)|toast|sandwich|garlic|whole|pre-?baked|with|sourdough baguette, or|filled
+9729|טורטיה מקמח לבן|Flour tortilla|tortilla.*(flour|wheat)|corn|chip|whole|low|with|filled
+2566|פריכיות אורז|Rice cakes|rice.*(cake|cracker)|corn|choc|multi|caramel|cheese|snack|flav|sweet|yog|sesame|buck|fried
+@legumes
+1655|חומוס גרגירים, יבש|Chickpeas, dry|chick.?pea.*(dry|raw|dried)|flour|cook|boil|sprout|canned|roast
+1653|חומוס גרגירים, מבושל|Chickpeas, cooked|chick.?pea.*(cook|boil)|flour|raw|canned|salad|fried|curry|sprout|dip|sauce|puree
+1672|עדשים, יבשות|Lentils, dry|lentil.*(dry|raw|dried)|cook|boil|sprout|flour|soup|canned|red|pink|chips
+9793|עדשים, מבושלות|Lentils, cooked|lentil.*(cook|boil)|raw|soup|canned|salad|sprout|flour|red|dhal|sauce|curry|with
+1607|שעועית לבנה, יבשה|White beans, dry|(white|navy|haricot|cannellini).*bean.*(dry|raw|dried)|cook|boil|canned|sprout|bean.*(white|navy|haricot).*zzz
+1627|שעועית אדומה, יבשה|Red kidney beans, dry|(kidney|red).*(dry|raw|dried)|cook|boil|canned|sprout|pepper|meat|beef|pork|lamb|veal|onion|cabbage|cherr|currant|grape|fish|lentil|tomato|chilli|wine|mullet|snapper|rice|lettuce|radish|chard|seaweed
+8221|אדממה, מבושלת|Edamame, cooked|edamame.*|raw|pasta|unprepared
+10141|טופו קשה|Firm tofu|tofu.*(firm|plain|raw)|fried|smoked|silken|soft|dried|marin|season|okara|fermented
+1637|פולי סויה, יבשים|Soybeans, dry|soy.*(bean|beans).*(dry|raw|mature|dried)|cook|boil|sprout|flour|roast|green|curd|oil|milk
+@vegetables
+3663|עגבנייה|Tomato|tomato.*raw|green|orange|yellow|sun|cherry|paste|puree|dried|canned
+3793|מלפפון|Cucumber|cucumber.*raw|peeled|pickle|salad
+3839|פלפל אדום|Red bell pepper|pepper.*red.*raw|chil|hot|green
+3837|פלפל ירוק|Green bell pepper|pepper.*green.*raw|chil|hot|jala|serrano|banana
+3626|גזר|Carrot|carrot.*raw|baby|juice|grated|salad
+3807|חסה|Lettuce|lettuce.*raw|romaine|red|cos|lamb|butter
+3767|כרוב לבן|White cabbage|cabbage.*(raw)|red|savoy|chinese|bok|pak|napa|pe-tsai|swamp|sauer|kale|pointed|black
+3612|ברוקולי|Broccoli|broccoli.*raw|leaves|stalk|chinese|frozen|raab|flower clus|sprout|rabe
+3776|כרובית|Cauliflower|cauliflower.*raw|frozen|green|purple
+3849|קישוא|Zucchini|(zucchini|courgette).*raw|baby|yellow|flower
+3794|חציל|Eggplant|(eggplant|aubergine).*raw|
+3819|בצל ירוק|Spring onion|(spring onion|scallion|onion.*(spring|green)).*raw|tops
+3821|בצל|Onion|onion.*raw|spring|green|welsh|sweet|red|scallion|young|pearl|shallot|frozen|dehyd|ring
+3812|פטריות|Mushrooms|mushroom.*(white|button|common|champignon).*raw|canned|dried|enoki|shiitake|portab|uv|ultraviolet|vitamin
+3590|תרד|Spinach|spinach.*raw|new zea|mustard|frozen|baby|water
+3762|סלק|Beetroot|beet.*raw|green|sugar|leaves
+3787|תירס|Corn|corn.*(sweet).*raw|white|canned|frozen|baby|dried|oil
+3833|אפונה ירוקה|Green peas|pea.*(green|garden).*raw|pod|split|frozen|dried|peach|pear|peanut|chick|snow|sugar
+3756|שעועית ירוקה|Green beans|bean.*(green|french|snap|runner).*raw|frozen|mung|broad|yellow|soy|dried
+3449|תפוח אדמה, לא מבושל|Potato, raw|potato.*raw|sweet|new|skin only|flour|frozen|dough|russet|red|chip|dumpling|patt
+3459|תפוח אדמה, מבושל|Potato, boiled|potato.*boil|sweet|salad|mash|new|canned|flour|fried|with
+3453|תפוח אדמה, אפוי|Potato, baked|potato.*bak|sweet|skin only|with|fat|oil|fried|frozen|chip|cake|butter|cheese|scallop|snack|topp|filled|stuff|gratin|bread
+3656|בטטה, לא מבושלת|Sweet potato, raw|sweet potato.*raw|leaves|chip|fries
+3658|בטטה, אפויה|Sweet potato, baked|sweet potato.*bak|chip|fries|leaves|with|candied|raw
+4282|זיתים שחורים|Black olives|olive.*(black|ripe)|oil|bread|green|dried|paste|tapenade|greek|pizza
+4279|זיתים ירוקים|Green olives|olive.*green|oil|stuff|filled|black
+@fruit
+3201|תפוח עץ|Apple|^apples?,.*raw|juice|dried|peeled|without skin|sauce|cook|cider|golden|fuji|gala|granny|red del|crab|custard|pine|without peel
+3225|בננה|Banana|banana.*raw|dried|chip|cook|overripe|slight|green
+3120|תפוז|Orange|^oranges?.*raw|juice|peel|sweet|pepper
+3127|קלמנטינה|Clementine|(clementine|tangerine|mandarin).*raw|juice|canned
+3106|אשכולית|Grapefruit|grapefruit.*raw|juice|canned
+3115|לימון|Lemon|lemons?,? .*(raw)|juice|peel|grass
+3283|אגס|Pear|^pears?.*raw|juice|dried|prickly|asian|peeled|avocado|bartlett|bosc|anjou
+3276|אפרסק|Peach|^peach.*raw|juice|dried|canned|white
+3269|נקטרינה|Nectarine|nectarine.*raw|
+3301|שזיף|Plum|^plums?.*raw|dried|juice|jam|java
+3216|משמש|Apricot|^apricots?.*raw|dried|juice|kernel
+3250|ענבים|Grapes|^grapes?.*raw|juice|dried|leaves|fruit
+3322|אבטיח|Watermelon|watermelon.*raw|seed|juice
+3228|מלון|Melon|melon.*(cantal|charent|raw)|water|bitter|juice|honeydew|horned|galia|winter|casaba
+3339|תות שדה|Strawberries|strawberr.*raw|frozen|yog|juice|jam
+3327|אוכמניות|Blueberries|blueberr.*raw|frozen|dried|wild|juice
+3263|מנגו|Mango|^mango.*raw|juice|dried|chut|unripe|green
+3294|אננס|Pineapple|^pineapples?.*raw|juice|canned|dried
+3255|קיווי|Kiwi|kiwi.*raw|gold|juice|yellow|zespri
+3308|רימון|Pomegranate|pomegranate.*raw|juice
+3292|אפרסמון|Persimmon|(persimmon|sharon|kaki).*|dried|native|juice
+3223|אבוקדו|Avocado|avocado.*raw|oil|dip|florida|juice
+3247|תאנה טרייה|Fresh fig|^figs?.*raw|dried|canned
+8213|תמר מג'הול|Medjool date|date.*medjool|syrup
+3199|צימוקים|Raisins|raisin.*(seedless|dried)?$|choc|yog|bread|bran|golden|cereal|bun|cookie|cake|oat|muesli|nut|rum
+@nuts_oils
+1815|שקדים|Almonds|^almonds?,?.*(raw|kernel|whole|natural|unroast|with skin)?$|roast|butter|milk|blanch|paste|choc|oil|flour|ground|salt|coat|drink|marz|honey|peeled|without skin|cake|biscuit
+1854|אגוזי מלך|Walnuts|^(walnuts?|nuts?, walnuts?)|black|oil|glaz|roast|salt|choc|honey|shell
+1828|אגוזי קשיו|Cashews|cashew.*(raw|natural|plain|kernel|nuts?)$|butter|oil|salt|milk|roast
+1845|אגוזי פקאן|Pecans|pecans?|pie|roast|oil|salt|choc|ice|honey|candied
+1834|אגוזי לוז|Hazelnuts|hazelnuts?|oil|spread|roast|choc|blanch|cream|milk|drink|salt|yog|biscuit|flour|ground|butter|cake|coffee|bread
+1848|פיסטוק|Pistachios|pistachio.*|roast|salt|ice|oil|butter|cream|cake
+8263|בוטנים|Peanuts|^peanuts?.*(raw|all types|plain|natural)|roast|butter|oil|boil|flour|salt|cook|dry-
+1858|חמאת בוטנים|Peanut butter|peanut butter|reduced|low|choc|jelly|sandwich|cookie|omega|fortif|with|vitamin|candy|bar|ice|cup|filled|cereal|flav
+1898|טחינה גולמית|Raw tahini|(tahini|sesame butter|tahina|sesame paste)|sauce|whole|dip|roasted and toasted
+1899|זרעי פשתן|Flax seeds|(flax ?seed|linseed)|oil|bread|ground
+9440|זרעי צ'יה|Chia seeds|chia|pudding|drink|yog|bread|cracker
+4443|שמן זית|Olive oil|olive.*oil|spread|tuna|sard|fish|marg|dress|fried|in olive|with|bread|canned|potato|vegetable|spray|blend|and|mayo
+4451|שמן חמניות|Sunflower oil|sunflower.*oil|spread|fried|tomato|high|in |with|seed.*roast|mid|and|blend|marg|roasted|less
+4466|מיונז|Mayonnaise|^mayonnaise|light|low|reduced|imit|fat|salad|tofu|soy|egg-?free|vegan|homemade|with|garlic
+@other
+4544|דבש|Honey|^honey|dew|melon|comb|roast|mustard|cake|nut|bread|smack|substitute|mead|with
+4547|סילאן|Date syrup|date.*(syrup|honey)|
+4500|סוכר|Sugar|sugar.*(white|granulated)|brown|powder|coated|with|icing|cook|bread|cookie
+4577|ריבה|Jam|^jams?|reduced|low|light|sugar|diet|tart|roll|pudding|dietetic|without|doughnut|sweetener
+8810|שוקולד מריר 70% ומעלה|Dark chocolate, 70%+|(dark|plain|bitter|black).*choc.*(70|7\d|8\d)|milk|filled|orange|mint|nut|fruit|chilli
+4644|שוקולד חלב|Milk chocolate|^((milk )?chocolate,? ?(milk|bar, milk).*|milk chocolate)$|nut|almond|filled|rice|crisp|raisin|drink|powder|biscuit|syrup|caramel|fondant|mousse|bar with|cream
+3700|קטשופ|Ketchup|ketchup|low|reduced|curry|light|diet|sauce with|spic|without sugar|unsweet|sweetener
+3148|מיץ תפוזים|Orange juice|orange.*juice|concentr|carrot|drink|mango|grape|calcium|pineapple|peel|canned|apricot|vitamin|blend|peach|with|nectar|sauce|tanger|sweet
+4843|קולה|Cola|cola.*|diet|light|zero|pina|caff|choc|free|rum|low|ice|without|sugar-free|sweeten|gran|nut|pep|spir
+4844|קולה בלי סוכר (זירו)|Cola, sugar free (zero)
+4918|בירה|Beer|^beer.*|light|low|free|root|ginger|bread|batter|strong|dark|stout|brown|wheat|ale|non|without|cider|sausage|special|high|porter|bock|with|malt
