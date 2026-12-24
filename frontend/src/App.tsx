@@ -23,6 +23,7 @@ import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
 import LoggedSets from './LoggedSets'
 import LastTime from './LastTime'
+import { needsWeight } from './needsWeight'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
 import { useInjuries } from './useInjuries'
@@ -668,15 +669,20 @@ function App() {
     resetToLoggedOut("accountDeleted")
   }
 
+  // The exercise in the form
+  const chosen = exercises.find((exercise) => String(exercise.id) === exerciseId)
+
   // Enough to send: a chosen exercise and a whole number of reps.
-  // Weight may stay empty, which means a bodyweight exercise
+  // Weight may stay empty only in an exercise that is done without one
   const repsNumber = Number(reps)
   const repsOk = Number.isInteger(repsNumber) && repsNumber >= 1 && repsNumber <= MAX_REPS
   // The same limits as the server (schemas.py), so a typed 700 is explained here and not as a vague error
   const weightOk = Number(weight) >= 0 && Number(weight) <= MAX_WEIGHT_KG
-  const canAdd = exerciseId !== "" && repsOk && weightOk
+  // A barbell with no weight typed: once it was saved as 0 kg with one tap
+  const weightMissing = weight === "" && chosen !== undefined && needsWeight(chosen)
+  const canAdd = exerciseId !== "" && repsOk && weightOk && !weightMissing
   // What is still missing, as a translation key
-  const addHint = !repsOk ? "hintReps" : "hintWeight"
+  const addHint = !repsOk ? "hintReps" : weightMissing ? "hintWeightMissing" : "hintWeight"
 
   function handleAdd() {
     if (!canAdd || workout === null || addingNow.current) {
@@ -857,8 +863,7 @@ function App() {
           ...workoutSets.map((set) => new Date(set.created_at).getTime())
         )
 
-  // The exercise in the form, and what was done in it in this workout
-  const chosen = exercises.find((exercise) => String(exercise.id) === exerciseId)
+  // What was done in this workout in the exercise that is in the form
   const chosenSets = workoutSets.filter((set) => String(set.exercise_id) === exerciseId)
   // The latest record across all workouts, for the orange tile
   const lastRecord = sets.filter((set) => set.is_record).at(-1) ?? null
@@ -1110,7 +1115,8 @@ function App() {
                 {exerciseId !== "" && (
                   <>
                     <div className="stepper-row">
-                      <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
+                      <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG}
+                        placeholder={weightMissing ? "–" : undefined} />
                       <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
                     </div>
                     <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
