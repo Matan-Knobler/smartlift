@@ -260,7 +260,7 @@ export type Food = FoodValues & {
   aliases_he: string[]
   // Besides grams, which always work
   units: FoodUnit[]
-  // The name of the picture file, or null when there is none
+  // The name of the picture file, or null for a product that the user typed in
   picture: string | null
   // Only on a product that the user typed in
   own_id?: number

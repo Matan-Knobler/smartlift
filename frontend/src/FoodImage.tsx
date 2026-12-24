@@ -1,10 +1,10 @@
-// The food pictures are part of the site, and all of them were made with AI. Most of the basic foods are from
-// Ingredient Atlas (CC0, github.com/ionmesca/ingredient-atlas). The dishes that it doesn't have were made with
-// LCM Dreamshaper v7. One picture serves every version of a dish. If a picture ever changes, the folder gets a new number (see photos.ts)
+// The food pictures are part of the site, and all of them were made with AI. The ingredients are from Ingredient Atlas
+// (CC0, github.com/ionmesca/ingredient-atlas), and most of the cooked dishes were made with LCM Dreamshaper v7.
+// One picture serves every version of a dish. If a picture ever changes, the folder gets a new number (see photos.ts)
 const PICTURES = "/assets/foods-1"
 
 type FoodImageProps = {
-  // null when there is no picture: a product that the user typed in, or a dish that doesn't have one yet
+  // null for a product that the user typed in, and for a food whose list hasn't arrived yet
   picture: string | null
   large?: boolean
 }

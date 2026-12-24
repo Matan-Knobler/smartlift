@@ -57,7 +57,7 @@ def test_every_food_can_be_shown_and_has_a_source():
 def test_one_line_for_a_dish():
     """The same schnitzel fried in four oils is one line, and a brand stays something to search by."""
     names = [item["name_he"] for item in food.load_foods().values()]
-    assert names.count("שניצל חזה עוף מטוגן") == 1
+    assert names.count("שניצל עוף מטוגן") == 1
     assert not [name for name in names if "שניצל" in name and "בשמן" in name]
 
 

@@ -40,7 +40,23 @@ test('what is on the plate comes first', () => {
     ['חומוס', 'חומוס ביתי (סלט)'], ['המבורגר', 'בקר טחון, מבושל'], ['תפוח', 'תפוח עץ'], ['לחמניה', 'לחמניה ביתית, קמח לבן'],
   ]) expect(names(typed)[0], typed).toBe(first)
   expect(names('אורז יבש')[0]).toBe('אורז לבן, יבש')
+  // One, many, or the word before another one
   expect(names('נקניקיה')[0]).toMatch(/^נקניקיות/)
+  expect(names('קציצה')[0]).toBe('קציצות בקר')
+  expect(names('גלידה')).toContain('גלידת שמנת')
+  expect(names('מרק עוף')[0]).toMatch(/^מרק עוף/)
+})
+
+test('in English the food itself comes first', () => {
+  const first = (query: string) => searchFoods(foods, query).foods[0].name_en
+  expect(['rice', 'eggs', 'oil', 'bread'].map(first)).toEqual(['White rice, cooked', 'Egg', 'Olive oil', 'White bread'])
+})
+
+test('one line for each dish', () => {
+  // The same words in another order, or with another sign between them, are the same dish
+  const same = foods.map(({ name_he }) => name_he.replace(/[^א-תA-Za-z0-9%. ]/g, ' ').split(/ +/).filter(Boolean).sort().join(' '))
+  expect(same.filter((name, i) => same.indexOf(name) !== i)).toEqual([])
+  expect(names('שניצל').length).toBeLessThan(20)
 })
 
 test('a mistake or an extra word brings a guess, and it is marked as one', () => {
