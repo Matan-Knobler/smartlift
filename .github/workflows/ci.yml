@@ -106,7 +106,8 @@ jobs:
       - name: Start the server
         working-directory: backend
         run: |
-          fastapi run main.py --port 8000 > server.log 2>&1 &
+          # The same command as on Render (render.yaml), so the tests start the server the way it really starts
+          uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1 &
           curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8000/
       # Playwright starts the frontend by itself (playwright.config.ts)
       - run: npm run test:e2e
