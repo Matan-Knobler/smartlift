@@ -21,7 +21,7 @@ Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in 
 **Food**
 
 - Daily targets for calories, protein and carbs, worked out from weight, height, age, activity and goal. Under 18 there is only a protein target
-- Log what you ate from a list of 2,992 foods with pictures, or type in a product from its package once and reuse it
+- Log what you ate from a list of foods with pictures, or type in a product from its package once and reuse it
 - The search forgives typing mistakes and knows Hebrew plurals. When it is only guessing, it says so
 - An entry shows up right away. If the connection drops it stays on the screen and is sent again, without being saved twice
 - The food log is private. A coach can't see it
