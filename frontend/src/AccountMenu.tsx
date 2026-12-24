@@ -7,12 +7,13 @@ type AccountMenuProps = {
   email: string
   role: string
   onLogout: () => void
+  onRestSignal: () => void
   onChangePassword: () => void
   onDeleteAccount: () => void
 }
 
-// One round button with the first letter of the email, opening my profile, goals, nutrition, my coach (trainees), language, password, log out and account deletion
-function AccountMenu({ email, role, onLogout, onChangePassword, onDeleteAccount }: AccountMenuProps) {
+// One round button with the first letter of the email, opening my profile, goals, nutrition, my coach (trainees), language, the end of a rest, password, log out and account deletion
+function AccountMenu({ email, role, onLogout, onRestSignal, onChangePassword, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
   const { pathname } = useLocation()
@@ -112,6 +113,13 @@ function AccountMenu({ email, role, onLogout, onChangePassword, onDeleteAccount 
               <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z" />
             </svg>
             {nextLanguage === "he" ? "עברית" : "English"}
+          </button>
+          <button onClick={() => { setOpen(false); onRestSignal() }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4" />
+            </svg>
+            {t("restSignalMenu")}
           </button>
           <button onClick={() => { setOpen(false); onChangePassword() }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
