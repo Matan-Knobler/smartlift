@@ -32,11 +32,13 @@ type PlanCardProps = {
   onOpen: (set: WorkoutSet) => void
   // Back to the exercise the plan asks for
   onUndoSwap: (item: PlanItem) => void
+  // The user chose to train without a program, so the exercise is theirs to choose
+  onWithout: () => void
 }
 
 // Everything in the running workout besides the exercise in the form: the day of the program, and what was done without it.
 // It suggests an order and never forces one, so a taken machine only means tapping another exercise
-function PlanCard({ request, workout, plan, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, formPosition, onFill, onPicked, onOpen, onUndoSwap }: PlanCardProps) {
+function PlanCard({ request, workout, plan, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, formPosition, onFill, onPicked, onOpen, onUndoSwap, onWithout }: PlanCardProps) {
   const { t } = useTranslation()
   const { programs, followsDay, items, forgetSwaps } = plan
   const [without, setWithout] = useState(() => isWithoutPlan(workout.id))
@@ -147,6 +149,7 @@ function PlanCard({ request, workout, plan, onWorkout, sets, exercises, nameOf, 
     // A new choice fills the form even if something is already there
     filled.current = null
     if (dayId !== workout.program_day_id) follow(dayId, [])
+    if (dayId === null) onWithout()
   }
 
   if (choosing || (!without && !followsDay)) {

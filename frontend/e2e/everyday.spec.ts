@@ -17,8 +17,8 @@ async function signUp(page: Page) {
   return email
 }
 
+// Right after the start, when the exercise list is open already
 async function addSet(page: Page, search: string, weight: string) {
-  await page.locator('.exercise-choice').click()
   await page.locator('.search-input').fill(search)
   await page.locator('.picker-option').first().click()
   await page.locator('.details-action .primary-button').click()
@@ -66,7 +66,7 @@ test('a late answer to the first login check does not undo a sign-up or erase th
 
 test('back closes the exercise list one step at a time, and only then leaves the screen', async ({ page }) => {
   await signUp(page)
-  await page.locator('.exercise-choice').click()
+  await page.locator('.workout-start').click()
   await page.locator('.area-card').first().click()
   await page.locator('.picker-option').first().click()
   await expect(page.locator('.details')).toBeVisible()
@@ -78,7 +78,7 @@ test('back closes the exercise list one step at a time, and only then leaves the
   await expect(page.locator('.area-grid')).toBeVisible()
   await page.goBack()
   await expect(page.locator('.picker')).toBeHidden()
-  await expect(page.locator('.workout-start')).toBeVisible()
+  await expect(page.locator('.workout-end')).toBeVisible()
 
   // Closing it with its own button uses up the same step, so the next screen's back works as usual
   await page.locator('.exercise-choice').click()
@@ -87,7 +87,7 @@ test('back closes the exercise list one step at a time, and only then leaves the
   await page.locator('.bottom-nav').getByRole('link', { name: 'היסטוריה' }).click()
   await expect(page).toHaveURL(/\/history$/)
   await page.goBack()
-  await expect(page.locator('.workout-start')).toBeVisible()
+  await expect(page.locator('.workout-end')).toBeVisible()
 })
 
 test('back in the plan editor asks before the work is lost', async ({ page }) => {
@@ -115,7 +115,7 @@ test('back in the plan editor asks before the work is lost', async ({ page }) =>
 
 test('the keyboard stays inside the open exercise list', async ({ page }) => {
   await signUp(page)
-  await page.locator('.exercise-choice').click()
+  await page.locator('.workout-start').click()
   await expect(page.locator('.picker')).toBeVisible()
   for (let press = 0; press < 25; press++) {
     await page.keyboard.press('Tab')
@@ -148,6 +148,7 @@ test('ending a workout can be undone, and otherwise it ends', async ({ page }) =
 test('a workout that ended on another phone just ends here too', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.picker .nav-button').click()
   await expect(page.locator('.workout-end')).toBeVisible()
   const workout = await (await page.request.get('http://localhost:8000/workouts/current')).json()
   await page.request.post(`http://localhost:8000/workouts/${workout.id}/end`)

@@ -111,7 +111,6 @@ test('many injuries do not make the laptop screen scroll', async ({ page }) => {
     await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText(area)
   }
   await page.locator('.workout-start').click()
-  await page.locator('.exercise-choice').click()
   await page.locator('.search-input').fill('squat')
   await page.locator('.picker-option').first().click()
   await page.locator('.details-action .primary-button').click()

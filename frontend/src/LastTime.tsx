@@ -6,7 +6,7 @@ type LastTimeProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   exerciseId: string
   // The running workout, or null. When it ends it becomes "last time", so the line is asked for again
-  workoutId: number | null
+  workoutId: number
   // How many sets of it were already done today, so a tap brings the matching set
   setsDone: number
   // Puts a set's numbers in the form. Adding it still takes a tap on the add button
