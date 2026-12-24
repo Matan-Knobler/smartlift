@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-// Sits at the top of a side screen and leads back to the workouts
-function BackLink({ to = "/" }: { to?: string }) {
+// Sits at the top of a side screen and leads back, to the workouts unless told otherwise
+function BackLink({ to = "/", label }: { to?: string; label?: string }) {
   const { t } = useTranslation()
 
   return (
@@ -11,7 +11,7 @@ function BackLink({ to = "/" }: { to?: string }) {
         fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 6l6 6-6 6" />
       </svg>
-      {t("toMyWorkouts")}
+      {label ?? t("toMyWorkouts")}
     </Link>
   )
 }

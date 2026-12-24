@@ -110,6 +110,7 @@ export type NutritionTargets = {
   kcal: number | null
   burned_kcal: number | null
   protein_g: number | null
+  carbs_g: number | null
   // Left empty in the profile, so something usual was used instead
   guessed: ("sex" | "activity")[]
 }
@@ -233,3 +234,53 @@ export type WeightGoal = {
 }
 export type StrengthGoal = WeightGoal & { exercise_id: number }
 export type SavedGoals = { weight: WeightGoal | null; strength: StrengthGoal[] }
+
+
+export type FoodUnitName = "gram" | "unit" | "slice" | "tub" | "cup" | "tbsp" | "tsp"
+export type FoodUnit = { unit: FoodUnitName; grams: number }
+
+// What is in 100 grams. null means that the source doesn't say, which is not the same as 0
+export type FoodValues = {
+  kcal: number
+  protein_g: number
+  carbs_g: number
+  fat_g: number
+  saturated_fat_g: number | null
+  sugars_g: number | null
+  fiber_g: number | null
+  sodium_mg: number | null
+}
+
+// A food from the list that comes with the app
+export type Food = FoodValues & {
+  key: string
+  name_he: string
+  name_en: string
+  group: string
+  aliases_he: string[]
+  // Besides grams, which always work
+  units: FoodUnit[]
+}
+
+// Something that was eaten: a food, how much of it, and on which day
+export type FoodPortion = FoodValues & {
+  name: string
+  food_key: string | null
+  user_food_id: number | null
+  amount: number
+  unit: FoodUnitName
+  unit_grams: number
+}
+
+export type FoodEntry = FoodPortion & {
+  id: number
+  day: string
+  client_id: string | null
+}
+
+// An entry that the server hasn't confirmed yet
+export type UnsentFood = FoodPortion & {
+  day: string
+  client_id: string
+  state: "saving" | "failed"
+}

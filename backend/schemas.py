@@ -547,6 +547,8 @@ class FoodPublic(BaseModel):
     sugars_g: float | None
     fiber_g: float | None
     sodium_mg: float | None
+    # What people type that isn't in the name, like cheese for cottage
+    aliases_he: list[str]
     # Besides grams, which always work
     units: list[FoodUnit]
 
@@ -627,3 +629,5 @@ class FoodEntryPublic(UserFoodPublic):
     amount: float
     unit: Unit
     unit_grams: float
+    # So the screen can match a saved entry to the tap it came from
+    client_id: str | None

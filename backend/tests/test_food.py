@@ -226,3 +226,8 @@ def test_a_long_day_costs_the_same_as_a_short_one(me):
     for key in ("egg", "banana", "apple", "tomato"):
         me.post("/food-log", json={**RICE, "food_key": key})
     assert [count_queries(me, "/food-log", day=RICE["day"]), count_queries(me, "/food-log/recent")] == before
+
+
+def test_an_entry_says_which_tap_it_came_from(me):
+    me.post("/food-log", json={**RICE, "client_id": "22222222-bbbb"})
+    assert [entry["client_id"] for entry in day_of(me)] == ["22222222-bbbb"]

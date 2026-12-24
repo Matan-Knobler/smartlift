@@ -26,6 +26,7 @@ import LastTime from './LastTime'
 import { needsWeight } from './needsWeight'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
+import { useFoodLog } from './useFoodLog'
 import { useInjuries } from './useInjuries'
 import { usePlan } from './usePlan'
 import { useRest } from './useRest'
@@ -64,7 +65,8 @@ const SwapToday = lazy(() => import('./SwapToday'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./ProfileForm'))
 const Goals = lazy(() => import('./Goals'))
-const Nutrition = lazy(() => import('./Nutrition'))
+const FoodDay = lazy(() => import('./FoodDay'))
+const NutritionTarget = lazy(() => import('./NutritionTarget'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -181,7 +183,7 @@ function App() {
   useEffect(() => {
     if (user?.role !== "trainee") return
     const preload = () => {
-      for (const screen of [() => import('./MuscleMap'), () => import('./Programs'), () => import('./History'), () => import('./Goals'), () => import('./Nutrition'), () => import('./ProfileForm')]) {
+      for (const screen of [() => import('./MuscleMap'), () => import('./Programs'), () => import('./History'), () => import('./Goals'), () => import('./FoodDay'), () => import('./ProfileForm')]) {
         screen().catch(() => {})
       }
     }
@@ -275,6 +277,13 @@ function App() {
     (path: string, options?: RequestInit) => apiFetch(path, options).then(checkResponse),
     [checkResponse]
   )
+
+  const foodLog = useFoodLog(request)
+  const clearFoodLog = foodLog.clear
+  useEffect(() => {
+    // Nothing of this user stays for the next one on this phone
+    if (user === null) clearFoodLog()
+  }, [user, clearFoodLog])
 
   // Which exercises the open injuries block, to mark the one that is about to be done
   const injuries = useInjuries(request, user === null ? null : "")
@@ -885,7 +894,8 @@ function App() {
   const onProfileSetup = user !== null && matchPath("/profile/setup", pathname) !== null
   const onProfile = onProfileSetup || (user !== null && matchPath("/profile", pathname) !== null)
   const onGoals = user !== null && matchPath("/goals", pathname) !== null
-  const onNutrition = user !== null && matchPath("/nutrition", pathname) !== null
+  const onNutritionTarget = user !== null && matchPath("/nutrition/target", pathname) !== null
+  const onNutrition = onNutritionTarget || (user !== null && matchPath("/nutrition", pathname) !== null)
   const onCoachHome = user?.role === "coach" && !onProfile && !onGoals && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
@@ -1019,7 +1029,9 @@ function App() {
       )}
       {onNutrition && user && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <Nutrition request={request} backTo={user.role === "coach" ? "/workout" : "/"} />
+          {onNutritionTarget
+            ? <NutritionTarget request={request} />
+            : <FoodDay request={request} log={foodLog} backTo={user.role === "coach" ? "/workout" : "/"} />}
         </Suspense>
       )}
       {onMyCoach && (
