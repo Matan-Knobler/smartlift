@@ -226,4 +226,82 @@ test('an injury in the middle: the same button, but until it heals, and sets fro
   // Choosing again is about the squat, and not about the leg press that stands in for it
   await swapButton(page).click()
   await expect(dialog(page)).toContainText('עד שתסמן שהפציעה עברה')
+
+  // The one that was chosen is marked instead of offered again, and there is nothing left to cancel
+  const row = dialog(page).getByRole('listitem').filter({ hasText: legPress.name })
+  await expect(row).toContainText('✓ נבחר')
+  await expect(row.getByRole('button')).toHaveCount(0)
+  await expect(dialog(page).getByRole('button', { name: 'ביטול' })).toHaveCount(0)
+  // The small phone screen has room for all of it, down to the button that closes it
+  await page.setViewportSize({ width: 390, height: 664 })
+  await expect(dialog(page).getByRole('button', { name: 'סגור' })).toBeInViewport({ ratio: 1 })
+  await dialog(page).getByRole('button', { name: 'סגור' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+
+  await swapButton(page).click()
+  await dialog(page).getByRole('button', { name: 'חזור לתרגיל שבתוכנית' }).click()
+  await expect(choice(page)).toContainText(squat.name)
+  await expect(weight(page)).toHaveValue('90')
+  await expect(page.locator('.plan-list')).not.toContainText('במקום')
+  // Not swapped any more, so there is nothing to go back to
+  await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()
+  await expect(dialog(page).getByRole('button', { name: 'ביטול' })).toBeVisible()
+  await expect(dialog(page).getByRole('button', { name: 'חזור לתרגיל שבתוכנית' })).toHaveCount(0)
+})
+
+test('with an injury the whole library is open too, and what is chosen there stays until it heals', async ({ page }) => {
+  const find = await signUp(page, 'hurtall')
+  const [squat, deadlift, curl] = [find(SQUAT), find('Barbell Deadlift'), find('Seated Leg Curl')]
+  await startPlan(page, [[{ exercise_id: squat.id, sets: 3, reps: 5, weight_kg: 90 }]])
+  await expect(weight(page)).toHaveValue('90')
+  // After the program: a new one with an exercise that hurts is refused
+  await page.request.post(`${API}/injuries`, { data: { area: 'lower_back' } })
+  await page.reload()
+  await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()
+  await dialog(page).getByRole('button', { name: 'כל התרגילים' }).click()
+  const picker = page.locator('.picker')
+
+  // What loads the injury can't be taken from here either
+  await picker.locator('.search-input').fill(deadlift.name)
+  await picker.locator('.picker-option').filter({ hasText: deadlift.name }).first().click()
+  await expect(page.locator('.details')).toContainText('מעמיס על גב תחתון')
+  await expect(page.getByRole('button', { name: 'הוסף לאימון' })).toHaveCount(0)
+  await page.goBack()
+
+  await picker.locator('.search-input').fill(curl.name)
+  await picker.locator('.picker-option').filter({ hasText: curl.name }).first().click()
+  await page.getByRole('button', { name: 'הוסף לאימון' }).click()
+  await expect(page.locator('.plan-list .now .plan-name')).toHaveText(curl.name)
+  await expect(page.locator('.plan-list')).toContainText('בגלל הפציעה')
+  // Saved for every program, not for today only
+  const [program] = await (await page.request.get(`${API}/programs/current`)).json()
+  expect(program.days[0].exercises[0].swap_exercise_id).toBe(curl.id)
+
+  // Not one of the suggestions, so the window says it in a line of its own
+  await swapButton(page).click()
+  await expect(dialog(page)).toContainText(`בינתיים: ${curl.name}`)
+})
+
+test('without a program an injured exercise can be replaced from the whole library too', async ({ page }) => {
+  const find = await signUp(page, 'hurtfree')
+  const [squat, curl] = [find(SQUAT), find('Seated Leg Curl')]
+  await page.request.post(`${API}/injuries`, { data: { area: 'lower_back' } })
+  await page.reload()
+  await page.locator('.workout-start').click()
+  const pick = async (name: string) => {
+    await page.locator('.picker .search-input').fill(name)
+    await page.locator('.picker .picker-option').filter({ hasText: name }).first().click()
+    await page.getByRole('button', { name: 'הוסף לאימון' }).click()
+  }
+  await pick(squat.name)
+  await weight(page).fill('100')
+  await page.locator('.add-form input').last().fill('5')
+  await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()
+  await dialog(page).getByRole('button', { name: 'כל התרגילים' }).click()
+  await pick(curl.name)
+  await expect(choice(page)).toContainText(curl.name)
+  // Never done, so nothing of the squat stays in the form
+  await expect(weight(page)).toHaveValue('')
+  await expect(page.locator('.add-form .primary-button')).toBeDisabled()
+  await expect(page.locator('.injury-now')).toHaveCount(0)
 })

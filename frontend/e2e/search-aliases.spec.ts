@@ -10,7 +10,6 @@ test('the picker finds exercises by what people call them in the gym', async ({ 
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
-  await page.locator('.exercise-choice').click()
 
   const search = page.locator('.search-input')
   const names = page.locator('.picker-option-name')
@@ -46,7 +45,6 @@ test('an area opens with the common exercises first', async ({ page }) => {
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
-  await page.locator('.exercise-choice').click()
 
   await page.locator('.area-card', { hasText: 'חזה' }).click()
   await expect(page.locator('.picker-option-name').first()).toContainText("בנץ' פרס עם מוט")

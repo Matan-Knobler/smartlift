@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import SwapMore from './SwapMore'
 import Thumb from './Thumb'
 import type { Exercise } from './types'
 import './swap.css'
@@ -53,8 +54,7 @@ function SwapToday({ load, exercises, nameOf, onChoose, onAll, onUndo }: SwapTod
           ))}
         </ul>
       )}
-      <button type="button" className="swap-all" onClick={onAll}>{t("swapAll")}</button>
-      {onUndo && <button type="button" className="swap-all" onClick={onUndo}>{t("swapUndo")}</button>}
+      <SwapMore onAll={onAll} onUndo={onUndo} />
     </div>
   )
 }

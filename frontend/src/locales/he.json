@@ -437,6 +437,7 @@
   "swapButton": "החלף",
   "swapTitle": "מה לעשות במקום?",
   "swapChoose": "בחר",
+  "swapChosen": "✓ נבחר",
   "swapUntilHealed": "ההחלפה נשארת בכל התוכניות שלך עד שתסמן שהפציעה עברה.",
   "swapInsteadOf": "במקום {{name}}, בגלל הפציעה",
   "swapInstead": "במקום {{name}}",

@@ -12,6 +12,7 @@ import { useLeaveGuard } from './leaveGuard'
 import Logo from './Logo'
 import Stepper from './Stepper'
 import RestTimer from './RestTimer'
+import SwapMore from './SwapMore'
 import StillTrainingCheck from './StillTrainingCheck'
 import { WeekStrip, WeekSummary, type WorkoutDay } from './WeekStrip'
 import BottomNav from './BottomNav'
@@ -130,6 +131,12 @@ function App() {
   // Number inputs are kept as text: an empty box ("") must stay different from 0
   const [weight, setWeight] = useState("")
   const [reps, setReps] = useState("")
+  // Which exercise of the plan is in the form. null when it was chosen freely
+  const [place, setPlace] = useState<(PlanItem & { dayId: number | null }) | null>(null)
+  // Choosing what to do instead of the exercise in the form: from the suggestions, or from the whole library
+  const [swapping, setSwapping] = useState<"options" | "all" | null>(null)
+  // The workout that was just started here. Without a program, its exercise list opens by itself
+  const [justStarted, setJustStarted] = useState<number | null>(null)
   // True while a set is on its way to the server. The state grays out the button;
   // the ref blocks a second tap at once, since state only changes on the next redraw
   const [adding, setAdding] = useState(false)
@@ -202,6 +209,16 @@ function App() {
   // as a dependency without running again on every redraw. [] = nothing it uses ever changes
   // (state setters and refs stay the same for the whole life of the component)
 
+  // Empties the add-set form and closes what was opened from it
+  const clearForm = useCallback(() => {
+    setExerciseId("")
+    setWeight("")
+    setReps("")
+    setPlace(null)
+    setSwapping(null)
+    setPickerOpen(false)
+  }, [])
+
   // Clears everything that belongs to the logged-in user, so the next person on this phone starts clean.
   // message: a translation key to show on the login screen, or null for none
   const resetToLoggedOut = useCallback((message: string | null) => {
@@ -222,10 +239,7 @@ function App() {
     setSets([])
     setWorkout(null)
     setExercises([])
-    setExerciseId("")
-    setWeight("")
-    setReps("")
-    setPickerOpen(false)
+    clearForm()
     stopRest()
     setWeekWorkouts([])
     setError(message)
@@ -235,7 +249,7 @@ function App() {
       // They have an account, even if this visit began with the sign-up form
       setShowSignUp(false)
     }
-  }, [stopRest])
+  }, [stopRest, clearForm])
 
   // Every answer to a logged-in request passes through here before it is used
   const checkResponse = useCallback(
@@ -270,8 +284,6 @@ function App() {
     loadMarks().catch(() => {})
     setPlanVersion((version) => version + 1)
   }, [loadMarks])
-  // Choosing what to do instead of the exercise in the form: from the suggestions, or from the whole library
-  const [swapping, setSwapping] = useState<"options" | "all" | null>(null)
 
   // Reads a list or object from the server. Checked before reading: an error answer is an object,
   // not a list, and using it as a list crashed the whole page
@@ -348,7 +360,10 @@ function App() {
           loadCurrentWorkout()
           return
         }
-        return checkResponse(response).json().then((data) => setWorkout(data))
+        return checkResponse(response).json().then((data: Workout) => {
+          setWorkout(data)
+          setJustStarted(data.id)
+        })
       })
       .then(() => setError(null))
       .catch(showError("startError"))
@@ -375,6 +390,14 @@ function App() {
       .catch(showError("readinessError"))
   }
 
+  // The workout is over for good, so the next one starts from an empty form.
+  // Not while it can still be undone: Undo brings back the exercise and the numbers
+  function closeWorkout() {
+    setWorkout(null)
+    clearForm()
+    loadWeek()
+  }
+
   // Tells the server the workout is over.
   // atLastSet: true when the answer to "Still training?" was "I'm done", so it ends at its last set and not now
   function sendEnd(ended: Workout, atLastSet: boolean) {
@@ -384,8 +407,7 @@ function App() {
       .then((response) => {
         // 409: it already ended, on another phone or by itself after a long break. That is what was wanted
         if (response.status !== 409) checkResponse(response)
-        setWorkout(null)
-        loadWeek()
+        closeWorkout()
         setError(null)
       })
       .catch(showError("endError"))
@@ -450,14 +472,38 @@ function App() {
     showAddButton()
   }
 
-  function handlePick(exercise: Exercise) {
-    setExerciseId(String(exercise.id))
-    setPlace(null)
-    setPickerOpen(false)
+  // Another exercise, chosen freely. The numbers of the one before must not stay: they would be saved with one tap.
+  // Its own from today, or empty until LastTime brings the ones from last time. Without reps the add button is locked
+  function startExercise(id: number) {
+    const today = workoutSets.filter((set) => set.exercise_id === id).at(-1)
+    setExerciseId(String(id))
+    setWeight(today === undefined ? "" : String(today.weight_kg))
+    setReps(today === undefined ? "" : String(today.reps))
   }
 
-  // Which exercise of the plan is in the form. null when it was chosen freely
-  const [place, setPlace] = useState<(PlanItem & { dayId: number | null }) | null>(null)
+  // Kept in a ref, for an answer that arrives after something was typed
+  const numbersEmpty = useRef(true)
+  useEffect(() => { numbersEmpty.current = weight === "" && reps === "" }, [weight, reps])
+
+  // Both numbers of one real set, and only into an empty form
+  const fillFromLastTime = useCallback((last: WorkoutSet[]) => {
+    if (!numbersEmpty.current) return
+    setWeight(String(last[0].weight_kg))
+    setReps(String(last[0].reps))
+  }, [])
+
+  function handlePick(exercise: Exercise) {
+    // The same one again keeps what was typed
+    if (String(exercise.id) !== exerciseId) startExercise(exercise.id)
+    setPlace(null)
+    closePicker()
+  }
+
+  function closePicker() {
+    setPickerOpen(false)
+    setJustStarted(null)
+  }
+
   const planDay = workout?.program_day_id ?? null
 
   // Stable, so the program card can list it as a dependency
@@ -474,6 +520,9 @@ function App() {
   const mark = exerciseId === "" ? undefined : injuries.marks.get(Number(exerciseId))
   // What has to be replaced until it heals: the planned exercise, also when another one already stands in for it
   const injured = plannedPlace === null ? mark : injuries.marks.get(plannedPlace.planned.exercise_id)
+
+  // The same place, only when another exercise stands in for the planned one
+  const swappedPlace = plannedPlace !== null && plannedPlace.swap !== null ? plannedPlace : null
 
   // What the form shows right now, for an answer that arrives after it moved on
   const shownExercise = useRef(exerciseId)
@@ -498,11 +547,13 @@ function App() {
   // Saves a swap, or takes one back (to: null), and reads the plan again. item is the place in the plan, null for an
   // exercise that was chosen freely. When it fails the form returns to what it was
   function sendSwap(path: string, item: PlanItem | null, to: Exercise | null, kind: PlanItem["swap"]) {
-    const before = { exerciseId, weight, place }
+    const before = { exerciseId, weight, reps, place }
     setSwapping(null)
     // From the list of the day it can also be a place that isn't in the form, and then the form stays
     if (item?.position === plannedPlace?.position) {
-      if (to !== null) showInForm(to.id, null)
+      // Not from a plan, so there are no planned reps to keep
+      if (to !== null && item === null) startExercise(to.id)
+      else if (to !== null) showInForm(to.id, null)
       else if (item !== null) showInForm(item.planned.exercise_id, item.planned.weight_kg)
       setPlace((current) => current && { ...current, swap: kind })
     }
@@ -518,6 +569,7 @@ function App() {
       .catch((caught: Error) => {
         setExerciseId(before.exerciseId)
         setWeight(before.weight)
+        setReps(before.reps)
         setPlace(before.place)
         showError("swapError")(caught)
       })
@@ -536,6 +588,14 @@ function App() {
     // Choosing what the plan asks for is the same as going back to it
     if (to.id === item.planned.exercise_id) undoSwap(item)
     else sendSwap(todaySwapPath(item), item, to, "today")
+  }
+
+  // From the suggestions or from the whole library, the same choice: until the injury heals
+  function swapUntilHealed(blockedId: number, to: Exercise) {
+    if (to.id !== blockedId) sendSwap(injurySwapPath(blockedId), plannedPlace, to, "injury")
+    // Choosing the exercise itself, which is possible when it only needs care, is going back to it
+    else if (swappedPlace !== null) undoSwap(swappedPlace)
+    else setSwapping(null)
   }
 
   const swapPath = plannedPlace === null || workout === null ? null : `/workouts/${workout.id}/swaps/${plannedPlace.position}/options`
@@ -619,13 +679,11 @@ function App() {
   const addHint = !repsOk ? "hintReps" : "hintWeight"
 
   function handleAdd() {
-    if (!canAdd || addingNow.current) {
+    if (!canAdd || workout === null || addingNow.current) {
       return
     }
     addingNow.current = true
     setAdding(true)
-    // A set right after the end belongs to a new workout, not to the one that is ending
-    const ready = finishEnding()
     const newSet = {
       exercise_id: Number(exerciseId),
       weight_kg: Number(weight),
@@ -635,29 +693,26 @@ function App() {
     if (addAttempt.current === null || addAttempt.current.key !== key) {
       addAttempt.current = { key, id: newClientId() }
     }
-    // Optimistic: while a workout runs, the set shows and the rest timer starts at once, before the
+    // Optimistic: the set shows and the rest timer starts at once, before the
     // server answers. A negative id marks it as not saved yet (real ids are positive). The server still
     // decides everything else (the record flag, the real id), and a failure takes the row back out
     const temporaryId = -Date.now()
-    const optimistic = workout !== null
-    if (optimistic) {
-      const guess: WorkoutSet = {
-        ...newSet,
-        id: temporaryId,
-        workout_id: workout.id,
-        created_at: new Date().toISOString(),
-        is_record: false,
-        warmup: false,
-      }
-      setSets((current) => [...current, guess])
-      startRest()
+    const guess: WorkoutSet = {
+      ...newSet,
+      id: temporaryId,
+      workout_id: workout.id,
+      created_at: new Date().toISOString(),
+      is_record: false,
+      warmup: false,
     }
+    setSets((current) => [...current, guess])
+    startRest()
     const clientId = addAttempt.current.id
-    ready.then(() => apiFetch("/sets", {
+    apiFetch("/sets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...newSet, client_id: clientId }),
-    }))
+    })
       .then(checkResponse)
       .then((response) => response.json())
       .then((createdSet) => {
@@ -666,26 +721,21 @@ function App() {
         // Update from the current list, not from `sets`, which may be an old snapshot.
         // The guess is swapped for the saved set, which has the real id and record flag
         setSets((current) => [...current.filter((set) => set.id !== temporaryId), createdSet])
-        // The server started a workout for this set, so fetch it to show the timer
-        if (workout === null || createdSet.workout_id !== workout.id) {
+        // The workout ended by itself, and the server started another for this set, so fetch it to show its timer
+        if (createdSet.workout_id !== workout.id) {
           loadCurrentWorkout()
         }
         // Everything stays as it was: the next set is usually the same exercise and weight
         setError(null)
-        if (!optimistic) {
-          startRest()
-        }
         // A new record or a goal that was reached gets a short notice of its own
         if (createdSet.is_record || createdSet.goal_reached) {
           setNewRecord(createdSet)
         }
       })
       .catch((error) => {
-        if (optimistic) {
-          // Not saved: the guess goes away, and so does the rest it started
-          setSets((current) => current.filter((set) => set.id !== temporaryId))
-          stopRest()
-        }
+        // Not saved: the guess goes away, and so does the rest it started
+        setSets((current) => current.filter((set) => set.id !== temporaryId))
+        stopRest()
         showError("addError")(error)
       })
       .finally(() => {
@@ -779,9 +829,8 @@ function App() {
     apiFetch("/workouts/current/ping", { method: "POST" })
       .then((response) => {
         if (response.status === 404) {
-          setWorkout(null)
+          closeWorkout()
           stopRest()
-          loadWeek()
         }
       })
       .catch(() => {})
@@ -847,6 +896,10 @@ function App() {
   const plan = usePlan(request, workout, workoutSets, onWorkout, planVersion)
   // Sets done out of the sets planned, for the exercise in the form
   const planned = plannedPlace && plan.items[plannedPlace.position]
+  // Nothing to choose from first, so the start button leads straight to the exercises.
+  // Waits for the programs (undefined until then). null: they failed to load, and logging works without them
+  const pickFirst = onWorkout && workout !== null && workout.id === justStarted && exerciseId === ""
+    && plan.programs !== undefined && !plan.programs?.length
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -1009,69 +1062,77 @@ function App() {
           <div className="workout-main">
             {/* Shown after each set until it's closed or the next set is added */}
             {restEndsAt !== null && <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={stopRest} />}
-            <div className="add-form">
-              <div className="exercise-row">
-                {/* Looks like a field, but opens the full exercise list */}
-                <div className="exercise-line-row">
-                  {workout && chosen?.image_start && (
-                    <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
-                  )}
-                  <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
-                    <span>
-                      {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
-                      {planned && <small>{t("programSetsDone", { done: planned.done, sets: planned.sets })}</small>}
-                    </span>
-                    {/* Shows that this opens another screen */}
-                    <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M15 6l-6 6 6 6" />
-                    </svg>
-                  </button>
-                  {plannedPlace && !mark && (
-                    <button type="button" className="swap-button" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
+            {/* Only during a workout, so the first screen is one button and not a form */}
+            {workout && (
+              <div className="add-form">
+                <div className="exercise-row">
+                  {/* Looks like a field, but opens the full exercise list */}
+                  <div className="exercise-line-row">
+                    {chosen?.image_start && (
+                      <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
+                    )}
+                    <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
+                      <span>
+                        {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
+                        {planned && <small>{t("programSetsDone", { done: planned.done, sets: planned.sets })}</small>}
+                      </span>
+                      {/* Shows that this opens another screen */}
+                      <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M15 6l-6 6 6 6" />
+                      </svg>
+                    </button>
+                    {plannedPlace && !mark && (
+                      <button type="button" className="swap-button" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
+                    )}
+                  </div>
+                  {mark && (
+                    <div className="injury-now">
+                      <InjuryTag areas={mark.areas} caution={mark.caution} />
+                      <button className="injury-link" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
+                    </div>
                   )}
                 </div>
-                {mark && (
-                  <div className="injury-now">
-                    <InjuryTag areas={mark.areas} caution={mark.caution} />
-                    <button className="injury-link" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
-                  </div>
+                {user.role === "trainee" && (
+                  <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
+                )}
+                {chosenSets.length > 0 && (
+                  <LoggedSets key={exerciseId} sets={chosenSets} onDelete={startDelete} onWarmup={toggleWarmup} />
+                )}
+                {exerciseId !== "" && (
+                  <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
+                    setsDone={withoutWarmups(chosenSets).length} onLoaded={fillFromLastTime}
+                    onPick={(set) => {
+                      setWeight(String(set.weight_kg))
+                      setReps(String(set.reps))
+                    }} />
+                )}
+                {/* Weight and reps of nothing in particular would only be in the way */}
+                {exerciseId !== "" && (
+                  <>
+                    <div className="stepper-row">
+                      <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
+                      <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
+                    </div>
+                    <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
+                      {t("addButton")}
+                    </button>
+                    {/* Says what is still missing, so a grayed-out button never looks broken */}
+                    {!canAdd && <p className="form-hint">{t(addHint)}</p>}
+                  </>
+                )}
+                {/* A program shows what is next. Without one, this is the way on */}
+                {chosenSets.length > 0 && planDay === null && (
+                  <button type="button" className="plan-link" onClick={() => setPickerOpen(true)}>+ {t("programAddExercise")}</button>
                 )}
               </div>
-              {workout && user.role === "trainee" && (
-                <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
-              )}
-              {chosenSets.length > 0 && (
-                <LoggedSets key={exerciseId} sets={chosenSets} onDelete={startDelete} onWarmup={toggleWarmup} />
-              )}
-              {exerciseId !== "" && (
-                <LastTime request={request} exerciseId={exerciseId} workoutId={workout?.id ?? null}
-                  setsDone={withoutWarmups(chosenSets).length}
-                  onPick={(set) => {
-                    setWeight(String(set.weight_kg))
-                    setReps(String(set.reps))
-                  }} />
-              )}
-              {/* Weight and reps of nothing in particular would only be in the way */}
-              {exerciseId !== "" && (
-                <>
-                  <div className="stepper-row">
-                    <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG} />
-                    <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
-                  </div>
-                  <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
-                    {t("addButton")}
-                  </button>
-                  {/* Says what is still missing, so a grayed-out button never looks broken */}
-                  {!canAdd && <p className="form-hint">{t(addHint)}</p>}
-                </>
-              )}
-            </div>
+            )}
             {workout && (
               <Suspense fallback={null}>
                 <PlanCard key={workout.id} request={request} workout={workout} plan={plan} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
                   nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
                   formExercise={exerciseId === "" ? null : Number(exerciseId)} formPosition={plannedPlace?.position ?? null}
-                  onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} onUndoSwap={undoSwap} />
+                  onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} onUndoSwap={undoSwap}
+                  onWithout={() => { if (exerciseId === "") setPickerOpen(true) }} />
               </Suspense>
             )}
             {workout && (
@@ -1109,32 +1170,39 @@ function App() {
       )}
       {swapping === "options" && injured && (
         <Suspense fallback={null}>
-          <SwapDialog onClose={() => setSwapping(null)}>
+          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
             <Alternatives mark={injured} exercises={exercises} nameOf={displayName} load={injuries.loadAlternatives}
-              note={t("swapUntilHealed")} action={t("swapChoose")} onAdd={(exercise) => sendSwap(injurySwapPath(injured.exercise_id), plannedPlace, exercise, "injury")} />
+              note={t("swapUntilHealed")} action={t("swapChoose")} onAdd={(exercise) => swapUntilHealed(injured.exercise_id, exercise)}
+              chosen={plannedPlace?.swap === "injury" ? chosen : undefined}>
+              <SwapMore onAll={() => setSwapping("all")} onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
+            </Alternatives>
           </SwapDialog>
         </Suspense>
       )}
       {swapping === "options" && !injured && plannedPlace && workout && (
         <Suspense fallback={null}>
-          <SwapDialog onClose={() => setSwapping(null)}>
+          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
             <SwapToday load={loadSwapOptions} exercises={exercises} nameOf={displayName} onAll={() => setSwapping("all")}
               onChoose={(exercise) => swapToday(plannedPlace, exercise)}
-              onUndo={plannedPlace.swap === null ? undefined : () => undoSwap(plannedPlace)} />
+              onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
           </SwapDialog>
         </Suspense>
       )}
-      {swapping === "all" && plannedPlace && workout && (
+      {swapping === "all" && (injured || plannedPlace) && workout && (
         // The server refuses what loads an injured area, so the library marks it here too
         <ExercisePicker exercises={exercises} nameOf={displayName} injuries={{ marks: injuries.marks, kept: NOTHING_KEPT, loadAlternatives: injuries.loadAlternatives }}
-          onSelect={(exercise) => swapToday(plannedPlace, exercise)} onClose={() => setSwapping("options")} />
+          onSelect={(exercise) => {
+            if (injured) swapUntilHealed(injured.exercise_id, exercise)
+            else if (plannedPlace) swapToday(plannedPlace, exercise)
+          }}
+          onClose={() => setSwapping("options")} />
       )}
-      {pickerOpen && (
+      {(pickerOpen || pickFirst) && (
         <ExercisePicker
           exercises={exercises}
           nameOf={displayName}
           onSelect={handlePick}
-          onClose={() => setPickerOpen(false)}
+          onClose={closePicker}
         />
       )}
     </main>

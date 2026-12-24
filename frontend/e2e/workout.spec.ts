@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 // A whole workout through the real screen, like a user would do it.
 // Needs the server running. It signs up a new user each time, so runs never collide
 
+// The exercise list is open already: it opens by itself when a workout without a program starts
 async function chooseExercise(page: Page, search: string) {
-  await page.locator('.exercise-choice').click()
   await page.locator('.search-input').fill(search)
   await page.locator('.picker-option').first().click()
   await page.locator('.details-action .primary-button').click()
@@ -40,6 +40,7 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
   // The notice hides by itself after a few seconds
   await expect(page.locator('.record-toast')).toBeHidden({ timeout: 7000 })
   // Another exercise takes the form, and the first one waits in the list under it
+  await page.locator('.exercise-choice').click()
   await chooseExercise(page, 'bench press')
   await addSet(page, '40', '10')
   await expect(page.locator('.logged-set')).toHaveCount(1)
@@ -147,6 +148,7 @@ test('a new set shows before the server answers, and goes away if saving fails',
   await expect(page.locator('.error')).toBeVisible()
 
   // The first set of another exercise shows at once too
+  await page.locator('.exercise-choice').click()
   await chooseExercise(page, 'bench press')
   await addSet(page, '40', '10')
   await expect(page.locator('.logged-set.pending')).toHaveCount(1)
