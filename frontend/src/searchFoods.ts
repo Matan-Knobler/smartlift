@@ -45,13 +45,18 @@ function rank(words: string[], typed: string) {
 }
 
 // The list is long and this runs on every letter, so each food is split into words once
-const split = new WeakMap<Food, { names: string[][]; words: string[] }>()
+const split = new WeakMap<Food, { names: string[][]; words: string[]; calledAs: string[] }>()
 
 function textOf(food: Food) {
   let text = split.get(food)
   if (text === undefined) {
     const names = [wordsOf(food.name_he), wordsOf(food.name_en)]
-    text = { names, words: [...names.flat(), ...food.aliases_he.flatMap(wordsOf)] }
+    const aliases = food.aliases_he.map(wordsOf)
+    // What people call a basic food, like תפוחים for one apple. In the Ministry's lines the other words are mostly brands
+    // תפוחי is also תפוחי אדמה: the other word takes the place of the first one in the name
+    const rest = wordsOf(food.name_he.split(",")[0]).slice(1)
+    const calledAs = food.group === "moh" ? [] : aliases.flatMap((words) => [words.join(" "), [...words, ...rest].join(" ")])
+    text = { names, words: [...names.flat(), ...aliases.flat()], calledAs }
     split.set(food, text)
   }
   return text
@@ -67,9 +72,12 @@ export function searchFoods(foods: Food[], query: string): { foods: Food[]; gues
   const found = all.filter(({ words }) => typed.every((part) => words.some((word) => starts(word, part))))
   if (found.length > 0) {
     // What the user typed in moves up one place: it is probably what they came back for
-    const place = ({ food, names }: (typeof found)[number]) => (
-      Math.min(...names.map((name) => rank(name, typed[0]))) - (food.own_id === undefined ? 0 : 1)
-    )
+    const asked = typed.join(" ")
+    const place = ({ food, names, calledAs }: (typeof found)[number]) => {
+      // Typing exactly what a basic food is called puts it above every dish that has the word in its name
+      const best = calledAs.includes(asked) ? 0 : Math.min(...names.map((name) => rank(name, typed[0])))
+      return best - (food.own_id === undefined ? 0 : 1)
+    }
     return { foods: found.sort((a, b) => place(a) - place(b)).map(({ food }) => food), guess: false }
   }
 

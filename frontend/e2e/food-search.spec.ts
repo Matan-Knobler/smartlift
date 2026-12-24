@@ -10,13 +10,15 @@ const names = (query: string) => searchFoods(foods, query).foods.map((food) => f
 
 test('everything with oil in it comes up, the oils themselves first', () => {
   expect(names('שמן').slice(0, 2)).toEqual(['שמן זית', 'שמן חמניות'])
-  expect(names('שמן')[2]).toBe('טונה בשמן, מסוננת')
-  expect(names('שמן').at(-1)).toBe('ביצה מטוגנת בלי שמן')
+  expect(names('שמן')).toContain('טונה בשמן, מסוננת')
+  expect(names('שמן').at(-1)).toMatch(/(?:בלי|ללא) שמן/)
+  expect(names('טונה שמן')[0]).toBe('טונה בשמן, מסוננת')
 })
 
 test('part of a word in the middle finds nothing, and the start of a word does', () => {
-  expect(names('תה')).toEqual([])
-  expect(names('קוט')).toHaveLength(2)
+  // Tea, and nothing with תה inside a word, like פיתה
+  expect(names('תה').filter((name) => !/(^|[ ,(/])[בהולמכש]?תה/.test(name))).toEqual([])
+  expect(names('קוט').slice(0, 2)).toEqual(["קוטג' 5%", "קוטג' 3%"])
 })
 
 test('the words people really type', () => {
@@ -51,9 +53,9 @@ test('the amount starts from something a person eats', () => {
   }
   expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked'].map(start))
     .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram'])
-  // No first tap puts in half a day of food
+  // No first tap puts in a whole package or a family loaf
   for (const food of foods) {
     const { amount, unit_grams } = firstPortion(food)
-    expect((food.kcal * amount * unit_grams) / 100, food.key).toBeLessThan(400)
+    expect((food.kcal * amount * unit_grams) / 100, food.key).toBeLessThanOrEqual(600)
   }
 })

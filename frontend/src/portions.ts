@@ -36,6 +36,9 @@ export function ownFood({ id, name, unit_grams, ...values }: UserFood): Food {
   }
 }
 
+// A first tap with more than this is a whole package or a family loaf, not what someone ate
+const MOST_FIRST_KCAL = 600
+
 // What the amount screen starts from: one of what is counted, a spoon of oil or honey and not 100 grams of it
 export function firstPortion(food: Food): FoodPortion {
   const spooned = food.group === "nuts_oils" || food.group === "other" || food.fat_g > 50
@@ -43,13 +46,17 @@ export function firstPortion(food: Food): FoodPortion {
   const start = order
     .map((name) => food.units.find(({ unit }) => unit === name))
     // Nobody eats one almond, or a cup of them
-    .find((unit) => unit !== undefined && (unit.grams >= 5 || food.own_id !== undefined) && !(food.group === "nuts_oils" && unit.unit === "cup"))
+    .find((unit) => unit !== undefined && (unit.grams >= 5 || food.own_id !== undefined) && !(food.group === "nuts_oils" && unit.unit === "cup")
+      // What the user typed in is theirs to say
+      && (food.own_id !== undefined || (food.kcal * unit.grams) / 100 <= MOST_FIRST_KCAL))
+  // Without a unit, 100 grams. Of something dense like chips or halva that is too much to start from
+  const small = spooned || food.kcal >= 400
   return {
     ...food,
     name: food.name_he,
     food_key: food.own_id === undefined ? food.key : null,
     user_food_id: food.own_id ?? null,
-    amount: start ? 1 : spooned ? 30 : 100,
+    amount: start ? 1 : small ? 30 : 100,
     unit: start?.unit ?? "gram",
     unit_grams: start?.grams ?? 1,
   }
