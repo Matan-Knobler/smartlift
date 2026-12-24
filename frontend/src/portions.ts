@@ -31,7 +31,7 @@ export function convert(amount: number, from: FoodUnit, to: FoodUnit) {
 // A product that the user typed in, in the shape of the foods in the list, so the search and the screens treat them alike
 export function ownFood({ id, name, unit_grams, ...values }: UserFood): Food {
   return {
-    ...values, key: `mine-${id}`, own_id: id, name_he: name, name_en: name, group: "mine", aliases_he: [],
+    ...values, key: `mine-${id}`, own_id: id, name_he: name, name_en: name, group: "mine", aliases_he: [], picture: null,
     units: unit_grams === null ? [] : [{ unit: "unit", grams: unit_grams }],
   }
 }

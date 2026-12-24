@@ -46,10 +46,12 @@ test('numbers from the package', () => {
 })
 
 test('every food in the list has a picture', () => {
-  const foods: { key: string }[] = JSON.parse(readFileSync(new URL('../../backend/data/foods.json', import.meta.url), 'utf8'))
-  for (const { key } of foods) {
-    const { size } = statSync(new URL(`../public/assets/foods-1/${key}.webp`, import.meta.url))
-    expect(size, key).toBeLessThan(20_000)
+  const foods: { key: string; picture: string | null }[] = JSON.parse(readFileSync(new URL('../../backend/data/foods.json', import.meta.url), 'utf8'))
+  // Every basic food has one, and every name that a dish points to is a real file
+  expect(foods.filter(({ key, picture }) => !key.startsWith('moh-') && picture !== key)).toEqual([])
+  for (const picture of new Set(foods.flatMap(({ picture }) => picture ?? []))) {
+    const { size } = statSync(new URL(`../public/assets/foods-1/${picture}.webp`, import.meta.url))
+    expect(size, picture).toBeLessThan(20_000)
   }
 })
 

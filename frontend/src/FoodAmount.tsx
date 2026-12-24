@@ -10,6 +10,7 @@ type FoodAmountProps = {
   // undefined for a food that isn't in the list
   food: Food | undefined
   name: string
+  picture: string | null
   showKcal: boolean
   // Adding, and not changing something that was already saved
   isNew: boolean
@@ -21,7 +22,7 @@ type FoodAmountProps = {
 }
 
 // How much of a food, with what is in that amount
-function FoodAmount({ portion, food, name, showKcal, isNew, onSave, onDelete, onFix, onClose }: FoodAmountProps) {
+function FoodAmount({ portion, food, name, picture, showKcal, isNew, onSave, onDelete, onFix, onClose }: FoodAmountProps) {
   const { t, i18n } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const units = unitsOf(portion, food)
@@ -86,7 +87,7 @@ function FoodAmount({ portion, food, name, showKcal, isNew, onSave, onDelete, on
           <h1 id="food-amount-title">{name}</h1>
           <button type="button" className="nav-button" onClick={onClose}>{t("close")}</button>
         </div>
-        <FoodImage foodKey={portion.food_key} large />
+        <FoodImage picture={picture} large />
         {units.length > 1 && (
           <div className="food-units" role="group" aria-label={t("foodUnitLabel")}>
             {units.map((item) => (

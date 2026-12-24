@@ -122,6 +122,12 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
     return foods?.find((food) => (portion.user_food_id === null ? food.key === portion.food_key : food.own_id === portion.user_food_id))
   }
 
+  // A basic food has a picture under its own name, so it shows before the list arrives
+  function pictureOf({ food_key }: FoodPortion) {
+    if (food_key?.startsWith("moh-")) return foods?.find((food) => food.key === food_key)?.picture ?? null
+    return food_key
+  }
+
   function productSaved(saved: UserFood) {
     const food = ownFood(saved)
     setForm(null)
@@ -222,7 +228,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
           {entries.map((entry) => (
             <li key={entry.client_id ?? entry.id}>
               <button className="food-row" disabled={!canChange} onClick={() => setChoosing(entry)}>
-                <FoodImage foodKey={entry.food_key} />
+                <FoodImage picture={pictureOf(entry)} />
                 <span className="food-text"><b>{nameOf(entry)}</b><small>{amountText(entry)}</small></span>
                 <span className="food-side">{side(entry)}</span>
               </button>
@@ -230,7 +236,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
           ))}
           {unsent.map((food) => (
             <li key={food.client_id} className="food-row">
-              <FoodImage foodKey={food.food_key} />
+              <FoodImage picture={pictureOf(food)} />
               <span className="food-text">
                 <b>{nameOf(food)}</b>
                 {food.state === "saving"
@@ -254,12 +260,12 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
 
       {picking && (
         <FoodPicker foods={foods} failed={foodsFailed} onRetry={loadFoods} recent={recent.map(again)} covered={choosing !== null || form !== null}
-          nameOf={nameOf} amountText={amountText} showKcal={showKcal}
+          nameOf={nameOf} pictureOf={pictureOf} amountText={amountText} showKcal={showKcal}
           onAdd={(portion) => log.add(portion, day)} onChoose={setChoosing}
           onNewProduct={(name) => setForm({ product: null, name })} onClose={() => setPicking(false)} />
       )}
       {choosing !== null && (
-        <FoodAmount portion={choosing} food={foodOf(choosing)} name={nameOf(choosing)} showKcal={showKcal}
+        <FoodAmount portion={choosing} food={foodOf(choosing)} name={nameOf(choosing)} picture={pictureOf(choosing)} showKcal={showKcal}
           isNew={!("id" in choosing)} onClose={() => setChoosing(null)}
           onSave={async (portion) => {
             if ("id" in choosing) {

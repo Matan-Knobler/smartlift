@@ -44,15 +44,25 @@ function rank(words: string[], typed: string) {
   return 4
 }
 
+// The list is long and this runs on every letter, so each food is split into words once
+const split = new WeakMap<Food, { names: string[][]; words: string[] }>()
+
+function textOf(food: Food) {
+  let text = split.get(food)
+  if (text === undefined) {
+    const names = [wordsOf(food.name_he), wordsOf(food.name_en)]
+    text = { names, words: [...names.flat(), ...food.aliases_he.flatMap(wordsOf)] }
+    split.set(food, text)
+  }
+  return text
+}
+
 // Foods that have every typed word. When there are none, guess is true and these are the closest ones,
 // so the screen can say "maybe you meant" and never pass a guess off as the answer
 export function searchFoods(foods: Food[], query: string): { foods: Food[]; guess: boolean } {
   const typed = wordsOf(query)
   if (typed.length === 0) return { foods: [], guess: false }
-  const all = foods.map((food) => {
-    const names = [wordsOf(food.name_he), wordsOf(food.name_en)]
-    return { food, names, words: [...names.flat(), ...food.aliases_he] }
-  })
+  const all = foods.map((food) => ({ food, ...textOf(food) }))
 
   const found = all.filter(({ words }) => typed.every((part) => words.some((word) => starts(word, part))))
   if (found.length > 0) {

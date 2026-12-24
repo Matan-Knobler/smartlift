@@ -551,6 +551,8 @@ class FoodPublic(BaseModel):
     aliases_he: list[str]
     # Besides grams, which always work
     units: list[FoodUnit]
+    # The name of the picture file, or null when the dish has none
+    picture: str | None
 
 
 # Nothing holds more than 100 grams in 100 grams. The most energy is in pure fat, about 900 kcal

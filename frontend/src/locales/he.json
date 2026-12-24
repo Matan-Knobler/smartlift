@@ -510,6 +510,7 @@
   "foodFirstHint": "חפש מה אכלת. בפעם הבאה הוא יחכה לך כאן.",
   "foodMaybe": "אולי התכוונת ל...",
   "foodNotFound": "לא מצאנו. אפשר לנסות מילה אחרת.",
+  "foodTypeMore": "יש עוד {{count}} תוצאות. אפשר להקליד עוד מילה.",
   "foodLoadError": "לא הצלחנו לטעון את רשימת המאכלים.",
   "foodAddSame": "הוסף {{food}}, {{amount}}",
   "foodAdded": "נוסף: {{food}}",
