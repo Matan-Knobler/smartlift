@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { firstPortion } from '../src/portions'
+import { searchFoods } from '../src/searchFoods'
+import type { Food } from '../src/types'
+
+// No browser here: the search on the real list of foods
+const foods: Food[] = JSON.parse(readFileSync(new URL('../../backend/data/foods.json', import.meta.url), 'utf8'))
+const names = (query: string) => searchFoods(foods, query).foods.map((food) => food.name_he)
+
+test('everything with oil in it comes up, the oils themselves first', () => {
+  expect(names('שמן').slice(0, 2)).toEqual(['שמן זית', 'שמן חמניות'])
+  expect(names('שמן')[2]).toBe('טונה בשמן, מסוננת')
+  expect(names('שמן').at(-1)).toBe('ביצה מטוגנת בלי שמן')
+})
+
+test('part of a word in the middle finds nothing, and the start of a word does', () => {
+  expect(names('תה')).toEqual([])
+  expect(names('קוט')).toHaveLength(2)
+})
+
+test('the words people really type', () => {
+  for (const [typed, first] of [
+    ['קוטג׳', "קוטג' 5%"], ['ביצת עין', 'ביצה מטוגנת בשמן זית'], ['שקשוקה', 'שקשוקה בשמן זית (בערך)'],
+    ['נודלס', 'אטריות ביצים, מבושלות'], ['סטייק', 'סינטה בקר, ללא שומן, לא מבושל'], ['עגבניות', 'עגבנייה'],
+    ['תפוחי אדמה', 'תפוח אדמה, לא מבושל'], ['תפוחים', 'תפוח עץ'], ['חלב', 'חלב 3%'], ['עוף חזה', 'חזה עוף, לא מבושל'],
+    ['קולה זירו', 'קולה בלי סוכר (זירו)'], ['COTTAGE', "קוטג' 5%"],
+  ]) {
+    expect(searchFoods(foods, typed).guess, typed).toBe(false)
+    expect(names(typed)[0], typed).toBe(first)
+  }
+  expect(names('גבינה')).toEqual(expect.arrayContaining(["קוטג' 5%", 'מוצרלה', 'גבינה לבנה 5%']))
+})
+
+test('a mistake or an extra word brings a guess, and it is marked as one', () => {
+  for (const [typed, first] of [['קורונפלקס אלופים', 'קורנפלקס'], ['בננהה', 'בננה'], ['אבוקוד', 'אבוקדו'], ['חזה עוף 200 גרם', 'חזה עוף, לא מבושל']]) {
+    expect(searchFoods(foods, typed).guess, typed).toBe(true)
+    expect(names(typed)[0], typed).toBe(first)
+  }
+})
+
+test('nothing typed, signs and nonsense', () => {
+  for (const typed of ['', '   ', '%', '(', '.*', 'קקקקקק', "'"]) expect(names(typed).length, typed).toBeLessThan(5)
+  expect(names('   ')).toEqual([])
+})
+
+test('the amount starts from something a person eats', () => {
+  const start = (key: string) => {
+    const { amount, unit } = firstPortion(foods.find((food) => food.key === key)!)
+    return `${amount} ${unit}`
+  }
+  expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked'].map(start))
+    .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram'])
+  // No first tap puts in half a day of food
+  for (const food of foods) {
+    const { amount, unit_grams } = firstPortion(food)
+    expect((food.kcal * amount * unit_grams) / 100, food.key).toBeLessThan(400)
+  }
+})
