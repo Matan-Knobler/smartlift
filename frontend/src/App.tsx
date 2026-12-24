@@ -12,6 +12,7 @@ import { useLeaveGuard } from './leaveGuard'
 import Logo from './Logo'
 import Stepper from './Stepper'
 import RestTimer from './RestTimer'
+import SwapMore from './SwapMore'
 import StillTrainingCheck from './StillTrainingCheck'
 import { WeekStrip, WeekSummary, type WorkoutDay } from './WeekStrip'
 import BottomNav from './BottomNav'
@@ -499,6 +500,9 @@ function App() {
   // What has to be replaced until it heals: the planned exercise, also when another one already stands in for it
   const injured = plannedPlace === null ? mark : injuries.marks.get(plannedPlace.planned.exercise_id)
 
+  // The same place, only when another exercise stands in for the planned one
+  const swappedPlace = plannedPlace !== null && plannedPlace.swap !== null ? plannedPlace : null
+
   // What the form shows right now, for an answer that arrives after it moved on
   const shownExercise = useRef(exerciseId)
   useEffect(() => { shownExercise.current = exerciseId }, [exerciseId])
@@ -560,6 +564,14 @@ function App() {
     // Choosing what the plan asks for is the same as going back to it
     if (to.id === item.planned.exercise_id) undoSwap(item)
     else sendSwap(todaySwapPath(item), item, to, "today")
+  }
+
+  // From the suggestions or from the whole library, the same choice: until the injury heals
+  function swapUntilHealed(blockedId: number, to: Exercise) {
+    if (to.id !== blockedId) sendSwap(injurySwapPath(blockedId), plannedPlace, to, "injury")
+    // Choosing the exercise itself, which is possible when it only needs care, is going back to it
+    else if (swappedPlace !== null) undoSwap(swappedPlace)
+    else setSwapping(null)
   }
 
   const swapPath = plannedPlace === null || workout === null ? null : `/workouts/${workout.id}/swaps/${plannedPlace.position}/options`
@@ -1134,25 +1146,32 @@ function App() {
       )}
       {swapping === "options" && injured && (
         <Suspense fallback={null}>
-          <SwapDialog onClose={() => setSwapping(null)}>
+          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
             <Alternatives mark={injured} exercises={exercises} nameOf={displayName} load={injuries.loadAlternatives}
-              note={t("swapUntilHealed")} action={t("swapChoose")} onAdd={(exercise) => sendSwap(injurySwapPath(injured.exercise_id), plannedPlace, exercise, "injury")} />
+              note={t("swapUntilHealed")} action={t("swapChoose")} onAdd={(exercise) => swapUntilHealed(injured.exercise_id, exercise)}
+              chosen={plannedPlace?.swap === "injury" ? chosen : undefined}>
+              <SwapMore onAll={() => setSwapping("all")} onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
+            </Alternatives>
           </SwapDialog>
         </Suspense>
       )}
       {swapping === "options" && !injured && plannedPlace && workout && (
         <Suspense fallback={null}>
-          <SwapDialog onClose={() => setSwapping(null)}>
+          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
             <SwapToday load={loadSwapOptions} exercises={exercises} nameOf={displayName} onAll={() => setSwapping("all")}
               onChoose={(exercise) => swapToday(plannedPlace, exercise)}
-              onUndo={plannedPlace.swap === null ? undefined : () => undoSwap(plannedPlace)} />
+              onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
           </SwapDialog>
         </Suspense>
       )}
-      {swapping === "all" && plannedPlace && workout && (
+      {swapping === "all" && (injured || plannedPlace) && workout && (
         // The server refuses what loads an injured area, so the library marks it here too
         <ExercisePicker exercises={exercises} nameOf={displayName} injuries={{ marks: injuries.marks, kept: NOTHING_KEPT, loadAlternatives: injuries.loadAlternatives }}
-          onSelect={(exercise) => swapToday(plannedPlace, exercise)} onClose={() => setSwapping("options")} />
+          onSelect={(exercise) => {
+            if (injured) swapUntilHealed(injured.exercise_id, exercise)
+            else if (plannedPlace) swapToday(plannedPlace, exercise)
+          }}
+          onClose={() => setSwapping("options")} />
       )}
       {(pickerOpen || pickFirst) && (
         <ExercisePicker

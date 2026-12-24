@@ -38,6 +38,11 @@
 
 @media (prefers-reduced-motion: reduce) { .injury-area-grid button, .injury-add { transition: none; } }
 
+/* The outlined button of the plan editor. Here and not in programs.css, because the workout screen needs it before
+   any program was opened */
+.program-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1.5px solid var(--accent); border-radius: 14px; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.program-add span { font-size: 20px; line-height: 1; }
+
 /* An exercise against the user's injuries: in the list, on its screen and in the plan editor */
 .injury-mark { align-self: flex-start; padding: 3px 10px; border-radius: 10px; background: rgb(180 35 24 / 0.1); color: var(--danger); font-size: 12px; font-weight: 600; }
 /* Darker than --orange, which is under 4.5:1 for text this small */
@@ -50,6 +55,8 @@
 .injury-alternatives li { display: flex; align-items: center; gap: 10px; }
 .injury-alternative-text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 4px; }
 .injury-alternatives .program-add { width: auto; min-height: 44px; margin: 0; padding-inline: 14px; }
+/* In the place of the button that chose it */
+.injury-chosen { flex: none; padding-inline: 14px; color: var(--accent); }
 .injury-advice { color: var(--muted); font-size: 13px; }
 .picker-blocked-title { padding: 12px 4px 0; color: var(--muted); font-size: 14px; font-weight: 600; }
 .template-swaps { padding: 14px; border-radius: 16px; background: rgb(194 65 12 / 0.08); }
@@ -61,6 +68,8 @@
 .injury-now .injury-mark { align-self: center; font-size: 14px; }
 /* Inside the window the list needs no card of its own */
 .confirm-body .injury-alternatives { padding: 0; border: 0; background: none; }
+/* Smaller pictures, so the button that closes the window stays on a phone's screen */
+.confirm-body .injury-alternatives .thumb { width: 56px; height: 56px; }
 .exercise-row { display: flex; flex-direction: column; gap: inherit; }
 /* A laptop screen is exactly one page, so the mark goes beside the exercise and not under it */
 @media (min-width: 900px) {

@@ -426,6 +426,7 @@
   "swapButton": "Swap",
   "swapTitle": "What to do instead?",
   "swapChoose": "Choose",
+  "swapChosen": "✓ Chosen",
   "swapUntilHealed": "The swap stays in all your programs until you mark the injury as healed.",
   "swapInsteadOf": "Instead of {{name}}, because of the injury",
   "swapInstead": "Instead of {{name}}",
