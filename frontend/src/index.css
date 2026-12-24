@@ -2005,7 +2005,6 @@ button:disabled {
 
 /* The menu at the bottom: the full width of the screen, above the phone's own bar */
 .bottom-nav {
-  --tab-width: min(120px, (100% - 16px) / 4);
   position: fixed;
   inset: auto 0 0;
   z-index: 5;
@@ -2028,37 +2027,14 @@ button:disabled {
   text-decoration: none;
 }
 
-/* A line above the chosen screen, as wide as one link */
-.bottom-nav-mark {
-  position: absolute;
-  top: -1px;
-  inset-inline-start: calc(50% - var(--tab-width) * 2);
-  width: var(--tab-width);
-  height: 3px;
-  translate: calc(var(--tab) * 100%);
-}
-
-.bottom-nav-mark[hidden] {
-  display: none;
-}
-
-[dir="rtl"] .bottom-nav-mark {
-  translate: calc(var(--tab) * -100%);
-}
-
-.bottom-nav-mark::before {
-  content: "";
-  display: block;
-  width: 32px;
-  height: 100%;
-  margin-inline: auto;
-  background: var(--accent);
-  border-radius: 0 0 3px 3px;
-}
-
 .bottom-nav a[aria-current="page"] {
   font-weight: 600;
   color: var(--text);
+}
+
+/* Thicker, like its word: the color alone is almost the same as on the other icons */
+.bottom-nav a[aria-current="page"] svg {
+  stroke-width: 2.5;
 }
 
 /* Wide screens: a laptop, or a tablet on its side. Everything above is the phone layout;
@@ -2219,10 +2195,6 @@ button:disabled {
 
   /* On a computer the name sits next to the icon, so the menu is one low line,
      and the page leaves room for it below */
-  .bottom-nav {
-    --tab-width: 150px;
-  }
-
   .bottom-nav a {
     max-width: 150px;
     grid-auto-flow: column;
