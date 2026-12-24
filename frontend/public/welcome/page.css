@@ -39,14 +39,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Pushes the links to the far side. Not on the logo: it reads left to right, so its own "end" is the wrong side in Hebrew */
 .top nav { display: flex; gap: inherit; margin-inline-start: auto; }
 
-/* The question comes first. The word that hurts is the only red on the page until it is changed */
+/* Logging a set comes first, and it works: a visitor can add one before signing up */
 .hero { padding: clamp(12px, 2.6vh, 32px) var(--side) clamp(40px, 6vh, 72px); }
 h1 { font-size: clamp(42px, 5.8vw, 84px); line-height: 1.02; letter-spacing: -0.03em; }
-h1 span { display: block; }
-h1 em { color: var(--pain); font-style: normal; }
-.hero__body { display: grid; gap: 30px clamp(40px, 7vw, 120px); margin-top: clamp(20px, 4vh, 44px); }
-.hero__text { display: grid; gap: 22px; justify-items: start; align-content: start; }
-@media (min-width: 960px) { .hero__body { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+.hero__text { display: grid; gap: 22px; justify-items: start; }
+/* The word that hurts is the only red word in a heading */
+h2 span { display: block; }
+h2 em { color: var(--pain); font-style: normal; }
 
 /* What hurts: plain words in a line, like finishing a sentence */
 .areas { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding-bottom: 10px; font-size: 20px; }
@@ -75,15 +74,19 @@ h1 em { color: var(--pain); font-style: normal; }
 .fine { color: var(--muted); font-size: 16px; }
 .plan + .fine { padding-top: 16px; }
 
-/* Try it: one exercise from the workout screen, working */
-.try, .coach, .end { display: grid; gap: 36px clamp(40px, 7vw, 120px); align-items: center; padding: clamp(52px, 8vh, 88px) var(--side); }
-.try > div:first-child, .coach > div:first-child { display: grid; gap: 20px; }
+/* One exercise from the workout screen, working */
+.hero, .swap, .coach { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px clamp(40px, 7vw, 120px); align-items: center; }
+.swap, .coach, .end { padding: clamp(52px, 8vh, 88px) var(--side); }
+.swap > div:first-child, .coach > div:first-child { display: grid; gap: 20px; }
 @media (min-width: 960px) {
-  .try { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .swap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
   .coach { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 }
 .log { padding: clamp(18px, 2.4vw, 32px); border: 1px solid var(--line); border-radius: 28px; background: #fff; }
-.log h3 { font-size: 26px; font-weight: 500; }
+.log h3 { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 500; }
+.log .shot { flex: none; width: 92px; height: 60px; }
+.log .shot img + img { animation: second-frame 2s step-end infinite; }
 .log dl { display: grid; grid-template-columns: 3fr 2fr 2fr; margin: 14px 0 18px; border-block: 1px solid var(--line); }
 .log dl div { padding: 10px 0; }
 .log dt { color: var(--muted); font-size: 15px; }
@@ -116,7 +119,7 @@ h1 em { color: var(--pain); font-style: normal; }
 .bar .on::before { width: 13px; height: 42px; margin-inline-end: 9px; border-radius: 5px; background: var(--day); }
 .bar .on::after { width: 7px; height: 28px; margin-inline-start: 13px; border-radius: 3px; background: #4f8a5b; }
 
-.end { display: flex; flex-wrap: wrap; gap: 14px 24px; padding-top: 8px; }
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding-top: 8px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding: 16px var(--side) 40px; color: var(--muted); font-size: 16px; }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -143,13 +146,13 @@ h1 em { color: var(--pain); font-style: normal; }
   .shot { width: 92px; height: 66px; }
   .plan .count { font-size: 17px; }
   .week li { grid-template-columns: minmax(0, 1fr) 176px; gap: 8px; font-size: 16px; }
-  .step { grid-template-columns: 52px 1fr 52px; }
+  .step { grid-template-columns: 48px 1fr 48px; }
   .step button { width: 44px; height: 44px; }
-  .step output { font-size: 19px; }
+  .step output { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .plan .fresh > *, .sets .fresh { animation: none; }
-  .plan .fresh .shot img + img { animation: none; opacity: 0; }
+  .plan .fresh .shot img + img, .log .shot img + img { animation: none; opacity: 0; }
   .cta, .areas button, .step button, .sets li, .bar i { transition: none; }
 }
