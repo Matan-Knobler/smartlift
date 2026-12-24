@@ -31,6 +31,8 @@ const failAdding = (page: Page) => page.route('**/food-log', (route) => (route.r
 test('search, choose an amount, add, change it, add again with one tap, delete', async ({ page }) => {
   await open(page)
   await expect(page.getByText('עוד לא רשמת כאן כלום')).toBeVisible()
+  const step = () => page.evaluate(() => (window as unknown as { navigation: { currentEntry: { index: number } } }).navigation.currentEntry.index)
+  const onTheDay = await step()
   await pick(page, 'אורז לבן מבושל', 'אורז לבן, מבושל')
   await page.getByLabel('כמות', { exact: true }).fill('250')
   await expect(page.locator('.food-eaten b').first()).toHaveText('325')
@@ -56,6 +58,8 @@ test('search, choose an amount, add, change it, add again with one tap, delete',
   await rows(page).first().getByRole('button').click()
   await page.getByRole('button', { name: 'מחק מהיום' }).click()
   await expect(rows(page)).toHaveCount(1)
+  // A closed window is followed by a step back in the history, a moment later. A reload in the middle of it is lost
+  await expect.poll(step).toBe(onTheDay)
   await page.reload()
   await expect(kcal(page)).toHaveText('130')
 })
