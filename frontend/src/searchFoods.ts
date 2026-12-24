@@ -1,8 +1,8 @@
 import type { Food } from './types'
 
-// Capitals, quote marks (קוטג' and קוטג׳ and קוטג), commas and double spaces don't matter
+// Capitals, quote marks (קוטג' and קוטג׳ and קוטג), commas and double spaces don't matter, and לחמניה is also לחמנייה
 function wordsOf(text: string) {
-  return text.toLowerCase().replace(/['"’׳״`]/g, "").replace(/[-,()]/g, " ").split(/\s+/).filter((word) => word !== "")
+  return text.toLowerCase().replace(/['"’׳״`]/g, "").replace(/ייה/g, "יה").replace(/[-,()]/g, " ").split(/\s+/).filter((word) => word !== "")
 }
 
 // The start of a word, also after one joined letter: שמן finds בשמן, but תה doesn't find פיתה
@@ -49,7 +49,9 @@ function rank(words: string[], forms: string[]) {
   const without = words.findIndex((word) => word === "בלי" || word === "ללא")
   const name = without === -1 ? words : words.slice(0, without)
   if (forms.includes(name[0])) return 0
-  if (forms.some((form) => name.includes(form))) return 1
+  // What comes after "with" is only a part of the dish: an onion is not a liver with onion
+  const joined = name.findIndex((word) => word === "עם" || word === "במילוי")
+  if (forms.some((form) => (joined === -1 ? name : name.slice(0, joined)).includes(form))) return 1
   if (name.some((word) => word.startsWith(typed))) return 2
   if (name.some((word) => starts(word, typed))) return 3
   // Found through one of the other words people use for it
@@ -92,10 +94,12 @@ export function searchFoods(foods: Food[], query: string): { foods: Food[]; gues
       // Typing exactly what a basic food is called puts it above every dish that has the word in its name
       const best = calledAs.includes(asked) || (kind !== undefined && asked === typed[0] && forms[0].includes(kind)) ? 0 : Math.min(...names.map((name) => rank(name, forms[0])))
       // People write down rice from the plate, and dry rice has almost three times the calories
-      const dry = names[0].some((word) => word.startsWith("יבש")) ? 0.5 : 0
+      const dry = names[0].some((word) => /^(יבש|מיובש|אבק)/.test(word)) ? 0.5 : 0
+      // An onion before a spring onion
+      const exact = names.some((name) => name.join(" ") === asked) ? 0.1 : 0
       // For מרק עוף, chicken soup comes before vegetable soup with chicken
       const apart = typed.length === 1 || calledAs.includes(asked) || names.some((name) => name.join(" ").startsWith(asked)) ? 0 : 0.25
-      return best + dry + apart - (food.own_id === undefined ? 0 : 1)
+      return best + dry + apart - exact - (food.own_id === undefined ? 0 : 1)
     }
     return { foods: found.sort((a, b) => place(a) - place(b)).map(({ food }) => food), guess: false }
   }

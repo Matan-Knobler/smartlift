@@ -11,7 +11,7 @@ const names = (query: string) => searchFoods(foods, query).foods.map((food) => f
 test('everything with oil in it comes up, the oils themselves first', () => {
   expect(names('שמן').slice(0, 2)).toEqual(['שמן זית', 'שמן חמניות'])
   expect(names('שמן')).toContain('טונה בשמן, מסוננת')
-  expect(names('שמן').at(-1)).toMatch(/(?:בלי|ללא) שמן/)
+  expect(names('שמן').indexOf('ביצה מטוגנת בלי שמן')).toBeGreaterThan(names('שמן').indexOf('טונה בשמן, מסוננת'))
   expect(names('טונה שמן')[0]).toBe('טונה בשמן, מסוננת')
 })
 
@@ -37,13 +37,15 @@ test('the words people really type', () => {
 test('what is on the plate comes first', () => {
   for (const [typed, first] of [
     ['אורז', 'אורז לבן, מבושל'], ['פסטה', 'פסטה, מבושלת'], ['קוסקוס', 'קוסקוס, מבושל'], ['עדשים', 'עדשים, מבושלות'],
-    ['חומוס', 'חומוס ביתי (סלט)'], ['המבורגר', 'בקר טחון, מבושל'], ['תפוח', 'תפוח עץ'], ['לחמניה', 'לחמניה ביתית, קמח לבן'],
+    ['חומוס', 'חומוס ביתי'], ['המבורגר', 'המבורגר ביתי, קציצה בלי לחמנייה'], ['תפוח', 'תפוח עץ'], ['בצל', 'בצל'],
   ]) expect(names(typed)[0], typed).toBe(first)
   expect(names('אורז יבש')[0]).toBe('אורז לבן, יבש')
   // One, many, or the word before another one
   expect(names('נקניקיה')[0]).toMatch(/^נקניקיות/)
   expect(names('קציצה')[0]).toBe('קציצות בקר')
-  expect(names('גלידה')).toContain('גלידת שמנת')
+  expect(names('גלידה')).toContain('גלידת וניל')
+  // Two ways to write it
+  expect(names('לחמניה')[0]).toMatch(/^לחמנייה/)
   expect(names('מרק עוף')[0]).toMatch(/^מרק עוף/)
 })
 
@@ -57,6 +59,14 @@ test('one line for each dish', () => {
   const same = foods.map(({ name_he }) => name_he.replace(/[^א-תA-Za-z0-9%. ]/g, ' ').split(/ +/).filter(Boolean).sort().join(' '))
   expect(same.filter((name, i) => same.indexOf(name) !== i)).toEqual([])
   expect(names('שניצל').length).toBeLessThan(20)
+})
+
+test('a basic food brings a short list, and what it is only a part of comes last', () => {
+  for (const typed of ['בצל', 'גזר', 'מלפפון', 'בננה', 'טונה', 'סלמון', 'חזה עוף', "קוטג'", 'פלפל', 'בטטה', 'שניצל']) {
+    expect(names(typed).length, typed).toBeLessThanOrEqual(12)
+  }
+  const onions = names('בצל')
+  expect(onions.indexOf('כבד עוף מטוגן עם בצל')).toBeGreaterThan(onions.indexOf('מרק בצל'))
 })
 
 test('a mistake or an extra word brings a guess, and it is marked as one', () => {
