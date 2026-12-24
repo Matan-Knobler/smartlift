@@ -18,6 +18,14 @@ Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in 
 - Mark an area that hurts, and exercises that load it are flagged, kept out of new plans and offered a replacement until you say it healed
 - The suggestions come from a cautious rule and hand-checked lists. They are not medical advice
 
+**Food**
+
+- Daily targets for calories, protein and carbs, worked out from weight, height, age, activity and goal. Under 18 there is only a protein target
+- Log what you ate from a list of 2,992 foods with pictures, or type in a product from its package once and reuse it
+- The search forgives typing mistakes and knows Hebrew plurals. When it is only guessing, it says so
+- An entry shows up right away. If the connection drops it stays on the screen and is sent again, without being saved twice
+- The food log is private. A coach can't see it
+
 **With a coach**
 
 - A trainee sends a request with the coach's code. The coach sees nothing until accepting it, and either side can end it at any time
@@ -38,7 +46,7 @@ It also keeps body weight and strength goals, and works in Hebrew (right to left
 
 ```
 backend/     one file per topic (workouts.py, programs.py, injuries.py...), models.py for the tables
-  data/        exercises, Hebrew names, and the lists behind the suggestions
+  data/        exercises, foods, Hebrew names, and the lists behind the suggestions
   migrations/  every change to the database, in order
   tests/
 frontend/
@@ -64,7 +72,7 @@ render.yaml  how it is hosted
 
 ## What's next
 
-Nutrition targets, then counting reps and measuring bar speed with the phone.
+Scanning a product's barcode, then counting reps and measuring bar speed with the phone.
 
 ## Running it locally
 

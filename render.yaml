@@ -64,7 +64,10 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: fastapi run main.py --port $PORT
+    # uvicorn directly and not "fastapi run": that one also loads development tools (its own command line,
+    # its cloud client), which slows the start, and the free server starts again after every sleep.
+    # The dashboard is what Render uses today, so change it there too (Settings > Start Command)
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: DATABASE_URL
         sync: false
