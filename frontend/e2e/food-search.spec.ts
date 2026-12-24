@@ -24,9 +24,10 @@ test('part of a word in the middle finds nothing, and the start of a word does',
 test('the words people really type', () => {
   for (const [typed, first] of [
     ['קוטג׳', "קוטג' 5%"], ['ביצת עין', 'ביצה מטוגנת בשמן זית'], ['שקשוקה', 'שקשוקה בשמן זית (בערך)'],
-    ['נודלס', 'אטריות ביצים, מבושלות'], ['סטייק', 'סינטה בקר, ללא שומן, לא מבושל'], ['עגבניות', 'עגבנייה'],
+    ['נודלס', 'אטריות ביצים, מבושלות'], ['סטייק', 'סטייק בקר מטוגן'], ['עגבניות', 'עגבנייה'],
     ['תפוחי אדמה', 'תפוח אדמה, לא מבושל'], ['תפוחים', 'תפוח עץ'], ['חלב', 'חלב 3%'], ['עוף חזה', 'חזה עוף, לא מבושל'],
-    ['קולה זירו', 'קולה בלי סוכר (זירו)'], ['COTTAGE', "קוטג' 5%"],
+    ['קולה זירו', 'קולה בלי סוכר (זירו)'], ['COTTAGE', "קוטג' 5%"], ['דנונה', 'יוגורט 3%'], ['חלב שקדים', 'משקה שקדים'],
+    ['קפה הפוך', "קפוצ'ינו"], ["צ'ולנט", 'חמין עוף'], ['סלט קצוץ', 'סלט ירקות'], ['לבנה', 'לבנה (לאבנה) 9%'],
   ]) {
     expect(searchFoods(foods, typed).guess, typed).toBe(false)
     expect(names(typed)[0], typed).toBe(first)
@@ -43,7 +44,8 @@ test('what is on the plate comes first', () => {
   // One, many, or the word before another one
   expect(names('נקניקיה')[0]).toMatch(/^נקניקיות/)
   expect(names('קציצה')[0]).toBe('קציצות בקר')
-  expect(names('גלידה')).toContain('גלידת וניל')
+  expect(names('גלידה')[0]).toBe('גלידת וניל')
+  expect(names('פירות')[0]).toBe('פירות יער')
   // Two ways to write it
   expect(names('לחמניה')[0]).toMatch(/^לחמנייה/)
   expect(names('מרק עוף')[0]).toMatch(/^מרק עוף/)
@@ -86,8 +88,8 @@ test('the amount starts from something a person eats', () => {
     const { amount, unit } = firstPortion(foods.find((food) => food.key === key)!)
     return `${amount} ${unit}`
   }
-  expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked'].map(start))
-    .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram'])
+  expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked', 'sour-cream-15', 'cottage-cheese-5'].map(start))
+    .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram', '1 tbsp', '100 gram'])
   // No first tap puts in a whole package or a family loaf
   for (const food of foods) {
     const { amount, unit_grams } = firstPortion(food)

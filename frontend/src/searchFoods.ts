@@ -48,7 +48,8 @@ function rank(words: string[], forms: string[]) {
   // An egg without oil is the last thing to show for "oil"
   const without = words.findIndex((word) => word === "בלי" || word === "ללא")
   const name = without === -1 ? words : words.slice(0, without)
-  if (forms.includes(name[0])) return 0
+  // One of many is a bit lower, because it can be another word: פירות (fruit) is not פירה (mash)
+  if (forms.includes(name[0])) return typed.endsWith("ות") && name[0].endsWith("ה") ? 0.05 : 0
   // What comes after "with" is only a part of the dish: an onion is not a liver with onion
   const joined = name.findIndex((word) => word === "עם" || word === "במילוי")
   if (forms.some((form) => (joined === -1 ? name : name.slice(0, joined)).includes(form))) return 1
@@ -66,10 +67,11 @@ function textOf(food: Food) {
   if (text === undefined) {
     const names = [wordsOf(food.name_he), wordsOf(food.name_en)]
     const aliases = food.aliases_he.map(wordsOf)
-    // What people call a basic food, like תפוחים for one apple. In the Ministry's lines the other words are mostly brands
+    // What people call a basic food, like תפוחים for one apple. In the Ministry's lines single words are too general
+    // (fish, salad), and only a whole phrase counts, like חלב שקדים for almond drink
     // תפוחי is also תפוחי אדמה: the other word takes the place of the first one in the name
     const rest = wordsOf(food.name_he.split(",")[0]).slice(1)
-    const calledAs = food.group === "moh" ? [] : aliases.flatMap((words) => [words.join(" "), [...words, ...rest].join(" ")])
+    const calledAs = food.group === "moh" ? aliases.filter((words) => words.length > 1).map((words) => words.join(" ")) : aliases.flatMap((words) => [words.join(" "), [...words, ...rest].join(" ")])
     // In English the food itself comes last: white rice is rice, and tuna in oil is not oil
     const kind = wordsOf(food.name_en.split(/,| in | with /)[0]).at(-1)
     text = { names, words: [...names.flat(), ...aliases.flat()], calledAs, kind }
