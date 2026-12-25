@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canVibrate, isSignalOn, playSignal, prepareSound, restTone, setRestTone, setSignalOn, type RestSignal, type RestTone } from './restSignal'
+import { moveChoice } from './radioKeys'
 import './join.css'
 
 // Sound, vibration, both or neither when a rest is over. Each tap is saved at once, so there is nothing to confirm
@@ -51,13 +52,14 @@ function RestSignalDialog({ onClose }: { onClose: () => void }) {
             {t("restSound")}
           </label>
           {on.sound && (
-            <div className="role-choice" role="radiogroup" aria-label={t("restTone")}>
+            <div className="role-choice" role="radiogroup" aria-label={t("restTone")} onKeyDown={moveChoice}>
               {(["beep", "buzz"] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
                   role="radio"
                   aria-checked={tone === value}
+                  tabIndex={tone === value ? 0 : -1}
                   className={tone === value ? "role-option active" : "role-option"}
                   onClick={() => chooseTone(value)}
                 >

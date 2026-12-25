@@ -89,7 +89,11 @@ test('the buzz can be chosen instead of the beep', async ({ page }) => {
   await expect(page.getByRole('radio')).toHaveCount(0)
   await page.getByRole('checkbox', { name: 'צליל' }).check()
   await expect.poll(async () => (await asked(page)).tones).toBe(2)
-  await page.getByRole('radio', { name: 'זמזום' }).click()
+  // The arrow keys move the choice, as a screen reader says they will. In Hebrew the next one is on the left
+  await page.getByRole('radio', { name: 'צפצוף' }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('radio', { name: 'זמזום' })).toBeFocused()
+  await expect(page.getByRole('radio', { name: 'זמזום' })).toBeChecked()
   await expect.poll(async () => (await asked(page)).buzzes).toBe(1)
   expect((await asked(page)).loudest).toBeCloseTo(0.8, 2)
   await page.reload()
