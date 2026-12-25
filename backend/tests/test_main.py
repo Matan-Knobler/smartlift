@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from pwdlib import PasswordHash
 from sqlmodel import select
 
 from auth import COOKIE_NAME
@@ -14,8 +15,8 @@ import workouts
 from helpers import VALID_SET, VALID_USER, count_queries, log_in
 from login_limiter import MAX_FAILURES
 from main import app
-from models import Workout, WorkoutSet
-from security import ALGORITHM, DUMMY_HASH, create_access_token
+from models import User, Workout, WorkoutSet
+from security import ALGORITHM, DUMMY_HASH, create_access_token, needs_upgrade
 
 
 def test_read_root(client):
@@ -939,3 +940,36 @@ def test_api_replies_carry_security_headers(client):
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
     assert response.headers["Referrer-Policy"] == "no-referrer"
+
+
+def old_hash(password="mypassword1"):
+    """A hash as it was made before the settings got lighter."""
+    return PasswordHash.recommended().hash(password)
+
+
+def test_login_replaces_an_old_hash_and_the_password_still_works(client):
+    client.post("/users", json=VALID_USER)
+    with next(app.dependency_overrides[get_session]()) as session:
+        user = session.exec(select(User)).one()
+        user.hashed_password = old_hash()
+        session.add(user)
+        session.commit()
+    login = {"email": VALID_USER["email"], "password": "mypassword1"}
+    assert client.post("/login", json=login).status_code == 200
+    with next(app.dependency_overrides[get_session]()) as session:
+        upgraded = session.exec(select(User)).one().hashed_password
+    assert "m=19456,t=2,p=1" in upgraded and not needs_upgrade(upgraded)
+    assert client.post("/login", json=login).status_code == 200
+
+
+def test_a_wrong_password_never_replaces_the_hash(client):
+    client.post("/users", json=VALID_USER)
+    before = old_hash()
+    with next(app.dependency_overrides[get_session]()) as session:
+        user = session.exec(select(User)).one()
+        user.hashed_password = before
+        session.add(user)
+        session.commit()
+    client.post("/login", json={"email": VALID_USER["email"], "password": "wrong-password-1"})
+    with next(app.dependency_overrides[get_session]()) as session:
+        assert session.exec(select(User)).one().hashed_password == before

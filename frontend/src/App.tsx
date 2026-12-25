@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
-import { apiFetch, newClientId } from './api'
+import { apiFetch } from './api'
 import Alternatives from './Alternatives'
 import ExercisePicker from './ExercisePicker'
 import Greeting from './Greeting'
@@ -30,6 +30,7 @@ import { useFoodLog } from './useFoodLog'
 import { useInjuries } from './useInjuries'
 import { usePlan } from './usePlan'
 import { useRest } from './useRest'
+import { useSetQueue } from './useSetQueue'
 import { dayFromKey, startOfWeek } from './time'
 import InjuryTag from './InjuryTag'
 import { photoUrl } from './photos'
@@ -149,14 +150,9 @@ function App() {
   const [swapping, setSwapping] = useState<"options" | "all" | null>(null)
   // The workout that was just started here. Without a program, its exercise list opens by itself
   const [justStarted, setJustStarted] = useState<number | null>(null)
-  // True while a set is on its way to the server. The state grays out the button;
-  // the ref blocks a second tap at once, since state only changes on the next redraw
-  const [adding, setAdding] = useState(false)
-  const addingNow = useRef(false)
-  // The id of the set being added, kept until the server answers. If the answer is lost and the user taps
-  // again with the same numbers, the same id is sent, and the server returns the saved set instead of a second one
-  const addAttempt = useRef<{ key: string; id: string } | null>(null)
-  // The same for starting and ending a workout
+  // The sets on their way to the server
+  const { add: queueSet, idle: setsSent, clear: dropSets } = useSetQueue()
+  // True while a start or an end of a workout is on its way to the server
   const [workoutBusy, setWorkoutBusy] = useState(false)
   const { endsAt: restEndsAt, start: startRest, stop: stopRest, adjust: adjustRest } = useRest()
 
@@ -252,6 +248,7 @@ function App() {
     setNewRecord(null)
     setUser(null)
     setSets([])
+    dropSets()
     setWorkout(null)
     setExercises([])
     clearForm()
@@ -264,7 +261,7 @@ function App() {
       // They have an account, even if this visit began with the sign-up form
       setShowSignUp(false)
     }
-  }, [stopRest, clearForm])
+  }, [stopRest, clearForm, dropSets])
 
   // Every answer to a logged-in request passes through here before it is used
   const checkResponse = useCallback(
@@ -425,7 +422,9 @@ function App() {
   function sendEnd(ended: Workout, atLastSet: boolean) {
     setWorkoutBusy(true)
     const query = atLastSet ? "?at_last_set=true" : ""
-    return apiFetch(`/workouts/${ended.id}/end${query}`, { method: "POST" })
+    // After the sets still on their way, or the server would start a new workout for them
+    return setsSent()
+      .then(() => apiFetch(`/workouts/${ended.id}/end${query}`, { method: "POST" }))
       .then((response) => {
         // 409: it already ended, on another phone or by itself after a long break. That is what was wanted
         if (response.status !== 409) checkResponse(response)
@@ -682,6 +681,7 @@ function App() {
           throw caught
         })
     finishDelete
+      .then(setsSent)
       .then(finishEnding)
       .then(() => apiFetch("/logout", { method: "POST" }))
       .then((response) => {
@@ -719,50 +719,28 @@ function App() {
   const addHint = !repsOk ? "hintReps" : weightMissing ? "hintWeightMissing" : "hintWeight"
 
   function handleAdd() {
-    if (!canAdd || workout === null || addingNow.current) {
+    if (!canAdd || workout === null) {
       return
     }
-    addingNow.current = true
-    setAdding(true)
     const newSet = {
       exercise_id: Number(exerciseId),
       weight_kg: Number(weight),
       reps: Number(reps),
     }
-    const key = `${newSet.exercise_id}|${newSet.weight_kg}|${newSet.reps}`
-    if (addAttempt.current === null || addAttempt.current.key !== key) {
-      addAttempt.current = { key, id: newClientId() }
-    }
-    // Optimistic: the set shows and the rest timer starts at once, before the
-    // server answers. A negative id marks it as not saved yet (real ids are positive). The server still
-    // decides everything else (the record flag, the real id), and a failure takes the row back out
-    const temporaryId = -Date.now()
-    const guess: WorkoutSet = {
-      ...newSet,
-      id: temporaryId,
-      workout_id: workout.id,
-      created_at: new Date().toISOString(),
-      is_record: false,
-      warmup: false,
-    }
-    setSets((current) => [...current, guess])
-    startRest()
-    const clientId = addAttempt.current.id
-    apiFetch("/sets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...newSet, client_id: clientId }),
-    })
-      .then(checkResponse)
-      .then((response) => response.json())
-      .then((createdSet) => {
-        // Saved: the next tap is a new set, even with the same numbers
-        addAttempt.current = null
+    const temporaryId = queueSet(workout.id, newSet, {
+      check: checkResponse,
+      onSaved: (createdSet, temporaryId) => {
         // SQLite gives the number of a deleted last set again, and the new set must not be hidden
         setDeletedIds((ids) => ids.filter((id) => id !== createdSet.id))
         // Update from the current list, not from `sets`, which may be an old snapshot.
         // The guess is swapped for the saved set, which has the real id and record flag
-        setSets((current) => [...current.filter((set) => set.id !== temporaryId), createdSet])
+        // In place, so the rows don't jump. Added at the end if the list was read again meanwhile
+        setSets((current) => {
+          const others = current.filter((set) => set.id !== createdSet.id)
+          return others.some((set) => set.id === temporaryId)
+            ? others.map((set) => (set.id === temporaryId ? createdSet : set))
+            : [...others, createdSet]
+        })
         // The workout ended by itself, and the server started another for this set, so fetch it to show its timer
         if (createdSet.workout_id !== workout.id) {
           loadCurrentWorkout()
@@ -773,17 +751,29 @@ function App() {
         if (createdSet.is_record || createdSet.goal_reached) {
           setNewRecord(createdSet)
         }
-      })
-      .catch((error) => {
-        // Not saved: the guess goes away, and so does the rest it started
-        setSets((current) => current.filter((set) => set.id !== temporaryId))
+      },
+      onFailed: (error, temporaryIds) => {
+        // Not saved: the guesses go away, and so does the rest they started
+        setSets((current) => current.filter((set) => !temporaryIds.includes(set.id)))
         stopRest()
         showError("addError")(error)
-      })
-      .finally(() => {
-        addingNow.current = false
-        setAdding(false)
-      })
+      },
+    })
+    if (temporaryId === null) {
+      return
+    }
+    // Optimistic: the set shows and the rest timer starts at once, before the server answers.
+    // The server still decides everything else (the record flag, the real id)
+    const guess: WorkoutSet = {
+      ...newSet,
+      id: temporaryId,
+      workout_id: workout.id,
+      created_at: new Date().toISOString(),
+      is_record: false,
+      warmup: false,
+    }
+    setSets((current) => [...current, guess])
+    startRest()
   }
 
   // The sets of one exercise again. When one is deleted or becomes a warm-up, the record can move to another set
@@ -1188,7 +1178,7 @@ function App() {
                         placeholder={weightMissing ? "–" : undefined} />
                       <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
                     </div>
-                    <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd || adding}>
+                    <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd}>
                       {t("addButton")}
                     </button>
                     {/* Says what is still missing, so a grayed-out button never looks broken */}

@@ -36,6 +36,17 @@ def test_a_line_of_logins_does_not_hold_up_a_saved_set():
     asyncio.run(scenario())
 
 
+def test_a_password_request_that_waits_too_long_is_turned_away(client, monkeypatch):
+    log_in(client)
+    # A line with no free place, and no patience
+    monkeypatch.setattr(turns, "password_line", asyncio.Semaphore(0))
+    monkeypatch.setattr(turns, "PASSWORD_WAIT_SECONDS", 0.05)
+    refused = client.post("/login", json={"email": "a@example.com", "password": "password-123"})
+    assert refused.status_code == 503 and refused.json() == {"detail": turns.BUSY}
+    # Everything that doesn't check a password goes on as usual
+    assert client.get("/exercises").status_code == 200
+
+
 def test_the_exercise_list_is_not_sent_again_when_the_browser_has_it(client):
     log_in(client)
     first = client.get("/exercises")

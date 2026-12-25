@@ -59,7 +59,7 @@ def test_dummy_hash_is_a_real_hash():
     assert not verify_password("mypassword1", DUMMY_HASH)
 
 def test_at_most_two_password_checks_run_at_once(monkeypatch):
-    """Each one fills 64 MB, and the server has 512."""
+    """Each one fills memory on purpose, and the server has little of it."""
     running, most = 0, 0
     counting = Lock()
 

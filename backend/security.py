@@ -3,18 +3,20 @@ from threading import BoundedSemaphore
 
 import jwt
 from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 
 from config import SECRET_KEY
 
-# Argon2id with the settings the library currently recommends
-password_hash = PasswordHash.recommended()
+# Argon2id with OWASP's minimum settings: 19 MiB of memory, 2 passes, 1 thread. The library's default
+# (64 MiB) is stronger, but on the free server (a tenth of a CPU) a few logins at once took minutes
+password_hash = PasswordHash((Argon2Hasher(memory_cost=19456, time_cost=2, parallelism=1),))
 
 ALGORITHM = "HS256"
 # A week, so users rarely log in again. Refresh tokens should replace this before real use
 TOKEN_LIFETIME = timedelta(days=7)
 
-# Each check fills 64 MB on purpose, which is what makes guessing expensive. The free server has 512 MB,
-# and eight logins at once went over it. So at most two run together and the rest wait their turn
+# Each check fills memory on purpose, which is what makes guessing expensive. The free server has little
+# of it, so at most two run together and the rest wait their turn
 password_slots = BoundedSemaphore(2)
 
 def hash_password(password: str) -> str:
@@ -26,6 +28,11 @@ def verify_password(password: str, hashed_password: str) -> bool:
     """Hash the typed password with the stored salt and compare. The hash is never reversed."""
     with password_slots:
         return password_hash.verify(password, hashed_password)
+
+def needs_upgrade(hashed_password: str) -> bool:
+    """True for a hash made with other settings than today's. Only login can replace it,
+    because only then is the password itself known."""
+    return password_hash.current_hasher.check_needs_rehash(hashed_password)
 
 # A real hash of a password nobody uses, made once when the server starts, with the same settings
 # as every user's hash. Login checks against it when the email has no account, so an unknown email

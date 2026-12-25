@@ -131,6 +131,9 @@ test('a new set shows before the server answers, and goes away if saving fails',
   await expect(page.locator('.logged-set')).toHaveCount(1)
   await expect(page.locator('.logged-set.pending')).toHaveCount(0)
 
+  // Faster than a person, the next tap would count as a double tap of the last one
+  await page.waitForTimeout(700)
+
   // Slow answer: held for 2 seconds, then a failure
   await page.route('**/sets', async (route) => {
     if (route.request().method() !== 'POST') {
