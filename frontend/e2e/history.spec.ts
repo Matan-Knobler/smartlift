@@ -56,6 +56,8 @@ test('a typo in a finished workout can be deleted from its day, with time to und
   await rows.nth(1).getByRole('button', { name: 'מחק' }).click()
   await expect(rows).toHaveCount(1)
   await expect(totals).toContainText('480')
+  // The focus does not get lost with the button that was tapped
+  await expect(page.locator('.undo-button')).toBeFocused()
   await page.locator('.undo-button').click()
   await expect(rows).toHaveCount(2)
   expect(await saved()).toBe(2)

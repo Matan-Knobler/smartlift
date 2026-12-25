@@ -1216,7 +1216,9 @@ function App() {
       {pendingDelete && (
         <div className="toast">
           <span>{t("deletedMessage", { exercise: exerciseName(pendingDelete.exercise_id) })}</span>
-          <button className="undo-button" onClick={handleUndo}>{t("undo")}</button>
+          {/* The delete button just left the screen, so the keyboard and a screen reader move here. The key moves
+              them again on the next delete */}
+          <button key={pendingDelete.id} autoFocus className="undo-button" onClick={handleUndo}>{t("undo")}</button>
         </div>
       )}
       {ending && pendingDelete === null && (
