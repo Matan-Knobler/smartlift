@@ -251,6 +251,7 @@
     "traineeLoadError": "לא הצלחנו לטעון את המתאמן.",
     "historyLoadError": "לא הצלחנו לטעון את ההיסטוריה.",
     "workoutLoadError": "לא הצלחנו לטעון את האימון.",
+    "dayEmpty": "לא נשארו סטים ביום הזה",
     "workoutNoSets": "עוד לא נרשמו סטים באימון הזה",
     "workoutRunning": "מתבצע",
     "bestSet": "הטוב ביותר {{set}}",

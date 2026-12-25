@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 import workouts
 from auth import get_current_user
 from database import MAX_ID, get_session
-from goals import find_strength_goal
+from goals import best_lift, find_strength_goal
 from limits import SETS_PER_DAY, check_daily_limit
 from models import Exercise, User, Workout, WorkoutSet
 from schemas import WorkoutSetCreate, WorkoutSetUpdate
@@ -119,12 +119,35 @@ def mark_goal_reached(session: Session, user: User, new_set: WorkoutSet) -> bool
     return True
 
 
-def take_back_goal(session: Session, user: User, warm_up: WorkoutSet) -> None:
-    """The set that reached the goal turned out to be a warm-up, so the goal isn't reached yet."""
-    goal = find_strength_goal(session, user.id, warm_up.exercise_id)
-    if goal is not None and goal.achieved_at == warm_up.created_at:
-        goal.achieved_at = None
+def lower_goal_start(session: Session, user: User, exercise_id: int) -> None:
+    """A goal remembers the best lift from the day it was set. If that was a typo that is now deleted, it goes down."""
+    goal = find_strength_goal(session, user.id, exercise_id)
+    if goal is None or goal.start_kg is None:
+        return
+    best = best_lift(session, user.id, exercise_id)
+    if best is None or best < goal.start_kg:
+        goal.start_kg = best
         session.add(goal)
+
+
+def refresh_goal(session: Session, user: User, exercise_id: int) -> None:
+    """The strength goal of this exercise is reached at the first working set that lifts the target, or not at all.
+    Worked out again when a set is deleted or changes between warm-up and working. The caller commits."""
+    goal = find_strength_goal(session, user.id, exercise_id)
+    if goal is None:
+        return
+    first = session.exec(
+        select(WorkoutSet)
+        .where(
+            WorkoutSet.user_id == user.id,
+            WorkoutSet.exercise_id == exercise_id,
+            col(WorkoutSet.warmup).is_(False),
+            WorkoutSet.weight_kg >= goal.target_kg,
+        )
+        .order_by(col(WorkoutSet.id))
+    ).first()
+    goal.achieved_at = first.created_at if first else None
+    session.add(goal)
 
 
 @router.post("/sets", status_code=201)
@@ -195,11 +218,8 @@ def update_set(
     changed.warmup = body.warmup
     session.add(changed)
     refresh_records(session, user, changed.exercise_id)
-    if body.warmup:
-        take_back_goal(session, user, changed)
+    refresh_goal(session, user, changed.exercise_id)
     session.commit()
-    if not body.warmup:
-        mark_goal_reached(session, user, changed)
     session.refresh(changed)
     return changed
 
@@ -217,4 +237,6 @@ def delete_set(
     set_to_delete = get_own_set(session, user, set_id)
     session.delete(set_to_delete)
     refresh_records(session, user, set_to_delete.exercise_id)
+    refresh_goal(session, user, set_to_delete.exercise_id)
+    lower_goal_start(session, user, set_to_delete.exercise_id)
     session.commit()

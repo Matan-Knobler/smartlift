@@ -242,6 +242,7 @@
   "traineeLoadError": "Couldn't load this trainee.",
   "historyLoadError": "Couldn't load your history.",
   "workoutLoadError": "Couldn't load this workout.",
+  "dayEmpty": "No sets left on this day",
   "workoutNoSets": "No sets in this workout yet",
   "workoutRunning": "in progress",
   "bestSet": "best {{set}}",

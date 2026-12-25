@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+import pytest
 from sqlmodel import col, select
 
 from database import get_session
@@ -185,12 +186,31 @@ def test_the_set_that_reaches_the_goal_is_reported_once(client):
     assert client.get("/goals").json()["strength"][0]["achieved_at"] is not None
 
 
-def test_the_achievement_stays_when_the_set_is_deleted(client):
+def achieved_at(client):
+    return client.get("/goals").json()["strength"][0]["achieved_at"]
+
+
+def test_deleting_the_only_set_that_reached_it_takes_the_achievement_back(client):
     log_in(client)
     client.put("/goals/strength/1", json={"target_kg": 100.0})
     reached = client.post("/sets", json={**VALID_SET, "weight_kg": 100.0}).json()
     client.delete(f"/sets/{reached['id']}")
-    assert client.get("/goals").json()["strength"][0]["achieved_at"] is not None
+    assert achieved_at(client) is None
+
+
+@pytest.mark.parametrize("remove", ["delete", "warm_up"])
+def test_the_achievement_moves_to_the_next_set_that_lifts_the_target(client, remove):
+    log_in(client)
+    client.put("/goals/strength/1", json={"target_kg": 100.0})
+    first = client.post("/sets", json={**VALID_SET, "weight_kg": 100.0}).json()
+    client.post("/sets", json={**VALID_SET, "weight_kg": 90.0})
+    second = client.post("/sets", json={**VALID_SET, "weight_kg": 105.0}).json()
+    if remove == "delete":
+        client.delete(f"/sets/{first['id']}")
+    else:
+        client.patch(f"/sets/{first['id']}", json={"warmup": True})
+    # The same moment, written "+00:00" by the set and "Z" by the goal
+    assert achieved_at(client) == second["created_at"].replace("+00:00", "Z")
 
 
 def test_a_new_target_clears_the_achievement(client):
@@ -218,3 +238,12 @@ def test_a_warm_up_does_not_reach_a_goal(client):
     assert client.put("/goals/strength/1", json={"target_kg": 100.0}).status_code == 200
     client.patch(f"/sets/{reached['id']}", json={"warmup": False})
     assert achieved() is not None
+
+
+def test_deleting_a_typo_lowers_the_start_of_the_goal(client):
+    log_in(client)
+    client.post("/sets", json={**VALID_SET, "weight_kg": 60.0})
+    typo = client.post("/sets", json={**VALID_SET, "weight_kg": 100.0}).json()
+    client.put("/goals/strength/1", json={"target_kg": 110.0})
+    client.delete(f"/sets/{typo['id']}")
+    assert client.get("/goals").json()["strength"][0]["start_kg"] == 60.0

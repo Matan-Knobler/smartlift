@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TraineeWorkout } from './types'
 import WeekList from './WeekList'
@@ -9,30 +9,37 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 type HistoryProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
+  // Goes up after each delete on the server, which can finish after this screen was already read
+  version: number
 }
 
 // The user's own past workouts, by week and day
-function History({ request }: HistoryProps) {
+function History({ request, version }: HistoryProps) {
   const { t } = useTranslation()
   const [days, setDays] = useState(STEP_DAYS)
   // Remembers how many days it was asked for, so "show more" can wait for its own answer
   const [loaded, setLoaded] = useState<{ days: number; workouts: TraineeWorkout[] } | null>(null)
   const [failed, setFailed] = useState(false)
 
+  // The older of two answers may arrive last, so only the newest read is used
+  const newestRead = useRef(0)
+
   const load = useCallback(() => {
+    const read = ++newestRead.current
     const since = new Date(Date.now() - days * DAY_MS).toISOString()
     request(`/workouts/history?since=${encodeURIComponent(since)}`)
       .then((response) => response.json())
-      .then((workouts: TraineeWorkout[]) => setLoaded({ days, workouts }))
-      .catch(() => setFailed(true))
+      .then((workouts: TraineeWorkout[]) => { if (read === newestRead.current) setLoaded({ days, workouts }) })
+      .catch(() => { if (read === newestRead.current) setFailed(true) })
   }, [request, days])
 
-  useEffect(load, [load])
+  useEffect(load, [load, version])
 
   return (
     <section className="trainee-screen">
       <h1>{t("navHistory")}</h1>
-      {failed ? (
+      {/* A read after a delete that fails keeps the list that is already on the screen */}
+      {failed && loaded?.days !== days ? (
         <>
           <p className="error" role="alert">{t("historyLoadError")}</p>
           <button className="primary-button" onClick={() => { setFailed(false); load() }}>{t("retry")}</button>
