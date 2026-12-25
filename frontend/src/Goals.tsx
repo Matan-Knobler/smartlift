@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import ExercisePicker from './ExercisePicker'
 import type { Exercise, SavedGoals, WeightGoal } from './types'
@@ -9,6 +9,8 @@ type GoalsProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   exercises: Exercise[]
   nameOf: (exercise: Exercise) => string
+  // Goes up after each delete on the server: a delete can take back a goal that was reached
+  version: number
 }
 
 type GoalCardProps = {
@@ -59,7 +61,7 @@ function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalC
   )
 }
 
-function Goals({ request, exercises, nameOf }: GoalsProps) {
+function Goals({ request, exercises, nameOf, version }: GoalsProps) {
   const { t } = useTranslation()
   // null until the saved goals arrive
   const [goals, setGoals] = useState<SavedGoals | null>(null)
@@ -69,14 +71,21 @@ function Goals({ request, exercises, nameOf }: GoalsProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(
-    () => request("/goals")
-      .then((response) => response.json())
-      .then((saved: SavedGoals) => { setGoals(saved); setError(null) }),
-    [request]
-  )
+  // The older of two answers may arrive last, so only the newest read is used
+  const newestRead = useRef(0)
 
-  useEffect(() => { load().catch(() => setError("goalsLoadError")) }, [load])
+  const load = useCallback(() => {
+    const read = ++newestRead.current
+    return request("/goals")
+      .then((response) => response.json())
+      .then((saved: SavedGoals) => {
+        if (read !== newestRead.current) return
+        setGoals(saved)
+        setError(null)
+      })
+  }, [request])
+
+  useEffect(() => { load().catch(() => setError("goalsLoadError")) }, [load, version])
 
   // Saving and deleting both end by reading the goals again, so the screen shows what the server keeps
   function send(path: string, options: RequestInit) {

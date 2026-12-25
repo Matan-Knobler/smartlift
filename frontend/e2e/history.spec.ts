@@ -161,3 +161,47 @@ test('deletes stay right when the set is already gone, a read fails, or answers 
   await expect(rows).toHaveCount(2)
   await expect(page.getByText('לא הצלחנו למחוק את הסט.')).toHaveCount(0)
 })
+
+test('leaving the day before the delete is sent still ends with the right list, and a failure is not lost', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`leave${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+
+  const workout = await (await page.request.post(`${API}/workouts`)).json()
+  const [exercise] = await (await page.request.get(`${API}/exercises`)).json()
+  for (const weight_kg of [60, 600]) {
+    await page.request.post(`${API}/sets`, { data: { exercise_id: exercise.id, weight_kg, reps: 8 } })
+  }
+  await page.request.post(`${API}/workouts/${workout.id}/end`)
+
+  await page.goto('/history')
+  const row = page.locator('a.workout-row')
+  await row.click()
+  await page.locator('.exercise-line summary').click()
+  const remove = async (index: number) => {
+    await page.locator('.exercise-line li').nth(index).locator('.day-set').click()
+    await page.locator('.day-set-delete').click()
+  }
+
+  // Back to the list at once: it is read while the server still has the typo, and again after the delete
+  await remove(1)
+  await page.locator('.trainee-back').click()
+  await expect(row).toContainText((660 * 8).toLocaleString('en-US'))
+  await expect(row).toContainText('480', { timeout: 10_000 })
+  await expect(row).not.toContainText((660 * 8).toLocaleString('en-US'))
+
+  // A delete that fails after the user left the day still says so
+  await row.click()
+  await page.locator('.exercise-line summary').click()
+  await page.route(/\/sets\/\d+$/, (route) => (route.request().method() === 'DELETE' ? route.abort() : route.continue()))
+  await remove(0)
+  await page.locator('.trainee-back').click()
+  await expect(page.locator('.error')).toBeVisible({ timeout: 10_000 })
+  // And the message does not follow to the next screen
+  await row.click()
+  await expect(page.locator('.day-workout')).toBeVisible()
+  await expect(page.locator('.error')).toHaveCount(0)
+})

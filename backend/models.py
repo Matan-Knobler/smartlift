@@ -393,7 +393,7 @@ class StrengthGoal(SQLModel, table=True):
     # The heaviest set when the goal was set, filled by the server. Empty if never trained
     start_kg: float | None = None
     target_kg: float
-    # When a set first reached the target. Stays even if that set is deleted. A new target clears it
+    # When a set first reached the target. Empty again if no saved set reaches it any more. A new target clears it
     achieved_at: datetime | None = None
 
 

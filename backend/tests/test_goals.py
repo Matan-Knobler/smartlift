@@ -238,3 +238,12 @@ def test_a_warm_up_does_not_reach_a_goal(client):
     assert client.put("/goals/strength/1", json={"target_kg": 100.0}).status_code == 200
     client.patch(f"/sets/{reached['id']}", json={"warmup": False})
     assert achieved() is not None
+
+
+def test_deleting_a_typo_lowers_the_start_of_the_goal(client):
+    log_in(client)
+    client.post("/sets", json={**VALID_SET, "weight_kg": 60.0})
+    typo = client.post("/sets", json={**VALID_SET, "weight_kg": 100.0}).json()
+    client.put("/goals/strength/1", json={"target_kg": 110.0})
+    client.delete(f"/sets/{typo['id']}")
+    assert client.get("/goals").json()["strength"][0]["start_kg"] == 60.0

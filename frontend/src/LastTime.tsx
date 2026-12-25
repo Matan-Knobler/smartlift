@@ -13,6 +13,10 @@ type LastTimeProps = {
   onPick: (set: WorkoutSet) => void
   // The sets arrived, at least one. Stable, or they are asked for again on every render
   onLoaded: (sets: WorkoutSet[]) => void
+  // A set that waits for Undo: the server still has it, and it must not fill the form
+  hiddenId?: number
+  // Goes up after each delete on the server
+  version: number
 }
 
 // "77.5 kg × 8, 8, 7": sets in a row with the same weight share it
@@ -28,7 +32,7 @@ function byWeight(sets: WorkoutSet[]) {
 
 // The sets of this exercise from the last finished workout, in one line. Nothing shows the first time.
 // A tap fills in the same set: the second one after one set was done, and the last one from there on
-function LastTime({ request, exerciseId, workoutId, setsDone, onPick, onLoaded }: LastTimeProps) {
+function LastTime({ request, exerciseId, workoutId, setsDone, onPick, onLoaded, hiddenId, version }: LastTimeProps) {
   const { t } = useTranslation()
   // Remembers which question the sets answer, so another exercise's sets never show
   const question = `${exerciseId}:${workoutId}`
@@ -39,15 +43,16 @@ function LastTime({ request, exerciseId, workoutId, setsDone, onPick, onLoaded }
     let current = true
     request(`/sets/last?exercise_id=${exerciseId}`)
       .then((response) => response.json())
-      .then((sets: WorkoutSet[]) => {
+      .then((all: WorkoutSet[]) => {
         if (!current) return
+        const sets = all.filter((set) => set.id !== hiddenId)
         setAnswer({ question, sets })
         if (sets.length > 0) onLoaded(sets)
       })
       // A hint only: if it fails, adding a set still works
       .catch(() => { if (current) setAnswer(null) })
     return () => { current = false }
-  }, [request, exerciseId, question, onLoaded])
+  }, [request, exerciseId, question, onLoaded, hiddenId, version])
 
   if (answer === null || answer.question !== question || answer.sets.length === 0) {
     return null

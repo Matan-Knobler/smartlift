@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 import workouts
 from auth import get_current_user
 from database import MAX_ID, get_session
-from goals import find_strength_goal
+from goals import best_lift, find_strength_goal
 from limits import SETS_PER_DAY, check_daily_limit
 from models import Exercise, User, Workout, WorkoutSet
 from schemas import WorkoutSetCreate, WorkoutSetUpdate
@@ -117,6 +117,17 @@ def mark_goal_reached(session: Session, user: User, new_set: WorkoutSet) -> bool
     session.add(goal)
     session.commit()
     return True
+
+
+def lower_goal_start(session: Session, user: User, exercise_id: int) -> None:
+    """A goal remembers the best lift from the day it was set. If that was a typo that is now deleted, it goes down."""
+    goal = find_strength_goal(session, user.id, exercise_id)
+    if goal is None or goal.start_kg is None:
+        return
+    best = best_lift(session, user.id, exercise_id)
+    if best is None or best < goal.start_kg:
+        goal.start_kg = best
+        session.add(goal)
 
 
 def refresh_goal(session: Session, user: User, exercise_id: int) -> None:
@@ -227,4 +238,5 @@ def delete_set(
     session.delete(set_to_delete)
     refresh_records(session, user, set_to_delete.exercise_id)
     refresh_goal(session, user, set_to_delete.exercise_id)
+    lower_goal_start(session, user, set_to_delete.exercise_id)
     session.commit()

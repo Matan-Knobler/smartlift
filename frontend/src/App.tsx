@@ -129,10 +129,11 @@ function App() {
   // For the day screen, which reads its own data: the sets sent to be deleted, and how many deletes are done
   const [deletedIds, setDeletedIds] = useState<number[]>([])
   const [deletes, setDeletes] = useState(0)
-  // A delete that failed away from the workout screen, and the page it was asked on, so it shows only there
+  // A delete that failed away from the workout screen, and the page it failed on: it is gone on the next screen
   const [deleteProblem, setDeleteProblem] = useState<{ key: string; path: string } | null>(null)
   // A ref, not state: the timer id is never shown, so changing it shouldn't redraw the screen
   const deleteTimer = useRef<number | null>(null)
+  const shownPath = useRef("")
   // Kept as text like the number inputs: "" means nothing chosen yet
   const [exerciseId, setExerciseId] = useState("")
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -552,7 +553,7 @@ function App() {
     if (lifted !== null) return
     getJson(`/sets/last?exercise_id=${id}`)
       .then((last: WorkoutSet[]) => {
-        const found = last[0]?.weight_kg
+        const found = last.find((set) => set.id !== pendingDelete?.id)?.weight_kg
         // Only into an empty field, so a weight typed while waiting stays
         if (found !== undefined && shownExercise.current === String(id)) setWeight((typed) => (typed === "" ? String(found) : typed))
       })
@@ -661,7 +662,16 @@ function App() {
     const waiting = pendingDelete
     cancelDeleteTimer()
     const finishDelete: Promise<unknown> =
-      waiting === null ? Promise.resolve() : apiFetch(`/sets/${waiting.id}`, { method: "DELETE" })
+      waiting === null ? Promise.resolve() : apiFetch(`/sets/${waiting.id}`, { method: "DELETE" }).then(
+        // Either way the Undo message goes: a deleted set can't come back, and one that stayed shows again
+        (response) => {
+          setPendingDelete(null)
+          if (response.ok || response.status === 404) setSets((current) => current.filter((set) => set.id !== waiting.id))
+        },
+        (caught) => {
+          setPendingDelete(null)
+          throw caught
+        })
     finishDelete
       .then(finishEnding)
       .then(() => apiFetch("/logout", { method: "POST" }))
@@ -739,6 +749,8 @@ function App() {
       .then((createdSet) => {
         // Saved: the next tap is a new set, even with the same numbers
         addAttempt.current = null
+        // SQLite gives the number of a deleted last set again, and the new set must not be hidden
+        setDeletedIds((ids) => ids.filter((id) => id !== createdSet.id))
         // Update from the current list, not from `sets`, which may be an old snapshot.
         // The guess is swapped for the saved set, which has the real id and record flag
         setSets((current) => [...current.filter((set) => set.id !== temporaryId), createdSet])
@@ -798,7 +810,7 @@ function App() {
         // It is still there, so it comes back to the screen
         setDeletedIds((ids) => ids.filter((id) => id !== deleted.id))
         showError("deleteError")(caught)
-        if (caught.message !== SESSION_EXPIRED) setDeleteProblem({ key: problemKey(caught, "deleteError"), path: pathname })
+        if (caught.message !== SESSION_EXPIRED) setDeleteProblem({ key: problemKey(caught, "deleteError"), path: shownPath.current })
       })
   }
 
@@ -928,6 +940,8 @@ function App() {
   const onPrograms = user !== null && matchPath("/programs", pathname) !== null
   // Trainees and coaches both train, so both have a history
   const historyDayPage = user !== null ? matchPath("/history/:date", pathname) : null
+  if (deleteProblem !== null && deleteProblem.path !== pathname) setDeleteProblem(null)
+  useEffect(() => { shownPath.current = pathname }, [pathname])
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
@@ -1001,7 +1015,7 @@ function App() {
       {error && (user === null || onWorkout || error === "logoutError") && (
         <p className={error === "accountDeleted" ? "notice" : "error"} role="status">{t(error)}</p>
       )}
-      {onHistory && deleteProblem?.path === pathname && <p className="error" role="alert">{t(deleteProblem.key)}</p>}
+      {!onWorkout && deleteProblem?.path === pathname && <p className="error" role="alert">{t(deleteProblem.key)}</p>}
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
@@ -1050,7 +1064,7 @@ function App() {
       )}
       {onGoals && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <Goals request={request} exercises={exercises} nameOf={displayName} />
+          <Goals request={request} exercises={exercises} nameOf={displayName} version={deletes} />
         </Suspense>
       )}
       {onNutrition && user && (
@@ -1074,7 +1088,7 @@ function App() {
       {onHistory && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {historyDayStart === undefined
-            ? <History request={request} />
+            ? <History request={request} version={deletes} />
             : <DayView key={historyDayStart} path="/workouts/history" backTo={state?.backTo ?? "/history"}
                 notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request}
                 onDelete={startDelete} version={deletes}
@@ -1146,6 +1160,7 @@ function App() {
                 {exerciseId !== "" && (
                   <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
                     setsDone={withoutWarmups(chosenSets).length} onLoaded={fillFromLastTime}
+                    hiddenId={pendingDelete?.id} version={deletes}
                     onPick={(set) => {
                       setWeight(String(set.weight_kg))
                       setReps(String(set.reps))
