@@ -127,23 +127,32 @@ export function playSignal(signal: RestSignal) {
 }
 
 // Keeps the screen on until the returned function is called. The browser lets go of it whenever the page is hidden,
-// so it is asked for again on the way back. Without support, or on a low battery, the phone just locks as usual
+// so it is asked for again on the way back. An iPhone also refuses a page that nobody touched yet, as after a reload,
+// so every tap or key asks again while there is no lock. Without support, or on a low battery, the phone locks as usual
 export function keepScreenOn() {
   let lock: WakeLockSentinel | null = null
+  let asking = false
   let released = false
   const ask = () => {
     if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return
+    // One request at a time, or a second lock could be left that nobody releases
+    if (asking || (lock !== null && !lock.released)) return
+    asking = true
     navigator.wakeLock.request("screen").then((given) => {
       // The rest ended while the browser was answering
       if (released) given.release().catch(() => {})
       else lock = given
-    }).catch(() => {})
+    }).catch(() => {}).finally(() => { asking = false })
   }
   ask()
   document.addEventListener("visibilitychange", ask)
+  window.addEventListener("pointerup", ask, true)
+  window.addEventListener("click", ask, true)
   return () => {
     released = true
     document.removeEventListener("visibilitychange", ask)
+    window.removeEventListener("pointerup", ask, true)
+    window.removeEventListener("click", ask, true)
     lock?.release().catch(() => {})
   }
 }

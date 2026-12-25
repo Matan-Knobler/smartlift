@@ -14,7 +14,7 @@ async function openPhone(page: Page, vibrates: boolean) {
     else delete (Navigator.prototype as Partial<Navigator>).vibrate
     Object.defineProperty(navigator, 'wakeLock', {
       configurable: true,
-      value: { request: async () => { asked.locks++; return { release: async () => { asked.released++ } } } },
+      value: { request: async () => { asked.locks++; return { released: false, release: async () => { asked.released++ } } } },
     })
     // Only Safari has this, and it decides whether the beep stops the music
     Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { type: 'auto' } })
@@ -143,4 +143,34 @@ test('the screen is kept on only while resting', async ({ page }) => {
   expect((await asked(page)).locks).toBeGreaterThan(0)
   await page.getByRole('button', { name: 'סגור את טיימר המנוחה' }).click()
   await expect.poll(async () => { const now = await asked(page); return now.locks - now.released }).toBe(0)
+})
+
+test('an iPhone that refuses to keep the screen on after a reload is asked again on the first tap', async ({ page }) => {
+  await openPhone(page, false)
+  await page.locator('.workout-start').click()
+  await page.keyboard.press('Escape')
+  // Refused until the page was touched, as Safari does
+  await page.addInitScript(() => {
+    let touched = false
+    window.addEventListener('pointerdown', () => { touched = true }, true)
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: async () => {
+          if (!touched) throw new Error('NotAllowedError')
+          ;(window as unknown as { asked: Asked }).asked.locks++
+          return { released: false, release: async () => {} }
+        },
+      },
+    })
+  })
+  await page.evaluate(() => localStorage.setItem('restEndsAt', String(Date.now() + 60_000)))
+  await page.reload()
+  await expect(page.locator('.rest')).toBeVisible()
+  expect((await asked(page)).locks).toBe(0)
+  await page.locator('.bottom-nav a[href="/history"]').click()
+  await expect.poll(async () => (await asked(page)).locks).toBe(1)
+  // With a lock in hand, more taps ask for nothing
+  await page.locator('.bottom-nav a').first().click()
+  expect((await asked(page)).locks).toBe(1)
 })
