@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
 import { problemKey } from './problem'
 import type { User } from './types'
+import { moveChoice } from './radioKeys'
 
 type Role = "trainee" | "coach"
 
@@ -105,13 +106,14 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
       {/* Said up front, so nobody learns the rule only from an error */}
       <p id="password-hint" className="form-hint">{t("passwordHint")}</p>
       {/* Two buttons instead of a dropdown: both choices are visible, and one tap picks */}
-      <div className="role-choice" role="radiogroup" aria-label={t("roleLabel")}>
+      <div className="role-choice" role="radiogroup" aria-label={t("roleLabel")} onKeyDown={moveChoice}>
         {(["trainee", "coach"] as Role[]).map((option) => (
           <button
             key={option}
             type="button"
             role="radio"
             aria-checked={role === option}
+            tabIndex={role === option ? 0 : -1}
             className={role === option ? "role-option active" : "role-option"}
             onClick={() => setRole(option)}
           >

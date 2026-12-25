@@ -26,14 +26,6 @@ function RestTimer({ endsAt, onAdjust, onClose }: RestTimerProps) {
   const secondsLeft = Math.max(0, Math.ceil((endsAt - now) / 1000))
   const done = secondsLeft === 0
 
-  // Vibrates once when the rest is over. Runs when done changes, not on every tick.
-  // Android phones vibrate; iPhones ignore it, since Safari doesn't support vibration
-  useEffect(() => {
-    if (done) {
-      navigator.vibrate?.([200, 100, 200])
-    }
-  }, [done])
-
   return (
     <div className={done ? "rest rest-done" : "rest"}>
       <div className="rest-text">

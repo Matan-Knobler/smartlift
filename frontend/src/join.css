@@ -38,6 +38,11 @@
 .confirm-body .error { font-size: 14px; }
 .confirm-actions button:disabled { opacity: 0.5; cursor: default; transform: none; }
 
+/* A choice inside a dialog: the whole row is the tap target */
+.confirm-body .check-row { flex-direction: row; align-items: center; gap: 12px; min-height: 48px; font-size: 16px; font-weight: 500; cursor: pointer; }
+.confirm-body .check-row input { min-height: 0; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.confirm-body .form-hint { font-size: 14px; text-align: start; }
+
 /* The trainee's choice to show the coach their goals */
 .share-goals { display: flex; align-items: center; align-self: stretch; gap: 10px; min-height: 44px; font-weight: 500; cursor: pointer; }
 .share-goals small { font-weight: 400; }

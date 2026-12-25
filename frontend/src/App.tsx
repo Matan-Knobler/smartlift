@@ -49,6 +49,7 @@ const MyCoach = lazy(() => import('./MyCoach'))
 // Rarely opened, so it isn't downloaded until it is
 const DeleteAccountDialog = lazy(() => import('./DeleteAccountDialog'))
 const ChangePasswordDialog = lazy(() => import('./ChangePasswordDialog'))
+const RestSignalDialog = lazy(() => import('./RestSignalDialog'))
 // A trainee's training programs: their own, which they edit, and the coach's
 const Programs = lazy(() => import('./Programs'))
 // The user's own past workouts
@@ -153,6 +154,7 @@ function App() {
 
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
+  const [choosingSignal, setChoosingSignal] = useState(false)
 
   const nextLanguage = i18n.language === "he" ? "en" : "he"
   const landingPage = i18n.language === "en" ? "/welcome/en/" : "/welcome/"
@@ -237,6 +239,7 @@ function App() {
     setEnding(false)
     setDeletingAccount(false)
     setChangingPassword(false)
+    setChoosingSignal(false)
     setNewRecord(null)
     setUser(null)
     setSets([])
@@ -937,6 +940,7 @@ function App() {
         <div className="header-actions">
           {user ? (
             <AccountMenu email={user.email} role={user.role} onLogout={handleLogout}
+              onRestSignal={() => setChoosingSignal(true)}
               onChangePassword={() => setChangingPassword(true)}
               onDeleteAccount={() => setDeletingAccount(true)} />
           ) : (
@@ -955,6 +959,11 @@ function App() {
             onSessionExpired={() => resetToLoggedOut(SESSION_EXPIRED)}
             onClose={() => setDeletingAccount(false)}
           />
+        </Suspense>
+      )}
+      {user && choosingSignal && (
+        <Suspense fallback={null}>
+          <RestSignalDialog onClose={() => setChoosingSignal(false)} />
         </Suspense>
       )}
       {user && changingPassword && (
