@@ -13,11 +13,13 @@ type StepperProps = {
   wholeNumbers?: boolean
   // Shown while empty. Not 0 when the number is still missing, or it looks like it was entered
   placeholder?: string
+  // Draws the eye to the + button
+  nudge?: boolean
 }
 
 // A big number with - and + under it. Easier mid-workout than typing,
 // and the number can still be typed for a jump like 60 to 100
-function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false, placeholder = "0" }: StepperProps) {
+function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false, placeholder = "0", nudge = false }: StepperProps) {
   const { t } = useTranslation()
 
   function change(direction: 1 | -1) {
@@ -29,7 +31,7 @@ function Stepper({ label, unit, value, onChange, step, max, wholeNumbers = false
   }
 
   return (
-    <div className="stepper">
+    <div className={nudge ? "stepper nudge" : "stepper"}>
       <span className="stepper-label">{label}</span>
       <span className="stepper-value">
         <input
