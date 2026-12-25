@@ -23,6 +23,7 @@ import InjuryStrip from './InjuryStrip'
 import ReadinessPicker from './ReadinessPicker'
 import LoggedSets from './LoggedSets'
 import LastTime from './LastTime'
+import ReadyHint from './ReadyHint'
 import { needsWeight } from './needsWeight'
 import ExerciseNote from './ExerciseNote'
 import RecordToast from './RecordToast'
@@ -505,6 +506,9 @@ function App() {
   // Kept in a ref, for an answer that arrives after something was typed
   const numbersEmpty = useRef(true)
   useEffect(() => { numbersEmpty.current = weight === "" && reps === "" }, [weight, reps])
+
+  // "More weight" was chosen: the + of the weight is marked until the weight moves
+  const [raise, setRaise] = useState<{ exerciseId: string; from: string } | null>(null)
 
   // Both numbers of one real set, and only into an empty form
   const fillFromLastTime = useCallback((last: WorkoutSet[]) => {
@@ -1170,12 +1174,22 @@ function App() {
                       setReps(String(set.reps))
                     }} />
                 )}
+                {exerciseId !== "" && (
+                  <ReadyHint request={request} exerciseId={exerciseId} workout={workout}
+                    setsDone={withoutWarmups(chosenSets).length} version={`${planVersion}:${deletes}`}
+                    onPick={(kind, liftedKg, nextReps) => {
+                      setWeight(String(liftedKg))
+                      setReps(String(nextReps))
+                      setRaise(kind === "weight" ? { exerciseId, from: String(liftedKg) } : null)
+                    }} />
+                )}
                 {/* Weight and reps of nothing in particular would only be in the way */}
                 {exerciseId !== "" && (
                   <>
                     <div className="stepper-row">
                       <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG}
-                        placeholder={weightMissing ? "–" : undefined} />
+                        placeholder={weightMissing ? "–" : undefined}
+                        nudge={raise?.exerciseId === exerciseId && raise.from === weight} />
                       <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
                     </div>
                     <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd}>
