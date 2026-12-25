@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch, newClientId } from './api'
@@ -129,7 +129,9 @@ function App() {
   // For the day screen, which reads its own data: the sets sent to be deleted, and how many deletes are done
   const [deletedIds, setDeletedIds] = useState<number[]>([])
   const [deletes, setDeletes] = useState(0)
-  // A delete that failed away from the workout screen, and the page it failed on: it is gone on the next screen
+  // Sets that must not show or fill anything: deleted, or waiting for Undo. The server may still have them
+  const hiddenIds = useMemo(() => pendingDelete ? [...deletedIds, pendingDelete.id] : deletedIds, [deletedIds, pendingDelete])
+  // A delete that failed, and the page it failed on: the message is gone on the next screen
   const [deleteProblem, setDeleteProblem] = useState<{ key: string; path: string } | null>(null)
   // A ref, not state: the timer id is never shown, so changing it shouldn't redraw the screen
   const deleteTimer = useRef<number | null>(null)
@@ -553,7 +555,7 @@ function App() {
     if (lifted !== null) return
     getJson(`/sets/last?exercise_id=${id}`)
       .then((last: WorkoutSet[]) => {
-        const found = last.find((set) => set.id !== pendingDelete?.id)?.weight_kg
+        const found = last.find((set) => !hiddenIds.includes(set.id))?.weight_kg
         // Only into an empty field, so a weight typed while waiting stays
         if (found !== undefined && shownExercise.current === String(id)) setWeight((typed) => (typed === "" ? String(found) : typed))
       })
@@ -666,7 +668,11 @@ function App() {
         // Either way the Undo message goes: a deleted set can't come back, and one that stayed shows again
         (response) => {
           setPendingDelete(null)
-          if (response.ok || response.status === 404) setSets((current) => current.filter((set) => set.id !== waiting.id))
+          if (response.ok || response.status === 404) {
+            setSets((current) => current.filter((set) => set.id !== waiting.id))
+            setDeletedIds((ids) => [...ids, waiting.id])
+            setDeletes((count) => count + 1)
+          }
         },
         (caught) => {
           setPendingDelete(null)
@@ -809,7 +815,6 @@ function App() {
         if (!stillThere) return gone()
         // It is still there, so it comes back to the screen
         setDeletedIds((ids) => ids.filter((id) => id !== deleted.id))
-        showError("deleteError")(caught)
         if (caught.message !== SESSION_EXPIRED) setDeleteProblem({ key: problemKey(caught, "deleteError"), path: shownPath.current })
       })
   }
@@ -897,7 +902,7 @@ function App() {
   // change at once. It stays in `sets`, and Undo puts it back in the same place
   const workoutSets = workout === null
     ? []
-    : sets.filter((set) => set.workout_id === workout.id && set.id !== pendingDelete?.id)
+    : sets.filter((set) => set.workout_id === workout.id && !hiddenIds.includes(set.id))
 
   // The last thing that happened in the workout: its latest set, or its start if it has none.
   // The same rule the server uses for forgotten workouts
@@ -1015,7 +1020,7 @@ function App() {
       {error && (user === null || onWorkout || error === "logoutError") && (
         <p className={error === "accountDeleted" ? "notice" : "error"} role="status">{t(error)}</p>
       )}
-      {!onWorkout && deleteProblem?.path === pathname && <p className="error" role="alert">{t(deleteProblem.key)}</p>}
+      {deleteProblem?.path === pathname && <p className="error" role="alert">{t(deleteProblem.key)}</p>}
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
@@ -1092,7 +1097,7 @@ function App() {
             : <DayView key={historyDayStart} path="/workouts/history" backTo={state?.backTo ?? "/history"}
                 notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request}
                 onDelete={startDelete} version={deletes}
-                hiddenIds={pendingDelete ? [...deletedIds, pendingDelete.id] : deletedIds} />}
+                hiddenIds={hiddenIds} />}
         </Suspense>
       )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}
@@ -1160,7 +1165,7 @@ function App() {
                 {exerciseId !== "" && (
                   <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
                     setsDone={withoutWarmups(chosenSets).length} onLoaded={fillFromLastTime}
-                    hiddenId={pendingDelete?.id} version={deletes}
+                    hiddenIds={hiddenIds} version={deletes}
                     onPick={(set) => {
                       setWeight(String(set.weight_kg))
                       setReps(String(set.reps))
@@ -1189,7 +1194,7 @@ function App() {
             )}
             {workout && (
               <Suspense fallback={null}>
-                <PlanCard key={workout.id} request={request} workout={workout} plan={plan} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
+                <PlanCard key={workout.id} request={request} workout={workout} plan={plan} hiddenIds={hiddenIds} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
                   nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
                   formExercise={exerciseId === "" ? null : Number(exerciseId)} formPosition={plannedPlace?.position ?? null}
                   onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} onUndoSwap={undoSwap}
@@ -1218,7 +1223,8 @@ function App() {
           <span>{t("deletedMessage", { exercise: exerciseName(pendingDelete.exercise_id) })}</span>
           {/* The delete button just left the screen, so the keyboard and a screen reader move here. The key moves
               them again on the next delete */}
-          <button key={pendingDelete.id} autoFocus className="undo-button" onClick={handleUndo}>{t("undo")}</button>
+          <button key={pendingDelete.id} autoFocus className="undo-button" onClick={handleUndo}
+            onKeyDown={(event) => { if (event.repeat) event.preventDefault() }}>{t("undo")}</button>
         </div>
       )}
       {ending && pendingDelete === null && (

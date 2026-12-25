@@ -207,3 +207,149 @@ test('leaving the day before the delete is sent still ends with the right list, 
   await expect(page.locator('.day-workout')).toBeVisible()
   await expect(page.locator('.error')).toHaveCount(0)
 })
+
+test('a set waiting for Undo fills nothing, even from the program or after a failed logout', async ({ page }) => {
+  test.slow()
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`hidden${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+
+  const workout = await (await page.request.post(`${API}/workouts`)).json()
+  const [exercise] = await (await page.request.get(`${API}/exercises`)).json()
+  for (const weight_kg of [600, 60]) {
+    await page.request.post(`${API}/sets`, { data: { exercise_id: exercise.id, weight_kg, reps: 8 } })
+  }
+  await page.request.post(`${API}/workouts/${workout.id}/end`)
+  // A program with no weight, so the form takes it from last time: the first set of it, the typo
+  await page.request.post(`${API}/programs`, {
+    data: { name: 'P', days: [{ name: 'Day A', exercises: [{ exercise_id: exercise.id, sets: 2, reps: 8, weight_kg: null }] }] },
+  })
+  const openDay = async () => {
+    await page.goto('/history')
+    await page.locator('a.workout-row').click()
+    await page.locator('.exercise-line summary').click()
+  }
+  const rows = page.locator('.exercise-line li')
+  const remove = async () => {
+    await rows.first().locator('.day-set').click()
+    await page.locator('.day-set-delete').click()
+  }
+
+  // A held Enter deletes once, and doesn't go on to press Undo
+  await openDay()
+  await rows.first().locator('.day-set').click()
+  await page.locator('.day-set-delete').focus()
+  await page.keyboard.down('Enter')
+  await expect(page.locator('.undo-button')).toBeFocused()
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(rows).toHaveCount(1)
+  await expect(page.locator('.toast')).toBeVisible()
+  await page.locator('.undo-button').click()
+  await expect(rows).toHaveCount(2)
+
+  // Straight to a workout from the program, inside the Undo time
+  await remove()
+  await page.locator('.bottom-nav a').first().click()
+  await page.locator('.workout-start').click()
+  await page.getByRole('button', { name: 'Day A' }).click()
+  const weight = page.locator('.add-form input').first()
+  await expect(weight).toHaveValue('60')
+  await page.waitForTimeout(6_000)
+  await expect(weight).toHaveValue('60')
+
+  // A logout that fails after the delete went through: the set does not come back
+  await page.request.post(`${API}/sets`, { data: { exercise_id: exercise.id, weight_kg: 90, reps: 8 } })
+  await page.goto('/history')
+  await page.locator('a.workout-row').click()
+  // Both workouts of the day, opened once they are there
+  await expect(page.locator('.day-workout')).toHaveCount(2)
+  await page.locator('details').evaluateAll((all) => all.forEach((box) => { (box as HTMLDetailsElement).open = true }))
+  const before = await page.locator('.exercise-line li').count()
+  await page.route('**/logout', (route) => route.abort())
+  await page.locator('.exercise-line li .day-set').last().click()
+  await page.locator('.day-set-delete').click()
+  await page.locator('.avatar').click()
+  await page.getByRole('button', { name: 'התנתק' }).click()
+  await expect(page.locator('.toast')).toHaveCount(0)
+  await page.waitForTimeout(1_000)
+  await expect(page.locator('.exercise-line li')).toHaveCount(before - 1)
+})
+
+test('a slow delete never shows its set again, and a failed re-read keeps the history list', async ({ page }) => {
+  test.slow()
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`slow${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+
+  const exercises = await (await page.request.get(`${API}/exercises`)).json()
+  const past = await (await page.request.post(`${API}/workouts`)).json()
+  await page.request.post(`${API}/sets`, { data: { exercise_id: exercises[0].id, weight_kg: 600, reps: 8 } })
+  await page.request.post(`${API}/workouts/${past.id}/end`)
+  await page.request.post(`${API}/workouts`)
+  for (const weight_kg of [60, 70]) {
+    await page.request.post(`${API}/sets`, { data: { exercise_id: exercises[1].id, weight_kg, reps: 8 } })
+  }
+  // Every delete takes a while, as on a weak signal
+  await page.route(/\/sets\/\d+$/, async (route) => {
+    if (route.request().method() === 'DELETE') await new Promise((done) => setTimeout(done, 1_500))
+    await route.continue()
+  })
+
+  // In the running workout: once gone, the set does not blink back while the delete is on its way
+  await page.goto('/')
+  await page.locator('.plan-item').first().click()
+  const logged = page.locator('.logged-set')
+  await logged.nth(1).click()
+  await page.locator('.logged-delete').click()
+  const answered = page.waitForResponse((response) => response.request().method() === 'DELETE')
+  let most = 0
+  let done = false
+  void answered.then(() => { done = true })
+  while (!done) {
+    most = Math.max(most, await logged.count())
+    await page.waitForTimeout(100)
+  }
+  expect(most).toBe(1)
+
+  // Another exercise, chosen while the delete of its only past set is on its way: the typo fills nothing
+  await page.goto('/history')
+  await page.locator('a.workout-row').click()
+  await expect(page.locator('.day-workout')).toHaveCount(2)
+  await page.locator('details').evaluateAll((all) => all.forEach((box) => { (box as HTMLDetailsElement).open = true }))
+  await page.locator('.exercise-line li').filter({ hasText: '600' }).locator('.day-set').click()
+  const sent = page.waitForRequest((request) => request.method() === 'DELETE')
+  await page.locator('.day-set-delete').click()
+  await page.locator('.bottom-nav a').first().click()
+  await page.locator('.exercise-choice').click()
+  await page.locator('.search-input').fill(exercises[0].name)
+  await page.locator('.picker-option').first().click()
+  await page.locator('.details-action .primary-button').click()
+  await sent
+  await page.waitForTimeout(500)
+  await expect(page.locator('.add-form input').first()).toHaveValue('')
+
+  // The history list is on the screen, and reading it again after a delete fails: it stays
+  // Past the delay, so no held request is left behind
+  await page.waitForTimeout(1_500)
+  await page.unroute(/\/sets\/\d+$/)
+  await page.goto('/history')
+  await page.locator('a.workout-row').click()
+  await expect(page.locator('.day-workout')).toHaveCount(1)
+  await page.locator('details').evaluateAll((all) => all.forEach((box) => { (box as HTMLDetailsElement).open = true }))
+  await page.locator('.exercise-line li .day-set').first().click()
+  await page.locator('.day-set-delete').click()
+  await page.locator('.trainee-back').click()
+  await expect(page.locator('a.workout-row')).toBeVisible()
+  await page.route(/\/workouts\/history\?/, (route) => route.abort())
+  await page.waitForResponse((response) => response.request().method() === 'DELETE')
+  await page.waitForTimeout(1_000)
+  await expect(page.locator('a.workout-row')).toBeVisible()
+  await expect(page.locator('.error')).toHaveCount(0)
+})

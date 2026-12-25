@@ -38,7 +38,8 @@ function History({ request, version }: HistoryProps) {
   return (
     <section className="trainee-screen">
       <h1>{t("navHistory")}</h1>
-      {failed ? (
+      {/* A read after a delete that fails keeps the list that is already on the screen */}
+      {failed && loaded?.days !== days ? (
         <>
           <p className="error" role="alert">{t("historyLoadError")}</p>
           <button className="primary-button" onClick={() => { setFailed(false); load() }}>{t("retry")}</button>

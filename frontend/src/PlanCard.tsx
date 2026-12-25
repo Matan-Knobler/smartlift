@@ -9,6 +9,7 @@ import { CHECK } from './icons'
 import './plan.css'
 
 type PlanCardProps = {
+  hiddenIds: number[]
   request: (path: string, options?: RequestInit) => Promise<Response>
   workout: Workout
   plan: Plan
@@ -38,7 +39,7 @@ type PlanCardProps = {
 
 // Everything in the running workout besides the exercise in the form: the day of the program, and what was done without it.
 // It suggests an order and never forces one, so a taken machine only means tapping another exercise
-function PlanCard({ request, workout, plan, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, formPosition, onFill, onPicked, onOpen, onUndoSwap, onWithout }: PlanCardProps) {
+function PlanCard({ hiddenIds, request, workout, plan, onWorkout, sets, exercises, nameOf, formEmpty, formExercise, formPosition, onFill, onPicked, onOpen, onUndoSwap, onWithout }: PlanCardProps) {
   const { t } = useTranslation()
   const { programs, followsDay, items, forgetSwaps } = plan
   const [without, setWithout] = useState(() => isWithoutPlan(workout.id))
@@ -85,12 +86,12 @@ function PlanCard({ request, workout, plan, onWorkout, sets, exercises, nameOf, 
     // No weight in the plan: the one from last time
     request(`/sets/last?exercise_id=${item.exercise_id}`)
       .then((response) => response.json())
-      .then((last: WorkoutSet[]) => last[0]?.weight_kg ?? null)
+      .then((last: WorkoutSet[]) => last.find((set) => !hiddenIds.includes(set.id))?.weight_kg ?? null)
       .catch(() => null)
       .then((found) => {
         if (turn === asked.current) onFill(item, found, reps)
       })
-  }, [sets, onFill, request])
+  }, [sets, onFill, request, hiddenIds])
 
   // Moves the form on by itself when the next exercise changes. undefined: the card just appeared
   const filled = useRef<string | null | undefined>(undefined)
