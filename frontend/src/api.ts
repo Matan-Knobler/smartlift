@@ -33,15 +33,27 @@ export const waking = {
   now: () => slowRequests > 0,
 }
 
+// A busy server turns a password request away before doing anything with it (turns.py), so it is
+// safe to send again. The user only sees the button wait a little longer
+const BUSY_RETRIES = 3
+
+async function fetchWhenFree(url: string, options: RequestInit, timeout: number, retries = BUSY_RETRIES): Promise<Response> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeout), ...options })
+  if (response.status !== 503 || retries === 0) return response
+  // Any other 503 (the proxy, a deploy) is left as it is
+  const body = await response.clone().json().catch(() => null)
+  if (body?.detail !== "busy") return response
+  // A random wait, so the ones turned away together don't all come back together
+  await new Promise((resume) => setTimeout(resume, 1000 + Math.random() * 2000))
+  return fetchWhenFree(url, options, timeout, retries - 1)
+}
+
 export function apiFetch(path: string, options: RequestInit = {}) {
   const maybeAsleep = lastAnswerAt === null || Date.now() - lastAnswerAt > SLEEPS_AFTER_MS
   let slow = false
   const timer = maybeAsleep ? setTimeout(() => { slow = true; countSlow(1) }, SLOW_AFTER_MS) : undefined
-  return fetch(`${API_URL}${path}`, {
-    signal: AbortSignal.timeout(maybeAsleep ? WAKE_TIMEOUT_MS : REQUEST_TIMEOUT_MS),
-    ...options,
-    credentials: "include",
-  })
+  const timeout = maybeAsleep ? WAKE_TIMEOUT_MS : REQUEST_TIMEOUT_MS
+  return fetchWhenFree(`${API_URL}${path}`, { ...options, credentials: "include" }, timeout)
     .then((response) => {
       // An error from the proxy in front of a sleeping server doesn't mean it is awake
       if (response.status < 500) lastAnswerAt = Date.now()

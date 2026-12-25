@@ -42,9 +42,20 @@ def database_url(raw: str | None):
 
 DATABASE_URL = database_url(os.getenv("DATABASE_URL"))
 
+# How many connections may be open at once: a few stay open, the rest are opened when busy.
+# turns.py lets in no more requests than this, so none waits for a connection
+POOL_SIZE = 5
+EXTRA_CONNECTIONS = 10
+MAX_CONNECTIONS = POOL_SIZE + EXTRA_CONNECTIONS
+
 # pool_pre_ping: a free cloud database sleeps after a few idle minutes and drops open connections.
 # A quick check before each use replaces a dropped connection, instead of failing the request
-engine = create_engine(DATABASE_URL, pool_pre_ping=DATABASE_URL.get_backend_name() == "postgresql")
+engine = create_engine(
+    DATABASE_URL,
+    pool_size=POOL_SIZE,
+    max_overflow=EXTRA_CONNECTIONS,
+    pool_pre_ping=DATABASE_URL.get_backend_name() == "postgresql",
+)
 
 # Largest id an address may hold. The id columns are INTEGER, which in PostgreSQL stops at 2^31 - 1,
 # so a bigger number would make the database fail (a 500). It's refused first with a 422 instead.

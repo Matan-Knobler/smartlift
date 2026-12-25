@@ -42,6 +42,8 @@ async function addSet(page: Page) {
   const saved = page.waitForResponse((response) => response.url().endsWith('/sets') && response.request().method() === 'POST')
   await page.locator('.add-form .primary-button').click()
   await saved
+  // Faster than a person, the next tap would count as a double tap of this one
+  await page.waitForTimeout(700)
 }
 
 test('a taken bench: two sets, a swap, and only the third set is left', async ({ page }) => {

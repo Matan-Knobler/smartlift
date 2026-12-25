@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select, update
 
 from audit_log import log_blocked_login, log_failed_login
 from auth import COOKIE_OPTIONS, get_current_user, set_login_cookie, user_from_token
@@ -21,6 +21,7 @@ from security import (
     DUMMY_HASH,
     hash_password,
     verify_password,
+    needs_upgrade,
 )
 
 router = APIRouter()
@@ -101,6 +102,14 @@ def login(
         log_failed_login(credentials.email, ip)
         raise HTTPException(status_code=401, detail="Wrong email or password")
     login_limiter.login_succeeded(credentials.email, ip)
+    if needs_upgrade(user.hashed_password):
+        # Only if the hash is still the one just checked: a password changed meanwhile must not be undone
+        session.exec(
+            update(User)
+            .where(col(User.id) == user.id, col(User.hashed_password) == hashed)
+            .values(hashed_password=hash_password(credentials.password))
+        )
+        session.commit()
     set_login_cookie(response, user)
     return user
 

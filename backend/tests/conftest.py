@@ -6,6 +6,7 @@ from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
 import users
+from exercises import forget_exercise_list
 from database import get_session
 from login_limiter import LoginLimiter
 from main import app
@@ -39,5 +40,6 @@ def client():
             yield session
 
     app.dependency_overrides[get_session] = get_test_session
+    forget_exercise_list()
     yield TestClient(app)
     app.dependency_overrides.clear()

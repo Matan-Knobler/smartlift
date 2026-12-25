@@ -3,7 +3,7 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,6 +32,7 @@ from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, run_migrations
 from limits import BodySizeLimit
 from seed import refresh_exercises, seed_exercises
+from turns import take_turn
 
 
 # Our own log lines (audit_log.py) go to the same place as the server's, so Render shows them
@@ -58,7 +59,7 @@ def docs_settings(secure: bool) -> dict:
 
 
 # COOKIE_SECURE is false only on localhost, so it also tells us whether this is development
-app = FastAPI(lifespan=lifespan, **docs_settings(COOKIE_SECURE))
+app = FastAPI(lifespan=lifespan, dependencies=[Depends(take_turn)], **docs_settings(COOKIE_SECURE))
 
 # Added before CORS so CORS wraps it: a refused big request still gets the headers the browser needs to read the 413
 app.add_middleware(BodySizeLimit)
