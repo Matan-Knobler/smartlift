@@ -211,3 +211,13 @@ def test_the_number_of_queries_does_not_grow_with_history(client):
         do_workout(client, *SAME)
     do_workout(client, finish=False)
     assert count_queries(client, "/sets/ready", exercise_id=1) == few
+
+
+@pytest.mark.parametrize("category", ["stretching", "cardio"])
+def test_stretches_and_cardio_are_never_pushed(client, category):
+    log_in(client)
+    exercise_id = next(one["id"] for one in client.get("/exercises").json() if one["category"] == category)
+    for _ in range(2):
+        do_workout(client, *SAME, exercise_id=exercise_id)
+    do_workout(client, finish=False)
+    assert ask(client, exercise_id) is None

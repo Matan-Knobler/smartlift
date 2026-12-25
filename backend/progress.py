@@ -11,7 +11,7 @@ from sqlmodel import Session, col, or_, select
 import workouts
 from auth import get_current_user
 from database import MAX_ID, get_session
-from models import Program, ProgramDay, ProgramExercise, User, Workout, WorkoutSet
+from models import Exercise, Program, ProgramDay, ProgramExercise, User, Workout, WorkoutSet
 from programs import blocking_areas
 from schemas import Ready
 
@@ -25,6 +25,8 @@ LIGHT_KG = 25
 LIGHT_EXTRA_REPS = 2
 # Enough past sets to look back over, so a long history doesn't make the question slower
 SETS_LOOKED_AT = 200
+# Kinds of exercise where more reps or more weight is not progress
+NOT_PUSHED = ("stretching", "cardio")
 
 
 class Target(NamedTuple):
@@ -158,8 +160,11 @@ def get_ready(
             col(WorkoutSet.warmup).is_(False),
         ).limit(1)
     ).first()
-    # Already training it, or it loads an area that hurts
-    if started is not None or blocking_areas(session, user.id, {exercise_id}):
+    if started is not None:
+        return None
+    exercise = session.get(Exercise, exercise_id)
+    # A stretch or a bike ride has no "one more rep" to work towards, and an injured area is not pushed
+    if exercise is None or exercise.category in NOT_PUSHED or blocking_areas(session, user.id, {exercise_id}):
         return None
     targets = plan_targets(session, user, workout.program_day_id, exercise_id)
     # Twice in one day, with different targets: the past sets can't be told apart
