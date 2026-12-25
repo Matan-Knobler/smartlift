@@ -77,11 +77,20 @@ test('a typo in a finished workout can be deleted from its day, with time to und
   await page.unroute(/\/sets\/\d+$/)
   await page.locator('.exercise-line').evaluate((line) => { (line as HTMLDetailsElement).open = true })
 
-  // The last set: the day says so, and the server agrees after a reload
+  // The last set. The server deletes it and the answer is lost: it stays gone, with no error
+  await page.route(/\/sets\/\d+$/, async (route) => {
+    if (route.request().method() !== 'DELETE') return route.continue()
+    await route.fetch()
+    await route.abort()
+  })
   await rows.first().locator('.day-set').click()
   await rows.first().getByRole('button', { name: 'מחק' }).click()
   await expect(page.getByText('לא נשארו סטים ביום הזה')).toBeVisible()
   await expect.poll(saved, { timeout: 10_000 }).toBe(0)
+  // Past the Undo time and the check with the server: still gone, and nothing says it failed
+  await page.waitForTimeout(1_000)
+  await expect(page.getByText('לא נשארו סטים ביום הזה')).toBeVisible()
+  await expect(page.locator('.error')).toHaveCount(0)
   await page.reload()
   await expect(page.locator('.day-workout')).toHaveCount(0)
 })

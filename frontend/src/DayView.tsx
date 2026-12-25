@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { describeSet, describeTotals } from './describeSet'
@@ -68,7 +68,11 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
   // The set whose delete button is showing. A tap only opens it, so a finger that slipped deletes nothing
   const [openSet, setOpenSet] = useState<number | null>(null)
 
+  // Two quick deletes start two reads, and the older answer may arrive last. Only the newest read is used
+  const newestRead = useRef(0)
+
   const load = useCallback(() => {
+    const read = ++newestRead.current
     const start = new Date(dayStart)
     const end = new Date(start)
     end.setDate(end.getDate() + 1)
@@ -82,6 +86,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
         const details: WorkoutDetail[] = await Promise.all(
           earliestFirst.map((workout) =>
             request(`${path}/${workout.id}`).then((response) => response.json())))
+        if (read !== newestRead.current) return
         setLoaded({
           workouts: earliestFirst,
           details: Object.fromEntries(earliestFirst.map((workout, index) => [workout.id, details[index]])),

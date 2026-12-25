@@ -235,6 +235,7 @@ function App() {
       deleteTimer.current = null
     }
     setPendingDelete(null)
+    setDeleteProblem(null)
     if (endTimer.current !== null) {
       clearTimeout(endTimer.current)
       endTimer.current = null
@@ -775,16 +776,25 @@ function App() {
   function handleDelete(deleted: WorkoutSet) {
     setDeletedIds((ids) => [...ids, deleted.id])
     setDeleteProblem(null)
+    const gone = () => {
+      setSets((current) => current.filter((set) => set.id !== deleted.id))
+      setDeletes((count) => count + 1)
+      setError(null)
+      // An old workout can lose its only set, and then its day loses the ring in the week
+      loadWeek()
+      // Only the records on the screen. The set is deleted even if reading them fails
+      reloadExercise(deleted.exercise_id).catch(showError("loadError"))
+    }
     request(`/sets/${deleted.id}`, { method: "DELETE" })
-      .then(() => {
-        setSets((current) => current.filter((set) => set.id !== deleted.id))
-        setDeletes((count) => count + 1)
-        setError(null)
-        // An old workout can lose its only set, and then its day loses the ring in the week
-        loadWeek()
-        return reloadExercise(deleted.exercise_id)
-      })
-      .catch((caught: Error) => {
+      .then(gone)
+      .catch(async (caught: Error) => {
+        // The answer can be lost after the server already deleted, so ask before saying it failed.
+        // 404 is the same news: it was deleted by an earlier try
+        const stillThere = caught.message !== "404" && await getJson(`/sets?exercise_id=${deleted.exercise_id}`)
+          .then((left: WorkoutSet[]) => left.some((set) => set.id === deleted.id))
+          // No answer to this either: better to show a set that may be gone than to hide one that is saved
+          .catch(() => true)
+        if (!stillThere) return gone()
         // It is still there, so it comes back to the screen
         setDeletedIds((ids) => ids.filter((id) => id !== deleted.id))
         showError("deleteError")(caught)
