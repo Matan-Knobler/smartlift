@@ -126,6 +126,11 @@ function App() {
   const [error, setError] = useState<string | null>(null)
   // The set waiting to be deleted. Kept for a few seconds so the delete can be undone
   const [pendingDelete, setPendingDelete] = useState<WorkoutSet | null>(null)
+  // For the day screen, which reads its own data: the sets sent to be deleted, and how many deletes are done
+  const [deletedIds, setDeletedIds] = useState<number[]>([])
+  const [deletes, setDeletes] = useState(0)
+  // A delete that failed away from the workout screen, and the page it was asked on, so it shows only there
+  const [deleteProblem, setDeleteProblem] = useState<{ key: string; path: string } | null>(null)
   // A ref, not state: the timer id is never shown, so changing it shouldn't redraw the screen
   const deleteTimer = useRef<number | null>(null)
   // Kept as text like the number inputs: "" means nothing chosen yet
@@ -768,13 +773,23 @@ function App() {
   }
 
   function handleDelete(deleted: WorkoutSet) {
+    setDeletedIds((ids) => [...ids, deleted.id])
+    setDeleteProblem(null)
     request(`/sets/${deleted.id}`, { method: "DELETE" })
       .then(() => {
         setSets((current) => current.filter((set) => set.id !== deleted.id))
+        setDeletes((count) => count + 1)
         setError(null)
+        // An old workout can lose its only set, and then its day loses the ring in the week
+        loadWeek()
         return reloadExercise(deleted.exercise_id)
       })
-      .catch(showError("deleteError"))
+      .catch((caught: Error) => {
+        // It is still there, so it comes back to the screen
+        setDeletedIds((ids) => ids.filter((id) => id !== deleted.id))
+        showError("deleteError")(caught)
+        if (caught.message !== SESSION_EXPIRED) setDeleteProblem({ key: problemKey(caught, "deleteError"), path: pathname })
+      })
   }
 
   // A tap on a set that is already saved says it was only a warm-up, and another tap takes it back
@@ -976,6 +991,7 @@ function App() {
       {error && (user === null || onWorkout || error === "logoutError") && (
         <p className={error === "accountDeleted" ? "notice" : "error"} role="status">{t(error)}</p>
       )}
+      {onHistory && deleteProblem?.path === pathname && <p className="error" role="alert">{t(deleteProblem.key)}</p>}
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
@@ -1050,7 +1066,9 @@ function App() {
           {historyDayStart === undefined
             ? <History request={request} />
             : <DayView key={historyDayStart} path="/workouts/history" backTo={state?.backTo ?? "/history"}
-                notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request} />}
+                notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request}
+                onDelete={startDelete} version={deletes}
+                hiddenIds={pendingDelete ? [...deletedIds, pendingDelete.id] : deletedIds} />}
         </Suspense>
       )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}

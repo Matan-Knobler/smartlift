@@ -119,12 +119,24 @@ def mark_goal_reached(session: Session, user: User, new_set: WorkoutSet) -> bool
     return True
 
 
-def take_back_goal(session: Session, user: User, warm_up: WorkoutSet) -> None:
-    """The set that reached the goal turned out to be a warm-up, so the goal isn't reached yet."""
-    goal = find_strength_goal(session, user.id, warm_up.exercise_id)
-    if goal is not None and goal.achieved_at == warm_up.created_at:
-        goal.achieved_at = None
-        session.add(goal)
+def refresh_goal(session: Session, user: User, exercise_id: int) -> None:
+    """The strength goal of this exercise is reached at the first working set that lifts the target, or not at all.
+    Worked out again when a set is deleted or changes between warm-up and working. The caller commits."""
+    goal = find_strength_goal(session, user.id, exercise_id)
+    if goal is None:
+        return
+    first = session.exec(
+        select(WorkoutSet)
+        .where(
+            WorkoutSet.user_id == user.id,
+            WorkoutSet.exercise_id == exercise_id,
+            col(WorkoutSet.warmup).is_(False),
+            WorkoutSet.weight_kg >= goal.target_kg,
+        )
+        .order_by(col(WorkoutSet.id))
+    ).first()
+    goal.achieved_at = first.created_at if first else None
+    session.add(goal)
 
 
 @router.post("/sets", status_code=201)
@@ -195,11 +207,8 @@ def update_set(
     changed.warmup = body.warmup
     session.add(changed)
     refresh_records(session, user, changed.exercise_id)
-    if body.warmup:
-        take_back_goal(session, user, changed)
+    refresh_goal(session, user, changed.exercise_id)
     session.commit()
-    if not body.warmup:
-        mark_goal_reached(session, user, changed)
     session.refresh(changed)
     return changed
 
@@ -217,4 +226,5 @@ def delete_set(
     set_to_delete = get_own_set(session, user, set_id)
     session.delete(set_to_delete)
     refresh_records(session, user, set_to_delete.exercise_id)
+    refresh_goal(session, user, set_to_delete.exercise_id)
     session.commit()

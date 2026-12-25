@@ -7,7 +7,7 @@ import { CHECK, TROPHY } from './icons'
 import NoteForm from './NoteForm'
 import ReadinessTag from './ReadinessTag'
 import Thumb from './Thumb'
-import type { Exercise, SwapDone, TraineeSet, TraineeWorkout } from './types'
+import type { Exercise, SwapDone, TraineeSet, TraineeWorkout, WorkoutSet } from './types'
 import './coach.css'
 import './swap.css'
 
@@ -26,6 +26,12 @@ type DayViewProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   // Sends a note about one exercise of one workout. Only a coach's view has it
   onNote?: (text: string, clientId: string, workoutId: number, exerciseId: number) => Promise<unknown>
+  // Fixes a mistake in an old workout. Only the trainee's own view has these three: a coach can't delete
+  onDelete?: (set: WorkoutSet) => void
+  // Sets that are waiting for Undo or already deleted, so they leave the screen at once
+  hiddenIds?: number[]
+  // Goes up after each delete on the server. The day is then read again, because records can move to other sets
+  version?: number
 }
 
 // One workout: its sets, and which exercises were done instead of planned ones. No swaps while the server is still the version before them
@@ -51,7 +57,7 @@ function SetMark({ record }: { record: boolean }) {
 }
 
 // One day, the same for a trainee looking back and for their coach: each workout of it on its own, earliest first, each exercise folded to one line
-function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request, onNote }: DayViewProps) {
+function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request, onNote, onDelete, hiddenIds = [], version = 0 }: DayViewProps) {
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; details: Record<number, WorkoutDetail> } | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -59,6 +65,8 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
   // The exercise a note is being written on, and the ones already written on. Keys are "workout:exercise"
   const [noteFor, setNoteFor] = useState<string | null>(null)
   const [sent, setSent] = useState<string[]>([])
+  // The set whose delete button is showing. A tap only opens it, so a finger that slipped deletes nothing
+  const [openSet, setOpenSet] = useState<number | null>(null)
 
   const load = useCallback(() => {
     const start = new Date(dayStart)
@@ -82,7 +90,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
       .catch((caught: Error) => (caught.message === "404" ? setNotFound(true) : setFailed(true)))
   }, [request, path, dayStart])
 
-  useEffect(load, [load])
+  useEffect(load, [load, version])
 
   const back = <Link className="trainee-back" to={backTo}>{t("back")}</Link>
 
@@ -95,7 +103,8 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
     )
   }
 
-  if (failed) {
+  // A failed read after a delete keeps the day on the screen
+  if (failed && loaded === null) {
     return (
       <section className="trainee-screen">
         {back}
@@ -112,24 +121,33 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
   const title = new Intl.DateTimeFormat(i18n.language, { weekday: "long", day: "numeric", month: "long" })
   const clock = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" })
 
+  const visible = (workout: TraineeWorkout) =>
+    loaded.details[workout.id].sets.filter((set) => !hiddenIds.includes(set.id))
+  // A workout with no sets left and no mark of how it felt is not shown, the same rule as the server's
+  const workouts = loaded.workouts.filter((workout) => workout.readiness !== null || visible(workout).length > 0)
+
   return (
     <section className="trainee-screen">
       {back}
       <h1>{title.format(new Date(dayStart))}</h1>
-      {loaded.workouts.length === 0 && <p className="status">{t("noWorkoutsYet")}</p>}
-      {loaded.workouts.map((workout, index) => {
-        const { sets, swaps = [] } = loaded.details[workout.id]
+      {workouts.length === 0 && <p className="status">{t(onDelete ? "dayEmpty" : "noWorkoutsYet")}</p>}
+      {workouts.map((workout, index) => {
+        const { swaps = [] } = loaded.details[workout.id]
+        const sets = visible(workout)
+        // Added up here and not taken from the list, so a deleted set leaves the totals at once
+        const counted = withoutWarmups(sets)
+        const volume = counted.reduce((total, set) => total + set.weight_kg * set.reps, 0)
         // With more than one workout, each one folds and only the latest starts open
-        const folds = loaded.workouts.length > 1
+        const folds = workouts.length > 1
         const Box = folds ? "details" : "section"
         const Heading = folds ? "summary" : "header"
         return (
-          <Box key={workout.id} className="day-workout" {...(folds && { open: index === loaded.workouts.length - 1 })}>
+          <Box key={workout.id} className="day-workout" {...(folds && { open: index === workouts.length - 1 })}>
             <Heading>
               <h2>{clock.format(new Date(workout.started_at))}</h2>
               {workout.readiness !== null && <ReadinessTag value={workout.readiness} />}
               <small>
-                {describeTotals(t, workout.set_count, workout.volume_kg)}
+                {describeTotals(t, counted.length, volume)}
                 {workout.ended_at === null && ` · ${t("workoutRunning")}`}
               </small>
             </Heading>
@@ -156,13 +174,31 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                     {exerciseSets.some((set) => set.is_record) && <SetMark record />}
                   </summary>
                   <ul>
-                    {exerciseSets.map((set) => (
-                      <li key={set.id}>
-                        <SetMark record={set.is_record} />
-                        {describeSet(t, set.weight_kg, set.reps)}
-                        {set.warmup && <small> {t("warmup")}</small>}
-                      </li>
-                    ))}
+                    {exerciseSets.map((set) => {
+                      const line = (
+                        <>
+                          <SetMark record={set.is_record} />
+                          {describeSet(t, set.weight_kg, set.reps)}
+                          {set.warmup && <small> {t("warmup")}</small>}
+                        </>
+                      )
+                      if (!onDelete) return <li key={set.id}>{line}</li>
+                      return (
+                        <li key={set.id}>
+                          <button type="button" className="day-set" aria-expanded={openSet === set.id}
+                            onClick={() => setOpenSet(openSet === set.id ? null : set.id)}>
+                            {line}
+                            <span className="day-set-more" aria-hidden="true">⋯</span>
+                          </button>
+                          {openSet === set.id && (
+                            <button type="button" className="day-set-delete"
+                              onClick={() => { setOpenSet(null); onDelete({ ...set, workout_id: workout.id }) }}>
+                              {t("setDelete")}
+                            </button>
+                          )}
+                        </li>
+                      )
+                    })}
                   </ul>
                   {onNote && (noteFor === noteKey ? (
                     <NoteForm
