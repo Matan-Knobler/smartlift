@@ -155,7 +155,7 @@ test('deletes stay right when the set is already gone, a read fails, or answers 
   await expect(page.locator('.error')).toHaveCount(0)
 
   // The delete works and the read after it fails: not reported as a failed delete
-  await page.route(/\/sets\?exercise_id=/, (route) => route.abort())
+  await page.route(/\/sets\?recent=true/, (route) => route.abort())
   const deleted = page.waitForResponse((response) => response.url().endsWith(`/sets/${ids[5]}`) && response.status() === 204)
   await remove(30)
   await deleted

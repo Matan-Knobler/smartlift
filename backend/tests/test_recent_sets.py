@@ -7,7 +7,7 @@ from sqlmodel import select
 from database import get_session
 from main import app
 from models import WorkoutSet
-from tests.helpers import VALID_SET, count_queries, log_in
+from helpers import VALID_SET, count_queries, log_in
 
 
 def add(client, weight_kg: float, exercise_id: int = 1) -> dict:
