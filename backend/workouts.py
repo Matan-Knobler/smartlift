@@ -12,6 +12,7 @@ from sqlmodel import Session, col, select
 import coaching
 from auth import get_current_user
 from database import MAX_ID, get_session
+from limits import WORKOUTS_PER_DAY, check_daily_limit
 from models import User, Workout, WorkoutSet
 from schemas import (
     QueryTime,
@@ -91,6 +92,7 @@ def start_workout(session: Session, user: User) -> Workout:
     The database allows one running workout per user (a unique index). If two requests arrive
     together, the second one's insert is refused, and it uses the workout the first one made.
     """
+    check_daily_limit(session, Workout, Workout.user_id == user.id, limit=WORKOUTS_PER_DAY, saved_at=Workout.started_at)
     workout = Workout(user_id=user.id, started_at=datetime.now(timezone.utc))
     session.add(workout)
     try:

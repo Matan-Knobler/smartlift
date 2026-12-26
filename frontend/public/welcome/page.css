@@ -84,7 +84,7 @@ h2 em { color: var(--pain); font-style: normal; }
   .coach { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 }
 .log { padding: clamp(18px, 2.4vw, 32px); border: 1px solid var(--line); border-radius: 28px; background: #fff; }
-.log h3 { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 500; }
+.log-exercise { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 500; }
 .log .shot { flex: none; width: 92px; height: 60px; }
 .log .shot img + img { animation: second-frame 2s step-end infinite; }
 .log dl { display: grid; grid-template-columns: 3fr 2fr 2fr; margin: 14px 0 18px; border-block: 1px solid var(--line); }
