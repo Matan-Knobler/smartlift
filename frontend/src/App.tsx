@@ -38,6 +38,7 @@ import { problemKey } from './problem'
 import { readStored, writeStored } from './storage'
 import type { PlanItem } from './plan'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
+import { withNewerSets } from './withNewerSets'
 import './swap.css'
 import './workout.css'
 
@@ -322,12 +323,26 @@ function App() {
     []
   )
 
+  // The sets this screen shows: the running workout's, the last one, and the last record.
+  // Asked again when a set is deleted or becomes a warm-up, because the last record can then be a set that isn't here
+  const setsAsked = useRef(0)
+  const loadSets = useCallback(() => {
+    const asked = ++setsAsked.current
+    return getJson("/sets?recent=true").then((fresh: WorkoutSet[]) => {
+      // Only the newest answer counts. An older one could bring back a set that was deleted meanwhile
+      if (asked === setsAsked.current) setSets((current) => withNewerSets(fresh, current))
+    })
+  }, [getJson])
+
   // Asks the server which workout is running. Used after login, and whenever the server
   // may have started one by itself (the first set of a workout starts it)
   // Returns the promise, so the first load can wait for it
   const loadCurrentWorkout = useCallback(() => {
-    return getJson("/workouts/current").then(setWorkout).catch(showError("loadError"))
-  }, [getJson, showError])
+    // With its sets: on another phone, some may already be logged
+    return Promise.all([getJson("/workouts/current"), loadSets()])
+      .then(([current]) => setWorkout(current))
+      .catch(showError("loadError"))
+  }, [getJson, loadSets, showError])
 
   // True when the screen opened without its data, so it offers to try again
   const [loadFailed, setLoadFailed] = useState(false)
@@ -343,7 +358,7 @@ function App() {
   // so it never shows "no workout" or an empty week just because the answer hasn't arrived yet
   const loadAll = useCallback(() => {
     Promise.all([
-      getJson("/sets").then(setSets),
+      loadSets(),
       getJson("/exercises").then(setExercises),
       getJson("/workouts/current").then(setWorkout),
       getJson(`/workouts?since=${encodeURIComponent(startOfWeek())}`).then(setWeekWorkouts),
@@ -354,7 +369,7 @@ function App() {
         showError("loadError")(caught)
       })
       .finally(() => setLoading(false))
-  }, [getJson, showError])
+  }, [getJson, loadSets, showError])
 
   // Whenever someone logs in. The other dependency never changes
   useEffect(() => {
@@ -776,14 +791,6 @@ function App() {
     startRest()
   }
 
-  // The sets of one exercise again. When one is deleted or becomes a warm-up, the record can move to another set
-  function reloadExercise(id: number) {
-    return getJson(`/sets?exercise_id=${id}`).then((fresh: WorkoutSet[]) => {
-      const byId = new Map(fresh.map((set) => [set.id, set]))
-      setSets((current) => current.map((set) => byId.get(set.id) ?? set))
-    })
-  }
-
   function handleDelete(deleted: WorkoutSet) {
     setDeletedIds((ids) => [...ids, deleted.id])
     setDeleteProblem(null)
@@ -794,7 +801,7 @@ function App() {
       // An old workout can lose its only set, and then its day loses the ring in the week
       loadWeek()
       // Only the records on the screen. The set is deleted even if reading them fails
-      reloadExercise(deleted.exercise_id).catch(showError("loadError"))
+      loadSets().catch(showError("loadError"))
     }
     request(`/sets/${deleted.id}`, { method: "DELETE" })
       .then(gone)
@@ -823,7 +830,10 @@ function App() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ warmup: !set.warmup }),
     })
-      .then(() => reloadExercise(set.exercise_id))
+      .then(() => {
+        // The mark is saved even if reading the records fails
+        loadSets().catch(showError("loadError"))
+      })
       .catch((caught: Error) => {
         mark(set.warmup)
         showError("warmupError")(caught)
