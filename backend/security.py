@@ -12,8 +12,9 @@ from config import SECRET_KEY
 password_hash = PasswordHash((Argon2Hasher(memory_cost=19456, time_cost=2, parallelism=1),))
 
 ALGORITHM = "HS256"
-# A week, so users rarely log in again. Refresh tokens should replace this before real use
-TOKEN_LIFETIME = timedelta(days=7)
+# The longest that NIST SP 800-63B recommends before asking for the password again. No refresh tokens:
+# every request reads the user from the database anyway, so an old token can already be refused at once
+TOKEN_LIFETIME = timedelta(days=30)
 
 # Each check fills memory on purpose, which is what makes guessing expensive. The free server has little
 # of it, so at most two run together and the rest wait their turn
@@ -48,9 +49,10 @@ def create_access_token(user_id: int, token_version: int) -> str:
     payload = {"sub": str(user_id), "exp": expires_at, "tv": token_version}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
-def read_token(token: str) -> tuple[int, int] | None:
+def read_token(token: str, valid_for: timedelta = timedelta(0)) -> tuple[int, int] | None:
     """The user id and token version inside a token, or None if the token is forged, changed,
-    expired, broken or from before token versions existed."""
+    expired, broken or from before token versions existed.
+    valid_for: how much longer the token must stay valid. One that ends sooner counts as expired."""
     try:
         # Only our own algorithm is accepted, so a token claiming "no signature" is refused
         payload = jwt.decode(
@@ -58,6 +60,8 @@ def read_token(token: str) -> tuple[int, int] | None:
             SECRET_KEY,
             algorithms=[ALGORITHM],
             options={"require": ["sub", "exp", "tv"]},
+            # Leeway is extra time after the end. Below zero, it asks for time that is still left
+            leeway=-valid_for,
         )
         return int(payload["sub"]), int(payload["tv"])
     # ValueError/TypeError: signed by us, so it can't really happen, but a bad sub or tv

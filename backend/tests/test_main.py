@@ -419,6 +419,39 @@ def test_me_with_expired_token(client):
     assert response.status_code == 401
 
 
+def log_in_ending_in(client, left: timedelta) -> None:
+    ends_at = datetime.now(timezone.utc) + left
+    client.cookies.set(COOKIE_NAME, jwt.encode({"sub": "1", "exp": ends_at, "tv": 0}, SECRET_KEY, algorithm=ALGORITHM))
+
+
+def test_login_lasts_30_days(client):
+    client.post("/users", json=VALID_USER)
+    response = client.post("/login", json={"email": "matan@example.com", "password": "mypassword1"})
+    # The cookie and the token inside it end together
+    assert "Max-Age=2592000" in response.headers["set-cookie"]
+    ends_at = jwt.decode(client.cookies.get(COOKIE_NAME), SECRET_KEY, algorithms=[ALGORITHM])["exp"]
+    assert abs(ends_at - datetime.now(timezone.utc).timestamp() - 30 * 24 * 60 * 60) < 60
+
+
+def test_login_about_to_end_is_asked_for_when_the_site_opens(client):
+    client.post("/users", json=VALID_USER)
+    log_in_ending_in(client, timedelta(hours=11))
+    assert client.get("/me").status_code == 401
+    # A workout that is already running goes on
+    assert client.post("/workouts").status_code == 201
+    log_in_ending_in(client, timedelta(hours=13))
+    assert client.get("/me").status_code == 200
+
+
+def test_logout_works_when_login_is_about_to_end(client):
+    client.post("/users", json=VALID_USER)
+    log_in_ending_in(client, timedelta(hours=1))
+    token = client.cookies.get(COOKIE_NAME)
+    client.post("/logout")
+    client.cookies.set(COOKIE_NAME, token)
+    assert client.get("/workouts/current").status_code == 401
+
+
 def test_me_for_user_that_does_not_exist(client):
     # A real, signed token, but for an account that isn't there
     client.cookies.set(COOKIE_NAME, create_access_token(999, 0))
