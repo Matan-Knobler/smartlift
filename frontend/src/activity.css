@@ -1,0 +1,4 @@
+.activity-option { min-height: 52px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; font-size: 15px; font-weight: 400; text-align: start; text-wrap: pretty; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.activity-option[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.activity-option:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) { .activity-option { transition: none; } }
