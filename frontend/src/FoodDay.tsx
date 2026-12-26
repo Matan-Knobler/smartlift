@@ -10,6 +10,7 @@ import { problemKey } from './problem'
 import ProductForm from './ProductForm'
 import { calendarDaysAgo, dayFromKey, dayKey } from './time'
 import type { Food, FoodEntry, FoodPortion, NutritionTargets, UserFood } from './types'
+import { useBackOnline } from './useBackOnline'
 import { useBackStep } from './useBackStep'
 import type { FoodLog } from './useFoodLog'
 import './food.css'
@@ -81,6 +82,10 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
     loadFoods()
     loadRecent()
   }, [loadTargets, loadFoods, loadRecent])
+
+  // Only reading fails into `failed`, so reading again is all there is to do
+  const readAgain = useCallback(() => { loadDay(); loadTargets(); loadFoods() }, [loadDay, loadTargets, loadFoods])
+  useBackOnline(failed === "noConnection", readAgain)
 
   useBackStep(Number(picking) + Number(choosing !== null), () => {
     if (choosing !== null) setChoosing(null)

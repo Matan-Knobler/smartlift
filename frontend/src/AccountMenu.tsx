@@ -57,7 +57,7 @@ function AccountMenu({ email, role, onLogout, onRestSignal, onChangePassword, on
       <button
         className="avatar"
         onClick={() => setOpen(!open)}
-        aria-label={t("accountMenu")}
+        aria-label={`${t("accountMenu")} ${email[0].toUpperCase()}`}
         aria-expanded={open}
       >
         {email[0].toUpperCase()}

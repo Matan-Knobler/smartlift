@@ -7,9 +7,10 @@ from sqlmodel import update
 
 import notes
 import programs
+import workouts
 from database import get_session
 from models import CoachNote, Program
-from helpers import VALID_PROGRAM
+from helpers import VALID_PROGRAM, VALID_SET, log_in
 from test_programs import browser, dana, link_up, my_id, ron, send, yossi  # noqa: F401
 
 
@@ -25,6 +26,23 @@ def make_old(client, model):
     session = next(client.app.dependency_overrides[get_session]())
     session.exec(update(model).values(created_at=datetime.now(timezone.utc) - timedelta(days=2)))
     session.commit()
+
+
+def test_workouts_stop_at_the_daily_limit(client, monkeypatch):
+    monkeypatch.setattr(workouts, "WORKOUTS_PER_DAY", 2)
+    log_in(client)
+    for _ in range(2):
+        started = client.post("/workouts")
+        assert started.status_code == 201
+        # A running workout still answers 409, and it still takes sets
+        assert client.post("/workouts").status_code == 409
+        assert client.post("/sets", json=VALID_SET).status_code == 201
+        client.post(f"/workouts/{started.json()['id']}/end")
+    assert client.post("/workouts").status_code == 429
+    # A set starts a workout by itself, so it stops there too
+    assert client.post("/sets", json=VALID_SET).status_code == 429
+    log_in(client, email="other@example.com")
+    assert client.post("/workouts").status_code == 201
 
 
 def test_own_plan_saves_stop_at_the_daily_limit(few, yossi):

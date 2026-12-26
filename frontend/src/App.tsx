@@ -37,6 +37,7 @@ import { photoUrl } from './photos'
 import { problemKey } from './problem'
 import { readStored, writeStored } from './storage'
 import type { PlanItem } from './plan'
+import { useBackOnline } from './useBackOnline'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
 import './swap.css'
 import './workout.css'
@@ -361,12 +362,22 @@ function App() {
     if (user !== null) loadAll()
   }, [user, loadAll])
 
-  function retryLoad() {
+  const retryLoad = useCallback(() => {
     setError(null)
     setLoadFailed(false)
     setLoading(true)
     loadAll()
-  }
+  }, [loadAll])
+
+  // The connection is back. A screen that opened empty fills by itself. After anything else the message changes and
+  // doesn't just go away: a set may not have been saved, and whoever had the phone in a pocket has to know
+  const cameBack = useCallback(() => {
+    if (loadFailed) return retryLoad()
+    setError((current) => (current === "noConnection" ? "backOnline" : current))
+    setDeleteProblem((current) => current && { ...current, key: "backOnline" })
+    loadWeek()
+  }, [loadFailed, retryLoad, loadWeek])
+  useBackOnline(user !== null && (error === "noConnection" || deleteProblem?.key === "noConnection"), cameBack)
 
   function startWorkout() {
     setWorkoutBusy(true)
@@ -1015,11 +1026,11 @@ function App() {
           <button className="primary-button" onClick={retryLogin}>{t("retry")}</button>
         </section>
       )}
-      {/* A deleted account is news, not a failure, so it isn't red */}
+      {/* A deleted account and a connection that came back are news, not failures, so they aren't red */}
       {error && (user === null || onWorkout || error === "logoutError") && (
-        <p className={error === "accountDeleted" ? "notice" : "error"} role="status">{t(error)}</p>
+        <p className={error === "accountDeleted" || error === "backOnline" ? "notice" : "error"} role="status">{t(error)}</p>
       )}
-      {deleteProblem?.path === pathname && <p className="error" role="alert">{t(deleteProblem.key)}</p>}
+      {deleteProblem?.path === pathname && <p className={deleteProblem.key === "backOnline" ? "notice" : "error"} role="alert">{t(deleteProblem.key)}</p>}
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
