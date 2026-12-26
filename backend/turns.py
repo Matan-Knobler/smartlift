@@ -13,7 +13,7 @@ from database import MAX_CONNECTIONS
 
 # Checking a password takes much CPU and memory (see security.py), so those requests have their own
 # short line. A burst of logins then can't make someone in the gym wait to save a set
-PASSWORD_PATHS = {"/login", "/users", "/me/password", "/me/delete"}
+PASSWORD_PATHS = {"/login", "/users", "/me/password", "/me/delete", "/password-reset/confirm"}
 PASSWORD_AT_ONCE = 2
 MAIN_AT_ONCE = MAX_CONNECTIONS - PASSWORD_AT_ONCE
 # The site gives up on a request after 15 seconds (api.ts), so the server gives up first and says why

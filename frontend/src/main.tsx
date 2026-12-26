@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import './motion.css'
 import './i18n'
-import App from './App.tsx'
+import Root from './Root'
 import ErrorBoundary from './ErrorBoundary'
 import ServerWaking from './ServerWaking'
 import LeaveGuardProvider from './LeaveGuardProvider'
@@ -15,7 +15,7 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <BrowserRouter>
         <LeaveGuardProvider>
-          <App />
+          <Root />
         </LeaveGuardProvider>
         <ServerWaking />
       </BrowserRouter>

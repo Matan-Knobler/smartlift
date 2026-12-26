@@ -1706,6 +1706,31 @@ button:disabled {
   text-align: start;
 }
 
+/* Choosing a new password: the email it was sent to, "show password", and a link that looks like the button */
+.sent-to {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.login-form .show-password {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.login-form .show-password input {
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--accent);
+}
+
+.login-form .reset-link {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
 /* Trainee or coach: two buttons side by side, the chosen one in green */
 .role-choice {
   display: grid;

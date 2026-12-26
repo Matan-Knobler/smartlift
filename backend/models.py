@@ -101,6 +101,17 @@ class User(SQLModel, table=True):
     created_at: datetime | None = Field(default=None, index=True)
 
 
+class PasswordReset(SQLModel, table=True):
+    """A link that was emailed to choose a new password. Only a hash of its secret part is kept."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    token_hash: str = Field(unique=True, index=True)
+    created_at: datetime = Field(index=True)
+    # Filled when the link was used, or when the password changed in another way. Then it no longer works
+    used_at: datetime | None = None
+
+
 class CoachLink(SQLModel, table=True):
     """A trainee's request to train with a coach, and the link it becomes once the coach accepts.
 

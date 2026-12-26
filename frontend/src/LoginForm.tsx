@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
+import ForgotPassword from './ForgotPassword'
 import { problemKey } from './problem'
 import type { User } from './types'
 
@@ -19,6 +20,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
   const [lockedSeconds, setLockedSeconds] = useState<number | null>(null)
   // True while the server checks the password, which is slow on purpose
   const [sending, setSending] = useState(false)
+  // ?auth=forgot comes from a reset link that no longer works
+  const [forgot, setForgot] = useState(() => new URLSearchParams(window.location.search).get("auth") === "forgot")
 
   function handleSubmit(event: FormEvent) {
     // A form reloads the page on submit by default, which would wipe the app's state
@@ -47,6 +50,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
       .catch((caught: Error) => setError(problemKey(caught, "loginError")))
       .finally(() => setSending(false))
   }
+
+  if (forgot) return <ForgotPassword email={email} onEmail={setEmail} onBack={() => setForgot(false)} />
 
   return (
     // A real form, so Enter submits and password managers recognise it
@@ -87,6 +92,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
       <button type="submit" className="primary-button" disabled={sending}>
         {sending ? t("loggingIn") : t("loginButton")}
       </button>
+      <button type="button" className="switch-form" onClick={() => { setError(null); setForgot(true) }}>{t("forgotLink")}</button>
     </form>
   )
 }

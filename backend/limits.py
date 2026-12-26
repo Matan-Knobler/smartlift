@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, func, select
 
 from config import SIGN_UPS_PER_HOUR
-from models import User
+from models import PasswordReset, User
 
 # The biggest real request, a plan of 7 days with 10 exercises each, is about 15 KB
 MAX_BODY_BYTES = 64 * 1024
@@ -21,6 +21,10 @@ INJURIES_PER_DAY = 50
 LINK_REQUESTS_PER_DAY = 20
 FOOD_ENTRIES_PER_DAY = 200
 USER_FOODS_PER_DAY = 50
+# So nobody can flood someone else's mailbox
+RESET_EMAILS_PER_USER = 3
+# Gmail lets a script send 100 emails a day. Half of that leaves room, and keeps the account from looking like spam
+RESET_EMAILS_PER_DAY = 50
 
 
 def count_since(session: Session, model, saved_at, ago: timedelta, *conditions) -> int:
@@ -43,6 +47,17 @@ def check_sign_ups(session: Session) -> None:
     """Refuses with 429 when the whole site had too many new accounts in the last hour."""
     if count_since(session, User, User.created_at, timedelta(hours=1)) >= SIGN_UPS_PER_HOUR:
         raise HTTPException(status_code=429, detail="Too many new accounts right now, try again later")
+
+
+def check_reset_emails(session: Session) -> None:
+    """Refuses with 429 when the whole site sent too many reset emails in the last day."""
+    check_daily_limit(session, PasswordReset, limit=RESET_EMAILS_PER_DAY)
+
+
+def reset_emails_left(session: Session, user_id: int) -> bool:
+    """False when this user already got today's reset emails. Not an error: it would tell a stranger the account exists."""
+    sent = count_since(session, PasswordReset, PasswordReset.created_at, timedelta(days=1), PasswordReset.user_id == user_id)
+    return sent < RESET_EMAILS_PER_USER
 
 
 class BodySizeLimit:

@@ -83,6 +83,9 @@ jobs:
       COOKIE_SECURE: "false"
       # Every test signs up its own users
       SIGN_UPS_PER_HOUR: "1000"
+      # The test itself plays the script that sends emails (e2e/forgot-password.spec.ts)
+      MAIL_URL: http://localhost:8025
+      MAIL_SECRET: ci-test-secret
       VITE_API_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7

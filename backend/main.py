@@ -21,6 +21,7 @@ import goals
 import injuries
 import notes
 import nutrition
+import password_reset
 import profiles
 import programs
 import sets
@@ -112,6 +113,7 @@ app.include_router(nutrition.router)
 app.include_router(food.router)
 app.include_router(goals.router)
 app.include_router(account.router)
+app.include_router(password_reset.router)
 
 
 @app.exception_handler(RequestValidationError)
