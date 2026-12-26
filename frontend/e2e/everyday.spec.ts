@@ -196,10 +196,10 @@ test('without a connection the messages say so, and log out does not pretend', a
 
 test('the screen offers to try again when its data did not arrive', async ({ page }) => {
   await signUp(page)
-  await page.route('**/sets', (route) => route.fulfill({ status: 503 }))
+  await page.route('**/sets?recent=true', (route) => route.fulfill({ status: 503 }))
   await page.reload()
   await expect(page.locator('.error')).toContainText('תקלה אצלנו')
-  await page.unroute('**/sets')
+  await page.unroute('**/sets?recent=true')
   await page.getByRole('button', { name: 'נסה שוב' }).click()
   await expect(page.locator('.error')).toBeHidden()
 })
