@@ -62,7 +62,7 @@ test('up to 18 there is protein, and no calories to chase', async ({ page }) => 
   await expect(numbers(page)).toHaveCount(1)
   await expect(page.locator('.nutrition-number')).toContainText('גרם חלבון')
   await expect(page.getByText('עד גיל 18 אנחנו לא מציגים יעד קלוריות')).toBeVisible()
-  await expect(page.locator('.nutrition-activity')).toHaveCount(0)
+  await expect(page.locator('.activity-option')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/nutrition-minor.png', fullPage: true })
 })
 
@@ -72,7 +72,7 @@ test('a failed save says so and keeps the numbers', async ({ page }) => {
   await page.goto('/nutrition/target')
   const before = await numbers(page).first().innerText()
   await page.route('**/profile', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500 }) : route.continue()))
-  await page.locator('.nutrition-activity').first().click()
+  await page.locator('.activity-option').first().click()
   await expect(page.getByRole('alert')).toContainText('לא הצלחנו לשמור')
   await expect(numbers(page).first()).toHaveText(before)
 })
