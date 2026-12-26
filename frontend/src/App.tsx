@@ -77,6 +77,7 @@ const KNOWN_KEY = "loggedInBefore"
 // How long Undo is offered, after deleting a set or ending a workout
 const UNDO_MS = 5000
 const SESSION_EXPIRED = "sessionExpired"
+const LOGIN_CHECK_MS = 60 * 60 * 1000
 
 // The most the server accepts for one set. The steppers stop here, and typing past it shows a hint
 const MAX_WEIGHT_KG = 600
@@ -112,6 +113,7 @@ function App() {
   const [authMode, setAuthMode] = useState(
     () => new URLSearchParams(window.location.search).get("auth") ?? (joinCode === undefined ? null : "signup")
   )
+  const [openedOnForm] = useState(authMode !== null)
   // Which form a logged-out visitor sees
   const [showSignUp, setShowSignUp] = useState(authMode === "signup")
   const [sets, setSets] = useState<WorkoutSet[]>([])
@@ -166,12 +168,25 @@ function App() {
   // Asks the server whether the browser still holds a valid login cookie
   const fetchLogin = useCallback(() => {
     apiFetch("/me")
-      .then((response) => (response.ok ? response.json() : null))
+      // 401 is an answer: not logged in. Anything else that failed says nothing about the login
+      .then((response) => {
+        if (response.status === 401) {
+          // Logging out clears the mark of a known browser, so here the login ended by itself. The form says so,
+          // instead of the landing page, which would look like the account is gone
+          if (knownHere && !openedOnForm) {
+            setAuthMode("login")
+            setError(SESSION_EXPIRED)
+          }
+          return null
+        }
+        if (!response.ok) throw new Error(String(response.status))
+        return response.json()
+      })
       // The form can be sent before this answer arrives. Then the user who just logged in stays
       .then((data) => setUser((current) => current ?? data))
       .catch(() => setServerDown(true))
       .finally(() => setCheckingLogin(false))
-  }, [])
+  }, [knownHere, openedOnForm])
 
   // Once, when the page opens
   useEffect(() => {
@@ -280,6 +295,27 @@ function App() {
     },
     [resetToLoggedOut]
   )
+
+  // A phone can keep the page open for days without loading it again. So coming back to it asks about the login
+  // too, at most once an hour, and never in a workout: a login about to end counts as ended there (see /me)
+  const loginCheckedAt = useRef(0)
+  const canAskLogin = user !== null && runningWorkout === null
+  useEffect(() => {
+    if (!canAskLogin) return
+    if (loginCheckedAt.current === 0) loginCheckedAt.current = Date.now()
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - loginCheckedAt.current < LOGIN_CHECK_MS) return
+      loginCheckedAt.current = Date.now()
+      apiFetch("/me")
+        .then((response) => {
+          if (response.status === 401) resetToLoggedOut(SESSION_EXPIRED)
+        })
+        // No connection says nothing about the login
+        .catch(() => {})
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
+  }, [canAskLogin, resetToLoggedOut])
 
   // Sends a request as the logged-in user, and fails on any answer that isn't a success
   const request = useCallback(

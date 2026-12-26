@@ -1,5 +1,7 @@
 """Who is asking: turns the login cookie into a user. Every router imports this, and it imports none of them."""
 
+from datetime import timedelta
+
 from fastapi import Cookie, Depends, HTTPException, Response
 from sqlmodel import Session
 
@@ -26,11 +28,12 @@ def set_login_cookie(response: Response, user: User) -> None:
     )
 
 
-def user_from_token(session: Session, token: str | None) -> User | None:
-    """The user a login cookie belongs to, or None if there is no cookie or it is no longer valid."""
+def user_from_token(session: Session, token: str | None, valid_for: timedelta = timedelta(0)) -> User | None:
+    """The user a login cookie belongs to, or None if there is no cookie or it is no longer valid.
+    valid_for: see read_token."""
     if token is None:
         return None
-    contents = read_token(token)
+    contents = read_token(token, valid_for)
     if contents is None:
         return None
     user_id, token_version = contents
