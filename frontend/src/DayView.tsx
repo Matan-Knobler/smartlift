@@ -186,6 +186,7 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                           <SetMark record={set.is_record} />
                           {describeSet(t, set.weight_kg, set.reps)}
                           {set.warmup && <small> {t("warmup")}</small>}
+                          {set.record_try && <small> {t("recordTry")}</small>}
                         </>
                       )
                       if (!onDelete) return <li key={set.id}>{line}</li>
