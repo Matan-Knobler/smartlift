@@ -422,6 +422,7 @@
   "activity_active": "On your feet most of the day, or training every day",
   "activity_very_active": "Physical work, and training almost every day",
   "noConnection": "No connection right now. Try again in a moment",
+  "backOnline": "You're back online. If the last thing you did wasn't saved, try again",
   "serverError": "Something went wrong on our side. Try again in a moment",
   "logoutError": "You are still logged in. Try again when you are connected",
   "workoutEnded": "Workout ended",
