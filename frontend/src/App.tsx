@@ -265,6 +265,7 @@ function App() {
       deleteTimer.current = null
     }
     setAskEffort(null)
+    setEditing(null)
     setPendingDelete(null)
     setDeleteProblem(null)
     if (endTimer.current !== null) {
