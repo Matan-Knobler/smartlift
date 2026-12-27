@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -18,10 +18,28 @@ from schemas import WorkoutSetCreate, WorkoutSetUpdate
 router = APIRouter()
 
 
+def shown_while_training(user_id: int):
+    """The condition for the sets of the running workout, the user's last set, and their last record."""
+    running = select(Workout.id).where(Workout.user_id == user_id, col(Workout.ended_at).is_(None))
+    # By time and not by id: sorted by id, PostgreSQL goes back through everyone's sets until it meets one of
+    # this user's, which is slow for someone who comes back after months
+    newest_first = (
+        select(WorkoutSet.id)
+        .where(WorkoutSet.user_id == user_id)
+        .order_by(col(WorkoutSet.created_at).desc(), col(WorkoutSet.id).desc())
+        .limit(1)
+    )
+    last_set = newest_first.scalar_subquery()
+    last_record = newest_first.where(col(WorkoutSet.is_record).is_(True)).scalar_subquery()
+    return or_(col(WorkoutSet.workout_id).in_(running), WorkoutSet.id == last_set, WorkoutSet.id == last_record)
+
+
 @router.get("/sets")
 def get_sets(
     # Only one exercise. After a set is deleted or becomes a warm-up, the records of its exercise can move to other sets
     exercise_id: int | None = Query(default=None, ge=1, le=MAX_ID),
+    # Only what the workout screen shows. All of them would be read again on every open, and there are more every week
+    recent: bool = False,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -29,6 +47,8 @@ def get_sets(
     mine = select(WorkoutSet).where(WorkoutSet.user_id == user.id)
     if exercise_id is not None:
         mine = mine.where(WorkoutSet.exercise_id == exercise_id)
+    if recent:
+        mine = mine.where(shown_while_training(user.id))
     return session.exec(mine.order_by(col(WorkoutSet.id))).all()
 
 
