@@ -15,6 +15,7 @@ from models import (
     ExerciseSwap,
     FoodEntry,
     Injury,
+    PasswordReset,
     Profile,
     Program,
     ProgramDay,
@@ -27,6 +28,7 @@ from models import (
     WorkoutSet,
     WorkoutSwap,
 )
+from password_reset import close_reset_codes
 from schemas import AccountDelete, PasswordChange
 from security import hash_password, verify_password
 
@@ -66,6 +68,7 @@ def change_password(
     user.hashed_password = hash_password(body.new_password)
     # Every other device is logged out: someone who knew the old password must not stay inside
     user.token_version += 1
+    close_reset_codes(session, user.id)
     session.add(user)
     session.commit()
     set_login_cookie(response, user)
@@ -103,6 +106,7 @@ def delete_user_data(session: Session, user_id: int) -> None:
         delete(WeightGoal).where(WeightGoal.user_id == user_id),
         delete(StrengthGoal).where(StrengthGoal.user_id == user_id),
         delete(CoachLink).where(or_(CoachLink.trainee_id == user_id, CoachLink.coach_id == user_id)),
+        delete(PasswordReset).where(PasswordReset.user_id == user_id),
         delete(User).where(User.id == user_id),
     ]
     for statement in statements:

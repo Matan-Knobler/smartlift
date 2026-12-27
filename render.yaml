@@ -73,6 +73,11 @@ services:
         sync: false
       - key: SECRET_KEY
         sync: false
+      # The script that sends "forgot password" emails (mailer/README.md)
+      - key: MAIL_URL
+        sync: false
+      - key: MAIL_SECRET
+        sync: false
       - key: FRONTEND_URL
         value: https://smartlift-vt9d.onrender.com
       - key: PYTHON_VERSION

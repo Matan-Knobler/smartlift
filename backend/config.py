@@ -29,6 +29,11 @@ SECRET_KEY = check_secret_key(os.environ["SECRET_KEY"])
 # Turned off in the local .env, because localhost has no HTTPS
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
 
+# The Google script that sends our emails (mailer/Code.gs) and the password it asks for.
+# Without them "forgot password" says it isn't available, and everything else works
+MAIL_URL = os.getenv("MAIL_URL", "")
+MAIL_SECRET = os.getenv("MAIL_SECRET", "")
+
 # New accounts on the whole site in one hour: far more than this small site gets, and a script stops here.
 # The browser tests open many accounts in a few minutes, so there it is higher
 SIGN_UPS_PER_HOUR = int(os.getenv("SIGN_UPS_PER_HOUR", "60"))

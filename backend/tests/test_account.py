@@ -11,13 +11,14 @@ from database import get_session
 from helpers import VALID_PROGRAM, VALID_SET, log_in
 from login_limiter import LoginLimiter
 from main import app
-from models import ExerciseFeel, ExerciseSwap, StrengthGoal, WeightGoal, Workout, WorkoutSwap
+from models import ExerciseFeel, ExerciseSwap, PasswordReset, StrengthGoal, WeightGoal, Workout, WorkoutSwap
 
 # Every table delete_user_data knows about, plus the shared exercise library, which stays
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
     "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
     "weightgoal", "strengthgoal", "exercisefeel", "exerciseswap", "workoutswap", "foodentry", "userfood",
+    "passwordreset",
 }
 PASSWORD = {"password": "mypassword1"}
 
@@ -41,11 +42,12 @@ def count_rows() -> dict[str, int]:
 
 
 def add_goals(user_id: int) -> None:
-    """Goals have no route yet, so the rows are written straight into the test database."""
+    """Goals and a reset link, written straight into the test database."""
     sessions = app.dependency_overrides[get_session]()
     session: Session = next(sessions)
     session.add(WeightGoal(user_id=user_id, target_kg=75))
     session.add(StrengthGoal(user_id=user_id, exercise_id=VALID_SET["exercise_id"], target_kg=80))
+    session.add(PasswordReset(user_id=user_id, request_hash=str(user_id), code_hash="", created_at=datetime.now(timezone.utc)))
     session.commit()
     sessions.close()
 
@@ -108,7 +110,7 @@ def test_trainee_delete_removes_all_their_rows(client):
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1, "exerciseswap": 1,
         "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1, "workoutswap": 1,
-        "foodentry": 1, "userfood": 1,
+        "foodentry": 1, "userfood": 1, "passwordreset": 1,
     }
     assert trainee.get("/me").status_code == 401
     assert client.get("/coach-links").json() == []

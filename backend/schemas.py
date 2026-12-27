@@ -139,6 +139,33 @@ class PasswordChange(Input):
     new_password: NewPassword
 
 
+class PasswordResetRequest(Input):
+    """Asks for an email with a code to choose a new password, in the language of the screen."""
+
+    email: EmailStr = Field(max_length=254)
+    language: Literal["he", "en"] = "he"
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, value: str) -> str:
+        """Saved in lowercase on sign-up, so it must be compared in lowercase."""
+        return value.lower()
+
+
+class PasswordResetAsked(BaseModel):
+    """What the browser sends back together with the emailed code."""
+
+    request_id: str
+
+
+class PasswordResetConfirm(Input):
+    """The emailed code, and the password to use from now on."""
+
+    request_id: str = Field(max_length=100)
+    code: str = Field(pattern=r"^[0-9]{8}$")
+    new_password: NewPassword
+
+
 class LoginRequest(Input):
     """What a client sends to log in."""
 
