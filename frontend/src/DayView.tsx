@@ -26,11 +26,12 @@ type DayViewProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   // Sends a note about one exercise of one workout. Only a coach's view has it
   onNote?: (text: string, clientId: string, workoutId: number, exerciseId: number) => Promise<unknown>
-  // Fixes a mistake in an old workout. Only the trainee's own view has these three: a coach can't delete
+  // Fixes a mistake in an old workout. Only the trainee's own view has these four: a coach can't change it
+  onEdit?: (set: WorkoutSet) => void
   onDelete?: (set: WorkoutSet) => void
   // Sets that are waiting for Undo or already deleted, so they leave the screen at once
   hiddenIds?: number[]
-  // Goes up after each delete on the server. The day is then read again, because records can move to other sets
+  // Goes up after each delete or correction on the server. The day is then read again, because records can move to other sets
   version?: number
 }
 
@@ -57,7 +58,7 @@ function SetMark({ record }: { record: boolean }) {
 }
 
 // One day, the same for a trainee looking back and for their coach: each workout of it on its own, earliest first, each exercise folded to one line
-function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request, onNote, onDelete, hiddenIds = [], version = 0 }: DayViewProps) {
+function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, request, onNote, onEdit, onDelete, hiddenIds = [], version = 0 }: DayViewProps) {
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<{ workouts: TraineeWorkout[]; details: Record<number, WorkoutDetail> } | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -196,10 +197,17 @@ function DayView({ path, backTo, notFoundMessage, dayStart, exercises, nameOf, r
                             <span className="day-set-more" aria-hidden="true">⋯</span>
                           </button>
                           {openSet === set.id && (
-                            <button type="button" className="day-set-delete"
-                              onClick={() => { setOpenSet(null); onDelete({ ...set, workout_id: workout.id }) }}>
-                              {t("setDelete")}
-                            </button>
+                            <div className="day-set-actions">
+                              {onEdit && (
+                                <button type="button" onClick={() => { setOpenSet(null); onEdit({ ...set, workout_id: workout.id }) }}>
+                                  {t("setEdit")}
+                                </button>
+                              )}
+                              <button type="button" className="day-set-delete"
+                                onClick={() => { setOpenSet(null); onDelete({ ...set, workout_id: workout.id }) }}>
+                                {t("setDelete")}
+                              </button>
+                            </div>
                           )}
                         </li>
                       )
