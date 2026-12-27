@@ -66,7 +66,14 @@ test('screens that opened without their data fill by themselves', async ({ page 
   await expect(page.getByText(BACK)).toBeHidden()
 
   await page.route('**/nutrition/targets', (route) => route.abort())
+  // The day arrives after the targets failed, and must not take the message away
+  await page.route('**/food-log?*', async (route) => {
+    await new Promise((resume) => setTimeout(resume, 500))
+    await route.continue()
+  })
+  const day = page.waitForResponse('**/food-log?*')
   await page.goto('/nutrition')
+  await day
   await expect(page.getByText(LOST)).toBeVisible()
   await page.unroute('**/nutrition/targets')
   await page.evaluate(() => window.dispatchEvent(new Event('online')))

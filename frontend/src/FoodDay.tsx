@@ -37,7 +37,10 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   const [chosenDay, setChosenDay] = useState<string | null>(null)
   const [today, setToday] = useState(() => dayKey(new Date()))
   const [targets, setTargets] = useState<NutritionTargets | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
+  // Two and not one: a day that arrives must not hide that the targets didn't, or the screen says "loading" forever
+  const [dayFailed, setDayFailed] = useState<string | null>(null)
+  const [targetsFailed, setTargetsFailed] = useState<string | null>(null)
+  const failed = dayFailed ?? targetsFailed
   const [foods, setFoods] = useState<Food[] | null>(null)
   const [foodsFailed, setFoodsFailed] = useState(false)
   const [recent, setRecent] = useState<FoodEntry[]>([])
@@ -59,11 +62,11 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   }, [])
 
   const loadDay = useCallback(() => (
-    load(day).then(() => setFailed(null)).catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
+    load(day).then(() => setDayFailed(null)).catch((error: Error) => setDayFailed(problemKey(error, "nutritionLoadError")))
   ), [load, day])
   const loadTargets = useCallback(() => (
-    request("/nutrition/targets").then((response) => response.json()).then(setTargets)
-      .catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
+    request("/nutrition/targets").then((response) => response.json()).then((found) => { setTargets(found); setTargetsFailed(null) })
+      .catch((error: Error) => setTargetsFailed(problemKey(error, "nutritionLoadError")))
   ), [request])
   const loadFoods = useCallback(() => (
     Promise.all(["/foods/mine", "/foods"].map((path) => request(path).then((response) => response.json())))
@@ -83,7 +86,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
     loadRecent()
   }, [loadTargets, loadFoods, loadRecent])
 
-  // Only reading fails into `failed`, so reading again is all there is to do
+  // Only reading ends up in `failed`, so reading again is all there is to do
   const readAgain = useCallback(() => { loadDay(); loadTargets(); loadFoods() }, [loadDay, loadTargets, loadFoods])
   useBackOnline(failed === "noConnection", readAgain)
 
@@ -100,7 +103,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
         {failed === null ? <p className="status">{t("loading")}</p> : (
           <>
             <p role="alert" className="error">{t(failed)}</p>
-            <button className="primary-button" onClick={() => { setFailed(null); loadDay(); if (targets === null) loadTargets() }}>{t("retry")}</button>
+            <button className="primary-button" onClick={() => { setDayFailed(null); setTargetsFailed(null); loadDay(); if (targets === null) loadTargets() }}>{t("retry")}</button>
           </>
         )}
       </section>
@@ -149,7 +152,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
     setChoosing(null)
     setFoods((current) => current && current.flatMap((food) => (food.own_id !== old?.own_id ? [food] : next ? [next] : [])))
     loadRecent()
-    log.reload(day).catch((error: Error) => setFailed(problemKey(error, "nutritionLoadError")))
+    log.reload(day).catch((error: Error) => setDayFailed(problemKey(error, "nutritionLoadError")))
   }
 
   function amountText({ amount, unit }: FoodPortion) {
