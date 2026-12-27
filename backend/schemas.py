@@ -638,3 +638,15 @@ class FoodEntryPublic(UserFoodPublic):
     unit_grams: float
     # So the screen can match a saved entry to the tap it came from
     client_id: str | None
+
+
+class Ready(BaseModel):
+    """"Ready to progress": the workout it rests on, and what can go up. No new number is named."""
+
+    weight_kg: float
+    # The fewest reps among the sets at that weight
+    reps: int
+    # What the plan asked for, or what was done the time before
+    target_reps: int
+    reason: Literal["above", "streak"]
+    options: list[Literal["reps", "weight"]]

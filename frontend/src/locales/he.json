@@ -603,5 +603,13 @@
   "foodAmount_tbsp_other": "{{amount}} כפות",
   "foodAmount_tsp_one": "כפית אחת",
   "foodAmount_tsp_two": "{{amount}} כפיות",
-  "foodAmount_tsp_other": "{{amount}} כפיות"
+  "foodAmount_tsp_other": "{{amount}} כפיות",
+    "readyTitle": "מוכן לעלות",
+    "readyAbove": "עברת את היעד ב-{{weight}} ק״ג",
+    "readyAboveBodyweight": "עברת את היעד",
+    "readyTwice": "לפחות {{reps}} חזרות ב-{{weight}} ק״ג, פעמיים ברצף",
+    "readyTwiceBodyweight": "לפחות {{reps}} חזרות, פעמיים ברצף",
+    "readyMoreReps": "עוד חזרה",
+    "readyMoreWeight": "עוד משקל",
+    "readyRaise": "בחר בכמה עם + ליד המשקל"
 }

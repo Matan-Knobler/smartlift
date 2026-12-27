@@ -34,6 +34,15 @@ export type Injury = {
   started_at: string
 }
 
+// GET /sets/ready: what can go up, after the trainee did all the reps
+export type Ready = {
+  weight_kg: number
+  reps: number
+  target_reps: number
+  reason: "above" | "streak"
+  options: ("reps" | "weight")[]
+}
+
 export type Workout = {
   id: number
   // Times as the server sends them: text in UTC, e.g. "2026-12-04T12:00:00Z"

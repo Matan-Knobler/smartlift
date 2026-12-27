@@ -584,5 +584,13 @@
   "foodAmount_tbsp_one": "{{amount}} tbsp",
   "foodAmount_tbsp_other": "{{amount}} tbsp",
   "foodAmount_tsp_one": "{{amount}} tsp",
-  "foodAmount_tsp_other": "{{amount}} tsp"
+  "foodAmount_tsp_other": "{{amount}} tsp",
+  "readyTitle": "Ready to progress",
+  "readyAbove": "You beat the target at {{weight}} kg",
+  "readyAboveBodyweight": "You beat the target",
+  "readyTwice": "At least {{reps}} reps at {{weight}} kg, twice in a row",
+  "readyTwiceBodyweight": "At least {{reps}} reps, twice in a row",
+  "readyMoreReps": "One more rep",
+  "readyMoreWeight": "More weight",
+  "readyRaise": "Choose how much with + next to the weight"
 }
