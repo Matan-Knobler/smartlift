@@ -13,6 +13,11 @@ Sends the "forgot password" email. A free Render server can't send email itself,
 
 The secret and the address never go into Git.
 
+## Changing the script
+
+Paste the new `Code.gs`, save, then Deploy > Manage deployments > pencil > Version: **New version** > Deploy.
+The address and the secret stay the same. Without a new version Google keeps running the old code.
+
 ## When emails stop arriving
 
 The server log says `reset email failed` or `reset email refused by the script`. Google may have withdrawn the

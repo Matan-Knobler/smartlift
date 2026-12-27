@@ -1,4 +1,4 @@
-"""Choosing a new password by email: who gets a link, how long it works, and what it changes."""
+"""Choosing a new password by email: who gets a code, how long it works, and what it changes."""
 
 import io
 from datetime import timedelta
@@ -20,10 +20,10 @@ NEW = "a-brand-new-one-7"
 
 @pytest.fixture
 def mailbox(monkeypatch):
-    """What would have been emailed, as (email, token, language)."""
+    """What would have been emailed, as (email, code, language)."""
     letters = []
     monkeypatch.setattr(mailer, "is_on", lambda: True)
-    monkeypatch.setattr(mailer, "send_reset_link", lambda *letter: letters.append(letter))
+    monkeypatch.setattr(mailer, "send_reset_code", lambda *letter: letters.append(letter))
     return letters
 
 
@@ -31,8 +31,16 @@ def ask(client, email=EMAIL, **more):
     return client.post("/password-reset", json={"email": email, **more})
 
 
-def confirm(client, token, password=NEW):
-    return client.post("/password-reset/confirm", json={"token": token, "new_password": password})
+def ask_id(client, email=EMAIL) -> str:
+    return ask(client, email).json()["request_id"]
+
+
+def confirm(client, request_id, code, password=NEW):
+    return client.post("/password-reset/confirm", json={"request_id": request_id, "code": code, "new_password": password})
+
+
+def wrong(code: str) -> str:
+    return f"{(int(code) + 1) % 10**8:08}"
 
 
 def login(client, password, email=EMAIL):
@@ -50,77 +58,120 @@ def in_database(work):
 
 def test_the_whole_way(client, mailbox):
     log_in(client)
-    assert ask(client, "Matan@Example.com", language="en").status_code == 202
-    [(email, token, language)] = mailbox
+    asked = ask(client, "Matan@Example.com", language="en")
+    assert asked.status_code == 202
+    [(email, code, language)] = mailbox
     assert (email, language) == (EMAIL, "en")
-    assert confirm(client, token).status_code == 204
+    assert len(code) == 8 and code.isdigit()
+    assert confirm(client, asked.json()["request_id"], code).status_code == 204
     # The device that was logged in is out, the old password is dead and the new one works
     assert client.get("/me").status_code == 401
     assert login(client, "mypassword1") == 401
     assert login(client, NEW) == 200
 
 
-def test_an_unknown_email_gets_the_same_answer_and_no_letter(client, mailbox):
+def test_a_code_keeps_the_zeros_at_its_start(client, mailbox, monkeypatch):
+    monkeypatch.setattr(password_reset.secrets, "randbelow", lambda limit: 42)
+    log_in(client)
+    request_id = ask_id(client)
+    assert mailbox[0][1] == "00000042"
+    assert confirm(client, request_id, "00000042").status_code == 204
+
+
+def test_an_unknown_email_cannot_be_told_from_a_known_one(client, mailbox):
     log_in(client)
     known, unknown = ask(client), ask(client, "nobody@example.com")
-    assert (known.status_code, known.content) == (unknown.status_code, unknown.content)
+    assert known.status_code == unknown.status_code
+    known, unknown = known.json(), unknown.json()
+    assert known.keys() == unknown.keys() and len(known["request_id"]) == len(unknown["request_id"])
     assert len(mailbox) == 1
+    # Neither can trying a code
+    code = wrong(mailbox[0][1])
+    first, second = confirm(client, known["request_id"], code), confirm(client, unknown["request_id"], code)
+    assert (first.status_code, first.content) == (second.status_code, second.content)
 
 
-def test_a_link_works_once(client, mailbox):
+def test_a_code_works_once(client, mailbox):
     log_in(client)
-    ask(client)
-    token = mailbox[0][1]
-    assert confirm(client, token).status_code == 204
-    assert confirm(client, token, "another-one-88").status_code == 400
+    request_id = ask_id(client)
+    code = mailbox[0][1]
+    assert confirm(client, request_id, code).status_code == 204
+    assert confirm(client, request_id, code, "another-one-88").status_code == 400
     assert login(client, NEW) == 200
 
 
-def test_using_one_link_closes_the_others(client, mailbox):
+def test_a_code_works_only_where_it_was_asked_for(client, mailbox):
     log_in(client)
-    ask(client)
-    ask(client)
-    assert confirm(client, mailbox[1][1]).status_code == 204
-    assert confirm(client, mailbox[0][1]).status_code == 400
+    mine, strangers = ask_id(client), ask_id(client)
+    assert confirm(client, strangers, mailbox[0][1]).status_code == 400
+    assert confirm(client, "x" * 43, mailbox[0][1]).status_code == 400
+    assert confirm(client, mine, mailbox[0][1]).status_code == 204
 
 
-def test_changing_the_password_closes_an_open_link(client, mailbox):
+def test_a_typing_mistake_can_be_fixed(client, mailbox):
     log_in(client)
-    ask(client)
-    client.post("/me/password", json={"current_password": "mypassword1", "new_password": "changed-inside-5"})
-    assert confirm(client, mailbox[0][1]).status_code == 400
+    request_id = ask_id(client)
+    code = mailbox[0][1]
+    for _ in range(password_reset.ATTEMPTS - 1):
+        assert confirm(client, request_id, wrong(code)).status_code == 400
+    assert confirm(client, request_id, code).status_code == 204
 
 
-def test_an_old_link_is_refused(client, mailbox):
+def test_after_too_many_guesses_even_the_right_code_is_refused(client, mailbox):
     log_in(client)
-    ask(client)
-    made = in_database(lambda session: session.exec(select(PasswordReset.created_at)).one())
-    earlier = made - password_reset.LINK_LIFETIME - timedelta(seconds=1)
-    in_database(lambda session: session.exec(update(PasswordReset).values(created_at=earlier)))
-    assert confirm(client, mailbox[0][1]).status_code == 400
+    request_id = ask_id(client)
+    code = mailbox[0][1]
+    for _ in range(password_reset.ATTEMPTS):
+        assert confirm(client, request_id, wrong(code)).status_code == 400
+    assert confirm(client, request_id, code).status_code == 400
     assert login(client, "mypassword1") == 200
 
 
-@pytest.mark.parametrize("token", ["", "x", "x" * 43, "א" * 20])
-def test_a_made_up_token_is_refused(client, mailbox, token):
+def test_using_one_code_closes_the_others(client, mailbox):
     log_in(client)
-    ask(client)
-    assert confirm(client, token).status_code == 400
+    first, second = ask_id(client), ask_id(client)
+    assert confirm(client, second, mailbox[1][1]).status_code == 204
+    assert confirm(client, first, mailbox[0][1]).status_code == 400
 
 
-@pytest.mark.parametrize("password", ["short", "password123"])
-def test_a_bad_password_does_not_use_the_link_up(client, mailbox, password):
+def test_changing_the_password_closes_an_open_code(client, mailbox):
     log_in(client)
-    ask(client)
-    assert confirm(client, mailbox[0][1], password).status_code == 422
-    assert confirm(client, mailbox[0][1]).status_code == 204
+    request_id = ask_id(client)
+    client.post("/me/password", json={"current_password": "mypassword1", "new_password": "changed-inside-5"})
+    assert confirm(client, request_id, mailbox[0][1]).status_code == 400
 
 
-def test_the_database_does_not_hold_the_token(client, mailbox):
+def test_an_old_code_is_refused(client, mailbox):
     log_in(client)
-    ask(client)
-    saved = in_database(lambda session: session.exec(select(PasswordReset.token_hash)).one())
-    assert mailbox[0][1] not in saved
+    request_id = ask_id(client)
+    made = in_database(lambda session: session.exec(select(PasswordReset.created_at)).one())
+    earlier = made - password_reset.CODE_LIFETIME - timedelta(seconds=1)
+    in_database(lambda session: session.exec(update(PasswordReset).values(created_at=earlier)))
+    assert confirm(client, request_id, mailbox[0][1]).status_code == 400
+    assert login(client, "mypassword1") == 200
+
+
+@pytest.mark.parametrize(("code", "password"), [
+    ("", NEW), ("1234567", NEW), ("123456789", NEW), ("1234-5678", NEW), ("12345678\n", NEW), ("١٢٣٤٥٦٧٨", NEW),
+    (None, "short"), (None, "password123"),
+])
+def test_what_is_not_a_code_or_a_good_password_does_not_use_an_attempt(client, mailbox, code, password):
+    log_in(client)
+    request_id = ask_id(client)
+    right = mailbox[0][1]
+    for _ in range(password_reset.ATTEMPTS):
+        assert confirm(client, request_id, right if code is None else code, password).status_code == 422
+    assert confirm(client, request_id, right).status_code == 204
+
+
+def test_the_database_does_not_hold_the_secrets(client, mailbox):
+    log_in(client)
+    request_id = ask_id(client)
+    row = in_database(lambda session: session.exec(select(PasswordReset)).one().model_dump())
+    code = mailbox[0][1]
+    assert request_id not in str(row) and code not in str(row)
+    # The hash of the code alone would be found by trying all of them
+    assert row["code_hash"] != password_reset.hash_secret(code)
 
 
 def test_one_mailbox_cannot_be_flooded(client, mailbox):
@@ -131,11 +182,11 @@ def test_one_mailbox_cannot_be_flooded(client, mailbox):
     assert len(mailbox) == limits.RESET_EMAILS_PER_USER
 
 
-def test_using_a_link_does_not_give_more_emails(client, mailbox):
+def test_using_a_code_does_not_give_more_emails(client, mailbox):
     log_in(client)
     for _ in range(limits.RESET_EMAILS_PER_USER):
-        ask(client)
-    confirm(client, mailbox[-1][1])
+        request_id = ask_id(client)
+    assert confirm(client, request_id, mailbox[-1][1]).status_code == 204
     ask(client)
     assert len(mailbox) == limits.RESET_EMAILS_PER_USER
 
@@ -147,7 +198,7 @@ def test_the_whole_site_has_a_daily_limit(client, mailbox, monkeypatch):
     assert ask(client, "nobody@example.com").status_code == 429
 
 
-def test_links_from_before_today_are_cleaned_up(client, mailbox):
+def test_codes_from_before_today_are_cleaned_up(client, mailbox):
     log_in(client)
     ask(client)
     made = in_database(lambda session: session.exec(select(PasswordReset.created_at)).one())
@@ -156,11 +207,11 @@ def test_links_from_before_today_are_cleaned_up(client, mailbox):
     assert len(in_database(lambda session: session.exec(select(PasswordReset.id)).all())) == 1
 
 
-def test_an_account_with_a_link_can_be_deleted(client, mailbox):
+def test_an_account_with_a_code_can_be_deleted(client, mailbox):
     log_in(client)
-    ask(client)
+    request_id = ask_id(client)
     assert client.post("/me/delete", json={"password": "mypassword1"}).status_code == 204
-    assert confirm(client, mailbox[0][1]).status_code == 400
+    assert confirm(client, request_id, mailbox[0][1]).status_code == 400
 
 
 def test_without_a_mailer_it_says_so(client, monkeypatch):
@@ -172,13 +223,13 @@ def test_without_a_mailer_it_says_so(client, monkeypatch):
 def test_only_the_scripts_own_word_counts_as_sent(monkeypatch, answer, sent):
     monkeypatch.setattr(mailer, "MAIL_URL", "http://localhost:1")
     monkeypatch.setattr(mailer, "urlopen", lambda *args, **more: io.BytesIO(answer))
-    assert mailer.send_reset_link(EMAIL, "token", "he") is sent
+    assert mailer.send_reset_code(EMAIL, "12345678", "he") is sent
 
 
 @pytest.mark.parametrize("address", ["http://localhost:1", "not an address"])
 def test_a_mailer_that_is_down_does_not_crash_or_log_secrets(monkeypatch, caplog, address):
     monkeypatch.setattr(mailer, "MAIL_URL", address)
     monkeypatch.setattr(mailer, "MAIL_SECRET", "the-secret")
-    assert mailer.send_reset_link(EMAIL, "the-token", "he") is False
+    assert mailer.send_reset_code(EMAIL, "12345678", "he") is False
     assert "reset email failed" in caplog.text
-    assert not any(word in caplog.text for word in ("the-secret", "the-token", EMAIL, address))
+    assert not any(word in caplog.text for word in ("the-secret", "12345678", EMAIL, address))

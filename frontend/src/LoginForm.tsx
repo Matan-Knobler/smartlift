@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { apiFetch } from './api'
 import ForgotPassword from './ForgotPassword'
 import { problemKey } from './problem'
+import { readAskedCode, saveAskedCode } from './resetCode'
 import type { User } from './types'
 
 type LoginFormProps = {
@@ -20,8 +21,8 @@ function LoginForm({ onLogin }: LoginFormProps) {
   const [lockedSeconds, setLockedSeconds] = useState<number | null>(null)
   // True while the server checks the password, which is slow on purpose
   const [sending, setSending] = useState(false)
-  // ?auth=forgot comes from a reset link that no longer works
-  const [forgot, setForgot] = useState(() => new URLSearchParams(window.location.search).get("auth") === "forgot")
+  // Opens by itself for someone who was waiting for a code when the page reloaded
+  const [forgot, setForgot] = useState(() => readAskedCode() !== null)
 
   function handleSubmit(event: FormEvent) {
     // A form reloads the page on submit by default, which would wipe the app's state
@@ -46,7 +47,11 @@ function LoginForm({ onLogin }: LoginFormProps) {
         }
         return response.json()
       })
-      .then((user) => onLogin(user))
+      .then((user) => {
+        // Remembered the password after all
+        saveAskedCode(null)
+        onLogin(user)
+      })
       .catch((caught: Error) => setError(problemKey(caught, "loginError")))
       .finally(() => setSending(false))
   }

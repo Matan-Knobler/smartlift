@@ -28,7 +28,7 @@ from models import (
     WorkoutSet,
     WorkoutSwap,
 )
-from password_reset import close_reset_links
+from password_reset import close_reset_codes
 from schemas import AccountDelete, PasswordChange
 from security import hash_password, verify_password
 
@@ -68,7 +68,7 @@ def change_password(
     user.hashed_password = hash_password(body.new_password)
     # Every other device is logged out: someone who knew the old password must not stay inside
     user.token_version += 1
-    close_reset_links(session, user.id)
+    close_reset_codes(session, user.id)
     session.add(user)
     session.commit()
     set_login_cookie(response, user)

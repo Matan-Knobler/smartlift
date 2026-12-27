@@ -140,7 +140,7 @@ class PasswordChange(Input):
 
 
 class PasswordResetRequest(Input):
-    """Asks for an email with a link to choose a new password, in the language of the screen."""
+    """Asks for an email with a code to choose a new password, in the language of the screen."""
 
     email: EmailStr = Field(max_length=254)
     language: Literal["he", "en"] = "he"
@@ -152,10 +152,17 @@ class PasswordResetRequest(Input):
         return value.lower()
 
 
-class PasswordResetConfirm(Input):
-    """The secret part of the emailed link, and the password to use from now on."""
+class PasswordResetAsked(BaseModel):
+    """What the browser sends back together with the emailed code."""
 
-    token: str = Field(max_length=100)
+    request_id: str
+
+
+class PasswordResetConfirm(Input):
+    """The emailed code, and the password to use from now on."""
+
+    request_id: str = Field(max_length=100)
+    code: str = Field(pattern=r"^[0-9]{8}$")
     new_password: NewPassword
 
 

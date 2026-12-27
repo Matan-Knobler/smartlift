@@ -47,7 +47,7 @@ def add_goals(user_id: int) -> None:
     session: Session = next(sessions)
     session.add(WeightGoal(user_id=user_id, target_kg=75))
     session.add(StrengthGoal(user_id=user_id, exercise_id=VALID_SET["exercise_id"], target_kg=80))
-    session.add(PasswordReset(user_id=user_id, token_hash=str(user_id), created_at=datetime.now(timezone.utc)))
+    session.add(PasswordReset(user_id=user_id, request_hash=str(user_id), code_hash="", created_at=datetime.now(timezone.utc)))
     session.commit()
     sessions.close()
 

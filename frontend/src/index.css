@@ -1706,10 +1706,27 @@ button:disabled {
   text-align: start;
 }
 
-/* Choosing a new password: the email it was sent to, "show password", and a link that looks like the button */
+/* Choosing a new password: the email the code was sent to, where to look for it, the code and "show password" */
+.login-form p[role="status"] {
+  margin: 0;
+}
+
 .sent-to {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.spam-note {
+  margin: 0;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 14px;
+}
+
+/* Bigger digits, so they are easy to compare with the email */
+.login-form .code-input:not(:placeholder-shown) {
+  font-size: 22px;
+  letter-spacing: 0.12em;
 }
 
 .login-form .show-password {
@@ -1723,12 +1740,6 @@ button:disabled {
   width: 22px;
   min-height: 22px;
   accent-color: var(--accent);
-}
-
-.login-form .reset-link {
-  display: grid;
-  place-items: center;
-  text-decoration: none;
 }
 
 /* Trainee or coach: two buttons side by side, the chosen one in green */

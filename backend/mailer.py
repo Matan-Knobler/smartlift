@@ -1,8 +1,8 @@
 """Hands an email to whoever sends it. The only file that knows who that is, so changing it touches nothing else.
 
 Today it is a small Google script in the project's own Gmail (mailer/Code.gs), because the free server may not
-send email by itself. The script writes the letter. It gets only an address, a language and the secret part of
-the link, so even someone who stole MAIL_SECRET couldn't use it to send a text or a link of their own."""
+send email by itself. The script writes the letter. It gets only an address, a language and 8 digits, so even
+someone who stole MAIL_SECRET couldn't use it to send a text or a link of their own."""
 
 import json
 import logging
@@ -20,9 +20,9 @@ def is_on() -> bool:
     return bool(MAIL_URL and MAIL_SECRET)
 
 
-def send_reset_link(email: str, token: str, language: str) -> bool:
+def send_reset_code(email: str, code: str, language: str) -> bool:
     """True when the letter was accepted for sending. It never raises: nobody is waiting for the answer."""
-    body = json.dumps({"secret": MAIL_SECRET, "email": email, "token": token, "language": language}).encode()
+    body = json.dumps({"secret": MAIL_SECRET, "email": email, "code": code, "language": language}).encode()
     try:
         with urlopen(Request(MAIL_URL, body, {"Content-Type": "application/json"}), timeout=TIMEOUT_SECONDS) as answer:
             # A script that failed also answers 200, with an error page, so only its own word counts

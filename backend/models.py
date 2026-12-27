@@ -102,13 +102,16 @@ class User(SQLModel, table=True):
 
 
 class PasswordReset(SQLModel, table=True):
-    """A link that was emailed to choose a new password. Only a hash of its secret part is kept."""
+    """A code that was emailed to choose a new password. Only hashes are kept (password_reset.py)."""
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
-    token_hash: str = Field(unique=True, index=True)
+    # The browser that asked for the code. Only there it works
+    request_hash: str = Field(unique=True, index=True)
+    code_hash: str
+    attempts: int = 0
     created_at: datetime = Field(index=True)
-    # Filled when the link was used, or when the password changed in another way. Then it no longer works
+    # Filled when the code was used, or when the password changed in another way. Then it no longer works
     used_at: datetime | None = None
 
 
