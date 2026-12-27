@@ -30,6 +30,7 @@ import RecordToast from './RecordToast'
 import { useFoodLog } from './useFoodLog'
 import { useInjuries } from './useInjuries'
 import { usePlan } from './usePlan'
+import { useRecentExercises } from './useRecentExercises'
 import { useRest } from './useRest'
 import { useSetQueue } from './useSetQueue'
 import { dayFromKey, startOfWeek } from './time'
@@ -40,6 +41,7 @@ import { readStored, writeStored } from './storage'
 import type { PlanItem } from './plan'
 import { useBackOnline } from './useBackOnline'
 import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
+import { usesDumbbells, weightLabel } from './weightLabel'
 import { withNewerSets } from './withNewerSets'
 import './swap.css'
 import './workout.css'
@@ -771,6 +773,8 @@ function App() {
 
   // The exercise in the form
   const chosen = exercises.find((exercise) => String(exercise.id) === exerciseId)
+  // Asked when a workout starts, so they are ready before the picker opens
+  const recentExercises = useRecentExercises(request, workout === null ? null : String(workout.id))
 
   // Enough to send: a chosen exercise and a whole number of reps.
   // Weight may stay empty only in an exercise that is done without one
@@ -1243,8 +1247,10 @@ function App() {
                 {/* Weight and reps of nothing in particular would only be in the way */}
                 {exerciseId !== "" && (
                   <>
+                    {/* The boxes have no visible names here. The weight box names itself, so a screen reader skips this */}
+                    {usesDumbbells(chosen) && <p className="weight-of-one" aria-hidden="true">{weightLabel(t, chosen)}</p>}
                     <div className="stepper-row">
-                      <Stepper label={t("weightLabel")} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG}
+                      <Stepper label={weightLabel(t, chosen)} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG}
                         placeholder={weightMissing ? "–" : undefined}
                         nudge={raise?.exerciseId === exerciseId && raise.from === weight} />
                       <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
@@ -1342,6 +1348,7 @@ function App() {
           nameOf={displayName}
           onSelect={handlePick}
           onClose={closePicker}
+          recent={recentExercises}
         />
       )}
     </main>

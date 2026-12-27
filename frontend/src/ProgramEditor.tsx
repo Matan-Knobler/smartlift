@@ -10,6 +10,7 @@ import ExercisePicker from './ExercisePicker'
 import InjuryTag from './InjuryTag'
 import Stepper from './Stepper'
 import { useBackStep } from './useBackStep'
+import { weightLabel } from './weightLabel'
 import './programs.css'
 
 type ProgramEditorProps = {
@@ -245,7 +246,7 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
                 </div>
                 <div className="stepper-row">
                   <Stepper
-                    label={t("weightLabel")}
+                    label={weightLabel(t, found)}
                     unit={t("kg")}
                     value={exercise.weight}
                     onChange={(weight) => changeExercise(day.key, exercise.key, { weight })}
