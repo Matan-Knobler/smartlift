@@ -1,13 +1,13 @@
 """Accounts and sessions: signing up, logging in and out, and who is logged in now."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select, update
 
 from audit_log import log_blocked_login, log_failed_login
-from auth import COOKIE_OPTIONS, get_current_user, set_login_cookie, user_from_token
+from auth import COOKIE_OPTIONS, set_login_cookie, user_from_token
 from database import get_session
 from limits import check_sign_ups
 from login_limiter import LoginLimiter
@@ -133,10 +133,19 @@ def logout(
     response.delete_cookie(**COOKIE_OPTIONS)
 
 
+# Longer than any workout
+LOGIN_LEFT_ON_OPEN = timedelta(hours=12)
+
+
+# The site asks this once, when it opens. A login that is about to end counts as ended here, so the password
+# is asked for now and not in the middle of a workout, where the set being saved would be lost
 @router.get(
     "/me",
     response_model=UserPublic,
     responses={401: {"description": "Not logged in"}},
 )
-def read_me(user: User = Depends(get_current_user)):
+def read_me(access_token: str | None = Cookie(default=None), session: Session = Depends(get_session)):
+    user = user_from_token(session, access_token, valid_for=LOGIN_LEFT_ON_OPEN)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Not logged in")
     return user

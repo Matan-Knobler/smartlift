@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Lock
 from time import sleep
 
@@ -47,6 +48,12 @@ def test_token_holds_user_id():
 
 def test_read_token():
     assert read_token(create_access_token(42, 3)) == (42, 3)
+
+
+def test_read_token_that_must_stay_valid():
+    token = create_access_token(42, 3)
+    assert read_token(token, valid_for=timedelta(days=29)) == (42, 3)
+    assert read_token(token, valid_for=timedelta(days=31)) is None
 
 
 def test_read_broken_token():
