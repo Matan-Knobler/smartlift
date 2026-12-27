@@ -61,6 +61,40 @@ def test_without_a_plan_it_is_compared_with_the_time_before(workouts, expected):
     assert options(*workouts, target=None) == expected
 
 
+def left(weight, *reps):
+    """A workout after which the trainee said there was strength left."""
+    return PastWorkout(weight, list(reps), strength_left=True)
+
+
+def reason(*workouts, target=PLAN):
+    found = suggest(list(workouts), target)
+    return None if found is None else (found.reason, found.options)
+
+
+def test_strength_left_brings_the_offer_one_workout_earlier():
+    assert reason(left(60, 8, 8, 8)) == ("effort", ["weight"])
+    # The reps come first: a set short of the target is not ready, whatever was answered
+    assert reason(left(60, 8, 8, 7)) is None
+    assert reason(left(60, 8, 8)) is None
+    # What was done says more than what was answered
+    assert reason(left(60, 8, 8, 9)) == ("above", ["weight"])
+    assert reason(*history((60, 8, 8, 8)), left(60, 8, 8, 8)) == ("streak", ["weight"])
+
+
+def test_strength_left_without_a_plan_counts_at_a_new_weight():
+    assert reason(left(60, 8, 8), target=None) == ("effort", ["reps", "weight"])
+    assert reason(*history((60, 8, 8)), left(65, 8, 7), target=None) == ("effort", ["reps", "weight"])
+    # Light: one more rep first. And the reps to go back to with more weight are the ones that were done
+    assert reason(left(10, 8, 8), target=None) == ("effort", ["reps"])
+    assert suggest([left(60, 8, 7)], None).target_reps == 7
+    # Fewer reps than the time before is not a step up
+    assert reason(*history((60, 8, 8)), left(60, 8, 7), target=None) is None
+
+
+def test_the_answer_does_not_nag_either():
+    assert [reason(*[left(60, 8, 8, 8)] * count) is not None for count in (1, 2, 3)] == [True, False, True]
+
+
 @pytest.mark.parametrize("weight, reps, planned, expected", [
     # A light weight: reps first, and more weight only two reps above the target
     (10, 9, True, ["reps"]),

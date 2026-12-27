@@ -39,7 +39,7 @@ export type Ready = {
   weight_kg: number
   reps: number
   target_reps: number
-  reason: "above" | "streak"
+  reason: "above" | "streak" | "effort"
   options: ("reps" | "weight")[]
 }
 

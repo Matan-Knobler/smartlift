@@ -40,13 +40,16 @@ class PastWorkout(NamedTuple):
 
     weight_kg: float
     reps: list[int]
+    # The trainee said they could have done more
+    strength_left: bool = False
 
 
 def suggest(history: list[PastWorkout], target: Target | None) -> Ready | None:
     """history is oldest first. The answer is about the newest workout in it.
 
-    With a plan the workout must reach the planned sets and reps, and then either go above them or
-    have reached them the time before as well. Without a plan it must match the time before.
+    With a plan the workout must reach the planned sets and reps, and then one more sign is needed: it went above
+    them, it reached them the time before as well, or the trainee said there was strength left.
+    Without a plan it must match the time before. At a new weight there is no time before, and strength left is enough.
     After a suggestion, the next workout at the same weight stays quiet: ignoring it must not nag."""
     before: PastWorkout | None = None
     reached_before = False
@@ -56,18 +59,20 @@ def suggest(history: list[PastWorkout], target: Target | None) -> Ready | None:
         if not same_weight:
             shown, reached_before = None, False
         if target is None:
-            kept = min(before.reps) if same_weight else 0
+            kept = min(before.reps) if same_weight else min(now.reps)
             reached = same_weight and len(now.reps) >= len(before.reps) and min(now.reps) >= kept
             above = reached and min(now.reps) > kept
-            ready = reached
+            streak = reached
+            ready = reached or (now.strength_left and not same_weight)
         else:
             kept = target.reps
             planned_weight = target.weight_kg or 0
             reached = len(now.reps) >= target.sets and min(now.reps) >= kept and now.weight_kg >= planned_weight
             above = reached and max(now.reps) > kept
-            ready = reached and (above or reached_before)
+            streak = reached and reached_before
+            ready = above or streak or (reached and now.strength_left)
         if ready and shown is None:
-            shown = offer(now, kept, "above" if above else "streak", planned=target is not None)
+            shown = offer(now, kept, "above" if above else "streak" if streak else "effort", planned=target is not None)
         else:
             shown = None
         before, reached_before = now, reached
@@ -105,7 +110,7 @@ def plan_targets(session: Session, user: User, day_id: int | None, exercise_id: 
 def past_sessions(session: Session, user: User, exercise_id: int, target: Target | None) -> list[PastWorkout]:
     """The finished workouts with working sets of this exercise, oldest first. Tired and sick days don't count."""
     query = (
-        select(WorkoutSet.workout_id, WorkoutSet.weight_kg, WorkoutSet.reps)
+        select(WorkoutSet.workout_id, WorkoutSet.weight_kg, WorkoutSet.reps, Workout.strength_left)
         .join(Workout)
         .where(
             WorkoutSet.user_id == user.id,
@@ -133,13 +138,30 @@ def past_sessions(session: Session, user: User, exercise_id: int, target: Target
     newest = session.exec(query.order_by(col(WorkoutSet.id).desc()).limit(SETS_LOOKED_AT)).all()
 
     by_workout: dict[int, list[tuple[float, int]]] = {}
-    for workout_id, weight_kg, reps in reversed(newest):
+    left = set()
+    for workout_id, weight_kg, reps, strength_left in reversed(newest):
         by_workout.setdefault(workout_id, []).append((weight_kg, reps))
+        if exercise_id in (strength_left or []):
+            left.add(workout_id)
     sessions = []
-    for done in by_workout.values():
+    for workout_id, done in by_workout.items():
         top = max(weight for weight, _ in done)
-        sessions.append(PastWorkout(top, [reps for weight, reps in done if weight == top]))
+        sessions.append(PastWorkout(top, [reps for weight, reps in done if weight == top], workout_id in left))
     return sessions
+
+
+def history_of(session: Session, user: User, exercise_id: int, day_id: int | None) -> tuple[list[PastWorkout], Target | None] | None:
+    """The past workouts of an exercise and what the plan day asks of it. None when it is never pushed."""
+    exercise = session.get(Exercise, exercise_id)
+    # A stretch or a bike ride has no "one more rep" to work towards, and an injured area is not pushed
+    if exercise is None or exercise.category in NOT_PUSHED or blocking_areas(session, user.id, {exercise_id}):
+        return None
+    targets = plan_targets(session, user, day_id, exercise_id)
+    # Twice in one day, with different targets: the past sets can't be told apart
+    if len(targets) > 1:
+        return None
+    target = targets[0] if targets else None
+    return past_sessions(session, user, exercise_id, target), target
 
 
 @router.get("/sets/ready", response_model=Ready | None)
@@ -162,16 +184,11 @@ def get_ready(
     ).first()
     if started is not None:
         return None
-    exercise = session.get(Exercise, exercise_id)
-    # A stretch or a bike ride has no "one more rep" to work towards, and an injured area is not pushed
-    if exercise is None or exercise.category in NOT_PUSHED or blocking_areas(session, user.id, {exercise_id}):
+    past = history_of(session, user, exercise_id, workout.program_day_id)
+    if past is None:
         return None
-    targets = plan_targets(session, user, workout.program_day_id, exercise_id)
-    # Twice in one day, with different targets: the past sets can't be told apart
-    if len(targets) > 1:
-        return None
-    target = targets[0] if targets else None
-    found = suggest(past_sessions(session, user, exercise_id, target), target)
+    history, target = past
+    found = suggest(history, target)
     # The plan already asks for more than was done, so there is nothing to add to it
     if found is None or (target is not None and target.weight_kg is not None and found.weight_kg < target.weight_kg):
         return None

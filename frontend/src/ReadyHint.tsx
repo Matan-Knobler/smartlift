@@ -16,6 +16,9 @@ type ReadyHintProps = {
   onPick: (kind: Ready["options"][number], weight: number, reps: number) => void
 }
 
+// What earned the offer, as a translation key
+const WHY = { above: "readyAbove", streak: "readyTwice", effort: "readyEffort" }
+
 // "Ready to progress": the server saw that all the reps were done, and offers one more rep or more weight.
 // The weight never changes by itself, and no new weight is named: that is the trainee's choice
 function ReadyHint({ request, exerciseId, workout, setsDone, version, onPick }: ReadyHintProps) {
@@ -48,9 +51,7 @@ function ReadyHint({ request, exerciseId, workout, setsDone, version, onPick }: 
     <div className="ready" role="group" aria-label={t("readyTitle")}>
       <p className="ready-title">{t("readyTitle")}</p>
       <p className="ready-why">
-        {ready.reason === "above"
-          ? t(bodyweight ? "readyAboveBodyweight" : "readyAbove", values)
-          : t(bodyweight ? "readyTwiceBodyweight" : "readyTwice", values)}
+        {t(bodyweight ? `${WHY[ready.reason]}Bodyweight` : WHY[ready.reason], values)}
       </p>
       <div className="ready-options">
         {ready.options.map((option) => (

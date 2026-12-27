@@ -65,6 +65,12 @@ class WorkoutSetUpdate(Input):
         return self
 
 
+class StrengthLeftIn(Input):
+    """The exercises where the trainee could have done more. An empty list says there were none. Sent whole."""
+
+    exercise_ids: list[Annotated[int, Field(ge=1, le=MAX_ID)]] = Field(max_length=100)
+
+
 class WorkoutPlanIn(Input):
     """Which day of a plan a running workout follows, and what was marked as done by hand. Sent whole."""
 
@@ -686,5 +692,5 @@ class Ready(BaseModel):
     reps: int
     # What the plan asked for, or what was done the time before
     target_reps: int
-    reason: Literal["above", "streak"]
+    reason: Literal["above", "streak", "effort"]
     options: list[Literal["reps", "weight"]]

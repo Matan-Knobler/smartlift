@@ -82,6 +82,9 @@ class Workout(SQLModel, table=True):
     marked_done: list[int] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'")))
     # How the trainee felt that day: "tired" or "sick". Empty means a normal day. An injury is not a mood of the day: it is in the Injury table
     readiness: str | None = None
+    # The exercises where the trainee could have done more, as answered when it ended. Empty (NULL) means no answer,
+    # which is not the same as an empty list: that one says there was nothing left in any of them
+    strength_left: list[int] | None = Field(default=None, sa_column=Column(JSON(none_as_null=True), nullable=True))
 
 
 class User(SQLModel, table=True):
