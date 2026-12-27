@@ -18,7 +18,7 @@ test('a new user fills in the profile and it is saved', async ({ page }) => {
   await page.getByLabel('גובה').fill('178')
   await page.getByLabel('משקל').fill('80.5')
   await page.getByRole('button', { name: 'עלייה במסה' }).click()
-  await page.getByLabel('כמה אתה פעיל ביום?').selectOption('low_active')
+  await page.getByRole('button', { name: 'יושב רוב היום ומתאמן כמה פעמים בשבוע' }).click()
   await page.getByRole('button', { name: 'שמור', exact: true }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 

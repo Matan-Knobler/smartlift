@@ -170,9 +170,12 @@
 .exercise-note .link-button { min-height: 44px; margin-inline-start: auto; }
 .trainee-screen > .primary-button { width: 100%; margin-top: 8px; }
 /* The title is the only place the whole address shows, so it wraps instead of being cut */
-.trainee-screen h1 .email { flex-wrap: wrap; line-height: 1.35; }
+/* The name on top and the ending small under it, so neither is cut and the name reads first */
+.trainee-screen h1 .email { flex-direction: column; align-items: flex-start; font-size: 24px; line-height: 1.35; }
+.trainee-screen h1 .email span { font-size: 15px; font-weight: 400; letter-spacing: 0; }
 .trainee-screen h1 .email :is(b, span) { overflow-wrap: anywhere; white-space: normal; }
-[dir="rtl"] .trainee-screen h1 .email { justify-content: flex-end; text-align: right; }
+/* The address itself runs left to right, so on a Hebrew page "end" is the right edge */
+[dir="rtl"] .trainee-screen h1 .email { align-items: flex-end; text-align: right; }
 .programs.trainee-program { max-width: none; margin: 4px 0 20px; }
 .programs.trainee-program h2 { font-size: 18px; font-weight: 600; letter-spacing: 0; }
 .trainee-goals { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }

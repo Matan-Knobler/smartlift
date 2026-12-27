@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import BackLink from './BackLink'
 import type { NutritionTargets } from './types'
+import ActivityOptions from './ActivityOptions'
 import './profile.css'
 import './nutrition.css'
 
@@ -12,7 +13,6 @@ type NutritionTargetProps = {
 
 type Profile = Record<string, string | number | null>
 
-const ACTIVITIES = ["inactive", "low_active", "active", "very_active"]
 // The same limits as the server (schemas.py)
 const LIMITS = {
   birth_year: { label: "profileBirthYear", min: 1920, max: 2012, step: 1 },
@@ -118,12 +118,7 @@ function NutritionTarget({ request }: NutritionTargetProps) {
           {targets.kcal !== null && (
             <div className="profile-card" role="group" aria-labelledby="activity-title">
               <h3 id="activity-title">{t("activityTitle")}</h3>
-              {ACTIVITIES.map((activity) => (
-                <button key={activity} type="button" className="nutrition-activity" disabled={saving}
-                  aria-pressed={profile.activity === activity} onClick={() => save({ activity })}>
-                  {t(`activity_${activity}`)}
-                </button>
-              ))}
+              <ActivityOptions chosen={profile.activity} disabled={saving} onChoose={(activity) => save({ activity })} />
             </div>
           )}
           <Link className="nutrition-edit" to="/profile">{t("nutritionEdit")}</Link>

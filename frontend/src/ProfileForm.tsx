@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import ActivityOptions from './ActivityOptions'
 import BackLink from './BackLink'
 import './profile.css'
 
@@ -15,7 +16,6 @@ type ProfileFormProps = {
 // The same values the server accepts (schemas.py)
 const SEXES = ["male", "female", "non_binary", "undisclosed"]
 const GOALS = ["bulk", "cut", "maintain"]
-const ACTIVITIES = ["inactive", "low_active", "active", "very_active"]
 
 const EMPTY_FORM = { name: "", birth_year: "", sex: "", height_cm: "", weight_kg: "", goal: "", activity: "" }
 type Form = typeof EMPTY_FORM
@@ -168,13 +168,11 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
             ))}
           </div>
         </div>
-        <label>
-          {t("activityTitle")}
-          <select value={form.activity} onChange={(event) => change("activity", event.target.value)}>
-            <option value="">{t("profileNotChosen")}</option>
-            {ACTIVITIES.map((activity) => <option key={activity} value={activity}>{t(`activity_${activity}`)}</option>)}
-          </select>
-        </label>
+        <div className="profile-goal" role="group" aria-labelledby="profile-activity-title">
+          <span id="profile-activity-title">{t("activityTitle")}</span>
+          {/* Like the goal: tapping the chosen one again clears it */}
+          <ActivityOptions chosen={form.activity} onChoose={(activity) => change("activity", form.activity === activity ? "" : activity)} />
+        </div>
       </fieldset>
       {saveFailed && <p role="alert" className="error">{t("profileError")}</p>}
       <button type="submit" className="primary-button" disabled={sending}>{t("profileSave")}</button>

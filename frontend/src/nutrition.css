@@ -6,8 +6,5 @@
 .nutrition-card p { color: var(--muted); font-size: 15px; text-wrap: pretty; }
 .nutrition-card .nutrition-number { color: var(--text); font-size: 17px; }
 .nutrition-number b { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.nutrition-activity { min-height: 52px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; font-size: 15px; text-align: start; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
-.nutrition-activity[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
-.nutrition-activity:active { transform: scale(0.98); }
 .nutrition-edit { display: grid; place-items: center; min-height: 48px; color: var(--accent); font-weight: 600; }
 .nutrition-disclaimer { margin: 0; color: var(--muted); font-size: 13px; text-wrap: pretty; }
