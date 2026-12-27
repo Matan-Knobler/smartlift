@@ -124,3 +124,13 @@ test('a double tap on save sends one correction', async ({ page }) => {
   await expect(page.locator('.logged-set', { hasText: '55' })).toHaveCount(1)
   expect(sent).toBe(1)
 })
+
+test('when the login ended meanwhile, the window does not cover the login form', async ({ page }) => {
+  await training(page, 50)
+  await openEdit(page, '50')
+  await page.route('**/sets/*', (route) => route.request().method() === 'PATCH' ? route.fulfill({ status: 401, body: '{}' }) : route.continue())
+  await weight(page).fill('55')
+  await save(page).click()
+  await expect(page.locator('input[type=password]')).toBeVisible()
+  await expect(dialog(page)).toHaveCount(0)
+})
