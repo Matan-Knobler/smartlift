@@ -266,6 +266,7 @@ function App() {
     }
     setAskEffort(null)
     setEditing(null)
+    setRecordTry(null)
     setPendingDelete(null)
     setDeleteProblem(null)
     if (endTimer.current !== null) {
