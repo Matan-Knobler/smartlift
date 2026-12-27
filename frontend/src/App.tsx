@@ -256,6 +256,7 @@ function App() {
       clearTimeout(deleteTimer.current)
       deleteTimer.current = null
     }
+    setEditing(null)
     setPendingDelete(null)
     setDeleteProblem(null)
     if (endTimer.current !== null) {
