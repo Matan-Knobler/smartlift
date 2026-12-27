@@ -51,6 +51,7 @@ class WorkoutSetCreate(TextInput):
     # No NUL character: PostgreSQL can't store one and would fail the request
     client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
 
+
 class WorkoutSetUpdate(Input):
     """What a client may change on a set that is already saved. Only what is sent changes."""
 
