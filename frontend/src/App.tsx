@@ -1277,11 +1277,12 @@ function App() {
                     </div>
                   )}
                 </div>
+                {/* The words in the keys: a workout and an exercise can have the same number, and keys side by side must differ */}
                 {user.role === "trainee" && (
-                  <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
+                  <ExerciseNote key={`note-${workout.id}`} request={request} exerciseId={Number(exerciseId)} />
                 )}
                 {chosenSets.length > 0 && (
-                  <LoggedSets key={exerciseId} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup} />
+                  <LoggedSets key={`sets-${exerciseId}`} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup} />
                 )}
                 {exerciseId !== "" && (
                   <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
