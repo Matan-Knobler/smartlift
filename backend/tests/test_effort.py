@@ -155,3 +155,22 @@ def test_the_number_of_queries_does_not_grow_with_history(client, ids):
     for weight in (70, 80, 90, 100):
         last = train(client, (ids[SQUAT], weight, 8, 8, 8, 8))
     assert count_queries(client, f"/workouts/{last}/effort-question") == few
+
+
+def test_the_number_of_queries_does_not_grow_with_the_workout(client, ids):
+    one = train(client, (ids[SQUAT], 60, 8, 8))
+    few = count_queries(client, f"/workouts/{one}/effort-question")
+    names = [SQUAT, CURL, "Barbell Deadlift", "Leg Press", "Seated Cable Rows", "Dumbbell Bicep Curl"]
+    many = train(client, *((ids[name], 70, 8, 8) for name in names))
+    assert len(asked(client, many)) == len(names)
+    assert count_queries(client, f"/workouts/{many}/effort-question") == few
+
+
+def test_each_exercise_is_asked_about_by_its_own_history_and_target(client, ids):
+    """All of them are read together, so one must not get the past or the plan of another."""
+    day = plan_day(client, ids[SQUAT], ids[CURL])
+    train(client, (ids[SQUAT], 60, 8, 8), (ids[CURL], 30, 6, 6), (ids["Leg Press"], 100, 12, 12), day_id=day)
+    done = train(client, (ids[SQUAT], 60, 8, 8), (ids[CURL], 30, 8, 8), (ids["Leg Press"], 120, 10, 10), day_id=day)
+    # The squat reached its target twice, so its offer comes anyway. The curl reached it once. The press is not in the plan,
+    # and its weight is new
+    assert asked(client, done) == [ids[CURL], ids["Leg Press"]]

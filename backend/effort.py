@@ -7,7 +7,7 @@ from auth import get_current_user
 from database import MAX_ID, get_session
 from feel import questions_for
 from models import User, Workout, WorkoutSet
-from progress import history_of, suggest
+from progress import PastWorkout, Target, histories_of, suggest
 from schemas import StrengthLeftIn
 from workouts import get_own_workout
 
@@ -27,12 +27,10 @@ def done_in(session: Session, workout: Workout) -> list[int]:
     ).all())
 
 
-def answer_matters(session: Session, user: User, workout: Workout, exercise_id: int) -> bool:
+def answer_matters(history: list[PastWorkout], target: Target | None) -> bool:
     """Whether "there was strength left" would bring an offer next time that would not come without it."""
-    past = history_of(session, user, exercise_id, workout.program_day_id)
-    if past is None or not past[0]:
+    if not history:
         return False
-    history, target = past
     if_left = [*history[:-1], history[-1]._replace(strength_left=True)]
     return suggest(history, target) is None and suggest(if_left, target) is not None
 
@@ -55,7 +53,8 @@ def read_question(
     if questions_for(session, user.id, workout_id):
         return []
     done = done_in(session, workout)[:MOST_ASKED]
-    return [exercise_id for exercise_id in done if answer_matters(session, user, workout, exercise_id)]
+    histories = histories_of(session, user, done, workout.program_day_id)
+    return [exercise_id for exercise_id in done if exercise_id in histories and answer_matters(*histories[exercise_id])]
 
 
 # PUT and not POST: the whole answer is replaced, so sending it twice changes nothing

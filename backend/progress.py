@@ -6,7 +6,7 @@ and never names a weight: machines go up in different jumps, so how much is the 
 from typing import NamedTuple
 
 from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session, col, or_, select
+from sqlmodel import Session, and_, col, false, func, or_, select
 
 import workouts
 from auth import get_current_user
@@ -97,79 +97,94 @@ def offer(done: PastWorkout, target_reps: int, reason: str, planned: bool) -> Re
     return Ready(weight_kg=done.weight_kg, reps=reps, target_reps=target_reps, reason=reason, options=options)
 
 
-def plan_targets(session: Session, user: User, day_id: int | None, exercise_id: int) -> list[Target]:
-    """What the running workout's day asks of this exercise. Empty when it isn't in the day."""
+def plan_targets(session: Session, day_id: int | None, exercise_ids: list[int]) -> dict[int, list[Target]]:
+    """What the plan day of the workout asks of each of these exercises. One that isn't in the day is missing."""
     if day_id is None:
-        return []
-    rows = session.exec(
-        select(ProgramExercise).where(ProgramExercise.day_id == day_id, ProgramExercise.exercise_id == exercise_id)
+        return {}
+    targets: dict[int, list[Target]] = {}
+    for row in session.exec(
+        select(ProgramExercise).where(ProgramExercise.day_id == day_id, col(ProgramExercise.exercise_id).in_(exercise_ids))
+    ):
+        targets.setdefault(row.exercise_id, []).append(Target(row.sets, row.reps, row.weight_kg))
+    return targets
+
+
+def followed(user: User, exercise_id: int, target: Target | None):
+    """The condition for a set of this exercise from a workout that can be compared with today's."""
+    if target is None:
+        return WorkoutSet.exercise_id == exercise_id
+    # Only workouts that followed the same target, so a heavy day and a light day are never compared.
+    # Looked up by the target and not by the day: saving a program again makes new days, and old ones are kept
+    same_target_days = (
+        select(ProgramExercise.day_id)
+        .join(ProgramDay, col(ProgramDay.id) == ProgramExercise.day_id)
+        .join(Program, col(Program.id) == ProgramDay.program_id)
+        .where(
+            Program.trainee_id == user.id,
+            ProgramExercise.exercise_id == exercise_id,
+            ProgramExercise.reps == target.reps,
+            ProgramExercise.weight_kg == target.weight_kg,
+        )
     )
-    return [Target(row.sets, row.reps, row.weight_kg) for row in rows]
+    return and_(WorkoutSet.exercise_id == exercise_id, col(Workout.program_day_id).in_(same_target_days))
 
 
-def past_sessions(session: Session, user: User, exercise_id: int, target: Target | None) -> list[PastWorkout]:
-    """The finished workouts with working sets of this exercise, oldest first. Tired and sick days don't count."""
-    query = (
-        select(WorkoutSet.workout_id, WorkoutSet.weight_kg, WorkoutSet.reps, Workout.strength_left)
+def past_sessions(session: Session, user: User, targets: dict[int, Target | None]) -> dict[int, list[PastWorkout]]:
+    """For each exercise, the finished workouts with working sets of it, oldest first. Tired and sick days don't count."""
+    # Numbers the sets of each exercise from the newest, so one query can take the last ones of every exercise
+    place = func.row_number().over(partition_by=col(WorkoutSet.exercise_id), order_by=col(WorkoutSet.id).desc())
+    numbered = (
+        select(WorkoutSet.id, WorkoutSet.exercise_id, WorkoutSet.workout_id, WorkoutSet.weight_kg, WorkoutSet.reps,
+               Workout.strength_left, place.label("place"))
         .join(Workout)
         .where(
             WorkoutSet.user_id == user.id,
-            WorkoutSet.exercise_id == exercise_id,
+            or_(false(), *(followed(user, exercise_id, target) for exercise_id, target in targets.items())),
             col(WorkoutSet.warmup).is_(False),
             col(Workout.ended_at).is_not(None),
             or_(col(Workout.readiness).is_(None), col(Workout.readiness).not_in(["tired", "sick"])),
         )
+        .subquery()
     )
-    if target is not None:
-        # Only workouts that followed the same target, so a heavy day and a light day are never compared.
-        # Looked up by the target and not by the day: saving a program again makes new days, and old ones are kept
-        same_target_days = (
-            select(ProgramExercise.day_id)
-            .join(ProgramDay, col(ProgramDay.id) == ProgramExercise.day_id)
-            .join(Program, col(Program.id) == ProgramDay.program_id)
-            .where(
-                Program.trainee_id == user.id,
-                ProgramExercise.exercise_id == exercise_id,
-                ProgramExercise.reps == target.reps,
-                ProgramExercise.weight_kg == target.weight_kg,
-            )
-        )
-        query = query.where(col(Workout.program_day_id).in_(same_target_days))
-    newest = session.exec(query.order_by(col(WorkoutSet.id).desc()).limit(SETS_LOOKED_AT)).all()
-
-    by_workout: dict[int, list[tuple[float, int]]] = {}
-    left = set()
-    for workout_id, weight_kg, reps, strength_left in reversed(newest):
-        by_workout.setdefault(workout_id, []).append((weight_kg, reps))
-        if exercise_id in (strength_left or []):
-            left.add(workout_id)
-    sessions = []
-    for workout_id, done in by_workout.items():
-        top = max(weight for weight, _ in done)
-        sessions.append(PastWorkout(top, [reps for weight, reps in done if weight == top], workout_id in left))
-    return sessions
+    by_exercise: dict[int, dict[int, list]] = {exercise_id: {} for exercise_id in targets}
+    for row in session.exec(select(*numbered.c).where(numbered.c.place <= SETS_LOOKED_AT).order_by(numbered.c.id)):
+        by_exercise[row.exercise_id].setdefault(row.workout_id, []).append(row)
+    return {
+        exercise_id: [past_workout(sets) for sets in by_workout.values()]
+        for exercise_id, by_workout in by_exercise.items()
+    }
 
 
-def can_push(session: Session, user: User, exercise_id: int) -> bool:
-    """A stretch or a bike ride has no "one more rep" to work towards, and an injured area is not pushed."""
-    exercise = session.get(Exercise, exercise_id)
-    return (
-        exercise is not None
-        and exercise.category not in NOT_PUSHED
-        and not blocking_areas(session, user.id, {exercise_id})
-    )
+def past_workout(sets: list) -> PastWorkout:
+    top = max(one.weight_kg for one in sets)
+    left = sets[0].exercise_id in (sets[0].strength_left or [])
+    return PastWorkout(top, [one.reps for one in sets if one.weight_kg == top], left)
 
 
-def history_of(session: Session, user: User, exercise_id: int, day_id: int | None) -> tuple[list[PastWorkout], Target | None] | None:
-    """The past workouts of an exercise and what the plan day asks of it. None when it is never pushed."""
-    if not can_push(session, user, exercise_id):
-        return None
-    targets = plan_targets(session, user, day_id, exercise_id)
-    # Twice in one day, with different targets: the past sets can't be told apart
-    if len(targets) > 1:
-        return None
-    target = targets[0] if targets else None
-    return past_sessions(session, user, exercise_id, target), target
+def pushable(session: Session, user: User, exercise_ids: list[int]) -> list[int]:
+    """Without stretches and bike rides, which have no "one more rep" to work towards, and without what loads an injury."""
+    kept = session.exec(
+        select(Exercise.id).where(col(Exercise.id).in_(exercise_ids), col(Exercise.category).not_in(NOT_PUSHED))
+    ).all()
+    blocked = blocking_areas(session, user.id, set(kept))
+    return [exercise_id for exercise_id in kept if exercise_id not in blocked]
+
+
+def histories_of(
+    session: Session, user: User, exercise_ids: list[int], day_id: int | None
+) -> dict[int, tuple[list[PastWorkout], Target | None]]:
+    """The past workouts of each exercise and what the plan day asks of it. An exercise that is never pushed is missing.
+
+    The same number of queries for one exercise or for ten."""
+    planned = plan_targets(session, day_id, exercise_ids)
+    targets = {}
+    for exercise_id in pushable(session, user, exercise_ids):
+        asked = planned.get(exercise_id, [])
+        # Twice in one day, with different targets: the past sets can't be told apart
+        if len(asked) <= 1:
+            targets[exercise_id] = asked[0] if asked else None
+    past = past_sessions(session, user, targets)
+    return {exercise_id: (past[exercise_id], target) for exercise_id, target in targets.items()}
 
 
 @router.get("/sets/ready", response_model=Ready | None)
@@ -192,7 +207,7 @@ def get_ready(
     ).first()
     if started is not None:
         return None
-    past = history_of(session, user, exercise_id, workout.program_day_id)
+    past = histories_of(session, user, [exercise_id], workout.program_day_id).get(exercise_id)
     if past is None:
         return None
     history, target = past
