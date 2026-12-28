@@ -26,6 +26,7 @@ import password_reset
 import profiles
 import progress
 import programs
+import rep_record
 import sets
 import templates
 import users
@@ -102,6 +103,7 @@ app.include_router(users.router)
 app.include_router(workouts.router)
 app.include_router(sets.router)
 app.include_router(progress.router)
+app.include_router(rep_record.router)
 app.include_router(exercises.router)
 app.include_router(coaching.router)
 app.include_router(injuries.router)

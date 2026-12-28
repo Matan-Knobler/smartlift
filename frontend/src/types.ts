@@ -12,6 +12,8 @@ export type WorkoutSet = {
   is_record: boolean
   // A warm-up counts for nothing: not for records, the volume or the plan
   warmup: boolean
+  // Went for as many reps as possible. Not sent by the server from before it
+  record_try?: boolean
   // The id the browser made for this tap, null for old sets
   client_id?: string | null
 }
@@ -42,6 +44,9 @@ export type Ready = {
   reason: "above" | "streak" | "effort"
   options: ("reps" | "weight")[]
 }
+
+// The most reps ever with the weight that is used now
+export type RepRecord = { weight_kg: number; reps: number }
 
 export type Workout = {
   id: number
@@ -105,6 +110,8 @@ export type TraineeSet = {
   is_record: boolean
   // A warm-up counts for nothing: not for records, the volume or the plan
   warmup: boolean
+  // Went for as many reps as possible. Not sent by the server from before it
+  record_try?: boolean
 }
 
 // An exercise of a workout that was done instead of the one in the plan

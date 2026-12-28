@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef } from 'react'
 import { apiFetch, newClientId } from './api'
 import type { WorkoutSet } from './types'
 
-export type NewSet = { exercise_id: number; weight_kg: number; reps: number }
+// What only the answer to a new set says: what it achieved
+export type SavedSet = WorkoutSet & { goal_reached?: boolean; rep_record?: boolean }
+
+export type NewSet = { exercise_id: number; weight_kg: number; reps: number; record_try?: true }
 
 // Two taps with the same numbers closer than this are one finger slipping, not two sets
 const DOUBLE_TAP_MS = 600
@@ -12,7 +15,7 @@ type Waiting = { key: string; clientId: string; temporaryId: number; body: strin
 type Handlers = {
   // Throws for a refused request, and logs out an expired login
   check: (response: Response) => Response
-  onSaved: (saved: WorkoutSet & { goal_reached?: boolean }, temporaryId: number) => void
+  onSaved: (saved: SavedSet, temporaryId: number) => void
   // The set that failed, and every set tapped after it
   onFailed: (error: Error, temporaryIds: number[]) => void
 }

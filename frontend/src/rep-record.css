@@ -1,0 +1,6 @@
+/* Trying for a rep record in the last set, under the add button */
+.rep-record-offer { align-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 600; }
+.rep-record { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: var(--bg); }
+.rep-record p { flex: 1; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.rep-record b { color: var(--text); }
+.rep-record button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text); font-size: 14px; font-weight: 600; text-decoration: underline; }

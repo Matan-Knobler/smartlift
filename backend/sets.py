@@ -13,6 +13,7 @@ from database import MAX_ID, get_session
 from goals import best_lift, find_strength_goal
 from limits import SETS_PER_DAY, check_daily_limit
 from models import Exercise, User, Workout, WorkoutSet
+from rep_record import most_reps
 from schemas import WorkoutSetCreate, WorkoutSetUpdate
 
 router = APIRouter()
@@ -191,6 +192,8 @@ def create_set(
     # The first set starts a workout by itself, in case Start was forgotten
     workout = workouts.find_active_workout(session, user) or workouts.start_workout(session, user)
     record = is_new_record(session, user, new_set.exercise_id, new_set.weight_kg, new_set.reps)
+    # Only a set that went for a rep record can break one, and only if there was something to beat
+    best = most_reps(session, user, new_set.exercise_id, new_set.weight_kg) if new_set.record_try else None
     # The owner comes from the token, never from the request body
     db_set = WorkoutSet.model_validate(
         new_set,
@@ -215,7 +218,13 @@ def create_set(
         return winner
     # Reload from the database to get the id it assigned
     session.refresh(db_set)
-    return {**db_set.model_dump(), "goal_reached": mark_goal_reached(session, user, db_set)}
+    # Read before the goal is saved: a commit empties the object, and it would be read from the database again
+    saved = db_set.model_dump()
+    return {
+        **saved,
+        "goal_reached": mark_goal_reached(session, user, db_set),
+        "rep_record": best is not None and saved["reps"] > best,
+    }
 
 
 def get_own_set(session: Session, user: User, set_id: int) -> WorkoutSet:

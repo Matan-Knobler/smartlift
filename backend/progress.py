@@ -150,11 +150,19 @@ def past_sessions(session: Session, user: User, exercise_id: int, target: Target
     return sessions
 
 
+def can_push(session: Session, user: User, exercise_id: int) -> bool:
+    """A stretch or a bike ride has no "one more rep" to work towards, and an injured area is not pushed."""
+    exercise = session.get(Exercise, exercise_id)
+    return (
+        exercise is not None
+        and exercise.category not in NOT_PUSHED
+        and not blocking_areas(session, user.id, {exercise_id})
+    )
+
+
 def history_of(session: Session, user: User, exercise_id: int, day_id: int | None) -> tuple[list[PastWorkout], Target | None] | None:
     """The past workouts of an exercise and what the plan day asks of it. None when it is never pushed."""
-    exercise = session.get(Exercise, exercise_id)
-    # A stretch or a bike ride has no "one more rep" to work towards, and an injured area is not pushed
-    if exercise is None or exercise.category in NOT_PUSHED or blocking_areas(session, user.id, {exercise_id}):
+    if not can_push(session, user, exercise_id):
         return None
     targets = plan_targets(session, user, day_id, exercise_id)
     # Twice in one day, with different targets: the past sets can't be told apart

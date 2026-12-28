@@ -44,6 +44,8 @@ class WorkoutSet(SQLModel, table=True):
     is_record: bool = False
     # A warm-up counts for nothing: not for records, not for the volume and not for the plan
     warmup: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
+    # The trainee went for as many reps as possible in this set (rep_record.py). It counts like any other set
+    record_try: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
 
 
 class Workout(SQLModel, table=True):

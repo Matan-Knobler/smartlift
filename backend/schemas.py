@@ -50,6 +50,8 @@ class WorkoutSetCreate(TextInput):
     # A random id from the browser (a UUID), so sending the same set twice saves it once
     # No NUL character: PostgreSQL can't store one and would fail the request
     client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
+    # As many reps as possible, after the app offered it
+    record_try: bool = False
 
 
 class WorkoutSetUpdate(Input):
@@ -284,6 +286,7 @@ class TraineeSet(BaseModel):
     created_at: datetime
     is_record: bool
     warmup: bool
+    record_try: bool
 
 
 class SwapDone(BaseModel):
@@ -695,3 +698,10 @@ class Ready(BaseModel):
     target_reps: int
     reason: Literal["above", "streak", "effort"]
     options: list[Literal["reps", "weight"]]
+
+
+class RepRecord(BaseModel):
+    """What there is to beat: the most reps the user ever did in an exercise with the weight they are using now."""
+
+    weight_kg: float
+    reps: int

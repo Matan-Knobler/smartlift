@@ -26,13 +26,14 @@ import LastTime from './LastTime'
 import ReadyHint from './ReadyHint'
 import { needsWeight } from './needsWeight'
 import ExerciseNote from './ExerciseNote'
+import RepRecordTry from './RepRecordTry'
 import RecordToast from './RecordToast'
 import { useFoodLog } from './useFoodLog'
 import { useInjuries } from './useInjuries'
 import { usePlan } from './usePlan'
 import { useRecentExercises } from './useRecentExercises'
 import { useRest } from './useRest'
-import { useSetQueue } from './useSetQueue'
+import { useSetQueue, type SavedSet } from './useSetQueue'
 import { dayFromKey, startOfWeek } from './time'
 import InjuryTag from './InjuryTag'
 import { photoUrl } from './photos'
@@ -101,7 +102,7 @@ function App() {
   // This week's workouts, for the day rings at the top and the week summary
   const [weekWorkouts, setWeekWorkouts] = useState<WorkoutDay[]>([])
   // The record just broken, shown for a few seconds as a notice
-  const [newRecord, setNewRecord] = useState<(WorkoutSet & { goal_reached?: boolean }) | null>(null)
+  const [newRecord, setNewRecord] = useState<SavedSet | null>(null)
   // The same function on every redraw, because RecordToast's timer restarts when it changes
   const closeRecordToast = useCallback(() => setNewRecord(null), [])
   // True until the server answers whether the cookie is still valid, so the
@@ -153,6 +154,8 @@ function App() {
   const shownPath = useRef("")
   // Kept as text like the number inputs: "" means nothing chosen yet
   const [exerciseId, setExerciseId] = useState("")
+  // The last set goes for a rep record in this exercise, with this weight
+  const [recordTry, setRecordTry] = useState<{ exerciseId: string; weightKg: number } | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   // Number inputs are kept as text: an empty box ("") must stay different from 0
   const [weight, setWeight] = useState("")
@@ -263,6 +266,7 @@ function App() {
     }
     setAskEffort(null)
     setEditing(null)
+    setRecordTry(null)
     setPendingDelete(null)
     setDeleteProblem(null)
     if (endTimer.current !== null) {
@@ -464,6 +468,8 @@ function App() {
 
   // Marks how the day feels. Choosing the marked option again clears it back to a normal day
   function markReadiness(choice: Readiness) {
+    // A weak day is not a day for a record
+    setRecordTry(null)
     if (workout === null) {
       return
     }
@@ -792,6 +798,9 @@ function App() {
   const addHint = missingInSet(weight, reps, chosen)
   const canAdd = exerciseId !== "" && addHint === null
 
+  // With another weight it is an ordinary set again
+  const tryingRecord = recordTry !== null && recordTry.exerciseId === exerciseId && recordTry.weightKg === Number(weight)
+
   function handleAdd() {
     if (!canAdd || workout === null) {
       return
@@ -800,6 +809,8 @@ function App() {
       exercise_id: Number(exerciseId),
       weight_kg: Number(weight),
       reps: Number(reps),
+      // Only when it is one: a server from before it refuses a field it doesn't know
+      ...(tryingRecord && { record_try: true as const }),
     }
     const temporaryId = queueSet(workout.id, newSet, {
       check: checkResponse,
@@ -822,7 +833,7 @@ function App() {
         // Everything stays as it was: the next set is usually the same exercise and weight
         setError(null)
         // A new record or a goal that was reached gets a short notice of its own
-        if (createdSet.is_record || createdSet.goal_reached) {
+        if (createdSet.is_record || createdSet.goal_reached || createdSet.rep_record) {
           setNewRecord(createdSet)
         }
       },
@@ -847,6 +858,7 @@ function App() {
       warmup: false,
     }
     setSets((current) => [...current, guess])
+    setRecordTry(null)
     startRest()
   }
 
@@ -1033,6 +1045,8 @@ function App() {
   const plan = usePlan(request, workout, workoutSets, onWorkout, planVersion)
   // Sets done out of the sets planned, for the exercise in the form
   const planned = plannedPlace && plan.items[plannedPlace.position]
+  // Every set on the screen has reached the server, so it can answer about the next one
+  const setsSaved = workoutSets.every((set) => set.id > 0)
   // Nothing to choose from first, so the start button leads straight to the exercises.
   // Waits for the programs (undefined until then). null: they failed to load, and logging works without them
   const pickFirst = onWorkout && workout !== null && workout.id === justStarted && exerciseId === ""
@@ -1281,10 +1295,18 @@ function App() {
                       <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
                     </div>
                     <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd}>
-                      {t("addButton")}
+                      {t(tryingRecord ? "repRecordAdd" : "addButton")}
                     </button>
                     {/* Says what is still missing, so a grayed-out button never looks broken */}
                     {addHint !== null && <p className="form-hint">{t(addHint)}</p>}
+                    {chosen && planned && planned.sets > 1 && planned.done === planned.sets - 1 && setsSaved && (
+                      <RepRecordTry request={request} exercise={chosen} setsDone={planned.done}
+                        version={`${planVersion}:${setsVersion}:${workout.readiness}`} trying={tryingRecord}
+                        onTry={(weightKg) => {
+                          setRecordTry(weightKg === null ? null : { exerciseId, weightKg })
+                          if (weightKg !== null) setWeight(String(weightKg))
+                        }} />
+                    )}
                   </>
                 )}
                 {/* A program shows what is next. Without one, this is the way on */}
@@ -1334,7 +1356,7 @@ function App() {
           <button className="undo-button" onClick={undoEnd}>{t("undo")}</button>
         </div>
       )}
-      {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} goal={newRecord.goal_reached === true} onClose={closeRecordToast} />}
+      {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} news={newRecord.goal_reached ? "goalReached" : newRecord.is_record ? "newRecord" : "newRepRecord"} onClose={closeRecordToast} />}
       {workout !== null && (
         <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} onContinue={pingWorkout} />
       )}
