@@ -114,6 +114,9 @@ function App() {
   // Whether someone logged in on this browser before. If not, there is no login to wait for: a first-time
   // visitor goes to the landing page at once, instead of waiting a minute for the free server to wake up
   const [knownHere] = useState(() => readStored(KNOWN_KEY) !== null)
+  // Opened from an icon on the home screen. An iPhone gives it the login cookie but an empty storage,
+  // so someone who is logged in would look like a first-time visitor
+  const [installed] = useState(() => window.matchMedia('(display-mode: standalone)').matches)
   // The landing page sends visitors here with ?auth=signup or ?auth=login. Without it,
   // a logged-out visitor is sent to the landing page (public/welcome). A coach's link opens sign-up by itself
   const [authMode, setAuthMode] = useState(
@@ -232,11 +235,11 @@ function App() {
 
   // Logged out and not on a form: the landing page is a separate static page, in the current language
   useEffect(() => {
-    const loggedOut = !knownHere || (!checkingLogin && !serverDown)
+    const loggedOut = (!knownHere && !installed) || (!checkingLogin && !serverDown)
     if (loggedOut && user === null && authMode === null) {
       window.location.replace(landingPage)
     }
-  }, [knownHere, checkingLogin, serverDown, user, authMode, landingPage])
+  }, [knownHere, installed, checkingLogin, serverDown, user, authMode, landingPage])
 
   // Remembered for the next visit. Only the fact, not who it was
   useEffect(() => {
