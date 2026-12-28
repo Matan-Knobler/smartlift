@@ -76,6 +76,33 @@ test('someone who forgot the password chooses a new one with the emailed code', 
   await expect(page.locator('.workout-start')).toBeVisible()
 })
 
+test('the code is typed on a number keyboard, which has no dash', async ({ page }) => {
+  const { code } = await askForCode(page)
+  const box = page.getByLabel('קוד בן 8 ספרות')
+  await box.pressSequentially(code)
+  await expect(box).toHaveValue(`${code.slice(0, 4)}-${code.slice(4)}`)
+  // Deleting goes back over the dash
+  for (let i = 0; i < 4; i++) await box.press('Backspace')
+  await expect(box).toHaveValue(code.slice(0, 4))
+  await box.pressSequentially(code.slice(4))
+  // Correcting a digit in the middle leaves the cursor there
+  await box.press('Home')
+  await box.press('Delete')
+  await box.pressSequentially(code[0])
+  expect(await box.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(1)
+
+  // Shown and hidden again, the password stays as typed
+  const password = page.getByLabel('סיסמה חדשה')
+  await password.fill('new-lift-pass-10')
+  for (const type of ['text', 'password', 'text']) {
+    await page.getByLabel('הצג סיסמה').click()
+    await expect(password).toHaveAttribute('type', type)
+    await expect(password).toHaveValue('new-lift-pass-10')
+  }
+  await page.getByRole('button', { name: 'שמור סיסמה' }).click()
+  await expect(page.getByText('הסיסמה נשמרה')).toBeVisible()
+})
+
 test('the code screen leads to a new code, and back to a normal login', async ({ page }) => {
   const { email } = await askForCode(page)
   await page.getByRole('button', { name: 'שלח קוד חדש' }).click()
