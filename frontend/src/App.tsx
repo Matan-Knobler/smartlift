@@ -37,6 +37,7 @@ import { dayFromKey, startOfWeek } from './time'
 import InjuryTag from './InjuryTag'
 import { photoUrl } from './photos'
 import { problemKey } from './problem'
+import { MAX_REPS, MAX_WEIGHT_KG, missingInSet } from './setNumbers'
 import { readStored, writeStored } from './storage'
 import type { PlanItem } from './plan'
 import { useBackOnline } from './useBackOnline'
@@ -69,6 +70,7 @@ const PlanCard = lazy(() => import('./PlanCard'))
 // Only when an exercise loads an injury
 const SwapDialog = lazy(() => import('./SwapDialog'))
 const SwapToday = lazy(() => import('./SwapToday'))
+const EditSetDialog = lazy(() => import('./EditSetDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./ProfileForm'))
 const Goals = lazy(() => import('./Goals'))
@@ -83,10 +85,6 @@ const KNOWN_KEY = "loggedInBefore"
 const UNDO_MS = 5000
 const SESSION_EXPIRED = "sessionExpired"
 const LOGIN_CHECK_MS = 60 * 60 * 1000
-
-// The most the server accepts for one set. The steppers stop here, and typing past it shows a hint
-const MAX_WEIGHT_KG = 600
-const MAX_REPS = 100
 
 function App() {
   const { t, i18n } = useTranslation()
@@ -135,9 +133,12 @@ function App() {
   const [error, setError] = useState<string | null>(null)
   // The set waiting to be deleted. Kept for a few seconds so the delete can be undone
   const [pendingDelete, setPendingDelete] = useState<WorkoutSet | null>(null)
-  // For the day screen, which reads its own data: the sets sent to be deleted, and how many deletes are done
+  // For the day screen, which reads its own data: the sets sent to be deleted, and how many times
+  // a saved set was deleted or corrected
   const [deletedIds, setDeletedIds] = useState<number[]>([])
-  const [deletes, setDeletes] = useState(0)
+  const [setsVersion, setSetsVersion] = useState(0)
+  // The saved set whose numbers are being corrected
+  const [editing, setEditing] = useState<WorkoutSet | null>(null)
   // Sets that must not show or fill anything: deleted, or waiting for Undo. The server may still have them
   const hiddenIds = useMemo(() => pendingDelete ? [...deletedIds, pendingDelete.id] : deletedIds, [deletedIds, pendingDelete])
   // A delete that failed, and the page it failed on: the message is gone on the next screen
@@ -255,6 +256,7 @@ function App() {
       clearTimeout(deleteTimer.current)
       deleteTimer.current = null
     }
+    setEditing(null)
     setPendingDelete(null)
     setDeleteProblem(null)
     if (endTimer.current !== null) {
@@ -741,7 +743,7 @@ function App() {
           if (response.ok || response.status === 404) {
             setSets((current) => current.filter((set) => set.id !== waiting.id))
             setDeletedIds((ids) => [...ids, waiting.id])
-            setDeletes((count) => count + 1)
+            setSetsVersion((count) => count + 1)
           }
         },
         (caught) => {
@@ -776,17 +778,9 @@ function App() {
   // Asked when a workout starts, so they are ready before the picker opens
   const recentExercises = useRecentExercises(request, workout === null ? null : String(workout.id))
 
-  // Enough to send: a chosen exercise and a whole number of reps.
-  // Weight may stay empty only in an exercise that is done without one
-  const repsNumber = Number(reps)
-  const repsOk = Number.isInteger(repsNumber) && repsNumber >= 1 && repsNumber <= MAX_REPS
-  // The same limits as the server (schemas.py), so a typed 700 is explained here and not as a vague error
-  const weightOk = Number(weight) >= 0 && Number(weight) <= MAX_WEIGHT_KG
-  // A barbell with no weight typed: once it was saved as 0 kg with one tap
-  const weightMissing = weight === "" && chosen !== undefined && needsWeight(chosen)
-  const canAdd = exerciseId !== "" && repsOk && weightOk && !weightMissing
-  // What is still missing, as a translation key
-  const addHint = !repsOk ? "hintReps" : weightMissing ? "hintWeightMissing" : "hintWeight"
+  // What is still missing before the set can be added, as a translation key
+  const addHint = missingInSet(weight, reps, chosen)
+  const canAdd = exerciseId !== "" && addHint === null
 
   function handleAdd() {
     if (!canAdd || workout === null) {
@@ -851,7 +845,7 @@ function App() {
     setDeleteProblem(null)
     const gone = () => {
       setSets((current) => current.filter((set) => set.id !== deleted.id))
-      setDeletes((count) => count + 1)
+      setSetsVersion((count) => count + 1)
       setError(null)
       // An old workout can lose its only set, and then its day loses the ring in the week
       loadWeek()
@@ -892,6 +886,22 @@ function App() {
       .catch((caught: Error) => {
         mark(set.warmup)
         showError("warmupError")(caught)
+      })
+  }
+
+  // Corrects a saved set. The window that asked shows a failure, and stays open for another try
+  function saveEdit(set: WorkoutSet, weightKg: number, reps: number) {
+    return request(`/sets/${set.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ weight_kg: weightKg, reps }),
+    })
+      .then((response) => response.json())
+      .then((saved: WorkoutSet) => {
+        setSets((current) => current.map((one) => (one.id === saved.id ? saved : one)))
+        setSetsVersion((count) => count + 1)
+        // The records can move to other sets. The numbers are saved even if reading them fails
+        loadSets().catch(showError("loadError"))
       })
   }
 
@@ -1133,7 +1143,7 @@ function App() {
       )}
       {onGoals && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <Goals request={request} exercises={exercises} nameOf={displayName} version={deletes} />
+          <Goals request={request} exercises={exercises} nameOf={displayName} version={setsVersion} />
         </Suspense>
       )}
       {onNutrition && user && (
@@ -1157,10 +1167,10 @@ function App() {
       {onHistory && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {historyDayStart === undefined
-            ? <History request={request} version={deletes} />
+            ? <History request={request} version={setsVersion} />
             : <DayView key={historyDayStart} path="/workouts/history" backTo={state?.backTo ?? "/history"}
                 notFoundMessage={t("workoutLoadError")} dayStart={historyDayStart} exercises={exercises} nameOf={displayName} request={request}
-                onDelete={startDelete} version={deletes}
+                onDelete={startDelete} onEdit={setEditing} version={setsVersion}
                 hiddenIds={hiddenIds} />}
         </Suspense>
       )}
@@ -1224,12 +1234,12 @@ function App() {
                   <ExerciseNote key={workout.id} request={request} exerciseId={Number(exerciseId)} />
                 )}
                 {chosenSets.length > 0 && (
-                  <LoggedSets key={exerciseId} sets={chosenSets} onDelete={startDelete} onWarmup={toggleWarmup} />
+                  <LoggedSets key={exerciseId} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup} />
                 )}
                 {exerciseId !== "" && (
                   <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
                     setsDone={withoutWarmups(chosenSets).length} onLoaded={fillFromLastTime}
-                    hiddenIds={hiddenIds} version={deletes}
+                    hiddenIds={hiddenIds} version={setsVersion}
                     onPick={(set) => {
                       setWeight(String(set.weight_kg))
                       setReps(String(set.reps))
@@ -1237,7 +1247,7 @@ function App() {
                 )}
                 {exerciseId !== "" && (
                   <ReadyHint request={request} exerciseId={exerciseId} workout={workout}
-                    setsDone={withoutWarmups(chosenSets).length} version={`${planVersion}:${deletes}`}
+                    setsDone={withoutWarmups(chosenSets).length} version={`${planVersion}:${setsVersion}`}
                     onPick={(kind, liftedKg, nextReps) => {
                       setWeight(String(liftedKg))
                       setReps(String(nextReps))
@@ -1251,7 +1261,7 @@ function App() {
                     {usesDumbbells(chosen) && <p className="weight-of-one" aria-hidden="true">{weightLabel(t, chosen)}</p>}
                     <div className="stepper-row">
                       <Stepper label={weightLabel(t, chosen)} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG}
-                        placeholder={weightMissing ? "–" : undefined}
+                        placeholder={chosen !== undefined && needsWeight(chosen) ? "–" : undefined}
                         nudge={raise?.exerciseId === exerciseId && raise.from === weight} />
                       <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
                     </div>
@@ -1259,7 +1269,7 @@ function App() {
                       {t("addButton")}
                     </button>
                     {/* Says what is still missing, so a grayed-out button never looks broken */}
-                    {!canAdd && <p className="form-hint">{t(addHint)}</p>}
+                    {addHint !== null && <p className="form-hint">{t(addHint)}</p>}
                   </>
                 )}
                 {/* A program shows what is next. Without one, this is the way on */}
@@ -1312,6 +1322,13 @@ function App() {
       {newRecord && <RecordToast key={newRecord.id} record={newRecord} exercise={exerciseName(newRecord.exercise_id)} goal={newRecord.goal_reached === true} onClose={closeRecordToast} />}
       {workout !== null && (
         <StillTrainingCheck lastActivityAt={lastActivityAt} onFinish={() => endWorkout(true)} onContinue={pingWorkout} />
+      )}
+      {editing !== null && (
+        <Suspense fallback={null}>
+          <EditSetDialog set={editing} exercise={exercises.find((exercise) => exercise.id === editing.exercise_id)}
+            name={exerciseName(editing.exercise_id)} onClose={() => setEditing(null)}
+            onSave={(weightKg, reps) => saveEdit(editing, weightKg, reps)} />
+        </Suspense>
       )}
       {swapping === "options" && injured && (
         <Suspense fallback={null}>

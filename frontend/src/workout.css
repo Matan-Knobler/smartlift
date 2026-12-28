@@ -28,7 +28,7 @@
 /* Shown before the server confirmed it: dimmer until it is saved */
 .logged-set.pending, .logged-set.pending:disabled { cursor: default; opacity: 0.6; }
 .logged-actions { display: flex; gap: 8px; margin-top: 8px; }
-.logged-actions button { flex: 1; border: 1px solid var(--border); border-radius: 22px; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
+.logged-actions button { flex: 1 1 auto; padding: 0 8px; border: 1px solid var(--border); border-radius: 22px; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
 .logged-actions .logged-delete { color: var(--danger); }
 
 .running .add-form { gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
@@ -115,3 +115,16 @@
   /* The answers need the whole width */
   .running .readiness:has(.chips) { grid-row: 5; justify-self: start; }
 }
+
+/* Correcting a saved set: the same − number + rows as the form */
+.edit-set .confirm-body { gap: 14px; }
+.edit-set h2:focus { outline: none; }
+.edit-set p { color: var(--muted); font-size: 15px; }
+.edit-set .stepper { display: grid; grid-template-columns: auto 1fr auto; row-gap: 4px; align-items: center; padding: 10px; border: 0; }
+.edit-set .stepper-label { grid-column: 1 / -1; text-align: center; }
+.edit-set .stepper-value { grid-column: 2; grid-row: 2; }
+.edit-set .stepper-buttons { display: contents; }
+.edit-set .stepper-button { width: 52px; height: 52px; }
+.edit-set .stepper-button:first-child { grid-column: 1; grid-row: 2; }
+.edit-set .stepper-button:last-child { grid-column: 3; grid-row: 2; }
+.edit-set .stepper-input { padding: 0 6px; font-size: 28px; font-weight: 600; }

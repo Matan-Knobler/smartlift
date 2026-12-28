@@ -7,6 +7,8 @@ import type { WorkoutSet } from './types'
 type LoggedSetsProps = {
   // The sets of the exercise in the form, from this workout
   sets: WorkoutSet[]
+  // Corrects the weight or reps
+  onEdit: (set: WorkoutSet) => void
   onDelete: (set: WorkoutSet) => void
   // Marks a set as a warm-up, or back
   onWarmup: (set: WorkoutSet) => void
@@ -14,7 +16,7 @@ type LoggedSetsProps = {
 
 // What was already done in this exercise today, one small button per set.
 // A tap opens what can be done with it, so a finger that slipped changes nothing
-function LoggedSets({ sets, onDelete, onWarmup }: LoggedSetsProps) {
+function LoggedSets({ sets, onEdit, onDelete, onWarmup }: LoggedSetsProps) {
   const { t } = useTranslation()
   const [openId, setOpenId] = useState<number | null>(null)
   const open = sets.find((set) => set.id === openId)
@@ -42,6 +44,7 @@ function LoggedSets({ sets, onDelete, onWarmup }: LoggedSetsProps) {
       </ul>
       {open && (
         <div className="logged-actions">
+          <button type="button" onClick={() => { onEdit(open); setOpenId(null) }}>{t("setEdit")}</button>
           <button type="button" onClick={() => { onWarmup(open); setOpenId(null) }}>
             {t(open.warmup ? "warmupOff" : "warmupOn")}
           </button>

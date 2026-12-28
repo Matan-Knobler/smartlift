@@ -36,7 +36,7 @@ def shown_while_training(user_id: int):
 
 @router.get("/sets")
 def get_sets(
-    # Only one exercise. After a set is deleted or becomes a warm-up, the records of its exercise can move to other sets
+    # Only one exercise. After a set is deleted, corrected or becomes a warm-up, the records of its exercise can move to other sets
     exercise_id: int | None = Query(default=None, ge=1, le=MAX_ID),
     # Only what the workout screen shows. All of them would be read again on every open, and there are more every week
     recent: bool = False,
@@ -102,7 +102,7 @@ def is_new_record(session: Session, user: User, exercise_id: int, weight_kg: flo
 
 def refresh_records(session: Session, user: User, exercise_id: int) -> None:
     """Goes over the sets of one exercise again, by the same rule as is_new_record, and corrects which ones are records.
-    Needed when one of them is deleted or becomes a warm-up. The caller commits."""
+    Needed when one of them is deleted, corrected or becomes a warm-up. The caller commits."""
     session.flush()
     best: tuple[float, int] | None = None
     for one in session.exec(
@@ -140,7 +140,7 @@ def mark_goal_reached(session: Session, user: User, new_set: WorkoutSet) -> bool
 
 
 def lower_goal_start(session: Session, user: User, exercise_id: int) -> None:
-    """A goal remembers the best lift from the day it was set. If that was a typo that is now deleted, it goes down."""
+    """A goal remembers the best lift from the day it was set. If that was a typo that is now deleted or corrected, it goes down."""
     goal = find_strength_goal(session, user.id, exercise_id)
     if goal is None or goal.start_kg is None:
         return
@@ -152,7 +152,7 @@ def lower_goal_start(session: Session, user: User, exercise_id: int) -> None:
 
 def refresh_goal(session: Session, user: User, exercise_id: int) -> None:
     """The strength goal of this exercise is reached at the first working set that lifts the target, or not at all.
-    Worked out again when a set is deleted or changes between warm-up and working. The caller commits."""
+    Worked out again when a set is deleted, corrected or changes between warm-up and working. The caller commits."""
     goal = find_strength_goal(session, user.id, exercise_id)
     if goal is None:
         return
@@ -233,12 +233,13 @@ def update_set(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Marks a set as a warm-up, or back as a working set."""
+    """Corrects the numbers of a set, or marks it as a warm-up and back. When it was done stays the same."""
     changed = get_own_set(session, user, set_id)
-    changed.warmup = body.warmup
+    changed.sqlmodel_update(body.model_dump(exclude_none=True))
     session.add(changed)
     refresh_records(session, user, changed.exercise_id)
     refresh_goal(session, user, changed.exercise_id)
+    lower_goal_start(session, user, changed.exercise_id)
     session.commit()
     session.refresh(changed)
     return changed

@@ -26,32 +26,44 @@ class TextInput(Input):
     model_config = ConfigDict(str_strip_whitespace=True)
 
 
+def round_weight(value: float) -> float:
+    """Round to the nearest 0.25 kg, the smallest plate step. 0 stays 0 (bodyweight)."""
+    if 0 < value < 0.25:
+        return 0.25
+    return round(value * 4) / 4
+
+
+# The numbers of a set, with the same limits when it is added and when it is corrected.
+# NaN and Infinity are not valid JSON, so they can't appear in a response
+SetWeight = Annotated[float, Field(ge=0, le=600, allow_inf_nan=False), AfterValidator(round_weight)]
+SetReps = Annotated[int, Field(ge=1, le=100)]
+
+
 class WorkoutSetCreate(TextInput):
     """What a client may send to create a set. No id: the database assigns it."""
 
     # Only the shape is checked here. Whether the exercise exists is checked against the database.
     # le: the same limit as ids in an address, so a huge number is a 422, not a database error
     exercise_id: int = Field(ge=1, le=MAX_ID)
-    # NaN and Infinity are not valid JSON, so they can't appear in a response
-    weight_kg: float = Field(ge=0, le=600, allow_inf_nan=False)
-    reps: int = Field(ge=1, le=100)
+    weight_kg: SetWeight
+    reps: SetReps
     # A random id from the browser (a UUID), so sending the same set twice saves it once
     # No NUL character: PostgreSQL can't store one and would fail the request
     client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
 
-    @field_validator("weight_kg")
-    @classmethod
-    def round_weight(cls, value: float) -> float:
-        """Round to the nearest 0.25 kg, the smallest plate step. 0 stays 0 (bodyweight)."""
-        if 0 < value < 0.25:
-            return 0.25
-        return round(value * 4) / 4
-
 
 class WorkoutSetUpdate(Input):
-    """What a client may change on a set that is already saved."""
+    """What a client may change on a set that is already saved. Only what is sent changes."""
 
-    warmup: bool
+    warmup: bool | None = None
+    weight_kg: SetWeight | None = None
+    reps: SetReps | None = None
+
+    @model_validator(mode="after")
+    def changes_something(self) -> "WorkoutSetUpdate":
+        if self.warmup is None and self.weight_kg is None and self.reps is None:
+            raise ValueError("Nothing to change")
+        return self
 
 
 class WorkoutPlanIn(Input):
