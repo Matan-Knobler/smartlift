@@ -32,6 +32,11 @@ export function startOfWeek() {
   return thisWeek()[0].toISOString()
 }
 
+// Midnight at the start of today, in UTC, for telling the server when the user's day began
+export function startOfToday() {
+  return new Date(new Date().setHours(0, 0, 0, 0)).toISOString()
+}
+
 // A local day as 2026-12-11, the form the day screen has in its address
 export function dayKey(moment: string | Date) {
   const day = new Date(moment)

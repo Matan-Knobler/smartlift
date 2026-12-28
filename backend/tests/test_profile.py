@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
+import profiles
 import schemas
 from database import get_session
 from helpers import log_in
@@ -84,6 +85,53 @@ def test_a_correction_on_the_same_day_replaces_the_weight(client):
     client.put("/profile", json={"weight_kg": 180})
     client.put("/profile", json={"weight_kg": 80})
     assert weighings() == [80.0]
+
+
+def weigh(client, monkeypatch, at: str, kg: float, day_started: str | None) -> None:
+    """Saves a weight when the server's clock says `at`, from a phone whose day started at day_started."""
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromisoformat(at)
+
+    monkeypatch.setattr(profiles, "datetime", Clock)
+    params = {} if day_started is None else {"day_started": day_started}
+    assert client.put("/profile", json={"weight_kg": kg}, params=params).status_code == 200
+
+
+# Israel in the winter: the day starts at 22:00 UTC
+MONDAY, TUESDAY = "2026-12-27T22:00:00Z", "2026-12-28T22:00:00Z"
+
+
+def test_a_weighing_after_midnight_keeps_the_one_from_yesterday(client, monkeypatch):
+    log_in(client)
+    weigh(client, monkeypatch, "2026-12-28T06:00:00Z", 80, MONDAY)
+    weigh(client, monkeypatch, "2026-12-28T22:10:00Z", 79, TUESDAY)
+    assert weighings() == [80.0, 79.0]
+
+
+def test_a_correction_in_the_morning_replaces_the_weight_from_the_same_night(client, monkeypatch):
+    log_in(client)
+    weigh(client, monkeypatch, "2026-12-28T22:10:00Z", 97, TUESDAY)
+    weigh(client, monkeypatch, "2026-12-29T06:00:00Z", 79, TUESDAY)
+    assert weighings() == [79.0]
+
+
+def test_a_phone_a_few_seconds_ahead_already_has_the_new_day(client, monkeypatch):
+    log_in(client)
+    weigh(client, monkeypatch, "2026-12-28T06:00:00Z", 80, MONDAY)
+    weigh(client, monkeypatch, "2026-12-28T21:59:50Z", 79, TUESDAY)
+    assert weighings() == [80.0, 79.0]
+
+
+@pytest.mark.parametrize("day_started", [None, "2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z"])
+def test_without_a_day_that_makes_sense_the_day_is_in_utc(client, monkeypatch, day_started):
+    log_in(client)
+    weigh(client, monkeypatch, "2026-12-28T06:00:00Z", 80, day_started)
+    weigh(client, monkeypatch, "2026-12-28T22:10:00Z", 79, day_started)
+    weigh(client, monkeypatch, "2026-12-29T06:00:00Z", 78, day_started)
+    assert weighings() == [79.0, 78.0]
 
 
 def test_values_out_of_range_are_refused(client):

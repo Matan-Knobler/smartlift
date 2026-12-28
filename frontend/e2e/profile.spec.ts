@@ -76,3 +76,16 @@ test('the latest birth year in the forms moves with the calendar', async ({ page
     await expect(page.getByLabel('שנת לידה')).toHaveAttribute('max', '2013')
   }
 })
+
+test('the profile is saved with the moment the day started on this phone', async ({ browser }) => {
+  const page = await browser.newPage({ timezoneId: 'Asia/Jerusalem' })
+  await signUp(page)
+  // Ten minutes after midnight in Israel, when the day in UTC is still the one before
+  await page.clock.setFixedTime('2026-12-28T22:10:00Z')
+  await page.getByLabel('משקל').fill('80')
+  const sent = page.waitForRequest((request) => request.method() === 'PUT' && request.url().includes('/profile'))
+  await page.getByRole('button', { name: 'שמור', exact: true }).click()
+  expect(new URL((await sent).url()).searchParams.get('day_started')).toBe('2026-12-28T22:00:00.000Z')
+  await expect(page.locator('.workout-start')).toBeVisible()
+  await page.close()
+})
