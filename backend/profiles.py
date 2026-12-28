@@ -10,9 +10,15 @@ from sqlmodel import Session, col, select
 from auth import get_current_user
 from database import get_session
 from models import BodyWeight, Profile, User, WeightGoal
-from schemas import ProfileIn, ProfilePublic, ProfileSaved
+from schemas import ProfileIn, ProfilePublic, ProfileSaved, QueryTime
+from workouts import as_utc
 
 router = APIRouter()
+
+# The longest day, when the clock goes back, and an hour to spare. A day that started earlier isn't today
+LONGEST_DAY = timedelta(hours=26)
+# A phone's clock can be a little ahead of the server's, and just after midnight that matters
+CLOCK_AHEAD = timedelta(minutes=5)
 
 
 def latest_weighing(session: Session, user_id: int) -> BodyWeight | None:
@@ -24,14 +30,21 @@ def latest_weighing(session: Session, user_id: int) -> BodyWeight | None:
     ).first()
 
 
-def record_weight(session: Session, user_id: int, weight_kg: float) -> None:
+def start_of_today(day_started: datetime | None, now: datetime) -> datetime:
+    """When the user's day started. Without it, or when the phone's clock is wrong, the day in UTC is used."""
+    if day_started is not None and now - LONGEST_DAY <= day_started <= now + CLOCK_AHEAD:
+        return day_started
+    return now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def record_weight(session: Session, user_id: int, weight_kg: float, day_started: datetime | None = None) -> None:
     """Add a weighing if the weight changed. A second change on the same day replaces the first,
     so fixing a typo leaves no false history and the table can't be flooded."""
     now = datetime.now(timezone.utc)
     latest = latest_weighing(session, user_id)
     if latest is not None and latest.weight_kg == weight_kg:
         return
-    if latest is None or latest.measured_at.date() != now.date():
+    if latest is None or as_utc(latest.measured_at) < start_of_today(day_started, now):
         latest = BodyWeight(user_id=user_id, weight_kg=weight_kg, measured_at=now)
     latest.weight_kg = weight_kg
     latest.measured_at = now
@@ -93,6 +106,9 @@ def read_profile(
 @router.put("/profile", response_model=ProfileSaved)
 def save_profile(
     data: ProfileIn,
+    # Midnight on the user's phone: until 3 at night, the day in UTC is still yesterday. In the address and not in
+    # the body, where a server from before it would refuse the whole form
+    day_started: QueryTime | None = None,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -108,7 +124,7 @@ def save_profile(
         session.add(profile)
         reached = False
         if data.weight_kg is not None:
-            record_weight(session, user_id, data.weight_kg)
+            record_weight(session, user_id, data.weight_kg, day_started)
             reached = check_weight_goal(session, user_id)
         session.commit()
         return reached

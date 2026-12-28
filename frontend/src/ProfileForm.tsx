@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import ActivityOptions from './ActivityOptions'
 import BackLink from './BackLink'
-import { LATEST_BIRTH_YEAR } from './time'
+import { LATEST_BIRTH_YEAR, startOfToday } from './time'
 import './profile.css'
 
 type ProfileFormProps = {
@@ -86,7 +86,7 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
     setSending(true)
     setSaved(null)
     setSaveFailed(false)
-    request("/profile", {
+    request(`/profile?day_started=${startOfToday()}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

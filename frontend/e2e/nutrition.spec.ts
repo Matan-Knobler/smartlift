@@ -71,7 +71,7 @@ test('a failed save says so and keeps the numbers', async ({ page }) => {
   await page.request.put(`${API}/profile`, { data: { birth_year: 1996, height_cm: 180, weight_kg: 80 } })
   await page.goto('/nutrition/target')
   const before = await numbers(page).first().innerText()
-  await page.route('**/profile', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500 }) : route.continue()))
+  await page.route('**/profile?*', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500 }) : route.continue()))
   await page.locator('.activity-option').first().click()
   await expect(page.getByRole('alert')).toContainText('לא הצלחנו לשמור')
   await expect(numbers(page).first()).toHaveText(before)

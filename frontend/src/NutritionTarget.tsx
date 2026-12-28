@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import BackLink from './BackLink'
 import type { NutritionTargets } from './types'
 import ActivityOptions from './ActivityOptions'
-import { LATEST_BIRTH_YEAR } from './time'
+import { LATEST_BIRTH_YEAR, startOfToday } from './time'
 import './profile.css'
 import './nutrition.css'
 
@@ -62,7 +62,7 @@ function NutritionTarget({ request }: NutritionTargetProps) {
   function save(changes: Profile) {
     setSaving(true)
     setSaveFailed(false)
-    request("/profile", {
+    request(`/profile?day_started=${startOfToday()}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...profile, ...changes }),
