@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import ExercisePicker from './ExercisePicker'
 import type { Exercise, SavedGoals, WeightGoal } from './types'
+import { usesDumbbells } from './weightLabel'
 import './profile.css'
 import './goals.css'
 
@@ -15,6 +16,8 @@ type GoalsProps = {
 
 type GoalCardProps = {
   title: string
+  // Above the box: what the number means
+  label: string
   // The server's goal. null for one that wasn't saved yet
   goal: WeightGoal | null
   min: number
@@ -26,7 +29,7 @@ type GoalCardProps = {
 }
 
 // One target: its box, where the user started, saving and deleting
-function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
+function GoalCard({ title, label, goal, min, max, step, busy, onSave, onDelete }: GoalCardProps) {
   const { t, i18n } = useTranslation()
   const [target, setTarget] = useState(goal ? String(goal.target_kg) : "")
   // Nothing to save until the number is another one
@@ -51,7 +54,7 @@ function GoalCard({ title, goal, min, max, step, busy, onSave, onDelete }: GoalC
       {goal?.start_kg != null && <p className="goal-start">{t("goalStart", { kg: goal.start_kg })}</p>}
       <div className="goal-row">
         <label>
-          {t("goalTarget")}
+          {label}
           <input type="number" inputMode="decimal" required min={min} max={max} step={step} value={target}
             onChange={(event) => setTarget(event.target.value)} />
         </label>
@@ -111,6 +114,12 @@ function Goals({ request, exercises, nameOf, version }: GoalsProps) {
     return exercise ? nameOf(exercise) : ""
   }
 
+  // A dumbbell set is logged with the weight of one, so its goal is too
+  function targetLabelOf(exerciseId: number) {
+    const exercise = exercises.find((item) => item.id === exerciseId)
+    return t(usesDumbbells(exercise) ? "goalTargetDumbbell" : "goalTarget")
+  }
+
   if (goals === null) {
     return (
       <section className="profile-form">
@@ -127,20 +136,20 @@ function Goals({ request, exercises, nameOf, version }: GoalsProps) {
       {error && <p role="alert" className="error">{t(error)}</p>}
 
       {/* The key starts a fresh box when the saved goal appears or disappears */}
-      <GoalCard key={goals.weight ? "saved" : "empty"} title={t("goalBodyWeight")} goal={goals.weight}
+      <GoalCard key={goals.weight ? "saved" : "empty"} title={t("goalBodyWeight")} label={t("goalTarget")} goal={goals.weight}
         min={30} max={300} step={0.1} busy={busy}
         onSave={(kg) => save("/goals/weight", kg)}
         onDelete={goals.weight ? () => send("/goals/weight", { method: "DELETE" }) : undefined} />
 
       {goals.strength.map((goal) => (
-        <GoalCard key={goal.exercise_id} title={titleOf(goal.exercise_id)} goal={goal}
+        <GoalCard key={goal.exercise_id} title={titleOf(goal.exercise_id)} label={targetLabelOf(goal.exercise_id)} goal={goal}
           min={0.25} max={600} step={0.25} busy={busy}
           onSave={(kg) => save(`/goals/strength/${goal.exercise_id}`, kg)}
           onDelete={() => send(`/goals/strength/${goal.exercise_id}`, { method: "DELETE" })} />
       ))}
 
       {isNew && (
-        <GoalCard key={adding} title={titleOf(adding)} goal={null} min={0.25} max={600} step={0.25} busy={busy}
+        <GoalCard key={adding} title={titleOf(adding)} label={targetLabelOf(adding)} goal={null} min={0.25} max={600} step={0.25} busy={busy}
           onSave={(kg) => save(`/goals/strength/${adding}`, kg)} />
       )}
 

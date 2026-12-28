@@ -7,11 +7,11 @@ from typing import NamedTuple
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response
 from pydantic import TypeAdapter
-from sqlmodel import Session, select
+from sqlmodel import Session, col, func, select
 
 from auth import get_current_user
 from database import MAX_ID, get_session
-from models import Exercise, User
+from models import Exercise, User, Workout, WorkoutSet
 from seed import load_hebrew_aliases
 from schemas import (
     ExerciseDetail,
@@ -24,6 +24,8 @@ router = APIRouter()
 # The exercise library changes only when the server is redeployed with a new library file, so the browser
 # may keep it for an hour. "private": only the user's own browser keeps it, never a shared proxy
 LIBRARY_CACHE = "private, max-age=3600"
+# About two workouts, so someone who alternates between two days sees both
+RECENT_EXERCISES = 8
 
 
 class ExerciseList(NamedTuple):
@@ -87,6 +89,24 @@ def get_exercises(
         body = ready.compressed
         headers["Content-Encoding"] = "gzip"
     return Response(body, media_type="application/json", headers=headers)
+
+
+# Above /exercises/{exercise_id}: the first address that fits is used, and "recent" would be read as an id
+@router.get("/exercises/recent", response_model=list[int])
+def get_recent_exercises(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The ids of the exercises the user did last, newest first. The running workout's are already on its screen."""
+    return session.exec(
+        select(WorkoutSet.exercise_id)
+        .join(Workout)
+        .where(WorkoutSet.user_id == user.id, col(Workout.ended_at).is_not(None))
+        # One row for each exercise, sorted by its newest set
+        .group_by(col(WorkoutSet.exercise_id))
+        .order_by(func.max(WorkoutSet.id).desc())
+        .limit(RECENT_EXERCISES)
+    ).all()
 
 
 @router.get(

@@ -6,6 +6,7 @@ import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
 import InjuryTag from './InjuryTag'
 import { popularRank } from './popular'
+import RecentExercises from './RecentExercises'
 import Thumb from './Thumb'
 import { useBackStep } from './useBackStep'
 import type { Alternative, Exercise, InjuryMark } from './types'
@@ -27,6 +28,8 @@ type ExercisePickerProps = {
   nameOf: (exercise: Exercise) => string
   onSelect: (exercise: Exercise) => void
   onClose: () => void
+  // The ids of what the user did last, newest first. null while they are loading
+  recent?: number[] | null
   // Only when building a plan: what the injuries of the person it is for mean
   injuries?: {
     marks: Map<number, InjuryMark>
@@ -36,7 +39,7 @@ type ExercisePickerProps = {
   }
 }
 
-function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: ExercisePickerProps) {
+function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], injuries }: ExercisePickerProps) {
   const { t, i18n } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
@@ -55,6 +58,9 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
 
   const showAreas = area === null && query === ""
   const search = query.trim().toLowerCase()
+
+  // An exercise that left the library is skipped
+  const recentExercises = recent && recent.flatMap((id) => exercises.find((exercise) => exercise.id === id) ?? [])
 
   const inChosenArea = exercises.filter((exercise) => area === null || inArea(exercise, area))
 
@@ -202,6 +208,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, injuries }: Exer
         )}
         {showAreas ? (
           <>
+            <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={onSelect} />
             <div className="area-grid">
               {AREAS.filter((item) => item.figure).map((item) => (
                 <button
