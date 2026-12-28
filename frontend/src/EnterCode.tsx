@@ -6,10 +6,14 @@ import type { AskedCode } from './resetCode'
 
 const CODE_LENGTH = 8
 
-// The code as the email shows it (1234-5678), also when the whole email was pasted.
-// Without a code in it the text stays as it is, so typing works as usual
-function findCode(text: string) {
-  return text.match(/(?:^|\D)(\d{4}[-\s]?\d{4})(?!\d)/)?.[1] ?? text
+// Shows the code as the email does, 1234-5678: the number keyboard of a phone has no dash, so it is added here.
+// When the whole email was pasted, only the code in it stays
+function formatCode(text: string) {
+  const code = text.match(/(?:^|\D)(\d{4}[-\s]?\d{4})(?!\d)/)?.[1] ?? text
+  const digits = code.replace(/\D/g, "")
+  // Too many digits stay as they were typed, so the mistake can be seen
+  if (digits.length > CODE_LENGTH) return text
+  return digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits
 }
 
 type EnterCodeProps = {
@@ -31,10 +35,15 @@ function EnterCode({ asked, onUsed, onAgain, onLogin }: EnterCodeProps) {
   // A translation key, or null while there is nothing to report
   const [error, setError] = useState<string | null>(null)
 
+  function changeCode(box: HTMLInputElement) {
+    // While a digit in the middle is corrected nothing moves, because that would send the cursor to the end
+    const atEnd = box.selectionStart === box.value.length
+    setCode(atEnd ? formatCode(box.value) : box.value)
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    // The email shows 1234-5678, and a copied code may come with spaces too
-    const digits = code.replace(/\D/g, "")
+    const digits = formatCode(code).replace("-", "")
     // Not sent, so a missing digit doesn't cost one of the attempts
     if (digits.length !== CODE_LENGTH) return setError("codeLength")
     setSending(true)
@@ -78,9 +87,11 @@ function EnterCode({ asked, onUsed, onAgain, onLogin }: EnterCodeProps) {
       {/* Not shown: tells a password manager whose password is being saved */}
       <input type="email" autoComplete="username" value={asked.email} readOnly hidden />
       <input className="code-input" name="code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" required maxLength={1000}
-        value={code} onChange={(event) => setCode(findCode(event.target.value))}
+        value={code} onChange={(event) => changeCode(event.target)}
         placeholder={t("codePlaceholder")} aria-label={t("codePlaceholder")} />
-      <input type={shown ? "text" : "password"} name="password" dir="ltr" autoComplete="new-password"
+      {/* The key makes a new box when it is shown or hidden. After Safari offers a strong password, the old box
+          can stay visible whatever its type is */}
+      <input key={shown ? "shown" : "hidden"} type={shown ? "text" : "password"} name="password" dir="ltr" autoComplete="new-password"
         autoCapitalize="none" spellCheck={false} required minLength={8} maxLength={128}
         aria-describedby="reset-hint" value={password} onChange={(event) => setPassword(event.target.value)}
         placeholder={t("newPassword")} aria-label={t("newPassword")} />
