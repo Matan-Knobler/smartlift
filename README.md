@@ -11,11 +11,13 @@ Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in 
 - Log workouts with a running timer, sets, reps, weight and personal records, and see what you lifted last time. A set shows up at once, even when the server is slow
 - Warm-up sets are marked with one tap and don't count towards records or totals
 - When all the reps went well, the app suggests one more rep or more weight. It stays quiet on a tired day and around an injury
+- After a workout it asks where you had strength left, only when the answer changes the next suggestion
+- Before the last planned set it may offer to go for a rep record, with the same weight
 - A rest timer that can end with a sound, a vibration or both
-- A library of 876 exercises with pictures and instructions, searchable in Hebrew and English
+- A library of 876 exercises with pictures and instructions, searchable in Hebrew and English. The last ones you did come first
 - Follow a training plan: ready-made, your own, or one from your coach
 - When a machine is taken, swap the exercise for one of the same movement. It lasts for that workout only, and sets you already did still count
-- Look back at any past day, and delete a set that was logged by mistake
+- Look back at any past day, and correct or delete a set. Records are worked out again
 
 **Injuries**
 
