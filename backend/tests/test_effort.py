@@ -2,6 +2,7 @@
 
 import pytest
 
+import progress
 from helpers import VALID_SET, count_queries, log_in
 
 SQUAT, CURL = "Barbell Squat", "Barbell Curl"
@@ -174,3 +175,12 @@ def test_each_exercise_is_asked_about_by_its_own_history_and_target(client, ids)
     # The squat reached its target twice, so its offer comes anyway. The curl reached it once. The press is not in the plan,
     # and its weight is new
     assert asked(client, done) == [ids[CURL], ids["Leg Press"]]
+
+
+def test_a_long_history_of_one_exercise_leaves_room_for_the_others(client, ids, monkeypatch):
+    """The limit on past sets is for each exercise and not for all of them together."""
+    monkeypatch.setattr(progress, "SETS_LOOKED_AT", 4)
+    for _ in range(2):
+        done = train(client, (ids[SQUAT], 60, 8, 8), (ids[CURL], 30, 10, 10))
+    # Both repeated the workout before, so the offer comes anyway. Without the older sets they would look new
+    assert asked(client, done) == []
