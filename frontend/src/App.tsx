@@ -70,6 +70,8 @@ const PlanCard = lazy(() => import('./PlanCard'))
 // Only when an exercise loads an injury
 const SwapDialog = lazy(() => import('./SwapDialog'))
 const SwapToday = lazy(() => import('./SwapToday'))
+// After a workout
+const EffortCard = lazy(() => import('./EffortCard'))
 const EditSetDialog = lazy(() => import('./EditSetDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./ProfileForm'))
@@ -127,6 +129,9 @@ function App() {
   const endTimer = useRef<number | null>(null)
   // What the screen shows: a workout that is ending already looks over
   const workout = ending ? null : runningWorkout
+  // The workout that was just ended here, to ask where there was strength left
+  const [askEffort, setAskEffort] = useState<number | null>(null)
+  const effortDone = useCallback(() => setAskEffort(null), [])
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
@@ -256,6 +261,7 @@ function App() {
       clearTimeout(deleteTimer.current)
       deleteTimer.current = null
     }
+    setAskEffort(null)
     setEditing(null)
     setPendingDelete(null)
     setDeleteProblem(null)
@@ -497,6 +503,8 @@ function App() {
         if (response.status !== 409) checkResponse(response)
         closeWorkout()
         setError(null)
+        // Someone who came back to a forgotten workout doesn't remember how it felt
+        if (!atLastSet) setAskEffort(ended.id)
       })
       .catch(showError("endError"))
       .finally(() => {
@@ -511,6 +519,8 @@ function App() {
     }
     // No rest to count once the workout is over
     stopRest()
+    // The question about the workout before this one is old by now
+    setAskEffort(null)
     if (atLastSet) {
       sendEnd(runningWorkout, true)
       return
@@ -1183,6 +1193,11 @@ function App() {
             {/* During a workout only the workout is on the screen */}
             {!workout && <Greeting request={request} lastSetAt={sets.at(-1)?.created_at ?? null} />}
             {!workout && <WeekStrip workouts={weekWorkouts} />}
+            {!workout && askEffort !== null && (
+              <Suspense fallback={null}>
+                <EffortCard key={askEffort} request={request} workoutId={askEffort} nameOf={exerciseName} onDone={effortDone} />
+              </Suspense>
+            )}
             {/* What hurts shows above the start button, and marking a new injury is right below it */}
             <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName} onChange={injuriesChanged}>
               <WorkoutBar
