@@ -54,6 +54,10 @@ test('someone who forgot the password chooses a new one with the emailed code', 
   await save.click()
   await expect(page.getByRole('alert')).toContainText('הקוד שגוי')
 
+  // The whole email pasted, with its other numbers: only the code stays
+  await page.getByLabel('קוד בן 8 ספרות').fill(`הקוד שלך לבחירת סיסמה חדשה ב-SmartLift: ${code.slice(0, 4)}-${code.slice(4)} הוא עובד במשך 30 דקות`)
+  await expect(page.getByLabel('קוד בן 8 ספרות')).toHaveValue(`${code.slice(0, 4)}-${code.slice(4)}`)
+
   // As it looks in the email, with spaces from copying
   await page.getByLabel('קוד בן 8 ספרות').fill(` ${code.slice(0, 4)}-${code.slice(4)} `)
   await page.getByLabel('סיסמה חדשה').fill('password123')

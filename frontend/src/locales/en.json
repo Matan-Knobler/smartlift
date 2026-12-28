@@ -146,7 +146,7 @@
   "hintWeightMissing": "Add the weight. If there is none, type 0",
   "loggingIn": "Logging in...",
   "signingUp": "Signing up...",
-  "passwordHint": "At least 8 characters",
+  "passwordHint": "The password needs at least 8 characters",
   "restLabel": "Rest",
   "restDone": "Time for the next set",
   "restLess": "15 seconds less rest",

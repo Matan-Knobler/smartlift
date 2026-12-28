@@ -150,7 +150,7 @@
     "hintWeightMissing": "הוסף משקל. אם אין משקל, הקלד 0",
     "loggingIn": "מתחבר...",
     "signingUp": "נרשם...",
-    "passwordHint": "לפחות 8 תווים",
+    "passwordHint": "בסיסמה צריך לפחות 8 תווים",
     "restLabel": "מנוחה",
     "restDone": "זמן לסט הבא",
     "restLess": "מנוחה קצרה ב-15 שניות",

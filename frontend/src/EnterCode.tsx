@@ -6,6 +6,12 @@ import type { AskedCode } from './resetCode'
 
 const CODE_LENGTH = 8
 
+// The code as the email shows it (1234-5678), also when the whole email was pasted.
+// Without a code in it the text stays as it is, so typing works as usual
+function findCode(text: string) {
+  return text.match(/(?:^|\D)(\d{4}[-\s]?\d{4})(?!\d)/)?.[1] ?? text
+}
+
 type EnterCodeProps = {
   asked: AskedCode
   // The password was changed, so the code is worth nothing now
@@ -71,8 +77,8 @@ function EnterCode({ asked, onUsed, onAgain, onLogin }: EnterCodeProps) {
       {error && <p className="error" role="alert">{t(error)}</p>}
       {/* Not shown: tells a password manager whose password is being saved */}
       <input type="email" autoComplete="username" value={asked.email} readOnly hidden />
-      <input className="code-input" name="code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" required maxLength={20}
-        value={code} onChange={(event) => setCode(event.target.value)}
+      <input className="code-input" name="code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" required maxLength={1000}
+        value={code} onChange={(event) => setCode(findCode(event.target.value))}
         placeholder={t("codePlaceholder")} aria-label={t("codePlaceholder")} />
       <input type={shown ? "text" : "password"} name="password" dir="ltr" autoComplete="new-password"
         autoCapitalize="none" spellCheck={false} required minLength={8} maxLength={128}
