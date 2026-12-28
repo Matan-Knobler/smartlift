@@ -87,6 +87,21 @@ def test_existing_rows_follow_the_files():
     assert {field: getattr(squat, field) for field in LIBRARY_FIELDS} == expected
 
 
+def test_an_exercise_that_left_the_files_stays_as_it_was():
+    # Someone may have logged sets with it. The server must still start, and still refresh all the others
+    session = seeded_session()
+    gone = Exercise(name="No Longer In The File", name_he="שם ישן", primary_muscle="chest", category="strength", level="beginner")
+    squat = session.exec(select(Exercise).where(Exercise.name == "Barbell Squat")).one()
+    squat.name_he = None
+    session.add_all([gone, squat])
+    session.commit()
+    refresh_exercises(session)
+    session.refresh(gone)
+    session.refresh(squat)
+    assert gone.name_he == "שם ישן"
+    assert squat.name_he == load_hebrew_names()["Barbell Squat"]
+
+
 def test_every_exercise_has_hebrew_steps():
     steps_of = load_hebrew_instructions()
     assert set(steps_of) == {exercise.name for exercise in load_library()}

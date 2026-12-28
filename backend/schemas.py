@@ -455,11 +455,26 @@ Goal = Literal["bulk", "cut", "maintain"]
 Activity = Literal["inactive", "low_active", "active", "very_active"]
 
 
+# Signing up is allowed from this age
+MIN_AGE = 14
+
+
+def check_old_enough(birth_year: int) -> int:
+    """Only the year is known, so whoever turns 14 this year is let in. Worked out on every request,
+    because a year written in the code is wrong a year later."""
+    if birth_year > datetime.now(timezone.utc).year - MIN_AGE:
+        raise ValueError(f"Must be at least {MIN_AGE} years old")
+    return birth_year
+
+
+BirthYear = Annotated[int, Field(ge=1920), AfterValidator(check_old_enough)]
+
+
 class ProfileIn(TextInput):
     """What the profile form sends. Everything is optional, and there is no user id: that comes from the token."""
 
     name: str | None = Field(default=None, max_length=40, pattern=NO_NUL)
-    birth_year: int | None = Field(default=None, ge=1920, le=2012)
+    birth_year: BirthYear | None = None
     # "undisclosed" is an answer too: the user was asked and chose not to say
     sex: Sex | None = None
     height_cm: int | None = Field(default=None, ge=100, le=250)

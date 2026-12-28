@@ -104,8 +104,12 @@ def refresh_exercises(session: Session) -> None:
     Runs on every start, so a better name or explanation only needs a change in a file. Writes only what changed."""
     library = {exercise.name: exercise for exercise in load_library()}
     for row in session.exec(select(Exercise)).all():
+        in_files = library.get(row.name)
+        # Removed from the files or renamed there: someone may have logged sets with it, so it stays as it is
+        if in_files is None:
+            continue
         for field in LIBRARY_FIELDS:
-            value = getattr(library[row.name], field)
+            value = getattr(in_files, field)
             if getattr(row, field) != value:
                 setattr(row, field, value)
     session.commit()

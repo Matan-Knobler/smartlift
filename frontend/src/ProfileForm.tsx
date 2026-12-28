@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import ActivityOptions from './ActivityOptions'
 import BackLink from './BackLink'
+import { LATEST_BIRTH_YEAR } from './time'
 import './profile.css'
 
 type ProfileFormProps = {
@@ -130,7 +131,7 @@ function ProfileForm({ request, onDone, backTo }: ProfileFormProps) {
           {/* The browser checks the same limits as the server, and says what is wrong before sending */}
           <label>
             {t("profileBirthYear")}
-            <input type="number" inputMode="numeric" min={1920} max={2012} value={form.birth_year}
+            <input type="number" inputMode="numeric" min={1920} max={LATEST_BIRTH_YEAR} value={form.birth_year}
               onChange={(event) => change("birth_year", event.target.value)} />
           </label>
           <label>
