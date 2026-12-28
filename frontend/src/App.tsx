@@ -89,6 +89,19 @@ const UNDO_MS = 5000
 const SESSION_EXPIRED = "sessionExpired"
 const LOGIN_CHECK_MS = 60 * 60 * 1000
 
+// The first request of a page that just opened can fail because the phone's network isn't ready yet,
+// so it is sent once more before saying there is no connection
+const FIRST_RETRY_MS = 1500
+
+function askLogin(): Promise<Response> {
+  return apiFetch("/me").catch(async (error: Error) => {
+    // TypeError: there was no connection. A request that waited until its timeout isn't sent again
+    if (error.name !== "TypeError") throw error
+    await new Promise((resume) => setTimeout(resume, FIRST_RETRY_MS))
+    return apiFetch("/me")
+  })
+}
+
 function App() {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
@@ -184,7 +197,7 @@ function App() {
 
   // Asks the server whether the browser still holds a valid login cookie
   const fetchLogin = useCallback(() => {
-    apiFetch("/me")
+    askLogin()
       // 401 is an answer: not logged in. Anything else that failed says nothing about the login
       .then((response) => {
         if (response.status === 401) {
@@ -210,11 +223,13 @@ function App() {
     fetchLogin()
   }, [fetchLogin])
 
-  function retryLogin() {
+  const retryLogin = useCallback(() => {
     setServerDown(false)
     setCheckingLogin(true)
     fetchLogin()
-  }
+  }, [fetchLogin])
+  // Not while a login form is open: asking again hides the form, and what was typed in it would be lost
+  useBackOnline(serverDown && user === null && authMode === null, retryLogin)
 
   // After the first screen is up and the browser is idle, download the trainee's other screens in the background,
   // so opening one later shows it at once instead of "loading". A failed download is ignored: the screen asks again when opened
@@ -1126,7 +1141,7 @@ function App() {
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
       {/* On a browser nobody logged in from, the form shows at once and can be filled while the server wakes up */}
-      {checkingLogin && knownHere && <p className="status">{t("loading")}</p>}
+      {checkingLogin && (knownHere || (installed && authMode === null)) && <p className="status">{t("loading")}</p>}
       {(!checkingLogin || !knownHere) && user === null && authMode !== null && (
         <section className="auth">
           {joinCode !== undefined && <p className="auth-invite">{t("joinInvite")}</p>}

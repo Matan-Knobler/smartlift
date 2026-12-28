@@ -47,3 +47,50 @@ test('a first visit in the browser goes to the landing page without waiting for 
   await page.goto('/')
   await expect(page).toHaveURL(/\/welcome\/$/)
 })
+
+const LOST = 'אין חיבור כרגע'
+
+test('a first request that fails once is sent again, without saying there is no connection', async ({ page }) => {
+  await logIn(page)
+  await fromAnIcon(page)
+  // Whether the message ever showed, even for a moment
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('.server-down')) document.documentElement.dataset.sawDown = 'yes'
+    }).observe(document, { childList: true, subtree: true })
+  })
+  let requests = 0
+  await page.route('**/me', (route) => (requests++ === 0 ? route.abort() : route.continue()))
+  await page.goto('/')
+  await expect(page.getByText('טוען')).toBeVisible()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.dataset.sawDown)).toBeUndefined()
+})
+
+test('with no connection it says so, and goes on by itself when the connection is back', async ({ page }) => {
+  await logIn(page)
+  await fromAnIcon(page)
+  let connected = false
+  await page.route('http://localhost:8000/**', (route) => (connected ? route.continue() : route.abort()))
+  await page.goto('/')
+  await expect(page.getByText(LOST)).toBeVisible()
+  connected = true
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.locator('.workout-start')).toBeVisible()
+})
+
+test('a connection that comes back does not empty a login form being filled', async ({ page }) => {
+  await logIn(page)
+  await page.context().clearCookies()
+  // Someone who logged in from this browser before
+  await page.addInitScript(() => localStorage.setItem('loggedInBefore', '1'))
+  let connected = false
+  await page.route('http://localhost:8000/**', (route) => (connected ? route.continue() : route.abort()))
+  await page.goto('/?auth=login')
+  await expect(page.getByText(LOST)).toBeVisible()
+  await page.locator('input[type=email]').fill('half@typed')
+  connected = true
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await page.waitForTimeout(1000)
+  await expect(page.locator('input[type=email]')).toHaveValue('half@typed')
+})
