@@ -8,10 +8,14 @@ Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in 
 
 **Working out**
 
-- Log workouts with a running timer, sets, reps, weight and personal records, and see what you lifted last time
+- Log workouts with a running timer, sets, reps, weight and personal records, and see what you lifted last time. A set shows up at once, even when the server is slow
+- Warm-up sets are marked with one tap and don't count towards records or totals
+- When all the reps went well, the app suggests one more rep or more weight. It stays quiet on a tired day and around an injury
+- A rest timer that can end with a sound, a vibration or both
 - A library of 876 exercises with pictures and instructions, searchable in Hebrew and English
 - Follow a training plan: ready-made, your own, or one from your coach
 - When a machine is taken, swap the exercise for one of the same movement. It lasts for that workout only, and sets you already did still count
+- Look back at any past day, and delete a set that was logged by mistake
 
 **Injuries**
 
@@ -52,6 +56,7 @@ backend/     one file per topic (workouts.py, programs.py, injuries.py...), mode
 frontend/
   src/         the screens, and locales/ for the texts in both languages
   e2e/         browser tests
+mailer/      a small Google script that sends the "forgot password" email
 render.yaml  how it is hosted
 ```
 
@@ -65,14 +70,15 @@ render.yaml  how it is hosted
 ### Security
 
 - Passwords are hashed with argon2
-- The login token is a JWT in an httpOnly cookie, and logging out revokes it on every device
+- The login token is a JWT in an httpOnly cookie. It lasts 30 days, and logging out or choosing a new password revokes it on every device
+- Someone who forgot their password gets an emailed code. The database keeps only its hash, and it stops working after 30 minutes or 5 wrong tries
 - Permissions are checked on the server: each role has its own routes, and someone else's data returns 404
 - Wrong passwords make the next try wait longer, request size is capped and heavy actions have daily limits
 - Users can delete their account and data, and a [privacy page](https://smartlift-vt9d.onrender.com/privacy/) says what is saved and who sees it
 
 ## What's next
 
-Scanning a product's barcode, then counting reps and measuring bar speed with the phone.
+Progress graphs, analyzing a video of a set (the path of the plate and the angles of the body, without uploading the video), and scanning a product's barcode.
 
 ## Running it locally
 
@@ -89,7 +95,7 @@ python -m pip install -r requirements-dev.txt
 
 On Mac or Linux, activate with `source .venv/bin/activate` instead.
 
-Copy `.env.example` to `.env` and set your own `SECRET_KEY`. The example file has the command for generating one. Then:
+Copy `.env.example` to `.env` and set your own `SECRET_KEY`. The example file has the command for generating one. `MAIL_URL` and `MAIL_SECRET` can stay empty: only "forgot password" needs them, and [mailer/README.md](mailer/README.md) says how to set it up. Then:
 
 ```
 fastapi dev main.py
@@ -121,7 +127,15 @@ cd backend
 python -m pytest
 ```
 
-For the browser tests, run `npx playwright install chromium` once and add `SIGN_UPS_PER_HOUR=1000` to `backend/.env`, because every test signs up its own users. Then, with the server and `npm run dev` running:
+For the browser tests, run `npx playwright install chromium` once and add these lines to `backend/.env`. Every test signs up its own users, and one test plays the script that sends emails:
+
+```
+SIGN_UPS_PER_HOUR=1000
+MAIL_URL=http://localhost:8025
+MAIL_SECRET=ci-test-secret
+```
+
+Then, with the server and `npm run dev` running:
 
 ```
 cd frontend
