@@ -12,7 +12,7 @@ import workouts
 from auth import get_current_user
 from database import MAX_ID, get_session
 from models import User, WorkoutSet
-from progress import can_push, plan_targets
+from progress import plan_targets, pushable
 from schemas import RepRecord
 
 router = APIRouter()
@@ -62,7 +62,7 @@ def offer_rep_record(
     # A tired or sick day is not a day to push. Without a plan nobody knows which set is the last
     if workout is None or workout.program_day_id is None or workout.readiness in ("tired", "sick"):
         return None
-    targets = plan_targets(session, user, workout.program_day_id, exercise_id)
+    targets = plan_targets(session, workout.program_day_id, [exercise_id]).get(exercise_id, [])
     if len(targets) != 1 or targets[0].reps not in TARGET_REPS:
         return None
     target = targets[0]
@@ -79,7 +79,7 @@ def offer_rep_record(
     weight_kg = today[0][0]
     if min(reps for _, reps in today) < target.reps or weight_kg < (target.weight_kg or 0):
         return None
-    if not can_push(session, user, exercise_id) or tried_lately(session, user, exercise_id, workout.id):
+    if not pushable(session, user, [exercise_id]) or tried_lately(session, user, exercise_id, workout.id):
         return None
     before = most_reps(session, user, exercise_id, weight_kg, outside_workout=workout.id)
     # The first time with this weight: there is nothing to beat
