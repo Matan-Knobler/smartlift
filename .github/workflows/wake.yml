@@ -1,0 +1,32 @@
+# The free server falls asleep when nobody visits. cron-job.org keeps it awake from 6 in the morning,
+# but its visits can't wake a server that is already asleep, so this does it once before they start
+name: Wake the server
+
+on:
+  schedule:
+    # UTC. 5:47 in Israel, in the summer and in the winter, and two later tries: GitHub may start a run late or skip it.
+    # A visit to a server that is already awake does nothing
+    - cron: "47 2,3 * * *"
+    - cron: "17 4,5 * * *"
+  # A button on the Actions page, for before a demo
+  workflow_dispatch:
+
+# It only visits a public address
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Visit until it answers
+        run: |
+          for attempt in 1 2 3 4 5; do
+            # Waking up takes about half a minute
+            result=$(curl -s -o /dev/null -w '%{http_code} after %{time_total}s' --max-time 90 https://smartlift-api.onrender.com/ || true)
+            echo "Attempt $attempt: $result"
+            case "$result" in 200*) exit 0 ;; esac
+            sleep 20
+          done
+          # A warning and not a failure: a failure sends an email every time
+          echo "::warning::The server did not wake up"
