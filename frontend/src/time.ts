@@ -12,6 +12,9 @@ export function formatDuration(totalSeconds: number) {
     : `${minutes}:${twoDigits(seconds)}`
 }
 
+// The youngest who may use the site turn 14 this year. The same rule as the server (schemas.py)
+export const LATEST_BIRTH_YEAR = new Date().getFullYear() - 14
+
 // The seven days of this week, Sunday first, as local midnights
 export function thisWeek(now = Date.now()) {
   const sunday = new Date(now)

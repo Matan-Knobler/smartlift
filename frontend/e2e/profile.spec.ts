@@ -65,3 +65,14 @@ test('when the profile does not load, no empty form is shown that could erase it
   await expect(page.getByRole('alert')).toContainText('לא הצלחנו לטעון את הפרופיל')
   await expect(page.getByRole('button', { name: 'שמור', exact: true })).toHaveCount(0)
 })
+
+test('the latest birth year in the forms moves with the calendar', async ({ page }) => {
+  await signUp(page)
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await page.clock.setFixedTime(new Date('2027-01-02T12:00:00'))
+  // The whole form, and the short one that asks only for what the targets are missing
+  for (const address of ['/profile', '/nutrition/target']) {
+    await page.goto(address)
+    await expect(page.getByLabel('שנת לידה')).toHaveAttribute('max', '2013')
+  }
+})

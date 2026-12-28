@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import BackLink from './BackLink'
 import type { NutritionTargets } from './types'
 import ActivityOptions from './ActivityOptions'
+import { LATEST_BIRTH_YEAR } from './time'
 import './profile.css'
 import './nutrition.css'
 
@@ -15,7 +16,7 @@ type Profile = Record<string, string | number | null>
 
 // The same limits as the server (schemas.py)
 const LIMITS = {
-  birth_year: { label: "profileBirthYear", min: 1920, max: 2012, step: 1 },
+  birth_year: { label: "profileBirthYear", min: 1920, max: LATEST_BIRTH_YEAR, step: 1 },
   height_cm: { label: "profileHeight", min: 100, max: 250, step: 1 },
   weight_kg: { label: "profileWeight", min: 30, max: 300, step: 0.1 },
 }

@@ -1,10 +1,12 @@
 """The profile: saving it, keeping the weight history, and that each user reaches only their own."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
+import schemas
 from database import get_session
 from helpers import log_in
 from main import app
@@ -89,6 +91,20 @@ def test_values_out_of_range_are_refused(client):
     for bad in ({"height_cm": 5000}, {"weight_kg": -1}, {"birth_year": 2020}, {"goal": "x"}, {"name": "a" * 41}, {"name": "a\x00b"}, {"height_cm": "180"}):
         assert client.put("/profile", json=bad).status_code == 422, bad
     assert client.get("/profile").json() == EMPTY
+
+
+@pytest.mark.parametrize("this_year, latest", [(2026, 2012), (2027, 2013), (2030, 2016)])
+def test_the_latest_birth_year_moves_with_the_calendar(client, monkeypatch, this_year, latest):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(this_year, 1, 1, tzinfo=timezone.utc)
+
+    log_in(client)
+    monkeypatch.setattr(schemas, "datetime", Clock)
+    assert client.put("/profile", json={"birth_year": latest}).status_code == 200
+    assert client.put("/profile", json={"birth_year": latest + 1}).status_code == 422
+    assert client.get("/profile").json()["birth_year"] == latest
 
 
 def test_a_user_id_in_the_request_is_refused(client):
