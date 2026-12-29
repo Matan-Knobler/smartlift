@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CoachNote, Exercise, Program, ProgramBody } from '../shared/types'
 import ExerciseDetails from '../exercises/ExerciseDetails'
+import ExercisePicker, { type PickerInjuries } from '../exercises/ExercisePicker'
 import NotesList from '../coach/NotesList'
 import ProgramCard from './ProgramCard'
 import ProgramEditor from './ProgramEditor'
 import TemplatePicker from './TemplatePicker'
+import { useBackStep } from '../shared/useBackStep'
 import '../shared/join.css'
 import './programs.css'
 
@@ -15,10 +17,12 @@ type ProgramsProps = {
   nameOf: (exercise: Exercise) => string
   // A coach has no coach, so there are no notes to ask for
   hasCoachNotes: boolean
+  // Marks what loads an injured area, when looking through the library
+  injuries: PickerInjuries
 }
 
 // The user's plans: their own, which they can edit, and for a trainee also the coach's, which they can only read
-function Programs({ request, exercises, nameOf, hasCoachNotes }: ProgramsProps) {
+function Programs({ request, exercises, nameOf, hasCoachNotes, injuries }: ProgramsProps) {
   const { t } = useTranslation()
   // undefined until the server answers
   const [programs, setPrograms] = useState<Program[] | undefined>(undefined)
@@ -29,6 +33,10 @@ function Programs({ request, exercises, nameOf, hasCoachNotes }: ProgramsProps) 
   const [notes, setNotes] = useState<CoachNote[]>([])
   // The exercise whose details screen is open. null means none
   const [viewing, setViewing] = useState<Exercise | null>(null)
+  // The whole library, just to look, without starting a workout
+  const [browsing, setBrowsing] = useState(false)
+  // The editor, the ready made programs and the library close their own steps
+  useBackStep(Number(viewing !== null), () => setViewing(null))
 
   const byId = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
 
@@ -102,9 +110,8 @@ function Programs({ request, exercises, nameOf, hasCoachNotes }: ProgramsProps) 
     return (
       <section className="programs">
         <h2>{t("templatesTitle")}</h2>
-        <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}
+        <TemplatePicker request={request} exercises={byId} nameOf={nameOf}
           replaces={own !== undefined} onSave={save} onClose={() => setPicking(false)} traineePath="" />
-        {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
       </section>
     )
   }
@@ -130,6 +137,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes }: ProgramsProps) 
         </>
       )}
       <button className="secondary-button" onClick={() => setPicking(true)}>{t("templatesOpen")}</button>
+      <button className="secondary-button" onClick={() => setBrowsing(true)}>{t("swapAll")}</button>
       {notes.length > 0 && (
         <>
           <h2>{t("notesFromCoach")}</h2>
@@ -138,6 +146,7 @@ function Programs({ request, exercises, nameOf, hasCoachNotes }: ProgramsProps) 
         </>
       )}
       {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
+      {browsing && <ExercisePicker exercises={exercises} nameOf={nameOf} injuries={injuries} onClose={() => setBrowsing(false)} />}
     </section>
   )
 }

@@ -15,16 +15,30 @@ window.addEventListener("popstate", () => {
     return
   }
   const top = layers.findLast((layer) => layer.entries > 0)
-  if (top === undefined) return
+  if (top === undefined) {
+    // Left over from a screen that was left through a link while something was open on it. It shows nothing new,
+    // so it is skipped, or the back button would seem to do nothing
+    if (stepsBehind() > 0) window.history.back()
+    return
+  }
   top.entries--
   top.onBack()
 })
 
+// How many added entries are behind the screen's own one. Written in the entry itself, so it is right also when
+// one back jumped over several of them
+function stepsBehind(): number {
+  return window.history.state?.backStep ?? 0
+}
+
 function dropEntries(layer: Layer, count: number) {
   // On another address the entries are behind us already, and going back would undo the move
-  if (count === 0 || layer.path !== window.location.pathname) return
+  if (layer.path !== window.location.pathname) return
+  // Never past the screen's own entry: that would leave the screen
+  const steps = Math.min(count, stepsBehind())
+  if (steps === 0) return
   ownSteps++
-  window.history.go(-count)
+  window.history.go(-steps)
 }
 
 // depth: how many things are open, 0 when there is nothing to close. onBack closes the top one
@@ -39,6 +53,11 @@ export function useBackStep(depth: number, onBack: () => void) {
     layers.push(current)
     return () => {
       layers.splice(layers.indexOf(current), 1)
+      // Left through a link: decided now, because a moment later the user may already be back on this address
+      if (current.path !== window.location.pathname) {
+        current.entries = 0
+        return
+      }
       // Waits a moment: in development React removes and adds every screen once, and that is not a real close
       leaving.current = window.setTimeout(() => {
         dropEntries(current, current.entries)
@@ -57,7 +76,7 @@ export function useBackStep(depth: number, onBack: () => void) {
     }
     for (; current.entries < depth; current.entries++) {
       current.path = window.location.pathname
-      window.history.pushState(window.history.state, "")
+      window.history.pushState({ ...window.history.state, backStep: stepsBehind() + 1 }, "")
     }
     const extra = current.entries - depth
     current.entries = depth
