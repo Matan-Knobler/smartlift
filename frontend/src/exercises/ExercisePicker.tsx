@@ -8,6 +8,7 @@ import InjuryTag from '../injuries/InjuryTag'
 import { popularRank } from './popular'
 import RecentExercises from './RecentExercises'
 import Thumb from './Thumb'
+import BackArrow from '../shared/BackArrow'
 import { useBackStep } from '../shared/useBackStep'
 import type { Alternative, Exercise, InjuryMark } from '../shared/types'
 
@@ -22,11 +23,20 @@ const AREA_PHOTOS: Record<string, string> = {
   rearArm: "Triceps_Pushdown/0.jpg",
 }
 
+// What the injuries of the person the exercise is for mean
+export type PickerInjuries = {
+  marks: Map<number, InjuryMark>
+  // Already in the current plan, so the server lets them stay even when they load an injured area
+  kept: Set<number>
+  loadAlternatives: (exerciseId: number) => Promise<Alternative[]>
+}
+
 type ExercisePickerProps = {
   exercises: Exercise[]
   // App knows the current language, so it decides which name to show
   nameOf: (exercise: Exercise) => string
-  onSelect: (exercise: Exercise) => void
+  // Missing when the library is only for looking: nothing can be added from it
+  onSelect?: (exercise: Exercise) => void
   onClose: () => void
   // What the exercise is chosen for, and the button that chooses it, when it isn't for a workout
   title?: string
@@ -35,13 +45,8 @@ type ExercisePickerProps = {
   recent?: number[] | null
   // Shown first, above the areas
   above?: ReactNode
-  // What the injuries of the person who will train mean. Missing where nothing is trained, like choosing a goal
-  injuries?: {
-    marks: Map<number, InjuryMark>
-    // Already in the current plan, so the server lets them stay even when they load an injured area
-    kept: Set<number>
-    loadAlternatives: (exerciseId: number) => Promise<Alternative[]>
-  }
+  // Missing where nothing is trained, like choosing a goal
+  injuries?: PickerInjuries
 }
 
 function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel, recent = [], above, injuries }: ExercisePickerProps) {
@@ -61,6 +66,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
     dialog.current?.showModal()
   }, [])
 
+  const heading = title ?? t(onSelect ? "pickerTitle" : "swapAll")
   const showAreas = area === null && query === ""
   const search = query.trim().toLowerCase()
 
@@ -88,9 +94,10 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
     return mark && !mark.caution && !injuries?.kept.has(id) ? mark : undefined
   }
 
-  // One that loads an injury can't be added, so choosing it shows why and what to do instead
+  // One that loads an injury can't be added, so choosing it shows why and what to do instead.
+  // When the library is only for looking, choosing shows the explanation
   function choose(exercise: Exercise) {
-    if (blockedMark(exercise.id)) setViewing(exercise)
+    if (!onSelect || blockedMark(exercise.id)) setViewing(exercise)
     else onSelect(exercise)
   }
 
@@ -161,7 +168,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
 
   return (
     // Covers the whole screen, so the half-filled form underneath stays as it was
-    <dialog ref={dialog} className="picker" aria-label={title ?? t("pickerTitle")}
+    <dialog ref={dialog} className="picker" aria-label={heading}
       // Escape goes one step back, like the button, instead of closing everything
       onCancel={(event) => { event.preventDefault(); stepBack() }}>
       <div className="picker-top" inert={viewing !== null}>
@@ -174,17 +181,13 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             ) : (
-              // An arrow pointing back. CSS flips it in English, where back is to the left
-              <svg aria-hidden="true" className="back-arrow" width="20" height="20" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
+              <BackArrow />
             )}
             {showAreas ? t("close") : t("back")}
           </button>
         </div>
         <div className="picker-title">
-          <h1>{area ? t(`area_${area.key}`) : title ?? t("pickerTitle")}</h1>
+          <h1>{area ? t(`area_${area.key}`) : heading}</h1>
           <p>{area ? t("exerciseCount", { count: countIn(area) }) : t("pickerSubtitle")}</p>
         </div>
         <input
@@ -220,7 +223,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
         {showAreas ? (
           <>
             {above}
-            <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={choose} />
+            {onSelect && <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={choose} />}
             <div className="area-grid">
               {AREAS.filter((item) => item.figure).map((item) => (
                 <button
@@ -309,11 +312,11 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
         <ExerciseDetails
           exercise={viewing}
           nameOf={nameOf}
-          onAdd={viewingBlocked ? undefined : () => onSelect(viewing)}
+          onAdd={viewingBlocked || !onSelect ? undefined : () => onSelect(viewing)}
           addLabel={addLabel}
           onBack={() => setViewing(null)}
           notice={
-            viewingBlocked && injuries ? (
+            viewingBlocked && injuries && onSelect ? (
               <Alternatives key={viewing.id} mark={viewingBlocked} exercises={exercises} nameOf={nameOf}
                 load={injuries.loadAlternatives} onAdd={onSelect} />
             ) : (

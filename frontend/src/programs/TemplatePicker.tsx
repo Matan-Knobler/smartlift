@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import ExerciseDetails from '../exercises/ExerciseDetails'
+import BackArrow from '../shared/BackArrow'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import ProgramCard from './ProgramCard'
 import { swapBlocked, type Swap } from './swapBlocked'
 import { useInjuries } from '../injuries/useInjuries'
 import TemplateList from './TemplateList'
 import { useTemplates } from './useTemplates'
+import { useBackStep } from '../shared/useBackStep'
 import type { Exercise, Program, ProgramBody, ProgramTemplate } from '../shared/types'
 import './programs.css'
 import '../injuries/injury.css'
@@ -14,7 +17,8 @@ type TemplatePickerProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   exercises: Map<number, Exercise>
   nameOf: (exercise: Exercise) => string
-  onOpen: (exercise: Exercise) => void
+  // Passed by a screen that shows the explanation itself. Without it, this one does
+  onOpen?: (exercise: Exercise) => void
   // There is a plan already, so choosing asks first
   replaces: boolean
   // The same call the editor uses
@@ -34,9 +38,23 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
   const [shown, setShown] = useState<{ template: ProgramTemplate; body: ProgramBody; swaps: Swap[] } | null>(null)
   const [preparing, setPreparing] = useState(false)
   const { loadMarks, loadAlternatives } = useInjuries(request, traineePath)
+  // The exercise of the preview whose details screen is open. null means none
+  const [viewing, setViewing] = useState<Exercise | null>(null)
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
+
+  // Closes one thing, the top one. While the plan is being saved nothing closes, like the disabled buttons
+  function stepBack() {
+    if (saving) return
+    if (viewing !== null) setViewing(null)
+    else if (asking) setAsking(false)
+    else if (shown !== null) setShown(null)
+    else onClose()
+  }
+
+  // A program chosen before this opened is shown by a screen that handles the back button itself
+  useBackStep(chosen ? 0 : 1 + Number(shown !== null) + Number(viewing !== null || asking), stepBack)
 
   // The names are written in the language of whoever picks it
   const toBody = useCallback((template: ProgramTemplate): ProgramBody => ({
@@ -97,6 +115,11 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
         </>
       ) : (
         <>
+          {/* On top, because a whole plan is longer than the screen */}
+          <button type="button" className="nav-button template-back" disabled={saving} onClick={() => (chosen ? onClose() : setShown(null))}>
+            <BackArrow />
+            {t("back")}
+          </button>
           {shown.swaps.length > 0 && (
             <section className="template-swaps">
               <b>{t("templateSwapped")}</b>
@@ -112,12 +135,13 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
               <p className="injury-advice">{t("injuryNotMedical")}</p>
             </section>
           )}
-          <ProgramCard program={preview} exercises={exercises} nameOf={nameOf} onOpen={onOpen} showTag={false} showLast={false} />
+          {/* Not while saving: this screen closes when the save ends, and the exercise would close with it */}
+          <ProgramCard program={preview} exercises={exercises} nameOf={nameOf} showTag={false} showLast={false}
+            onOpen={onOpen ?? ((exercise) => { if (!saving) setViewing(exercise) })} />
           <div className="program-actions">
             <button type="button" className="primary-button" disabled={saving || shown.body.days.length === 0} onClick={() => (replaces ? setAsking(true) : save(shown.body))}>
               {saving ? t("programSaving") : chosen ? t("templateStart", { day: shown.body.days[0]?.name }) : t("templateChoose")}
             </button>
-            <button type="button" className="program-cancel" disabled={saving} onClick={() => (chosen ? onClose() : setShown(null))}>{t("back")}</button>
           </div>
           {asking && (
             <ConfirmDialog
@@ -127,6 +151,7 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
               onClose={() => setAsking(false)}
             />
           )}
+          {viewing !== null && <ExerciseDetails exercise={viewing} nameOf={nameOf} onBack={() => setViewing(null)} />}
         </>
       )}
     </section>

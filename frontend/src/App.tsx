@@ -384,6 +384,7 @@ function App() {
   // Which exercises the open injuries block, to mark the one that is about to be done
   const injuries = useInjuries(request, user === null ? null : "")
   const loadMarks = injuries.loadMarks
+  const libraryInjuries = { marks: injuries.marks, kept: NOTHING_KEPT, loadAlternatives: injuries.loadAlternatives }
   // Goes up when an injury or a swap changes, so the plan of the workout is read again
   const [planVersion, setPlanVersion] = useState(0)
   const injuriesChanged = useCallback(() => {
@@ -682,8 +683,6 @@ function App() {
   const injured = plannedPlace === null ? mark : injuries.marks.get(plannedPlace.planned.exercise_id)
 
   // For the exercise lists of a workout
-  const pickerInjuries = { marks: injuries.marks, kept: NOTHING_KEPT, loadAlternatives: injuries.loadAlternatives }
-
   // The same place, only when another exercise stands in for the planned one
   const swappedPlace = plannedPlace !== null && plannedPlace.swap !== null ? plannedPlace : null
 
@@ -1250,7 +1249,7 @@ function App() {
       {onPrograms && user && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           <Programs request={request} exercises={exercises} nameOf={displayName}
-            hasCoachNotes={user.role === "trainee"} />
+            hasCoachNotes={user.role === "trainee"} injuries={libraryInjuries} />
         </Suspense>
       )}
       {onHistory && (
@@ -1459,7 +1458,7 @@ function App() {
       )}
       {swapping === "all" && (injured || plannedPlace) && workout && (
         // The server refuses what loads an injured area, so the library marks it here too
-        <ExercisePicker exercises={exercises} nameOf={displayName} injuries={pickerInjuries}
+        <ExercisePicker exercises={exercises} nameOf={displayName} injuries={libraryInjuries}
           onSelect={(exercise) => {
             if (injured) swapUntilHealed(injured.exercise_id, exercise)
             else if (plannedPlace) swapToday(plannedPlace, exercise)
@@ -1480,7 +1479,7 @@ function App() {
               <small>{t("startReadyAbout")}</small>
             </button>
           )}
-          injuries={pickerInjuries}
+          injuries={libraryInjuries}
         />
       )}
       {(askHow || readyOpen) && (

@@ -2259,7 +2259,7 @@ button:disabled {
     padding-bottom: 0;
   }
 
-  #root:has(.workout-layout) {
+  #root:has(.bottom-nav) {
     padding-bottom: 64px;
   }
 
