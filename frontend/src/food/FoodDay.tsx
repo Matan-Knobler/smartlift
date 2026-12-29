@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import BackLink from '../shared/BackLink'
 import FoodAmount from './FoodAmount'
 import FoodImage from './FoodImage'
 import FoodPicker from './FoodPicker'
@@ -18,7 +17,6 @@ import './food.css'
 type FoodDayProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   log: FoodLog
-  backTo: string
 }
 
 // The same as the server (food.py)
@@ -31,7 +29,7 @@ function moveDay(key: string, by: number) {
 }
 
 // What was eaten on one day, next to the daily target
-function FoodDay({ request, log, backTo }: FoodDayProps) {
+function FoodDay({ request, log }: FoodDayProps) {
   const { t, i18n } = useTranslation()
   // null is today, whatever the date is by now
   const [chosenDay, setChosenDay] = useState<string | null>(null)
@@ -99,7 +97,6 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   if (targets === null || entries === undefined) {
     return (
       <section className="food-day">
-        <BackLink to={backTo} />
         {failed === null ? <p className="status">{t("loading")}</p> : (
           <>
             <p role="alert" className="error">{t(failed)}</p>
@@ -193,7 +190,6 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
 
   return (
     <section className="food-day">
-      <BackLink to={backTo} />
       <header className="food-days">
         <button className="food-arrow" aria-label={t("foodDayBefore")} onClick={() => moveTo(moveDay(day, -1))}>
           <svg aria-hidden="true" className="back-arrow" width="22" height="22" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>

@@ -9,7 +9,7 @@ test('a user deletes the account with the password', async ({ page }) => {
   await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.locator('.workout-start')).toBeVisible()
 
-  await page.locator('.avatar').click()
+  await page.locator('.account-button').click()
   await page.locator('.account-delete').click()
   const dialog = page.locator('.confirm-dialog')
   await dialog.locator('input[type=password]').fill('wrongpassword')

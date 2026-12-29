@@ -28,6 +28,9 @@ type ExercisePickerProps = {
   nameOf: (exercise: Exercise) => string
   onSelect: (exercise: Exercise) => void
   onClose: () => void
+  // What the exercise is chosen for, and the button that chooses it, when it isn't for a workout
+  title?: string
+  addLabel?: string
   // The ids of what the user did last, newest first. null while they are loading
   recent?: number[] | null
   // What the injuries of the person who will train mean. Missing where nothing is trained, like choosing a goal
@@ -39,7 +42,7 @@ type ExercisePickerProps = {
   }
 }
 
-function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], injuries }: ExercisePickerProps) {
+function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel, recent = [], injuries }: ExercisePickerProps) {
   const { t, i18n } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
@@ -156,7 +159,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
 
   return (
     // Covers the whole screen, so the half-filled form underneath stays as it was
-    <dialog ref={dialog} className="picker" aria-label={t("pickerTitle")}
+    <dialog ref={dialog} className="picker" aria-label={title ?? t("pickerTitle")}
       // Escape goes one step back, like the button, instead of closing everything
       onCancel={(event) => { event.preventDefault(); stepBack() }}>
       <div className="picker-top" inert={viewing !== null}>
@@ -179,7 +182,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
           </button>
         </div>
         <div className="picker-title">
-          <h1>{area ? t(`area_${area.key}`) : t("pickerTitle")}</h1>
+          <h1>{area ? t(`area_${area.key}`) : title ?? t("pickerTitle")}</h1>
           <p>{area ? t("exerciseCount", { count: countIn(area) }) : t("pickerSubtitle")}</p>
         </div>
         <input
@@ -304,6 +307,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
           exercise={viewing}
           nameOf={nameOf}
           onAdd={viewingBlocked ? undefined : () => onSelect(viewing)}
+          addLabel={addLabel}
           onBack={() => setViewing(null)}
           notice={
             viewingBlocked && injuries ? (

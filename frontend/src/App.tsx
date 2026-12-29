@@ -76,7 +76,7 @@ const EffortCard = lazy(() => import('./workout/EffortCard'))
 const EditSetDialog = lazy(() => import('./workout/EditSetDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./profile/ProfileForm'))
-const Goals = lazy(() => import('./profile/Goals'))
+const Progress = lazy(() => import('./progress/Progress'))
 const FoodDay = lazy(() => import('./food/FoodDay'))
 const NutritionTarget = lazy(() => import('./food/NutritionTarget'))
 
@@ -236,7 +236,7 @@ function App() {
   useEffect(() => {
     if (user?.role !== "trainee") return
     const preload = () => {
-      for (const screen of [() => import('./exercises/MuscleMap'), () => import('./programs/Programs'), () => import('./history/History'), () => import('./profile/Goals'), () => import('./food/FoodDay'), () => import('./profile/ProfileForm')]) {
+      for (const screen of [() => import('./exercises/MuscleMap'), () => import('./programs/Programs'), () => import('./history/History'), () => import('./progress/Progress'), () => import('./food/FoodDay'), () => import('./profile/ProfileForm')]) {
         screen().catch(() => {})
       }
     }
@@ -1046,10 +1046,11 @@ function App() {
   const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
   const onProfileSetup = user !== null && matchPath("/profile/setup", pathname) !== null
   const onProfile = onProfileSetup || (user !== null && matchPath("/profile", pathname) !== null)
-  const onGoals = user !== null && matchPath("/goals", pathname) !== null
+  // /goals: the address from before the screen showed more than goals
+  const onProgress = user !== null && (matchPath("/progress", pathname) ?? matchPath("/goals", pathname)) !== null
   const onNutritionTarget = user !== null && matchPath("/nutrition/target", pathname) !== null
   const onNutrition = onNutritionTarget || (user !== null && matchPath("/nutrition", pathname) !== null)
-  const onCoachHome = user?.role === "coach" && !onProfile && !onGoals && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && !onProfile && !onProgress && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
   // Trainees and coaches both train, so both have their own program
@@ -1061,7 +1062,7 @@ function App() {
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onGoals && !onNutrition && joinCode === undefined
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onProgress && !onNutrition && joinCode === undefined
 
   const plan = usePlan(request, workout, workoutSets, onWorkout, planVersion)
   // Sets done out of the sets planned, for the exercise in the form
@@ -1072,6 +1073,15 @@ function App() {
   // Waits for the programs (undefined until then). null: they failed to load, and logging works without them
   const pickFirst = onWorkout && workout !== null && workout.id === justStarted && exerciseId === ""
     && plan.programs !== undefined && !plan.programs?.length
+
+  const withBottomNav = onWorkout || onHistory || onPrograms || onProgress || onNutrition || onMyCoach || (onProfile && !onProfileSetup)
+  // The last button of the bottom menu. Screens without that menu have it at the top
+  const accountMenu = user !== null && (
+    <AccountMenu email={user.email} role={user.role} inBottomNav={withBottomNav} onLogout={handleLogout}
+      onRestSignal={() => setChoosingSignal(true)}
+      onChangePassword={() => setChangingPassword(true)}
+      onDeleteAccount={() => setDeletingAccount(true)} />
+  )
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -1092,12 +1102,7 @@ function App() {
           </nav>
         )}
         <div className="header-actions">
-          {user ? (
-            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout}
-              onRestSignal={() => setChoosingSignal(true)}
-              onChangePassword={() => setChangingPassword(true)}
-              onDeleteAccount={() => setDeletingAccount(true)} />
-          ) : (
+          {user ? !withBottomNav && accountMenu : (
             <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
               {nextLanguage === "he" ? "עברית" : "English"}
             </button>
@@ -1186,16 +1191,16 @@ function App() {
             onDone={onProfileSetup ? () => navigate("/", { replace: true }) : undefined} />
         </Suspense>
       )}
-      {onGoals && (
+      {onProgress && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <Goals request={request} exercises={exercises} nameOf={displayName} version={setsVersion} />
+          <Progress request={request} exercises={exercises} nameOf={displayName} version={setsVersion} />
         </Suspense>
       )}
       {onNutrition && user && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {onNutritionTarget
             ? <NutritionTarget request={request} />
-            : <FoodDay request={request} log={foodLog} backTo={user.role === "coach" ? "/workout" : "/"} />}
+            : <FoodDay request={request} log={foodLog} />}
         </Suspense>
       )}
       {onMyCoach && (
@@ -1361,7 +1366,7 @@ function App() {
           </div>
         </div>
       )}
-      {(onWorkout || onHistory || onPrograms || onGoals || onNutrition) && <BottomNav workoutPath={user?.role === "coach" ? "/workout" : "/"} />}
+      {withBottomNav && <BottomNav workoutPath={user?.role === "coach" ? "/workout" : "/"}>{accountMenu}</BottomNav>}
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">

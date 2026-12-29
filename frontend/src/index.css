@@ -2077,7 +2077,8 @@ button:disabled {
   border-top: 1px solid var(--border);
 }
 
-.bottom-nav a {
+.bottom-nav > a,
+.bottom-more {
   flex: 1;
   max-width: 120px;
   display: grid;
@@ -2089,13 +2090,36 @@ button:disabled {
   text-decoration: none;
 }
 
-.bottom-nav a[aria-current="page"] {
+.bottom-nav > a[aria-current="page"],
+.bottom-more[aria-current="page"] {
   font-weight: 600;
   color: var(--text);
 }
 
+/* A button in the same menu, so it takes off the look of a button. Its list opens upwards */
+.bottom-nav .account {
+  flex: 1;
+  max-width: 120px;
+}
+
+.bottom-more {
+  width: 100%;
+  font-weight: inherit;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+.bottom-nav .account-menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+  max-height: calc(100svh - 110px);
+  overflow-y: auto;
+}
+
 /* Thicker, like its word: the color alone is almost the same as on the other icons */
-.bottom-nav a[aria-current="page"] svg {
+.bottom-nav > a[aria-current="page"] svg,
+.bottom-more[aria-current="page"] svg {
   stroke-width: 2.5;
 }
 
@@ -2257,7 +2281,8 @@ button:disabled {
 
   /* On a computer the name sits next to the icon, so the menu is one low line,
      and the page leaves room for it below */
-  .bottom-nav a {
+  .bottom-nav > a,
+  .bottom-more {
     max-width: 150px;
     grid-auto-flow: column;
     justify-content: center;

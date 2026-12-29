@@ -10,8 +10,8 @@ test('a coach opens their own program from the menu and goes back to their worko
   await page.getByRole('button', { name: 'דלג' }).click()
   await expect(page.getByRole('heading', { name: 'עוד אין לך מתאמנים' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'חשבון' }).click()
-  await page.locator('.account-menu a[href="/programs"]').click()
+  await page.getByRole('link', { name: 'האימונים שלי' }).click()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'תוכנית' }).click()
   await expect(page.locator('.programs .primary-button')).toBeVisible()
 
   await page.locator('.bottom-nav').getByRole('link', { name: 'אימון' }).click()

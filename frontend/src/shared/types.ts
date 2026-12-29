@@ -248,7 +248,8 @@ export type WeightGoal = {
   // When it was first reached: by a set, or by the average weight of a week
   achieved_at: string | null
 }
-export type StrengthGoal = WeightGoal & { exercise_id: number }
+// best_kg: the heaviest set so far. null if the exercise was never done
+export type StrengthGoal = WeightGoal & { exercise_id: number; best_kg: number | null }
 export type SavedGoals = { weight: WeightGoal | null; strength: StrengthGoal[] }
 
 

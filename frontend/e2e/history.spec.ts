@@ -272,7 +272,7 @@ test('a set waiting for Undo fills nothing, even from the program or after a fai
   await page.route('**/logout', (route) => route.abort())
   await page.locator('.exercise-line li .day-set').last().click()
   await page.locator('.day-set-delete').click()
-  await page.locator('.avatar').click()
+  await page.locator('.account-button').click()
   await page.getByRole('button', { name: 'התנתק' }).click()
   await expect(page.locator('.toast')).toHaveCount(0)
   await page.waitForTimeout(1_000)
