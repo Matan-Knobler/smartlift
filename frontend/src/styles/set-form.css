@@ -1,0 +1,99 @@
+/* Weight and reps: a big number with - and + under it */
+.stepper-row {
+  display: flex;
+  gap: 10px;
+}
+
+.stepper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+.stepper-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stepper-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+}
+
+.stepper-input {
+  /* As wide as the number in it, so the unit sits right next to it.
+     max-width keeps it in the card in browsers without field-sizing (room for 102.5) */
+  width: auto;
+  field-sizing: content;
+  min-width: 2ch;
+  max-width: 5ch;
+  min-height: 0;
+  padding: 0 8px;
+  font-size: 44px;
+  font-weight: 600;
+  text-align: center;
+  /* A visible box, so it is clear the number can be typed, not only changed with - and + */
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  /* Hides the browser's tiny arrows; our buttons replace them */
+  appearance: textfield;
+}
+
+.stepper-input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.stepper-input::-webkit-outer-spin-button,
+.stepper-input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.stepper-unit {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.stepper-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+/* Big round targets that are easy to hit between sets */
+.stepper-button {
+  width: 44px;
+  height: 44px;
+  /* Never squeezed below the 44px touch size when the card is narrow */
+  min-width: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  font-size: 22px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+.stepper-button:active {
+  background: var(--surface-raised);
+}
+
+/* The main action of the screen, so it's the biggest button on it */
+.add-form .primary-button {
+  min-height: 56px;
+  font-size: 18px;
+  font-weight: 600;
+  border-radius: 28px;
+}
