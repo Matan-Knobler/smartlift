@@ -502,6 +502,16 @@ class ProfileSaved(ProfilePublic):
     weight_goal_reached: bool
 
 
+class WeighingIn(Input):
+    """One weighing. The same limits as the weight in the profile."""
+
+    weight_kg: float = Field(ge=30, le=300, allow_inf_nan=False)
+
+
+class WeighingSaved(WeighingIn):
+    weight_goal_reached: bool
+
+
 class NutritionTargets(BaseModel):
     """What to eat in a day. When needs isn't empty, everything else is."""
 
@@ -551,9 +561,18 @@ class StrengthGoalPublic(BaseModel):
     achieved_at: datetime | None
 
 
+class StrengthProgress(StrengthGoalPublic):
+    # The heaviest set so far, without warm-ups. None if the exercise was never trained
+    best_kg: float | None
+
+
+class BestLift(BaseModel):
+    best_kg: float | None
+
+
 class GoalsPublic(BaseModel):
     weight: WeightGoalPublic | None
-    strength: list[StrengthGoalPublic]
+    strength: list[StrengthProgress]
 
 
 class FeelQuestion(BaseModel):

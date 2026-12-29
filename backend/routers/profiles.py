@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 from auth import get_current_user
 from database import get_session
 from models import BodyWeight, Profile, User, WeightGoal
-from schemas import ProfileIn, ProfilePublic, ProfileSaved, QueryTime
+from schemas import ProfileIn, ProfilePublic, ProfileSaved, QueryTime, WeighingIn, WeighingSaved
 from routers.workouts import as_utc
 
 router = APIRouter()
@@ -137,3 +137,17 @@ def save_profile(
         session.rollback()
         reached = save()
     return ProfileSaved(**public_profile(session, user_id).model_dump(), weight_goal_reached=reached)
+
+
+@router.post("/weighings", response_model=WeighingSaved)
+def weigh_in(
+    data: WeighingIn,
+    day_started: QueryTime | None = None,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Only today's weight. The rest of the profile stays as it is."""
+    record_weight(session, user.id, data.weight_kg, day_started)
+    reached = check_weight_goal(session, user.id)
+    session.commit()
+    return WeighingSaved(weight_kg=data.weight_kg, weight_goal_reached=reached)
