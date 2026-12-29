@@ -213,7 +213,7 @@ export type ProgramBody = {
   days: ProgramDay[]
 }
 
-// The same limits the server checks (schemas.py), so the buttons can't build a plan it will refuse
+// The same limits the server checks (schemas/), so the buttons can't build a plan it will refuse
 export const PROGRAM_LIMITS = {
   planName: 30,
   dayName: 25,

@@ -14,7 +14,7 @@ type ProfileFormProps = {
   backTo: string
 }
 
-// The same values the server accepts (schemas.py)
+// The same values the server accepts (schemas/)
 const SEXES = ["male", "female", "non_binary", "undisclosed"]
 const GOALS = ["bulk", "cut", "maintain"]
 

@@ -28,7 +28,7 @@ export function kcalLooksWrong(values: FoodValues) {
   return gap > 40 && gap > 0.25 * Math.max(values.kcal, expected)
 }
 
-// What can't be true for 100 grams of anything. The same limits as on the server (schemas.py, UserFoodIn)
+// What can't be true for 100 grams of anything. The same limits as on the server (schemas/food.py, UserFoodIn)
 export function impossible(values: FoodValues): string | null {
   const { kcal, protein_g, carbs_g, fat_g, saturated_fat_g, sugars_g, fiber_g, sodium_mg } = values
   if (protein_g + carbs_g + fat_g > 102 || (fiber_g ?? 0) > 100) return "productTooHeavy"
