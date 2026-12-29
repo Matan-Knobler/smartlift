@@ -17,6 +17,7 @@ async function signUp(page: Page) {
 
 async function startSquat(page: Page) {
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('squat')
   await page.locator('.picker-option').first().click()
 }

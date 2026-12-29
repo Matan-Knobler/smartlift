@@ -5,7 +5,6 @@ import { apiFetch } from './shared/api'
 import Alternatives from './exercises/Alternatives'
 import ExerciseDetails from './exercises/ExerciseDetails'
 import ExercisePicker from './exercises/ExercisePicker'
-import ReadyPrograms from './programs/ReadyPrograms'
 import FullScreen from './shared/FullScreen'
 import Greeting from './workout/Greeting'
 import { withoutWarmups } from './shared/groupByExercise'
@@ -70,6 +69,7 @@ const TraineeScreen = lazy(() => import('./coach/TraineeScreen'))
 const DayView = lazy(() => import('./history/DayView'))
 // In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
 const NOTHING_KEPT: Set<number> = new Set()
+const StartChoice = lazy(() => import('./programs/StartChoice'))
 const StartTemplate = lazy(() => import('./programs/StartTemplate'))
 const PlanCard = lazy(() => import('./workout/PlanCard'))
 // Only when an exercise loads an injury
@@ -188,6 +188,10 @@ function App() {
   const [explaining, setExplaining] = useState(false)
   // The ready made program that is shown before starting with it
   const [template, setTemplate] = useState<ProgramTemplate | null>(null)
+  // The ready programs were opened from the exercise list
+  const [readyOpen, setReadyOpen] = useState(false)
+  // Asked how to start, and chose exercise by exercise
+  const [alone, setAlone] = useState(false)
   // The workout that was just started here. Without a program, its exercise list opens by itself
   const [justStarted, setJustStarted] = useState<number | null>(null)
   // The sets on their way to the server
@@ -283,6 +287,8 @@ function App() {
     setPickerOpen(false)
     setExplaining(false)
     setTemplate(null)
+    setReadyOpen(false)
+    setAlone(false)
   }, [])
 
   // Clears everything that belongs to the logged-in user, so the next person on this phone starts clean.
@@ -637,6 +643,8 @@ function App() {
   function closePicker() {
     setPickerOpen(false)
     setJustStarted(null)
+    setReadyOpen(false)
+    setAlone(false)
   }
 
   // Saves a ready made program as the user's own, and follows its first day in the running workout
@@ -1097,9 +1105,13 @@ function App() {
   // Every set on the screen has reached the server, so it can answer about the next one
   const setsSaved = workoutSets.every((set) => set.id > 0)
   // Nothing to choose from first, so the start button leads straight to the exercises.
-  // Waits for the programs (undefined until then). null: they failed to load, and logging works without them
+  // Waits for the programs (undefined until then) and for what was done last. null programs: they failed to load,
+  // and logging works without them
   const pickFirst = onWorkout && workout !== null && workout.id === justStarted && exerciseId === ""
-    && plan.programs !== undefined && !plan.programs?.length
+    && plan.programs !== undefined && !plan.programs?.length && recentExercises !== null
+  const noProgram = plan.programs?.length === 0
+  // Only someone who has neither a program nor an exercise done before
+  const askHow = pickFirst && noProgram && recentExercises.length === 0 && !alone
 
   const withBottomNav = onWorkout || onHistory || onPrograms || onProgress || onNutrition || onMyCoach || (onProfile && !onProfileSetup)
   // The last button of the bottom menu. Screens without that menu have it at the top
@@ -1454,16 +1466,28 @@ function App() {
           }}
           onClose={() => setSwapping("options")} />
       )}
-      {(pickerOpen || pickFirst) && (
+      {(pickerOpen || (pickFirst && !askHow)) && (
         <ExercisePicker
           exercises={exercises}
           nameOf={displayName}
           onSelect={handlePick}
-          onClose={closePicker}
+          // Back to the question, for someone who came from it
+          onClose={alone ? () => setAlone(false) : closePicker}
           recent={recentExercises}
-          above={plan.programs?.length === 0 && <ReadyPrograms request={request} onChoose={setTemplate} />}
+          above={noProgram && (
+            <button className="ready-link" onClick={() => setReadyOpen(true)}>
+              <span>{t("startReady")}</span>
+              <small>{t("startReadyAbout")}</small>
+            </button>
+          )}
           injuries={pickerInjuries}
         />
+      )}
+      {(askHow || readyOpen) && (
+        <Suspense fallback={null}>
+          <StartChoice request={request} asks={askHow} onAlone={() => setAlone(true)} onTemplate={setTemplate}
+            onClose={askHow ? closePicker : () => setReadyOpen(false)} />
+        </Suspense>
       )}
       {template !== null && workout && (
         <Suspense fallback={null}>

@@ -16,6 +16,7 @@ test('the exercise photos load, and nothing comes from another site', async ({ p
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await loaded(page, '.area-photo')
   await page.locator('.search-input').fill('סקוואט')
   await loaded(page, '.picker-option .thumb img')

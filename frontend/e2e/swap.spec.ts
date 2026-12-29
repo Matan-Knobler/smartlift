@@ -285,6 +285,7 @@ test('without a program an injured exercise can be replaced from the whole libra
   const find = await signUp(page, 'hurtfree')
   const [squat, curl] = [find(SQUAT), find('Seated Leg Curl')]
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   const pick = async (name: string) => {
     await page.locator('.picker .search-input').fill(name)
     await page.locator('.picker .picker-option').filter({ hasText: name }).first().click()

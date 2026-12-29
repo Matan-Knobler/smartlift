@@ -111,6 +111,7 @@ test('many injuries do not make the laptop screen scroll', async ({ page }) => {
     await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText(area)
   }
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('Barbell Curl')
   await page.locator('.picker-option').first().click()
   await page.locator('.stepper-row input').nth(0).fill('60')
@@ -164,6 +165,7 @@ test('without a program too, an exercise that loads an injury shows a replacemen
   await page.request.post('http://localhost:8000/injuries', { data: { area: 'lower_back' } })
   await page.reload()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('Barbell Squat')
   await page.locator('.picker-option-blocked').first().click()
   await expect(page.locator('.details')).toContainText('מעמיס על גב תחתון')

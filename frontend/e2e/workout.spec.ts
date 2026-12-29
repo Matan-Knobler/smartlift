@@ -27,6 +27,7 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.logged-set')).toHaveCount(1)
@@ -85,6 +86,7 @@ test('laptop screen does not scroll while the rest timer shows', async ({ page }
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.rest')).toBeVisible()
@@ -104,6 +106,7 @@ test('rest timer survives a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.rest')).toBeVisible()
@@ -125,6 +128,7 @@ test('a new set shows before the server answers, and goes away if saving fails',
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.logged-set')).toHaveCount(1)
@@ -163,6 +167,7 @@ test('a tap on a saved set makes it a warm-up, and it stops counting', async ({ 
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '40', '5')
   await expect(page.locator('.logged-set')).toHaveCount(1)
@@ -196,6 +201,7 @@ test('a tap on an exercise chooses it, and the explanation button only explains'
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.area-card').first().click()
   const row = page.locator('.picker-row').first()
   const name = await row.locator('.picker-option-name').innerText()

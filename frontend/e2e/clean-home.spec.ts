@@ -35,6 +35,7 @@ test('without a program the start leads to the exercises, and Undo brings everyt
   await signUp(page)
   await expect(page.locator('.add-form')).toHaveCount(0)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await expect(page.locator('.picker')).toBeVisible()
   await firstSet(page)
 
@@ -60,6 +61,7 @@ test('a workout that the server already ended leaves nothing in the form', async
   await page.clock.install()
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await firstSet(page)
   const workout = await (await page.request.get(`${API}/workouts/current`)).json()
   await page.request.post(`${API}/workouts/${workout.id}/end`)
@@ -107,6 +109,7 @@ const numbers = (page: Page) => page.locator('.stepper-row input').evaluateAll((
 test('another exercise never gets the numbers of the one before', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await firstSet(page)
 
   // Never done: nothing to suggest, and nothing can be saved by mistake

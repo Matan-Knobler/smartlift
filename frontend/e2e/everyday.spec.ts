@@ -66,6 +66,7 @@ test('a late answer to the first login check does not undo a sign-up or erase th
 test('back closes the exercise list one step at a time, and only then leaves the screen', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.area-card').first().click()
   await page.locator('.picker-info').first().click()
   await expect(page.locator('.details')).toBeVisible()
@@ -75,6 +76,8 @@ test('back closes the exercise list one step at a time, and only then leaves the
   await expect(page.locator('.picker-list')).toBeVisible()
   await page.goBack()
   await expect(page.locator('.area-grid')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.start-choice')).toBeVisible()
   await page.goBack()
   await expect(page.locator('.picker')).toBeHidden()
   await expect(page.locator('.workout-end')).toBeVisible()
@@ -128,6 +131,7 @@ test('the keyboard stays inside the open exercise list', async ({ page }) => {
 test('ending a workout can be undone, and otherwise it ends', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await addSet(page, 'squat', '60')
   await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
 
@@ -162,6 +166,7 @@ test('a workout that ended on another phone just ends here too', async ({ page }
 test('the totals change as soon as a set is deleted', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await addSet(page, 'squat', '60')
   await expect(page.locator('.stat-number').first()).toHaveText('300')
   await page.locator('.logged-set:not(.pending)').click()

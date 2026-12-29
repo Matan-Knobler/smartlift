@@ -45,6 +45,7 @@ async function openChoice(page: Page) {
 // Adds a set, and shortens its rest from 90 seconds to less than 15. All the way to 0 is a skipped rest, with no signal
 async function restAlmostOver(page: Page) {
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('squat')
   await page.locator('.picker-option').first().click()
   await page.locator('.stepper-row input').nth(0).fill('60')

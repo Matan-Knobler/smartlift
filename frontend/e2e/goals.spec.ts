@@ -33,6 +33,7 @@ test('a strength goal shows the best lift, suggests weights, and can be changed'
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('Barbell Squat')
   await page.locator('.picker-option').first().click()
   await page.locator('.stepper-row input').nth(0).fill('80')
@@ -100,6 +101,7 @@ test('reaching a strength goal is said once, and a coach sees the goals only whe
   await coachPage.request.post(`${API}/coach-links/${link.id}/accept`)
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('Barbell Squat')
   await page.locator('.picker-option').first().click()
   await page.locator('.stepper-row input').nth(0).fill('100')

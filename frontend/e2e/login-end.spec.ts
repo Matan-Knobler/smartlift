@@ -52,6 +52,7 @@ test('coming back to a page left open asks for the login before a workout', asyn
 test('a running workout is not interrupted by coming back', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await expect(page.locator('.search-input')).toBeVisible()
   await loginIsEnding(page)
   await comeBackAfter(page, 2)
