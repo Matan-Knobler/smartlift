@@ -11,27 +11,27 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
-import account
-import alternatives
-import coaching
-import effort
-import exercises
-import feel
-import food
-import goals
-import injuries
-import notes
-import nutrition
-import password_reset
-import profiles
-import progress
-import programs
-import rep_record
-import sets
-import templates
-import users
-import workout_swaps
-import workouts
+from routers import account
+from routers import alternatives
+from routers import coaching
+from routers import effort
+from routers import exercises
+from routers import feel
+from routers import food
+from routers import goals
+from routers import injuries
+from routers import notes
+from routers import nutrition
+from routers import password_reset
+from routers import profiles
+from routers import progress
+from routers import programs
+from routers import rep_record
+from routers import sets
+from routers import templates
+from routers import users
+from routers import workout_swaps
+from routers import workouts
 from config import COOKIE_SECURE, FRONTEND_URL
 from database import engine, run_migrations
 from limits import BodySizeLimit

@@ -14,7 +14,7 @@ async function signUp(page: Page) {
 
 // Finished workouts of one squat exercise, saved through the server
 const pastWorkouts = (page: Page, count: number, weight: number, reps: number) => page.evaluate(async ([count, weight, reps]) => {
-  const api = (await import('/src/api.ts' as string)).apiFetch
+  const api = (await import('/src/shared/api.ts' as string)).apiFetch
   const post = (path: string, body?: object) => api(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
   }).then((response: Response) => response.json())

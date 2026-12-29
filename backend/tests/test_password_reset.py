@@ -8,7 +8,7 @@ from sqlmodel import Session, select, update
 
 import limits
 import mailer
-import password_reset
+from routers import password_reset
 from database import get_session
 from helpers import log_in
 from main import app

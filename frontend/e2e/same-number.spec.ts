@@ -13,7 +13,7 @@ test('a workout with the same number as the exercise shows each set once', async
 
   // The browser is told that the running workout has the number of the squat
   const squat = await page.evaluate(async () => {
-    const api = (await import('/src/api.ts' as string)).apiFetch
+    const api = (await import('/src/shared/api.ts' as string)).apiFetch
     const exercises: { id: number; name: string }[] = await (await api('/exercises')).json()
     return exercises.find((exercise) => exercise.name === 'Barbell Squat')!.id
   })

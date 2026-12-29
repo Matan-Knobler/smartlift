@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
-import profiles
+from routers import profiles
 import schemas
 from database import get_session
 from helpers import log_in

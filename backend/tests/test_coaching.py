@@ -9,8 +9,8 @@ from sqlmodel import Session, SQLModel, create_engine
 
 # Importing database registers the switch that turns foreign keys on
 import database  # noqa: F401
-import coaching
-import workouts
+from routers import coaching
+from routers import workouts
 from helpers import VALID_PROGRAM, VALID_SET, count_queries, log_in
 from models import CoachLink, Exercise, User, Workout, WorkoutSet
 

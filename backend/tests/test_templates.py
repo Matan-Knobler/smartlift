@@ -1,7 +1,7 @@
 """Ready made programs: every exercise exists, and each one can be saved as it is."""
 
 from seed import load_library
-from templates import TEMPLATES
+from routers.templates import TEMPLATES
 from test_programs import browser, dana, yossi  # noqa: F401
 
 

@@ -79,8 +79,8 @@ def test_sign_ups_are_limited_for_the_whole_site(client, monkeypatch):
 
 
 def test_daily_limits(yossi, monkeypatch):
-    import injuries
-    import sets
+    from routers import injuries
+    from routers import sets
     monkeypatch.setattr(sets, "SETS_PER_DAY", 1)
     monkeypatch.setattr(injuries, "INJURIES_PER_DAY", 1)
     add(yossi, 20)

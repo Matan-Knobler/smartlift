@@ -12,13 +12,13 @@ async function signUp(page: Page) {
 }
 
 const send = (page: Page, path: string, body?: object) => page.evaluate(async ([path, body]) => {
-  const api = (await import('/src/api.ts' as string)).apiFetch
+  const api = (await import('/src/shared/api.ts' as string)).apiFetch
   const response = await api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   return response.json()
 }, [path, body] as const)
 
 const sets = (page: Page): Promise<[number, number][]> => page.evaluate(async () => {
-  const api = (await import('/src/api.ts' as string)).apiFetch
+  const api = (await import('/src/shared/api.ts' as string)).apiFetch
   return (await (await api('/sets')).json()).map((set: { weight_kg: number; reps: number }) => [set.weight_kg, set.reps])
 })
 
@@ -93,7 +93,7 @@ test('a wrong number is explained, and closing changes nothing', async ({ page }
   await signUp(page)
   // Done with a barbell, so an empty weight means it was forgotten
   const squat = await page.evaluate(async () => {
-    const api = (await import('/src/api.ts' as string)).apiFetch
+    const api = (await import('/src/shared/api.ts' as string)).apiFetch
     return (await (await api('/exercises')).json()).find((exercise: { name: string }) => exercise.name === 'Barbell Squat').id
   })
   await send(page, '/sets', { exercise_id: squat, weight_kg: 50, reps: 5 })

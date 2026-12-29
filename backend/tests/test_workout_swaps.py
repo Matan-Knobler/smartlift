@@ -4,14 +4,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from alternatives import load_json
+from routers.alternatives import load_json
 from database import get_session
 from helpers import count_queries, log_in
 from main import app
 from models import Exercise, WorkoutSwap
 from seed import load_library, refresh_exercises
-from templates import TEMPLATES
-from workout_swaps import FAMILIES_PATH, SAME_THING, choose, family_of
+from routers.templates import TEMPLATES
+from routers.workout_swaps import FAMILIES_PATH, SAME_THING, choose, family_of
 
 BENCH, DUMBBELLS, MACHINE, PUSHUPS = "Barbell Bench Press - Medium Grip", "Dumbbell Bench Press", "Leverage Chest Press", "Pushups"
 SQUAT, LEG_PRESS, HACK, EXTENSION, FLY = "Barbell Squat", "Leg Press", "Hack Squat", "Leg Extensions", "Butterfly"

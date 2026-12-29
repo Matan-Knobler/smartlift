@@ -1,84 +1,84 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
-import { apiFetch } from './api'
-import Alternatives from './Alternatives'
-import ExercisePicker from './ExercisePicker'
-import Greeting from './Greeting'
-import { withoutWarmups } from './groupByExercise'
-import LoginForm from './LoginForm'
-import SignUpForm from './SignUpForm'
-import { useLeaveGuard } from './leaveGuard'
-import Logo from './Logo'
-import Stepper from './Stepper'
-import RestTimer from './RestTimer'
-import SwapMore from './SwapMore'
-import StillTrainingCheck from './StillTrainingCheck'
-import { WeekStrip, WeekSummary, type WorkoutDay } from './WeekStrip'
-import BottomNav from './BottomNav'
-import RecordTile from './RecordTile'
-import AccountMenu from './AccountMenu'
-import WorkoutBar from './WorkoutBar'
-import InjuryStrip from './InjuryStrip'
-import ReadinessPicker from './ReadinessPicker'
-import LoggedSets from './LoggedSets'
-import LastTime from './LastTime'
-import ReadyHint from './ReadyHint'
-import { needsWeight } from './needsWeight'
-import ExerciseNote from './ExerciseNote'
-import RepRecordTry from './RepRecordTry'
-import RecordToast from './RecordToast'
-import { useFoodLog } from './useFoodLog'
-import { useInjuries } from './useInjuries'
-import { usePlan } from './usePlan'
-import { useRecentExercises } from './useRecentExercises'
-import { useRest } from './useRest'
-import { useSetQueue, type SavedSet } from './useSetQueue'
-import { dayFromKey, startOfWeek } from './time'
-import InjuryTag from './InjuryTag'
-import { photoUrl } from './photos'
-import { problemKey } from './problem'
-import { MAX_REPS, MAX_WEIGHT_KG, missingInSet } from './setNumbers'
-import { readStored, writeStored } from './storage'
-import type { PlanItem } from './plan'
-import { useBackOnline } from './useBackOnline'
-import type { Exercise, Readiness, User, Workout, WorkoutSet } from './types'
-import { usesDumbbells, weightLabel } from './weightLabel'
-import { withNewerSets } from './withNewerSets'
-import './swap.css'
-import './workout.css'
+import { apiFetch } from './shared/api'
+import Alternatives from './exercises/Alternatives'
+import ExercisePicker from './exercises/ExercisePicker'
+import Greeting from './workout/Greeting'
+import { withoutWarmups } from './shared/groupByExercise'
+import LoginForm from './account/LoginForm'
+import SignUpForm from './account/SignUpForm'
+import { useLeaveGuard } from './shared/leaveGuard'
+import Logo from './shared/Logo'
+import Stepper from './shared/Stepper'
+import RestTimer from './workout/RestTimer'
+import SwapMore from './workout/SwapMore'
+import StillTrainingCheck from './workout/StillTrainingCheck'
+import { WeekStrip, WeekSummary, type WorkoutDay } from './history/WeekStrip'
+import BottomNav from './shared/BottomNav'
+import RecordTile from './workout/RecordTile'
+import AccountMenu from './account/AccountMenu'
+import WorkoutBar from './workout/WorkoutBar'
+import InjuryStrip from './injuries/InjuryStrip'
+import ReadinessPicker from './workout/ReadinessPicker'
+import LoggedSets from './workout/LoggedSets'
+import LastTime from './workout/LastTime'
+import ReadyHint from './workout/ReadyHint'
+import { needsWeight } from './shared/needsWeight'
+import ExerciseNote from './workout/ExerciseNote'
+import RepRecordTry from './workout/RepRecordTry'
+import RecordToast from './workout/RecordToast'
+import { useFoodLog } from './food/useFoodLog'
+import { useInjuries } from './injuries/useInjuries'
+import { usePlan } from './programs/usePlan'
+import { useRecentExercises } from './exercises/useRecentExercises'
+import { useRest } from './workout/useRest'
+import { useSetQueue, type SavedSet } from './workout/useSetQueue'
+import { dayFromKey, startOfWeek } from './shared/time'
+import InjuryTag from './injuries/InjuryTag'
+import { photoUrl } from './exercises/photos'
+import { problemKey } from './shared/problem'
+import { MAX_REPS, MAX_WEIGHT_KG, missingInSet } from './shared/setNumbers'
+import { readStored, writeStored } from './shared/storage'
+import type { PlanItem } from './programs/plan'
+import { useBackOnline } from './shared/useBackOnline'
+import type { Exercise, Readiness, User, Workout, WorkoutSet } from './shared/types'
+import { usesDumbbells, weightLabel } from './shared/weightLabel'
+import { withNewerSets } from './workout/withNewerSets'
+import './workout/swap.css'
+import './workout/workout.css'
 
 // Its own file, downloaded only by coaches
-const CoachHome = lazy(() => import('./CoachHome'))
+const CoachHome = lazy(() => import('./coach/CoachHome'))
 // Opened once, from a coach's link
-const JoinCoach = lazy(() => import('./JoinCoach'))
+const JoinCoach = lazy(() => import('./coach/JoinCoach'))
 // A trainee's own view of the link with their coach
-const MyCoach = lazy(() => import('./MyCoach'))
+const MyCoach = lazy(() => import('./coach/MyCoach'))
 // Rarely opened, so it isn't downloaded until it is
-const DeleteAccountDialog = lazy(() => import('./DeleteAccountDialog'))
-const ChangePasswordDialog = lazy(() => import('./ChangePasswordDialog'))
-const RestSignalDialog = lazy(() => import('./RestSignalDialog'))
+const DeleteAccountDialog = lazy(() => import('./account/DeleteAccountDialog'))
+const ChangePasswordDialog = lazy(() => import('./account/ChangePasswordDialog'))
+const RestSignalDialog = lazy(() => import('./workout/RestSignalDialog'))
 // A trainee's training programs: their own, which they edit, and the coach's
-const Programs = lazy(() => import('./Programs'))
+const Programs = lazy(() => import('./programs/Programs'))
 // The user's own past workouts
-const History = lazy(() => import('./History'))
+const History = lazy(() => import('./history/History'))
 // A coach's view of one trainee's workouts
-const TraineeScreen = lazy(() => import('./TraineeScreen'))
-const DayView = lazy(() => import('./DayView'))
+const TraineeScreen = lazy(() => import('./coach/TraineeScreen'))
+const DayView = lazy(() => import('./history/DayView'))
 // In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
 const NOTHING_KEPT: Set<number> = new Set()
-const PlanCard = lazy(() => import('./PlanCard'))
+const PlanCard = lazy(() => import('./workout/PlanCard'))
 // Only when an exercise loads an injury
-const SwapDialog = lazy(() => import('./SwapDialog'))
-const SwapToday = lazy(() => import('./SwapToday'))
+const SwapDialog = lazy(() => import('./workout/SwapDialog'))
+const SwapToday = lazy(() => import('./workout/SwapToday'))
 // After a workout
-const EffortCard = lazy(() => import('./EffortCard'))
-const EditSetDialog = lazy(() => import('./EditSetDialog'))
+const EffortCard = lazy(() => import('./workout/EffortCard'))
+const EditSetDialog = lazy(() => import('./workout/EditSetDialog'))
 // Right after sign-up, and later from the account menu
-const ProfileForm = lazy(() => import('./ProfileForm'))
-const Goals = lazy(() => import('./Goals'))
-const FoodDay = lazy(() => import('./FoodDay'))
-const NutritionTarget = lazy(() => import('./NutritionTarget'))
+const ProfileForm = lazy(() => import('./profile/ProfileForm'))
+const Goals = lazy(() => import('./profile/Goals'))
+const FoodDay = lazy(() => import('./food/FoodDay'))
+const NutritionTarget = lazy(() => import('./food/NutritionTarget'))
 
 // The reason a request failed when the server no longer accepts the login.
 // The screen has already gone back to the login form, so no other error message is shown on top
@@ -236,7 +236,7 @@ function App() {
   useEffect(() => {
     if (user?.role !== "trainee") return
     const preload = () => {
-      for (const screen of [() => import('./MuscleMap'), () => import('./Programs'), () => import('./History'), () => import('./Goals'), () => import('./FoodDay'), () => import('./ProfileForm')]) {
+      for (const screen of [() => import('./exercises/MuscleMap'), () => import('./programs/Programs'), () => import('./history/History'), () => import('./profile/Goals'), () => import('./food/FoodDay'), () => import('./profile/ProfileForm')]) {
         screen().catch(() => {})
       }
     }

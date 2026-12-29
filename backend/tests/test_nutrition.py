@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from helpers import log_in
 from main import app
 from models import Profile
-from nutrition import burned_in_a_day, work_out
+from routers.nutrition import burned_in_a_day, work_out
 
 YEAR = 2026
 MAN = {"birth_year": 2001, "height_cm": 180, "sex": "male", "activity": "low_active"}

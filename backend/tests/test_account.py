@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, func, select
 
-import account
+from routers import account
 from database import get_session
 from helpers import VALID_PROGRAM, VALID_SET, log_in
 from login_limiter import LoginLimiter

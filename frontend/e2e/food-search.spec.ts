@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { firstPortion } from '../src/portions'
-import { searchFoods } from '../src/searchFoods'
-import type { Food } from '../src/types'
+import { firstPortion } from '../src/food/portions'
+import { searchFoods } from '../src/food/searchFoods'
+import type { Food } from '../src/shared/types'
 
 // No browser here: the search on the real list of foods
 const foods: Food[] = JSON.parse(readFileSync(new URL('../../backend/data/foods.json', import.meta.url), 'utf8'))

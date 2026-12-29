@@ -16,7 +16,7 @@ async function signUp(page: Page) {
 async function beforeLastSet(page: Page) {
   await signUp(page)
   await page.evaluate(async () => {
-    const api = (await import('/src/api.ts' as string)).apiFetch
+    const api = (await import('/src/shared/api.ts' as string)).apiFetch
     const send = async (path: string, body?: object, method = 'POST') => {
       const response = await api(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
       return response.status === 204 ? null : response.json()
@@ -39,7 +39,7 @@ async function beforeLastSet(page: Page) {
 const offer = (page: Page) => page.getByRole('button', { name: 'הסט האחרון: לנסות שיא חזרות?' })
 const reps = (page: Page) => page.getByRole('spinbutton', { name: 'חזרות' })
 const tries = (page: Page): Promise<boolean[]> => page.evaluate(async () => {
-  const api = (await import('/src/api.ts' as string)).apiFetch
+  const api = (await import('/src/shared/api.ts' as string)).apiFetch
   return (await (await api('/sets')).json()).map((set: { record_try: boolean }) => set.record_try)
 })
 

@@ -3,11 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'
 import './motion.css'
-import './i18n'
+import './shared/i18n'
 import App from './App.tsx'
-import ErrorBoundary from './ErrorBoundary'
-import ServerWaking from './ServerWaking'
-import LeaveGuardProvider from './LeaveGuardProvider'
+import ErrorBoundary from './shared/ErrorBoundary'
+import ServerWaking from './shared/ServerWaking'
+import LeaveGuardProvider from './shared/LeaveGuardProvider'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

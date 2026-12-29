@@ -51,12 +51,14 @@ It also keeps body weight and strength goals, and works in Hebrew (right to left
 | Tests | pytest for the API, Playwright for real flows in a browser |
 
 ```
-backend/     one file per topic (workouts.py, programs.py, injuries.py...), models.py for the tables
+backend/     the app, models.py for the tables, the database connection and login
+  routers/     the API, one file per topic (workouts.py, programs.py, injuries.py...)
   data/        exercises, foods, Hebrew names, and the lists behind the suggestions
   migrations/  every change to the database, in order
   tests/
 frontend/
-  src/         the screens, and locales/ for the texts in both languages
+  src/         a folder per topic (workout/, food/, coach/...), shared/ for what they all use,
+               and locales/ for the texts in both languages
   e2e/         browser tests
 mailer/      a small Google script that sends the "forgot password" email
 render.yaml  how it is hosted
