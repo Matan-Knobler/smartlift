@@ -13,7 +13,7 @@ async function signUp(page: Page) {
 
 // A finished workout with one set of each, as another phone of the same user would send it
 const train = (page: Page, ...names: string[]) => page.evaluate(async (names) => {
-  const api = (await import('/src/api.ts' as string)).apiFetch
+  const api = (await import('/src/shared/api.ts' as string)).apiFetch
   const library = await (await api('/exercises')).json()
   let workoutId = 0
   for (const name of names) {

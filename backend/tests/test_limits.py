@@ -5,9 +5,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlmodel import update
 
-import notes
-import programs
-import workouts
+from routers import notes
+from routers import programs
+from routers import workouts
 from database import get_session
 from models import CoachNote, Program
 from helpers import VALID_PROGRAM, VALID_SET, log_in

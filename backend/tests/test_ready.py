@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from helpers import VALID_SET, count_queries, log_in
 from main import app
-from progress import PastWorkout, Target, suggest
+from routers.progress import PastWorkout, Target, suggest
 
 PLAN = Target(sets=3, reps=8, weight_kg=None)
 

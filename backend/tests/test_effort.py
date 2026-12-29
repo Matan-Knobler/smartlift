@@ -2,7 +2,7 @@
 
 import pytest
 
-import progress
+from routers import progress
 from helpers import VALID_SET, count_queries, log_in
 
 SQUAT, CURL = "Barbell Squat", "Barbell Curl"

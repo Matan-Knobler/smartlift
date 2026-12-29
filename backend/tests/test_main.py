@@ -10,8 +10,8 @@ from auth import COOKIE_NAME
 from config import SECRET_KEY
 from database import get_session
 import main
-import users
-import workouts
+from routers import users
+from routers import workouts
 from helpers import VALID_SET, VALID_USER, count_queries, log_in
 from login_limiter import MAX_FAILURES
 from main import app

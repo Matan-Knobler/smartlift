@@ -14,7 +14,7 @@ async function signUp(page: Page) {
 
 // As another phone of the same user would send it
 const send = (page: Page, path: string, body?: object) => page.evaluate(async ([path, body]) => {
-  const api = (await import('/src/api.ts' as string)).apiFetch
+  const api = (await import('/src/shared/api.ts' as string)).apiFetch
   const response = await api(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

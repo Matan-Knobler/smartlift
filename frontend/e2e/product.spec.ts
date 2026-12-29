@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { impossible, kcalLooksWrong, numberFrom, per100 } from '../src/product'
-import type { FoodValues } from '../src/types'
+import { impossible, kcalLooksWrong, numberFrom, per100 } from '../src/food/product'
+import type { FoodValues } from '../src/shared/types'
 
 const API = 'http://localhost:8000'
 const POWDER: FoodValues = { kcal: 120, protein_g: 24, carbs_g: 3, fat_g: 1.5, saturated_fat_g: null, sugars_g: null, fiber_g: null, sodium_mg: null }

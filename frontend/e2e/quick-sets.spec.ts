@@ -23,7 +23,7 @@ async function addSet(page: Page, weight: string, reps: string) {
 }
 
 const saved = (page: Page) => page.evaluate(async () => {
-  const api = (await import('/src/api.ts' as string)).apiFetch
+  const api = (await import('/src/shared/api.ts' as string)).apiFetch
   const sets: { weight_kg: number; reps: number; workout_id: number }[] = await (await api('/sets')).json()
   return sets
 })
@@ -111,7 +111,7 @@ test('ending the workout waits for the sets still on their way', async ({ page }
   await expect.poll(async () => (await saved(page)).length).toBe(2)
   // Sent before the sets, the end would leave them in a new workout that is still running
   await expect.poll(() => page.evaluate(async () => {
-    const api = (await import('/src/api.ts' as string)).apiFetch
+    const api = (await import('/src/shared/api.ts' as string)).apiFetch
     return (await api('/workouts/current')).json()
   })).toBeNull()
 })

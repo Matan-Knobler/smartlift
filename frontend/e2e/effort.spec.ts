@@ -14,7 +14,7 @@ async function signUp(page: Page) {
 // A running workout with two sets of each, and the page open on it
 async function training(page: Page, ...names: string[]) {
   await page.evaluate(async (names) => {
-    const api = (await import('/src/api.ts' as string)).apiFetch
+    const api = (await import('/src/shared/api.ts' as string)).apiFetch
     const library = await (await api('/exercises')).json()
     for (const name of [...names, ...names]) {
       const exercise_id = library.find((exercise: { name: string }) => exercise.name === name).id

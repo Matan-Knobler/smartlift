@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-import food
+from routers import food
 from helpers import count_queries, log_in
 from main import app
 

@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from alternatives import GENTLE_PATH, load_json
+from routers.alternatives import GENTLE_PATH, load_json
 from database import get_session
 from helpers import log_in
 from main import app

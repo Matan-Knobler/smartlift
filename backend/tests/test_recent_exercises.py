@@ -1,6 +1,6 @@
 """GET /exercises/recent: what the picker offers first."""
 
-from exercises import RECENT_EXERCISES
+from routers.exercises import RECENT_EXERCISES
 from helpers import VALID_SET, count_queries, log_in
 
 
