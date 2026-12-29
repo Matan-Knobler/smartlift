@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alternatives from './Alternatives'
 import { photoUrl } from './photos'
@@ -33,6 +33,8 @@ type ExercisePickerProps = {
   addLabel?: string
   // The ids of what the user did last, newest first. null while they are loading
   recent?: number[] | null
+  // Shown first, above the areas
+  above?: ReactNode
   // What the injuries of the person who will train mean. Missing where nothing is trained, like choosing a goal
   injuries?: {
     marks: Map<number, InjuryMark>
@@ -42,7 +44,7 @@ type ExercisePickerProps = {
   }
 }
 
-function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel, recent = [], injuries }: ExercisePickerProps) {
+function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel, recent = [], above, injuries }: ExercisePickerProps) {
   const { t, i18n } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
@@ -217,6 +219,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
         )}
         {showAreas ? (
           <>
+            {above}
             <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={choose} />
             <div className="area-grid">
               {AREAS.filter((item) => item.figure).map((item) => (

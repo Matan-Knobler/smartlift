@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch } from './shared/api'
 import Alternatives from './exercises/Alternatives'
+import ExerciseDetails from './exercises/ExerciseDetails'
 import ExercisePicker from './exercises/ExercisePicker'
+import ReadyPrograms from './programs/ReadyPrograms'
+import FullScreen from './shared/FullScreen'
 import Greeting from './workout/Greeting'
 import { withoutWarmups } from './shared/groupByExercise'
 import LoginForm from './account/LoginForm'
@@ -42,7 +45,7 @@ import { MAX_REPS, MAX_WEIGHT_KG, missingInSet } from './shared/setNumbers'
 import { readStored, writeStored } from './shared/storage'
 import type { PlanItem } from './programs/plan'
 import { useBackOnline } from './shared/useBackOnline'
-import type { Exercise, Readiness, User, Workout, WorkoutSet } from './shared/types'
+import type { Exercise, Program, ProgramBody, ProgramTemplate, Readiness, User, Workout, WorkoutSet } from './shared/types'
 import { usesDumbbells, weightLabel } from './shared/weightLabel'
 import { withNewerSets } from './workout/withNewerSets'
 import './workout/swap.css'
@@ -67,6 +70,7 @@ const TraineeScreen = lazy(() => import('./coach/TraineeScreen'))
 const DayView = lazy(() => import('./history/DayView'))
 // In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
 const NOTHING_KEPT: Set<number> = new Set()
+const StartTemplate = lazy(() => import('./programs/StartTemplate'))
 const PlanCard = lazy(() => import('./workout/PlanCard'))
 // Only when an exercise loads an injury
 const SwapDialog = lazy(() => import('./workout/SwapDialog'))
@@ -180,6 +184,10 @@ function App() {
   const [place, setPlace] = useState<(PlanItem & { dayId: number | null }) | null>(null)
   // Choosing what to do instead of the exercise in the form: from the suggestions, or from the whole library
   const [swapping, setSwapping] = useState<"options" | "all" | null>(null)
+  // The explanation of the exercise in the form is open
+  const [explaining, setExplaining] = useState(false)
+  // The ready made program that is shown before starting with it
+  const [template, setTemplate] = useState<ProgramTemplate | null>(null)
   // The workout that was just started here. Without a program, its exercise list opens by itself
   const [justStarted, setJustStarted] = useState<number | null>(null)
   // The sets on their way to the server
@@ -273,6 +281,8 @@ function App() {
     setPlace(null)
     setSwapping(null)
     setPickerOpen(false)
+    setExplaining(false)
+    setTemplate(null)
   }, [])
 
   // Clears everything that belongs to the logged-in user, so the next person on this phone starts clean.
@@ -627,6 +637,23 @@ function App() {
   function closePicker() {
     setPickerOpen(false)
     setJustStarted(null)
+  }
+
+  // Saves a ready made program as the user's own, and follows its first day in the running workout
+  async function startTemplate(body: ProgramBody) {
+    if (workout === null) return
+    const json = { headers: { "Content-Type": "application/json" } }
+    const program: Program = await (await request("/programs", { ...json, method: "POST", body: JSON.stringify(body) })).json()
+    // Saved by now. If following it fails, the workout screen offers its days to choose from
+    await request(`/workouts/${workout.id}/plan`, {
+      ...json, method: "PUT", body: JSON.stringify({ program_day_id: program.days[0].id, marked_done: [] }),
+    })
+      .then((response) => response.json())
+      .then((updated: Workout) => setWorkout(updated))
+      .catch(() => {})
+    setPlanVersion((version) => version + 1)
+    setTemplate(null)
+    closePicker()
   }
 
   const planDay = workout?.program_day_id ?? null
@@ -1262,7 +1289,11 @@ function App() {
                   {/* Looks like a field, but opens the full exercise list */}
                   <div className="exercise-line-row">
                     {chosen?.image_start && (
-                      <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
+                      <button type="button" className="exercise-photo-button" aria-label={`${t("howTo")}: ${displayName(chosen)}`}
+                        onClick={() => setExplaining(true)}>
+                        <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
+                        <span aria-hidden="true">{t("howToShort")}</span>
+                      </button>
                     )}
                     <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
                       <span>
@@ -1430,8 +1461,20 @@ function App() {
           onSelect={handlePick}
           onClose={closePicker}
           recent={recentExercises}
+          above={plan.programs?.length === 0 && <ReadyPrograms request={request} onChoose={setTemplate} />}
           injuries={pickerInjuries}
         />
+      )}
+      {template !== null && workout && (
+        <Suspense fallback={null}>
+          <StartTemplate template={template} request={request} exercises={exercises} nameOf={displayName}
+            onStart={startTemplate} onClose={() => setTemplate(null)} />
+        </Suspense>
+      )}
+      {explaining && chosen && (
+        <FullScreen label={displayName(chosen)} onBack={() => setExplaining(false)}>
+          <ExerciseDetails exercise={chosen} nameOf={displayName} onBack={() => setExplaining(false)} />
+        </FullScreen>
       )}
     </main>
   )

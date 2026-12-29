@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import ProgramCard from './ProgramCard'
 import { swapBlocked, type Swap } from './swapBlocked'
 import { useInjuries } from '../injuries/useInjuries'
+import TemplateList from './TemplateList'
+import { useTemplates } from './useTemplates'
 import type { Exercise, Program, ProgramBody, ProgramTemplate } from '../shared/types'
 import './programs.css'
 import '../injuries/injury.css'
@@ -20,13 +22,14 @@ type TemplatePickerProps = {
   onClose: () => void
   // Whose injuries count: "" for the user's own plan, "/trainees/7" when a coach picks it
   traineePath: string
+  // Chosen already, to start a workout with: there is no list to go back to
+  chosen?: ProgramTemplate
 }
 
 // Ready made programs: a list, a preview of the one tapped, and only then saving it
-function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, onClose, traineePath }: TemplatePickerProps) {
+function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, onClose, traineePath, chosen }: TemplatePickerProps) {
   const { t } = useTranslation()
-  // undefined until the server answers
-  const [templates, setTemplates] = useState<ProgramTemplate[] | undefined>(undefined)
+  const templates = useTemplates(request)
   // The template being previewed, already without blocked exercises, and what was changed to get there
   const [shown, setShown] = useState<{ template: ProgramTemplate; body: ProgramBody; swaps: Swap[] } | null>(null)
   const [preparing, setPreparing] = useState(false)
@@ -35,33 +38,30 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
   const [saving, setSaving] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
 
-  useEffect(() => {
-    request("/programs/templates")
-      .then((response) => response.json())
-      .then((list: ProgramTemplate[]) => setTemplates(list))
-      .catch(() => setErrorKey("programLoadFailed"))
-  }, [request])
-
   // The names are written in the language of whoever picks it
-  function toBody(template: ProgramTemplate): ProgramBody {
-    return {
-      name: t(`template_${template.key}`),
-      days: template.days.map((day) => ({
-        name: t(`templateDay_${day.key}`),
-        exercises: day.exercises.map((exercise) => ({ ...exercise, weight_kg: null, note: null })),
-      })),
-    }
-  }
+  const toBody = useCallback((template: ProgramTemplate): ProgramBody => ({
+    name: t(`template_${template.key}`),
+    days: template.days.map((day) => ({
+      name: t(`templateDay_${day.key}`),
+      exercises: day.exercises.map((exercise) => ({ ...exercise, weight_kg: null, note: null })),
+    })),
+  }), [t])
 
   // The injuries are asked for on every tap, so the preview is never behind them
-  function show(template: ProgramTemplate) {
-    setPreparing(true)
-    return loadMarks()
+  const prepare = useCallback((template: ProgramTemplate) =>
+    loadMarks()
       .then((marks) => swapBlocked(toBody(template), marks, loadAlternatives))
       .then((result) => setShown({ template, ...result }))
-      .catch(() => setErrorKey("programLoadFailed"))
-      .finally(() => setPreparing(false))
+      .catch(() => setErrorKey("programLoadFailed")),
+  [loadMarks, loadAlternatives, toBody])
+
+  function show(template: ProgramTemplate) {
+    setErrorKey(null)
+    setPreparing(true)
+    return prepare(template).finally(() => setPreparing(false))
   }
+
+  useEffect(() => { if (chosen) prepare(chosen) }, [chosen, prepare])
 
   function nameById(id: number) {
     const found = exercises.get(id)
@@ -76,8 +76,7 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
       setSaving(false)
       // 422: an injury was marked since the preview was made, so make it again
       if (caught.message === "422" && shown !== null) {
-        setErrorKey("programRefusedChanged")
-        show(shown.template)
+        show(shown.template).then(() => setErrorKey("programRefusedChanged"))
         return
       }
       setErrorKey("programSaveFailed")
@@ -91,15 +90,9 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
       {errorKey !== null && <p role="alert" className="error">{t(errorKey)}</p>}
       {preview === null || shown === null ? (
         <>
-          {templates === undefined && errorKey === null && <p className="status">{t("loading")}</p>}
-          {templates?.map((template) => (
-            <button type="button" className="template-option" key={template.key} disabled={preparing} onClick={() => { setErrorKey(null); show(template) }}>
-              <b>{t(`template_${template.key}`)}</b>
-              {template.days.length > 1 && <span>{template.days.map((day) => t(`templateDay_${day.key}`)).join(" · ")}</span>}
-              {/* Every big muscle twice a week, as the ACSM recommends (2026): each day of the plan is done twice */}
-              <small>{t("templateWeekly", { count: template.days.length * 2 })}</small>
-            </button>
-          ))}
+          {(templates === undefined || chosen) && errorKey === null && <p className="status">{t("loading")}</p>}
+          {templates === null && !chosen && <p role="alert" className="error">{t("programLoadFailed")}</p>}
+          {templates && !chosen && <TemplateList templates={templates} disabled={preparing} onChoose={show} />}
           <button type="button" className="program-cancel" onClick={onClose}>{t("cancel")}</button>
         </>
       ) : (
@@ -119,12 +112,12 @@ function TemplatePicker({ request, exercises, nameOf, onOpen, replaces, onSave, 
               <p className="injury-advice">{t("injuryNotMedical")}</p>
             </section>
           )}
-          <ProgramCard program={preview} exercises={exercises} nameOf={nameOf} onOpen={onOpen} showTag={false} />
+          <ProgramCard program={preview} exercises={exercises} nameOf={nameOf} onOpen={onOpen} showTag={false} showLast={false} />
           <div className="program-actions">
             <button type="button" className="primary-button" disabled={saving || shown.body.days.length === 0} onClick={() => (replaces ? setAsking(true) : save(shown.body))}>
-              {saving ? t("programSaving") : t("templateChoose")}
+              {saving ? t("programSaving") : chosen ? t("templateStart", { day: shown.body.days[0]?.name }) : t("templateChoose")}
             </button>
-            <button type="button" className="program-cancel" disabled={saving} onClick={() => setShown(null)}>{t("back")}</button>
+            <button type="button" className="program-cancel" disabled={saving} onClick={() => (chosen ? onClose() : setShown(null))}>{t("back")}</button>
           </div>
           {asking && (
             <ConfirmDialog
