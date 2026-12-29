@@ -130,3 +130,32 @@ test('a coach who opens an exercise in a trainee\'s plan comes back to the train
   await page.goBack()
   await expect(page.locator('.trainee')).toBeVisible()
 })
+
+test('leaving an open program through the menu leaves no empty steps for the back button', async ({ page }) => {
+  await openPrograms(page)
+  await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+  await page.locator('.template-option').first().click()
+  await expect(page.locator('.template-back')).toBeVisible()
+  await page.locator('.bottom-nav a[href="/history"]').click()
+  await expect(page).toHaveURL(/\/history$/)
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'תוכניות מוכנות' })).toBeVisible()
+  // Waits until the skipped steps are over: only the program screen itself is left
+  await expect.poll(() => page.evaluate(() => Boolean(history.state?.backStep))).toBe(false)
+  await page.goBack()
+  await expect(page.locator('.workout-start')).toBeVisible()
+})
+
+test('on a laptop the menu does not cover the last button of the program screen', async ({ page }) => {
+  await openPrograms(page)
+  await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+  await page.locator('.template-option').first().click()
+  await page.getByRole('button', { name: 'בחר בתוכנית הזאת' }).click()
+  const last = page.getByRole('button', { name: 'כל התרגילים' })
+  await expect(last).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 664 })
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+  const button = (await last.boundingBox())!
+  const menu = (await page.locator('.bottom-nav').boundingBox())!
+  expect(button.y + button.height).toBeLessThanOrEqual(menu.y)
+})

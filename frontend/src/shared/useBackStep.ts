@@ -15,7 +15,12 @@ window.addEventListener("popstate", () => {
     return
   }
   const top = layers.findLast((layer) => layer.entries > 0)
-  if (top === undefined) return
+  if (top === undefined) {
+    // Left over from a screen that was left through a link while something was open on it. It shows nothing new,
+    // so it is skipped, or the back button would seem to do nothing
+    if (window.history.state?.backStep) window.history.back()
+    return
+  }
   top.entries--
   top.onBack()
 })
@@ -57,7 +62,7 @@ export function useBackStep(depth: number, onBack: () => void) {
     }
     for (; current.entries < depth; current.entries++) {
       current.path = window.location.pathname
-      window.history.pushState(window.history.state, "")
+      window.history.pushState({ ...window.history.state, backStep: true }, "")
     }
     const extra = current.entries - depth
     current.entries = depth
