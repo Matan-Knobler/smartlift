@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alternatives from './Alternatives'
 import { photoUrl } from './photos'
@@ -38,12 +38,18 @@ type ExercisePickerProps = {
   // Missing when the library is only for looking: nothing can be added from it
   onSelect?: (exercise: Exercise) => void
   onClose: () => void
+  // What the exercise is chosen for, and the button that chooses it, when it isn't for a workout
+  title?: string
+  addLabel?: string
   // The ids of what the user did last, newest first. null while they are loading
   recent?: number[] | null
+  // Shown first, above the areas
+  above?: ReactNode
+  // Missing where nothing is trained, like choosing a goal
   injuries?: PickerInjuries
 }
 
-function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], injuries }: ExercisePickerProps) {
+function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel, recent = [], above, injuries }: ExercisePickerProps) {
   const { t, i18n } = useTranslation()
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
@@ -60,7 +66,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
     dialog.current?.showModal()
   }, [])
 
-  const title = onSelect ? t("pickerTitle") : t("swapAll")
+  const heading = title ?? t(onSelect ? "pickerTitle" : "swapAll")
   const showAreas = area === null && query === ""
   const search = query.trim().toLowerCase()
 
@@ -86,6 +92,13 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
   function blockedMark(id: number) {
     const mark = injuries?.marks.get(id)
     return mark && !mark.caution && !injuries?.kept.has(id) ? mark : undefined
+  }
+
+  // One that loads an injury can't be added, so choosing it shows why and what to do instead.
+  // When the library is only for looking, choosing shows the explanation
+  function choose(exercise: Exercise) {
+    if (!onSelect || blockedMark(exercise.id)) setViewing(exercise)
+    else onSelect(exercise)
   }
 
   // What can be done comes first: free exercises, then "careful", and the blocked ones last
@@ -155,7 +168,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
 
   return (
     // Covers the whole screen, so the half-filled form underneath stays as it was
-    <dialog ref={dialog} className="picker" aria-label={title}
+    <dialog ref={dialog} className="picker" aria-label={heading}
       // Escape goes one step back, like the button, instead of closing everything
       onCancel={(event) => { event.preventDefault(); stepBack() }}>
       <div className="picker-top" inert={viewing !== null}>
@@ -174,7 +187,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
           </button>
         </div>
         <div className="picker-title">
-          <h1>{area ? t(`area_${area.key}`) : title}</h1>
+          <h1>{area ? t(`area_${area.key}`) : heading}</h1>
           <p>{area ? t("exerciseCount", { count: countIn(area) }) : t("pickerSubtitle")}</p>
         </div>
         <input
@@ -209,7 +222,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
         )}
         {showAreas ? (
           <>
-            {onSelect && <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={onSelect} />}
+            {above}
+            {onSelect && <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={choose} />}
             <div className="area-grid">
               {AREAS.filter((item) => item.figure).map((item) => (
                 <button
@@ -255,10 +269,10 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
               return (
               <Fragment key={exercise.id}>
               {firstBlocked && <li className="picker-blocked-title">{t("injuryBlockedTitle")}</li>}
-              <li>
+              <li className="picker-row">
                 <button
                   className={blockedMark(exercise.id) ? "picker-option picker-option-blocked" : "picker-option"}
-                  onClick={() => setViewing(exercise)}
+                  onClick={() => choose(exercise)}
                 >
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
@@ -279,6 +293,14 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
                     </span>
                   </span>
                 </button>
+                {/* Next to the row's button and not inside it, so each tap does one thing */}
+                <button className="picker-info" aria-label={`${t("howTo")}: ${nameOf(exercise)}`} onClick={() => setViewing(exercise)}>
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+                    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01" />
+                  </svg>
+                  {t("howToShort")}
+                </button>
               </li>
               </Fragment>
               )
@@ -291,6 +313,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
           exercise={viewing}
           nameOf={nameOf}
           onAdd={viewingBlocked || !onSelect ? undefined : () => onSelect(viewing)}
+          addLabel={addLabel}
           onBack={() => setViewing(null)}
           notice={
             viewingBlocked && injuries && onSelect ? (

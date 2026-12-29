@@ -11,7 +11,7 @@ const names = (query: string) => searchFoods(foods, query).foods.map((food) => f
 test('everything with oil in it comes up, the oils themselves first', () => {
   expect(names('שמן').slice(0, 2)).toEqual(['שמן זית', 'שמן חמניות'])
   expect(names('שמן')).toContain('טונה בשמן, מסוננת')
-  expect(names('שמן').indexOf('ביצה מטוגנת בלי שמן')).toBeGreaterThan(names('שמן').indexOf('טונה בשמן, מסוננת'))
+  expect(names('שמן').indexOf('ביצת עין בלי שמן')).toBeGreaterThan(names('שמן').indexOf('טונה בשמן, מסוננת'))
   expect(names('טונה שמן')[0]).toBe('טונה בשמן, מסוננת')
 })
 
@@ -23,11 +23,12 @@ test('part of a word in the middle finds nothing, and the start of a word does',
 
 test('the words people really type', () => {
   for (const [typed, first] of [
-    ['קוטג׳', "קוטג' 5%"], ['ביצת עין', 'ביצה מטוגנת בשמן זית'], ['שקשוקה', 'שקשוקה בשמן זית (בערך)'],
+    ['קוטג׳', "קוטג' 5%"], ['ביצת עין', 'ביצת עין בשמן זית'], ['חביתה', 'חביתה בשמן זית'], ['מקושקשת', 'ביצה מקושקשת בשמן זית'],
+    ['מלח', 'מלח'], ['זעתר', 'זעתר'], ['שקשוקה', 'שקשוקה בשמן זית (בערך)'],
     ['נודלס', 'אטריות ביצים, מבושלות'], ['סטייק', 'סטייק בקר מטוגן'], ['עגבניות', 'עגבנייה'],
     ['תפוחי אדמה', 'תפוח אדמה, לא מבושל'], ['תפוחים', 'תפוח עץ'], ['חלב', 'חלב 3%'], ['עוף חזה', 'חזה עוף, לא מבושל'],
     ['קולה זירו', 'קולה בלי סוכר (זירו)'], ['COTTAGE', "קוטג' 5%"], ['דנונה', 'יוגורט 3%'], ['חלב שקדים', 'משקה שקדים'],
-    ['קפה הפוך', "קפוצ'ינו"], ["צ'ולנט", 'חמין עוף'], ['סלט קצוץ', 'סלט ירקות'], ['לבנה', 'לבנה (לאבנה) 9%'],
+    ['קפה הפוך', "קפוצ'ינו"], ["צ'ולנט", 'חמין עוף'], ['סלט קצוץ', 'סלט ירקות עם שמן זית'], ['לבנה', 'לבנה (לאבנה) 9%'],
   ]) {
     expect(searchFoods(foods, typed).guess, typed).toBe(false)
     expect(names(typed)[0], typed).toBe(first)
@@ -88,8 +89,8 @@ test('the amount starts from something a person eats', () => {
     const { amount, unit } = firstPortion(foods.find((food) => food.key === key)!)
     return `${amount} ${unit}`
   }
-  expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked', 'sour-cream-15', 'cottage-cheese-5'].map(start))
-    .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram', '1 tbsp', '100 gram'])
+  expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked', 'sour-cream-15', 'cottage-cheese-5', 'honey', 'moh-4497'].map(start))
+    .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram', '1 tbsp', '100 gram', '1 tbsp', '1 tsp'])
   // No first tap puts in a whole package or a family loaf
   for (const food of foods) {
     const { amount, unit_grams } = firstPortion(food)

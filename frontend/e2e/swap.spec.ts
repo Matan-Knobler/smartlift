@@ -177,7 +177,6 @@ test('no suggestion, and suggestions that fail, still lead to the whole library'
   const picker = page.locator('.picker')
   await picker.locator('.search-input').fill(fly.name)
   await picker.locator('.picker-option').first().click()
-  await page.getByRole('button', { name: 'הוסף לאימון' }).click()
   await expect(choice(page)).toContainText(fly.name)
   await expect(page.locator('.plan-list .now .plan-name')).toHaveText(fly.name)
 })
@@ -205,7 +204,6 @@ test('another day clears the swap, and an exercise chosen freely has no swap but
   await choice(page).click()
   await page.locator('.picker .search-input').fill(find('Butterfly').name)
   await page.locator('.picker .picker-option').first().click()
-  await page.getByRole('button', { name: 'הוסף לאימון' }).click()
   await expect(choice(page)).toContainText(find('Butterfly').name)
   await expect(swapButton(page)).toHaveCount(0)
 })
@@ -272,7 +270,6 @@ test('with an injury the whole library is open too, and what is chosen there sta
 
   await picker.locator('.search-input').fill(curl.name)
   await picker.locator('.picker-option').filter({ hasText: curl.name }).first().click()
-  await page.getByRole('button', { name: 'הוסף לאימון' }).click()
   await expect(page.locator('.plan-list .now .plan-name')).toHaveText(curl.name)
   await expect(page.locator('.plan-list')).toContainText('בגלל הפציעה')
   // Saved for every program, not for today only
@@ -287,15 +284,16 @@ test('with an injury the whole library is open too, and what is chosen there sta
 test('without a program an injured exercise can be replaced from the whole library too', async ({ page }) => {
   const find = await signUp(page, 'hurtfree')
   const [squat, curl] = [find(SQUAT), find('Seated Leg Curl')]
-  await page.request.post(`${API}/injuries`, { data: { area: 'lower_back' } })
-  await page.reload()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   const pick = async (name: string) => {
     await page.locator('.picker .search-input').fill(name)
     await page.locator('.picker .picker-option').filter({ hasText: name }).first().click()
-    await page.getByRole('button', { name: 'הוסף לאימון' }).click()
   }
   await pick(squat.name)
+  // It started to hurt after the exercise was chosen
+  await page.getByRole('button', { name: 'סמן פציעה' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'גב תחתון' }).click()
   await weight(page).fill('100')
   await page.locator('.add-form input').last().fill('5')
   await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()

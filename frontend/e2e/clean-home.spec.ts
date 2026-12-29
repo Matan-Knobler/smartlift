@@ -18,7 +18,6 @@ async function signUp(page: Page) {
 async function firstSet(page: Page) {
   await page.locator('.search-input').fill('Barbell Squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await page.locator('.stepper-row input').nth(0).fill('60')
   await page.locator('.stepper-row input').nth(1).fill('8')
   await page.locator('.add-form .primary-button').click()
@@ -36,6 +35,7 @@ test('without a program the start leads to the exercises, and Undo brings everyt
   await signUp(page)
   await expect(page.locator('.add-form')).toHaveCount(0)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await expect(page.locator('.picker')).toBeVisible()
   await firstSet(page)
 
@@ -61,6 +61,7 @@ test('a workout that the server already ended leaves nothing in the form', async
   await page.clock.install()
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await firstSet(page)
   const workout = await (await page.request.get(`${API}/workouts/current`)).json()
   await page.request.post(`${API}/workouts/${workout.id}/end`)
@@ -101,7 +102,6 @@ async function pickNext(page: Page, name: string) {
   await page.locator('.exercise-choice').click()
   await page.locator('.search-input').fill(name)
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
 }
 
 const numbers = (page: Page) => page.locator('.stepper-row input').evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value))
@@ -109,6 +109,7 @@ const numbers = (page: Page) => page.locator('.stepper-row input').evaluateAll((
 test('another exercise never gets the numbers of the one before', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await firstSet(page)
 
   // Never done: nothing to suggest, and nothing can be saved by mistake

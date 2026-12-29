@@ -502,6 +502,16 @@ class ProfileSaved(ProfilePublic):
     weight_goal_reached: bool
 
 
+class WeighingIn(Input):
+    """One weighing. The same limits as the weight in the profile."""
+
+    weight_kg: float = Field(ge=30, le=300, allow_inf_nan=False)
+
+
+class WeighingSaved(WeighingIn):
+    weight_goal_reached: bool
+
+
 class NutritionTargets(BaseModel):
     """What to eat in a day. When needs isn't empty, everything else is."""
 
@@ -551,9 +561,18 @@ class StrengthGoalPublic(BaseModel):
     achieved_at: datetime | None
 
 
+class StrengthProgress(StrengthGoalPublic):
+    # The heaviest set so far, without warm-ups. None if the exercise was never trained
+    best_kg: float | None
+
+
+class BestLift(BaseModel):
+    best_kg: float | None
+
+
 class GoalsPublic(BaseModel):
     weight: WeightGoalPublic | None
-    strength: list[StrengthGoalPublic]
+    strength: list[StrengthProgress]
 
 
 class FeelQuestion(BaseModel):
@@ -596,10 +615,20 @@ class FoodUnit(BaseModel):
     grams: float
 
 
+class FoodTogether(BaseModel):
+    """What is often eaten with a food, and how much of it to offer."""
+
+    key: str
+    amount: float
+    unit: Unit
+
+
 class FoodPublic(BaseModel):
     """A food from the list, with what is in 100 grams of it."""
 
     key: str
+    # The browser starts from a spoon of oil or sugar and not from 100 grams, and this is how it knows
+    group: str
     name_he: str
     name_en: str
     kcal: float
@@ -616,6 +645,7 @@ class FoodPublic(BaseModel):
     units: list[FoodUnit]
     # The name of the picture file. Dishes that look alike share one
     picture: str
+    goes_with: list[FoodTogether] = []
 
 
 # Nothing holds more than 100 grams in 100 grams. The most energy is in pure fat, about 900 kcal
@@ -701,6 +731,14 @@ class FoodEntryPublic(UserFoodPublic):
     unit_grams: float
     # So the screen can match a saved entry to the tap it came from
     client_id: str | None
+
+
+class FoodHabit(BaseModel):
+    """What this user usually adds after a food. Empty: they eat it often enough to know that they add nothing."""
+
+    food_key: str | None
+    user_food_id: int | None
+    goes_with: list[FoodEntryPublic]
 
 
 class Ready(BaseModel):

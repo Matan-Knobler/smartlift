@@ -22,12 +22,13 @@ type ExerciseDetailsProps = {
   nameOf: (exercise: Exercise) => string
   // Missing when there is nothing to add the exercise to, like when it is opened from a plan
   onAdd?: () => void
+  addLabel?: string
   onBack: () => void
   // Shown under the tags, like an injury warning
   notice?: ReactNode
 }
 
-function ExerciseDetails({ exercise, nameOf, onAdd, onBack, notice }: ExerciseDetailsProps) {
+function ExerciseDetails({ exercise, nameOf, onAdd, addLabel, onBack, notice }: ExerciseDetailsProps) {
   const { t, i18n } = useTranslation()
   // null until the server answers. Name and pictures come from the list, so they show at once
   const [details, setDetails] = useState<ExerciseDetail | null>(null)
@@ -117,7 +118,7 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack, notice }: ExerciseDe
       {onAdd && (
         <div className="details-action">
           <button className="primary-button" onClick={onAdd}>
-            {t("addToWorkout")}
+            {addLabel ?? t("addToWorkout")}
           </button>
         </div>
       )}

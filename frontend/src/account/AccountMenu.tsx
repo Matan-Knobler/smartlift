@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
+import { MORE } from '../shared/icons'
 import { useLeaveGuard } from '../shared/leaveGuard'
+import NavIcon from '../shared/NavIcon'
 
 type AccountMenuProps = {
   email: string
   role: string
+  // Drawn as the last button of the bottom menu, instead of a round one at the top
+  inBottomNav: boolean
   onLogout: () => void
   onRestSignal: () => void
   onChangePassword: () => void
   onDeleteAccount: () => void
 }
 
-// One round button with the first letter of the email, opening my profile, goals, nutrition, my coach (trainees), language, the end of a rest, password, log out and account deletion
-function AccountMenu({ email, role, onLogout, onRestSignal, onChangePassword, onDeleteAccount }: AccountMenuProps) {
+// One button opening what is not used every day: my profile, my coach (trainees), language, the end of a rest, password, log out and account deletion
+function AccountMenu({ email, role, inBottomNav, onLogout, onRestSignal, onChangePassword, onDeleteAccount }: AccountMenuProps) {
   const { t, i18n } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
   const { pathname } = useLocation()
@@ -55,12 +59,14 @@ function AccountMenu({ email, role, onLogout, onRestSignal, onChangePassword, on
   return (
     <div className="account" ref={account}>
       <button
-        className="avatar"
+        className={inBottomNav ? "account-button bottom-more" : "account-button avatar"}
         onClick={() => setOpen(!open)}
-        aria-label={`${t("accountMenu")} ${email[0].toUpperCase()}`}
+        aria-label={inBottomNav ? undefined : `${t("accountMenu")} ${email[0].toUpperCase()}`}
+        // The screens that are opened from here
+        aria-current={inBottomNav && (pathname === "/profile" || pathname === "/my-coach") ? "page" : undefined}
         aria-expanded={open}
       >
-        {email[0].toUpperCase()}
+        {inBottomNav ? <><NavIcon path={MORE} />{t("tabMore")}</> : email[0].toUpperCase()}
       </button>
       {open && (
         <div className="account-menu">
@@ -71,20 +77,6 @@ function AccountMenu({ email, role, onLogout, onRestSignal, onChangePassword, on
               <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 9h8M8 13h8M8 17h4" />
             </svg>
             {t("myProfile")}
-          </Link>
-          <Link to="/goals" onClick={(event) => { setOpen(false); askBeforeLeaving("/goals")(event) }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
-              strokeLinecap="round" aria-hidden="true">
-              <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01" />
-            </svg>
-            {t("myGoals")}
-          </Link>
-          <Link to="/nutrition" onClick={(event) => { setOpen(false); askBeforeLeaving("/nutrition")(event) }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6z" />
-            </svg>
-            {t("nutritionTitle")}
           </Link>
           {/* Only a trainee has a coach. It is a real link, styled like the buttons around it */}
           {role === "trainee" && (
@@ -97,15 +89,6 @@ function AccountMenu({ email, role, onLogout, onRestSignal, onChangePassword, on
               {t("myCoach")}
             </Link>
           )}
-          {/* The user's program. On a computer this is the only way in: the workout screen there is one exact
-              screen of grid cells, and an extra card would push it past the menu */}
-          <Link to="/programs" onClick={(event) => { setOpen(false); askBeforeLeaving("/programs")(event) }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
-            </svg>
-            {t("myProgram")}
-          </Link>
           {/* Each language is named in itself, so people who can't read the current one still find it */}
           <button onClick={() => { i18n.changeLanguage(nextLanguage); setOpen(false) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"

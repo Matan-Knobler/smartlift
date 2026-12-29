@@ -10,9 +10,9 @@ async function startSquat(page: Page) {
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
 }
 
 async function addSet(page: Page, weight: string, reps: string) {

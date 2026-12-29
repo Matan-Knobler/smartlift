@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TraineeWorkout } from '../shared/types'
+import BackLink from '../shared/BackLink'
 import WeekList from './WeekList'
 
 // The list starts with this many days, and grows by as many each time the user asks
@@ -37,6 +38,7 @@ function History({ request, version }: HistoryProps) {
 
   return (
     <section className="trainee-screen">
+      <BackLink to="/progress" label={t("tabProgress")} />
       <h1>{t("navHistory")}</h1>
       {/* A read after a delete that fails keeps the list that is already on the screen */}
       {failed && loaded?.days !== days ? (

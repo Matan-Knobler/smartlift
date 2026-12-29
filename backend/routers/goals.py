@@ -9,18 +9,27 @@ from database import MAX_ID, get_session
 from routers.coaching import get_coached_trainee
 from models import CoachLink, Exercise, StrengthGoal, User, WeightGoal, WorkoutSet, Workout
 from routers.profiles import latest_weighing
-from schemas import GoalsPublic, StrengthGoalIn, StrengthGoalPublic, WeightGoalIn, WeightGoalPublic
+from schemas import BestLift, GoalsPublic, StrengthGoalIn, StrengthGoalPublic, StrengthProgress, WeightGoalIn, WeightGoalPublic
 
 router = APIRouter()
 
 
-def best_lift(session: Session, user_id: int, exercise_id: int) -> float | None:
-    """The heaviest set the user ever logged in this exercise, without warm-ups. None if never trained."""
-    return session.exec(
-        select(func.max(WorkoutSet.weight_kg))
+def best_lifts(session: Session, user_id: int, exercise_ids: list[int]) -> dict[int, float]:
+    """The heaviest set the user ever logged in each exercise, without warm-ups. One that was never trained is left out."""
+    return dict(session.exec(
+        select(WorkoutSet.exercise_id, func.max(WorkoutSet.weight_kg))
         .join(Workout, col(WorkoutSet.workout_id) == col(Workout.id))
-        .where(Workout.user_id == user_id, WorkoutSet.exercise_id == exercise_id, col(WorkoutSet.warmup).is_(False))
-    ).one()
+        .where(
+            Workout.user_id == user_id,
+            col(WorkoutSet.exercise_id).in_(exercise_ids),
+            col(WorkoutSet.warmup).is_(False),
+        )
+        .group_by(col(WorkoutSet.exercise_id))
+    ).all())
+
+
+def best_lift(session: Session, user_id: int, exercise_id: int) -> float | None:
+    return best_lifts(session, user_id, [exercise_id]).get(exercise_id)
 
 
 def save(session: Session) -> None:
@@ -37,9 +46,10 @@ def goals_of(session: Session, user_id: int) -> GoalsPublic:
     strength = session.exec(
         select(StrengthGoal).where(StrengthGoal.user_id == user_id).order_by(col(StrengthGoal.id))
     ).all()
+    best = best_lifts(session, user_id, [goal.exercise_id for goal in strength])
     return GoalsPublic(
         weight=None if weight is None else WeightGoalPublic(**weight.model_dump()),
-        strength=[StrengthGoalPublic(**goal.model_dump()) for goal in strength],
+        strength=[StrengthProgress(**goal.model_dump(), best_kg=best.get(goal.exercise_id)) for goal in strength],
     )
 
 
@@ -107,6 +117,16 @@ def find_strength_goal(session: Session, user_id: int, exercise_id: int) -> Stre
     return session.exec(
         select(StrengthGoal).where(StrengthGoal.user_id == user_id, StrengthGoal.exercise_id == exercise_id)
     ).first()
+
+
+@router.get("/goals/strength/{exercise_id}/best", response_model=BestLift)
+def read_best_lift(
+    exercise_id: int = Path(ge=1, le=MAX_ID),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """What a new goal in this exercise has to be above."""
+    return BestLift(best_kg=best_lift(session, user.id, exercise_id))
 
 
 @router.put("/goals/strength/{exercise_id}", response_model=StrengthGoalPublic)

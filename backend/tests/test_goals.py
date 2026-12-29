@@ -6,7 +6,7 @@ import pytest
 from sqlmodel import col, select
 
 from database import get_session
-from helpers import VALID_SET, log_in
+from helpers import VALID_SET, count_queries, log_in
 from main import app
 from models import BodyWeight
 
@@ -132,7 +132,7 @@ def test_saving_twice_keeps_one_strength_goal(client):
     log_in(client)
     client.put("/goals/strength/1", json={"target_kg": 100.0})
     client.put("/goals/strength/1", json={"target_kg": 110.0})
-    assert client.get("/goals").json()["strength"] == [{"exercise_id": 1, "start_kg": None, "target_kg": 110.0, "achieved_at": None}]
+    assert client.get("/goals").json()["strength"] == [{"exercise_id": 1, "start_kg": None, "target_kg": 110.0, "achieved_at": None, "best_kg": None}]
 
 
 def test_a_weight_already_lifted_is_refused(client):
@@ -247,3 +247,41 @@ def test_deleting_a_typo_lowers_the_start_of_the_goal(client):
     client.put("/goals/strength/1", json={"target_kg": 110.0})
     client.delete(f"/sets/{typo['id']}")
     assert client.get("/goals").json()["strength"][0]["start_kg"] == 60.0
+
+
+def test_a_goal_shows_the_best_set_so_far_and_not_a_warmup_or_someone_elses(client):
+    log_in(client, "other@example.com")
+    client.post("/sets", json={**VALID_SET, "weight_kg": 200.0})
+    log_in(client)
+    assert client.get("/goals/strength/1/best").json() == {"best_kg": None}
+    client.put("/goals/strength/1", json={"target_kg": 120.0})
+    client.put("/goals/strength/2", json={"target_kg": 50.0})
+    client.post("/sets", json={**VALID_SET, "weight_kg": 80.0})
+    client.post("/sets", json={**VALID_SET, "weight_kg": 70.0})
+    heavy = client.post("/sets", json={**VALID_SET, "weight_kg": 100.0}).json()
+    client.patch(f"/sets/{heavy['id']}", json={"warmup": True})
+    assert client.get("/goals/strength/1/best").json() == {"best_kg": 80.0}
+    assert [goal["best_kg"] for goal in client.get("/goals").json()["strength"]] == [80.0, None]
+
+
+def test_more_goals_do_not_cost_more_queries(client):
+    log_in(client)
+    client.put("/goals/strength/1", json={"target_kg": 120.0})
+    one = count_queries(client, "/goals")
+    for exercise_id in range(2, 7):
+        client.put(f"/goals/strength/{exercise_id}", json={"target_kg": 120.0})
+    assert count_queries(client, "/goals") == one
+
+
+def test_weighing_in_keeps_the_rest_of_the_profile_and_can_reach_the_goal(client):
+    assert client.post("/weighings", json={"weight_kg": 80.0}).status_code == 401
+    log_in(client)
+    client.put("/profile", json={"name": "Matan", "height_cm": 180, "weight_kg": 80.0})
+    aim(client, 75.0)
+    assert client.post("/weighings", json={"weight_kg": 76.0}).json() == {"weight_kg": 76.0, "weight_goal_reached": False}
+    # The same day: a correction, not a second weighing
+    assert client.post("/weighings", json={"weight_kg": 75.0}).json()["weight_goal_reached"] is True
+    profile = client.get("/profile").json()
+    assert (profile["name"], profile["height_cm"], profile["weight_kg"]) == ("Matan", 180, 75.0)
+    for wrong in (29.9, 300.1, "80", None):
+        assert client.post("/weighings", json={"weight_kg": wrong}).status_code == 422

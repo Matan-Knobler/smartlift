@@ -20,9 +20,9 @@
   @starting-style { dialog[open]::backdrop { opacity: 0; } }
 
   /* The links that look like buttons are pressed like buttons */
-  .nav-button, .bottom-nav a svg { transition: transform 160ms var(--ease-out); }
+  .nav-button, .bottom-nav svg { transition: transform 160ms var(--ease-out); }
   .nav-button:active { transform: scale(0.97); }
-  .bottom-nav a:active svg { transform: scale(0.9); }
+  .bottom-nav > a:active svg, .bottom-more:active svg { transform: scale(0.9); }
 }
 
 /* Most screens are ready sooner than this, and then "Loading" never flashes. Not a movement, so it is for everyone */

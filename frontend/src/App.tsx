@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch } from './shared/api'
 import Alternatives from './exercises/Alternatives'
+import ExerciseDetails from './exercises/ExerciseDetails'
 import ExercisePicker from './exercises/ExercisePicker'
+import FullScreen from './shared/FullScreen'
 import Greeting from './workout/Greeting'
 import { withoutWarmups } from './shared/groupByExercise'
 import LoginForm from './account/LoginForm'
@@ -42,7 +44,7 @@ import { MAX_REPS, MAX_WEIGHT_KG, missingInSet } from './shared/setNumbers'
 import { readStored, writeStored } from './shared/storage'
 import type { PlanItem } from './programs/plan'
 import { useBackOnline } from './shared/useBackOnline'
-import type { Exercise, Readiness, User, Workout, WorkoutSet } from './shared/types'
+import type { Exercise, Program, ProgramBody, ProgramTemplate, Readiness, User, Workout, WorkoutSet } from './shared/types'
 import { usesDumbbells, weightLabel } from './shared/weightLabel'
 import { withNewerSets } from './workout/withNewerSets'
 import './workout/swap.css'
@@ -67,6 +69,8 @@ const TraineeScreen = lazy(() => import('./coach/TraineeScreen'))
 const DayView = lazy(() => import('./history/DayView'))
 // In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
 const NOTHING_KEPT: Set<number> = new Set()
+const StartChoice = lazy(() => import('./programs/StartChoice'))
+const StartTemplate = lazy(() => import('./programs/StartTemplate'))
 const PlanCard = lazy(() => import('./workout/PlanCard'))
 // Only when an exercise loads an injury
 const SwapDialog = lazy(() => import('./workout/SwapDialog'))
@@ -76,7 +80,7 @@ const EffortCard = lazy(() => import('./workout/EffortCard'))
 const EditSetDialog = lazy(() => import('./workout/EditSetDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./profile/ProfileForm'))
-const Goals = lazy(() => import('./profile/Goals'))
+const Progress = lazy(() => import('./progress/Progress'))
 const FoodDay = lazy(() => import('./food/FoodDay'))
 const NutritionTarget = lazy(() => import('./food/NutritionTarget'))
 
@@ -180,6 +184,14 @@ function App() {
   const [place, setPlace] = useState<(PlanItem & { dayId: number | null }) | null>(null)
   // Choosing what to do instead of the exercise in the form: from the suggestions, or from the whole library
   const [swapping, setSwapping] = useState<"options" | "all" | null>(null)
+  // The explanation of the exercise in the form is open
+  const [explaining, setExplaining] = useState(false)
+  // The ready made program that is shown before starting with it
+  const [template, setTemplate] = useState<ProgramTemplate | null>(null)
+  // The ready programs were opened from the exercise list
+  const [readyOpen, setReadyOpen] = useState(false)
+  // Asked how to start, and chose exercise by exercise
+  const [alone, setAlone] = useState(false)
   // The workout that was just started here. Without a program, its exercise list opens by itself
   const [justStarted, setJustStarted] = useState<number | null>(null)
   // The sets on their way to the server
@@ -236,7 +248,7 @@ function App() {
   useEffect(() => {
     if (user?.role !== "trainee") return
     const preload = () => {
-      for (const screen of [() => import('./exercises/MuscleMap'), () => import('./programs/Programs'), () => import('./history/History'), () => import('./profile/Goals'), () => import('./food/FoodDay'), () => import('./profile/ProfileForm')]) {
+      for (const screen of [() => import('./exercises/MuscleMap'), () => import('./programs/Programs'), () => import('./history/History'), () => import('./progress/Progress'), () => import('./food/FoodDay'), () => import('./profile/ProfileForm')]) {
         screen().catch(() => {})
       }
     }
@@ -273,6 +285,10 @@ function App() {
     setPlace(null)
     setSwapping(null)
     setPickerOpen(false)
+    setExplaining(false)
+    setTemplate(null)
+    setReadyOpen(false)
+    setAlone(false)
   }, [])
 
   // Clears everything that belongs to the logged-in user, so the next person on this phone starts clean.
@@ -628,6 +644,25 @@ function App() {
   function closePicker() {
     setPickerOpen(false)
     setJustStarted(null)
+    setReadyOpen(false)
+    setAlone(false)
+  }
+
+  // Saves a ready made program as the user's own, and follows its first day in the running workout
+  async function startTemplate(body: ProgramBody) {
+    if (workout === null) return
+    const json = { headers: { "Content-Type": "application/json" } }
+    const program: Program = await (await request("/programs", { ...json, method: "POST", body: JSON.stringify(body) })).json()
+    // Saved by now. If following it fails, the workout screen offers its days to choose from
+    await request(`/workouts/${workout.id}/plan`, {
+      ...json, method: "PUT", body: JSON.stringify({ program_day_id: program.days[0].id, marked_done: [] }),
+    })
+      .then((response) => response.json())
+      .then((updated: Workout) => setWorkout(updated))
+      .catch(() => {})
+    setPlanVersion((version) => version + 1)
+    setTemplate(null)
+    closePicker()
   }
 
   const planDay = workout?.program_day_id ?? null
@@ -647,6 +682,7 @@ function App() {
   // What has to be replaced until it heals: the planned exercise, also when another one already stands in for it
   const injured = plannedPlace === null ? mark : injuries.marks.get(plannedPlace.planned.exercise_id)
 
+  // For the exercise lists of a workout
   // The same place, only when another exercise stands in for the planned one
   const swappedPlace = plannedPlace !== null && plannedPlace.swap !== null ? plannedPlace : null
 
@@ -1044,10 +1080,11 @@ function App() {
   const dayStart = dayPage === null ? undefined : dayFromKey(dayPage.params.date ?? "")?.getTime()
   const onProfileSetup = user !== null && matchPath("/profile/setup", pathname) !== null
   const onProfile = onProfileSetup || (user !== null && matchPath("/profile", pathname) !== null)
-  const onGoals = user !== null && matchPath("/goals", pathname) !== null
+  // /goals: the address from before the screen showed more than goals
+  const onProgress = user !== null && (matchPath("/progress", pathname) ?? matchPath("/goals", pathname)) !== null
   const onNutritionTarget = user !== null && matchPath("/nutrition/target", pathname) !== null
   const onNutrition = onNutritionTarget || (user !== null && matchPath("/nutrition", pathname) !== null)
-  const onCoachHome = user?.role === "coach" && !onProfile && !onGoals && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && !onProfile && !onProgress && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
   // Trainees and coaches both train, so both have their own program
@@ -1059,7 +1096,7 @@ function App() {
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onGoals && !onNutrition && joinCode === undefined
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onProgress && !onNutrition && joinCode === undefined
 
   const plan = usePlan(request, workout, workoutSets, onWorkout, planVersion)
   // Sets done out of the sets planned, for the exercise in the form
@@ -1067,9 +1104,22 @@ function App() {
   // Every set on the screen has reached the server, so it can answer about the next one
   const setsSaved = workoutSets.every((set) => set.id > 0)
   // Nothing to choose from first, so the start button leads straight to the exercises.
-  // Waits for the programs (undefined until then). null: they failed to load, and logging works without them
+  // Waits for the programs (undefined until then) and for what was done last. null programs: they failed to load,
+  // and logging works without them
   const pickFirst = onWorkout && workout !== null && workout.id === justStarted && exerciseId === ""
-    && plan.programs !== undefined && !plan.programs?.length
+    && plan.programs !== undefined && !plan.programs?.length && recentExercises !== null
+  const noProgram = plan.programs?.length === 0
+  // Only someone who has neither a program nor an exercise done before
+  const askHow = pickFirst && noProgram && recentExercises.length === 0 && !alone
+
+  const withBottomNav = onWorkout || onHistory || onPrograms || onProgress || onNutrition || onMyCoach || (onProfile && !onProfileSetup)
+  // The last button of the bottom menu. Screens without that menu have it at the top
+  const accountMenu = user !== null && (
+    <AccountMenu email={user.email} role={user.role} inBottomNav={withBottomNav} onLogout={handleLogout}
+      onRestSignal={() => setChoosingSignal(true)}
+      onChangePassword={() => setChangingPassword(true)}
+      onDeleteAccount={() => setDeletingAccount(true)} />
+  )
 
   return (
     // The login and sign-up screen has the landing page's look, the rest keeps the app's
@@ -1090,12 +1140,7 @@ function App() {
           </nav>
         )}
         <div className="header-actions">
-          {user ? (
-            <AccountMenu email={user.email} role={user.role} onLogout={handleLogout}
-              onRestSignal={() => setChoosingSignal(true)}
-              onChangePassword={() => setChangingPassword(true)}
-              onDeleteAccount={() => setDeletingAccount(true)} />
-          ) : (
+          {user ? !withBottomNav && accountMenu : (
             <button className="language-button" onClick={() => i18n.changeLanguage(nextLanguage)}>
               {nextLanguage === "he" ? "עברית" : "English"}
             </button>
@@ -1184,16 +1229,16 @@ function App() {
             onDone={onProfileSetup ? () => navigate("/", { replace: true }) : undefined} />
         </Suspense>
       )}
-      {onGoals && (
+      {onProgress && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <Goals request={request} exercises={exercises} nameOf={displayName} version={setsVersion} />
+          <Progress request={request} exercises={exercises} nameOf={displayName} version={setsVersion} />
         </Suspense>
       )}
       {onNutrition && user && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {onNutritionTarget
             ? <NutritionTarget request={request} />
-            : <FoodDay request={request} log={foodLog} backTo={user.role === "coach" ? "/workout" : "/"} />}
+            : <FoodDay request={request} log={foodLog} />}
         </Suspense>
       )}
       {onMyCoach && (
@@ -1255,7 +1300,11 @@ function App() {
                   {/* Looks like a field, but opens the full exercise list */}
                   <div className="exercise-line-row">
                     {chosen?.image_start && (
-                      <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
+                      <button type="button" className="exercise-photo-button" aria-label={`${t("howTo")}: ${displayName(chosen)}`}
+                        onClick={() => setExplaining(true)}>
+                        <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
+                        <span aria-hidden="true">{t("howToShort")}</span>
+                      </button>
                     )}
                     <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
                       <span>
@@ -1359,7 +1408,7 @@ function App() {
           </div>
         </div>
       )}
-      {(onWorkout || onHistory || onPrograms || onGoals || onNutrition) && <BottomNav workoutPath={user?.role === "coach" ? "/workout" : "/"} />}
+      {withBottomNav && <BottomNav workoutPath={user?.role === "coach" ? "/workout" : "/"}>{accountMenu}</BottomNav>}
       {/* Shown only while a delete is waiting, so it can still be undone */}
       {pendingDelete && (
         <div className="toast">
@@ -1416,14 +1465,39 @@ function App() {
           }}
           onClose={() => setSwapping("options")} />
       )}
-      {(pickerOpen || pickFirst) && (
+      {(pickerOpen || (pickFirst && !askHow)) && (
         <ExercisePicker
           exercises={exercises}
           nameOf={displayName}
           onSelect={handlePick}
-          onClose={closePicker}
+          // Back to the question, for someone who came from it
+          onClose={alone ? () => setAlone(false) : closePicker}
           recent={recentExercises}
+          above={noProgram && (
+            <button className="ready-link" onClick={() => setReadyOpen(true)}>
+              <span>{t("startReady")}</span>
+              <small>{t("startReadyAbout")}</small>
+            </button>
+          )}
+          injuries={libraryInjuries}
         />
+      )}
+      {(askHow || readyOpen) && (
+        <Suspense fallback={null}>
+          <StartChoice request={request} asks={askHow} onAlone={() => setAlone(true)} onTemplate={setTemplate}
+            onClose={askHow ? closePicker : () => setReadyOpen(false)} />
+        </Suspense>
+      )}
+      {template !== null && workout && (
+        <Suspense fallback={null}>
+          <StartTemplate template={template} request={request} exercises={exercises} nameOf={displayName}
+            onStart={startTemplate} onClose={() => setTemplate(null)} />
+        </Suspense>
+      )}
+      {explaining && chosen && (
+        <FullScreen label={displayName(chosen)} onBack={() => setExplaining(false)}>
+          <ExerciseDetails exercise={chosen} nameOf={displayName} onBack={() => setExplaining(false)} />
+        </FullScreen>
       )}
     </main>
   )

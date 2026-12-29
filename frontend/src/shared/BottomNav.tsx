@@ -1,42 +1,44 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useLeaveGuard } from './leaveGuard'
-
-// One stroke icon, drawn from a path, so the icons need no extra library
-function Icon({ path }: { path: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
-      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={path} />
-    </svg>
-  )
-}
+import NavIcon from './NavIcon'
 
 const DUMBBELL = "M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"
-const CALENDAR = "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"
+const CUTLERY = "M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6z"
 const LIST = "M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"
-const TARGET = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01"
+const RISING = "M4 19h16M5 15l5-5 4 3 6-7M15 6h5v5"
 
-// The menu at the bottom of the training screens, each with its name under the icon.
-// workoutPath: a coach's own workouts have an address of their own
-function BottomNav({ workoutPath }: { workoutPath: string }) {
+type BottomNavProps = {
+  // A coach's own workouts have an address of their own
+  workoutPath: string
+  // The last button, with everything that is not used every day
+  children: ReactNode
+}
+
+// The menu at the bottom of the training screens, each with its name under the icon
+function BottomNav({ workoutPath, children }: BottomNavProps) {
   const { t } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
+  const { pathname } = useLocation()
+  // also: more addresses that belong to the screen, so its button stays marked on them
   const screens = [
-    { to: workoutPath, icon: DUMBBELL, name: t("tabWorkout") },
-    { to: "/history", icon: CALENDAR, name: t("tabHistory") },
-    { to: "/programs", icon: LIST, name: t("tabProgram") },
-    { to: "/goals", icon: TARGET, name: t("tabGoals") },
+    { to: workoutPath, icon: DUMBBELL, name: t("tabWorkout"), also: [] },
+    { to: "/nutrition", icon: CUTLERY, name: t("tabNutrition"), also: [] },
+    { to: "/programs", icon: LIST, name: t("tabProgram"), also: [] },
+    { to: "/progress", icon: RISING, name: t("tabProgress"), also: ["/goals", "/history"] },
   ]
+  const isOpen = (path: string) => pathname === path || (path !== "/" && pathname.startsWith(`${path}/`))
 
   return (
     <nav className="bottom-nav" aria-label={t("bottomNav")}>
-      {screens.map(({ to, icon, name }) => (
-        <NavLink key={to} to={to} end={to === "/"} onClick={askBeforeLeaving(to)}>
-          <Icon path={icon} />
+      {screens.map(({ to, icon, name, also }) => (
+        <Link key={to} to={to} aria-current={[to, ...also].some(isOpen) ? "page" : undefined} onClick={askBeforeLeaving(to)}>
+          <NavIcon path={icon} />
           {name}
-        </NavLink>
+        </Link>
       ))}
+      {children}
     </nav>
   )
 }

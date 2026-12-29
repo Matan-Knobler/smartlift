@@ -26,7 +26,7 @@ test('the logo leads home, and asks first while a program has unsaved changes', 
   await expect(page.locator('.program-title')).toHaveValue('My plan')
 
   // The account menu is guarded the same way
-  await page.locator('.avatar').click()
+  await page.locator('.account-button').click()
   await page.locator('.account-menu a[href="/my-coach"]').click()
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'ביטול' }).click()

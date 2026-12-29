@@ -7,7 +7,6 @@ import { expect, test, type Page } from '@playwright/test'
 async function chooseExercise(page: Page, search: string) {
   await page.locator('.search-input').fill(search)
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
 }
 
 async function addSet(page: Page, weight: string, reps: string) {
@@ -28,6 +27,7 @@ test('sign up, train, undo a delete, mark the day, end the workout', async ({ pa
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.logged-set')).toHaveCount(1)
@@ -86,6 +86,7 @@ test('laptop screen does not scroll while the rest timer shows', async ({ page }
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.rest')).toBeVisible()
@@ -105,6 +106,7 @@ test('rest timer survives a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.rest')).toBeVisible()
@@ -126,6 +128,7 @@ test('a new set shows before the server answers, and goes away if saving fails',
   await page.getByRole('button', { name: 'דלג' }).click()
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '60', '5')
   await expect(page.locator('.logged-set')).toHaveCount(1)
@@ -164,6 +167,7 @@ test('a tap on a saved set makes it a warm-up, and it stops counting', async ({ 
   await page.locator('button[type=submit]').click()
   await page.getByRole('button', { name: 'דלג' }).click()
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await chooseExercise(page, 'squat')
   await addSet(page, '40', '5')
   await expect(page.locator('.logged-set')).toHaveCount(1)
@@ -187,4 +191,26 @@ test('a tap on a saved set makes it a warm-up, and it stops counting', async ({ 
   await page.getByRole('button', { name: 'לא היה חימום' }).click()
   await expect(heavier).not.toHaveClass(/warmup/)
   await expect(page.locator('.logged-set .record')).toHaveCount(1)
+})
+
+test('a tap on an exercise chooses it, and the explanation button only explains', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`tap${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
+  await page.locator('.area-card').first().click()
+  const row = page.locator('.picker-row').first()
+  const name = await row.locator('.picker-option-name').innerText()
+  await row.locator('.picker-info').click()
+  await expect(page.locator('.details h1')).toHaveText(name)
+  await page.goBack()
+  await expect(page.locator('.details')).toHaveCount(0)
+  await expect(page.locator('.picker')).toBeVisible()
+  await row.locator('.picker-option').click()
+  await expect(page.locator('.picker')).toHaveCount(0)
+  await expect(page.locator('.exercise-choice')).toContainText(name)
 })

@@ -52,3 +52,26 @@
 .program-swap { display: block; color: #9a3412; }
 /* Under a plan the two actions are the same size, and only the first one is filled */
 .programs:has(> .program-card) > .primary-button, .programs:has(> .program-card) > .secondary-button { width: 100%; min-height: 52px; border-radius: 26px; }
+
+.template-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.template-list .template-option { align-content: start; padding: 12px 14px; }
+.template-list .template-option b { font-size: 16px; }
+.template-list .template-option span { font-size: 14px; color: var(--text); }
+.template-list .template-option small { font-size: 13px; }
+/* The first workout: one question, and its answers as big as the thumb likes */
+.start-choice { display: grid; gap: 12px; max-width: 420px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+.start-choice .nav-button { justify-self: start; }
+.start-choice h1 { margin: 12px 0 8px; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
+.start-choice .template-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.start-choice .template-option { padding: 16px 18px; }
+.start-choice .template-option b { font-size: 20px; }
+.start-answer { display: grid; align-content: end; gap: 6px; min-height: 168px; padding: 20px; border: 1px solid var(--border); border-radius: 24px; background: var(--surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.start-answer:active { transform: scale(0.98); }
+.start-answer b { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.start-answer span { color: var(--muted); font-size: 16px; line-height: 1.4; }
+.start-answer-ready { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+.start-answer-ready span { color: inherit; }
+/* Opened over the workout, so it brings the space around it that a screen of the app has */
+.start-template { padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); }
+/* The start button stays in reach while a long program scrolls */
+.start-template .program-actions { position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); }

@@ -206,8 +206,73 @@ test('the next user of the same phone sees nothing of this one', async ({ page }
   await page.locator('input[type=email]').fill(email)
   await page.locator('input[type=password]').fill(password)
   await page.locator('button[type=submit]').click()
-  await expect(page.locator('.avatar')).toBeVisible()
-  await page.locator('.avatar').click()
-  await page.getByRole('link', { name: 'תזונה' }).click()
+  await expect(page.locator('.account-button')).toBeVisible()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'תזונה' }).click()
   await expect(page.getByText('עוד לא רשמת כאן כלום')).toBeVisible()
+})
+
+const together = (page: Page) => page.locator('.food-together')
+
+test('a salad asks what was on it, and only a tap adds it', async ({ page }) => {
+  await open(page)
+  await pick(page, 'סלט ירקות', 'סלט ירקות בלי שמן')
+  await save(page).click()
+  await expect(together(page)).toContainText('היה גם משהו עם סלט ירקות בלי שמן?')
+  await expect(together(page).locator('li')).toHaveText([/שמן זית.*קל/, /מיץ לימון/, /מלח.*0 קל/])
+  await expect(rows(page)).toHaveCount(1)
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: 'test-results/together-1.png' })
+
+  // One tap adds it and takes it out of the question, so a double tap can't add it twice
+  await page.getByRole('button', { name: /^הוסף שמן זית/ }).click()
+  await expect(rows(page)).toHaveCount(2)
+  await expect(together(page).locator('li')).toHaveCount(2)
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: 'test-results/together-2.png' })
+  // The amount can be chosen first
+  await together(page).locator('.food-open').last().click()
+  await save(page).click()
+  await expect(rows(page)).toHaveCount(3)
+  await expect(together(page)).toContainText('סלט ירקות')
+  await together(page).getByRole('button', { name: 'לא, תודה' }).click()
+  await expect(together(page)).toHaveCount(0)
+  await expect(rows(page)).toHaveCount(3)
+
+  // With the oil already in it there is nothing to ask
+  await pick(page, 'סלט ירקות', 'סלט ירקות עם שמן זית')
+  await save(page).click()
+  await expect(rows(page)).toHaveCount(4)
+  await expect(together(page)).toHaveCount(0)
+})
+
+test('the question goes away with its food, and stays on its own day', async ({ page }) => {
+  await open(page)
+  await pick(page, 'קפה שחור', 'קפה שחור')
+  await save(page).click()
+  await expect(together(page)).toContainText('חלב 3%')
+  await page.getByRole('button', { name: 'יום קודם' }).click()
+  await expect(together(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'יום הבא' }).click()
+  await expect(together(page)).toBeVisible()
+  await rows(page).first().getByRole('button').click()
+  await page.getByRole('button', { name: 'מחק מהיום' }).click()
+  await expect(rows(page)).toHaveCount(0)
+  await expect(together(page)).toHaveCount(0)
+})
+
+test('after three days the question knows the habit, and a food eaten alone asks nothing', async ({ page }) => {
+  await open(page)
+  for (const back of [3, 2, 1]) {
+    const day = new Date(Date.now() - back * 86400000).toLocaleDateString('en-CA')
+    for (const [food_key, amount] of [['moh-4803', 240], ['moh-9704', 200], ['raw-tahini', 15]]) {
+      expect((await page.request.post(`${API}/food-log`, { data: { day, food_key, amount, unit: 'gram' } })).status()).toBe(201)
+    }
+  }
+  await page.reload()
+  await pick(page, 'סלט ירקות', 'סלט ירקות בלי שמן')
+  await save(page).click()
+  await expect(together(page).locator('li')).toHaveText([/טחינה גולמית.*15 גרם/])
+  await page.getByRole('button', { name: /^הוסף טחינה/ }).click()
+  await expect(rows(page)).toHaveCount(2)
+  await expect(together(page)).toHaveCount(0)
 })

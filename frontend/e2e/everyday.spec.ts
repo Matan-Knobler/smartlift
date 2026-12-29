@@ -21,7 +21,6 @@ async function signUp(page: Page) {
 async function addSet(page: Page, search: string, weight: string) {
   await page.locator('.search-input').fill(search)
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await page.locator('.stepper-row input').nth(0).fill(weight)
   await page.locator('.stepper-row input').nth(1).fill('5')
   await page.locator('.add-form .primary-button').click()
@@ -67,8 +66,9 @@ test('a late answer to the first login check does not undo a sign-up or erase th
 test('back closes the exercise list one step at a time, and only then leaves the screen', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.area-card').first().click()
-  await page.locator('.picker-option').first().click()
+  await page.locator('.picker-info').first().click()
   await expect(page.locator('.details')).toBeVisible()
 
   await page.goBack()
@@ -77,6 +77,8 @@ test('back closes the exercise list one step at a time, and only then leaves the
   await page.goBack()
   await expect(page.locator('.area-grid')).toBeVisible()
   await page.goBack()
+  await expect(page.locator('.start-choice')).toBeVisible()
+  await page.goBack()
   await expect(page.locator('.picker')).toBeHidden()
   await expect(page.locator('.workout-end')).toBeVisible()
 
@@ -84,8 +86,8 @@ test('back closes the exercise list one step at a time, and only then leaves the
   await page.locator('.exercise-choice').click()
   await page.locator('.picker .nav-button').click()
   await expect(page.locator('.picker')).toBeHidden()
-  await page.locator('.bottom-nav').getByRole('link', { name: 'היסטוריה' }).click()
-  await expect(page).toHaveURL(/\/history$/)
+  await page.locator('.bottom-nav').getByRole('link', { name: 'התקדמות' }).click()
+  await expect(page).toHaveURL(/\/progress$/)
   await page.goBack()
   await expect(page.locator('.workout-end')).toBeVisible()
 })
@@ -129,6 +131,7 @@ test('the keyboard stays inside the open exercise list', async ({ page }) => {
 test('ending a workout can be undone, and otherwise it ends', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await addSet(page, 'squat', '60')
   await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
 
@@ -163,6 +166,7 @@ test('a workout that ended on another phone just ends here too', async ({ page }
 test('the totals change as soon as a set is deleted', async ({ page }) => {
   await signUp(page)
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await addSet(page, 'squat', '60')
   await expect(page.locator('.stat-number').first()).toHaveText('300')
   await page.locator('.logged-set:not(.pending)').click()
@@ -175,14 +179,14 @@ test('the totals change as soon as a set is deleted', async ({ page }) => {
 test('without a connection the messages say so, and log out does not pretend', async ({ page, context }) => {
   const email = await signUp(page)
   await context.setOffline(true)
-  await page.locator('.avatar').click()
+  await page.locator('.account-button').click()
   await page.locator('.account-logout').click()
   await expect(page.getByText('אתה עדיין מחובר')).toBeVisible()
-  await expect(page.locator('.avatar')).toBeVisible()
+  await expect(page.locator('.account-button')).toBeVisible()
 
   await context.setOffline(false)
   await page.keyboard.press('Escape')
-  await page.locator('.avatar').click()
+  await page.locator('.account-button').click()
   await page.locator('.account-logout').click()
   await expect(page).toHaveURL(/\/welcome\/$/)
 
@@ -206,7 +210,7 @@ test('the screen offers to try again when its data did not arrive', async ({ pag
 
 test('changing the password', async ({ page }) => {
   const email = await signUp(page)
-  await page.locator('.avatar').click()
+  await page.locator('.account-button').click()
   await page.getByRole('button', { name: 'שנה סיסמה' }).click()
   const dialog = page.locator('.confirm-dialog')
   await dialog.locator('input[type=password]').nth(0).fill('not-my-password')
@@ -224,9 +228,19 @@ test('changing the password', async ({ page }) => {
 test('the bottom menu moves between the training screens and marks the open one', async ({ page }) => {
   await signUp(page)
   const menu = page.locator('.bottom-nav')
-  for (const [name, path] of [['היסטוריה', '/history'], ['תוכנית', '/programs'], ['מטרות', '/goals'], ['אימון', '/']]) {
+  for (const [name, path] of [['תזונה', '/nutrition'], ['תוכנית', '/programs'], ['התקדמות', '/progress'], ['אימון', '/']]) {
     await menu.getByRole('link', { name }).click()
     await expect(page).toHaveURL(new RegExp(`${path}$`))
     await expect(menu.locator('[aria-current="page"]')).toHaveText(name)
   }
+
+  // The past workouts belong to the progress screen, and everything else is behind the last button
+  await menu.getByRole('link', { name: 'התקדמות' }).click()
+  await page.getByRole('link', { name: /כל האימונים/ }).click()
+  await expect(page).toHaveURL(/\/history$/)
+  await expect(menu.locator('[aria-current="page"]')).toHaveText('התקדמות')
+  await menu.getByRole('button', { name: 'עוד' }).click()
+  await menu.getByRole('link', { name: 'הפרופיל שלי' }).click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(menu.getByRole('button', { name: 'עוד' })).toHaveAttribute('aria-current', 'page')
 })

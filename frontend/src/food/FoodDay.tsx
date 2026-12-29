@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import BackLink from '../shared/BackLink'
 import FoodAmount from './FoodAmount'
 import FoodImage from './FoodImage'
 import FoodPicker from './FoodPicker'
-import { eaten, firstPortion, ownFood, total, unitsOf } from './portions'
+import { eaten, eatenWith, firstPortion, foodKey, ownFood, total, unitsOf } from './portions'
 import { problemKey } from '../shared/problem'
 import ProductForm from './ProductForm'
+import QuickFood from './QuickFood'
 import { calendarDaysAgo, dayFromKey, dayKey } from '../shared/time'
-import type { Food, FoodEntry, FoodPortion, NutritionTargets, UserFood } from '../shared/types'
+import type { Food, FoodEntry, FoodHabit, FoodPortion, NutritionTargets, UserFood } from '../shared/types'
 import { useBackOnline } from '../shared/useBackOnline'
 import { useBackStep } from '../shared/useBackStep'
 import type { FoodLog } from './useFoodLog'
@@ -18,7 +18,6 @@ import './food.css'
 type FoodDayProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   log: FoodLog
-  backTo: string
 }
 
 // The same as the server (food.py)
@@ -31,7 +30,7 @@ function moveDay(key: string, by: number) {
 }
 
 // What was eaten on one day, next to the daily target
-function FoodDay({ request, log, backTo }: FoodDayProps) {
+function FoodDay({ request, log }: FoodDayProps) {
   const { t, i18n } = useTranslation()
   // null is today, whatever the date is by now
   const [chosenDay, setChosenDay] = useState<string | null>(null)
@@ -44,6 +43,9 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   const [foods, setFoods] = useState<Food[] | null>(null)
   const [foodsFailed, setFoodsFailed] = useState(false)
   const [recent, setRecent] = useState<FoodEntry[]>([])
+  const [habits, setHabits] = useState<FoodHabit[]>([])
+  // Added since the screen opened, the newest last. asks: what goes with it is offered
+  const [added, setAdded] = useState<{ day: string; food: FoodPortion; asks: boolean }[]>([])
   const [picking, setPicking] = useState(false)
   // The food whose amount is being chosen, or the entry that is being changed
   const [choosing, setChoosing] = useState<FoodPortion | FoodEntry | null>(null)
@@ -76,6 +78,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   // Only a shortcut, so without it the search still works
   const loadRecent = useCallback(() => {
     request("/food-log/recent").then((response) => response.json()).then(setRecent).catch(() => {})
+    request("/food-log/habits").then((response) => response.json()).then(setHabits).catch(() => {})
   }, [request])
 
   useEffect(() => { loadDay() }, [loadDay])
@@ -99,7 +102,6 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
   if (targets === null || entries === undefined) {
     return (
       <section className="food-day">
-        <BackLink to={backTo} />
         {failed === null ? <p className="status">{t("loading")}</p> : (
           <>
             <p role="alert" className="error">{t(failed)}</p>
@@ -184,6 +186,24 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
     )
   }
 
+  // Only an offer: nothing is added without a tap. What was added already, also by hand, isn't offered again
+  const addedToday = added.filter((one) => one.day === day)
+  function offersFor(food: FoodPortion) {
+    return eatenWith(food, foods ?? [], habits).filter((offer) => !addedToday.some((one) => foodKey(one.food) === foodKey(offer)))
+  }
+  // The last food that something goes with, as long as it is still in the day
+  const together = addedToday.findLast((one) => (
+    one.asks && counted.some((entry) => foodKey(entry) === foodKey(one.food)) && offersFor(one.food).length > 0
+  ))
+  const offers = together === undefined ? [] : offersFor(together.food).map((offer) => ("id" in offer ? again(offer as FoodEntry) : offer))
+
+  function add(portion: FoodPortion) {
+    log.add(portion, day)
+    // Oil that was offered with the salad doesn't start a question of its own
+    const asks = !offers.some((offer) => foodKey(offer) === foodKey(portion))
+    setAdded((current) => [...current, { day, food: portion, asks }])
+  }
+
   const kcal = total(counted, "kcal")
   const protein = total(counted, "protein_g")
   const carbs = total(counted, "carbs_g")
@@ -193,7 +213,6 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
 
   return (
     <section className="food-day">
-      <BackLink to={backTo} />
       <header className="food-days">
         <button className="food-arrow" aria-label={t("foodDayBefore")} onClick={() => moveTo(moveDay(day, -1))}>
           <svg aria-hidden="true" className="back-arrow" width="22" height="22" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
@@ -262,6 +281,21 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
         </ul>
       )}
 
+      {together && canChange && (
+        <section className="food-together" aria-labelledby="food-together-title">
+          <div className="food-head">
+            <h2 id="food-together-title">{t("foodTogether", { food: nameOf(together.food) })}</h2>
+            <button className="food-small" onClick={() => setAdded((current) => current.map((one) => ({ ...one, asks: false })))}>{t("foodTogetherNo")}</button>
+          </div>
+          <ul className="food-list">
+            {offers.map((offer) => (
+              <QuickFood key={foodKey(offer)} portion={offer} name={nameOf(offer)} picture={pictureOf(offer)} amount={amountText(offer)}
+                showKcal={showKcal} onAdd={() => add(offer)} onOpen={() => setChoosing(offer)} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       {canChange
         ? <button className="primary-button food-add" onClick={() => { setPicking(true); loadRecent(); if (foods === null) loadFoods() }}>+ {t("foodAdd")}</button>
         : <p className="status">{t("foodTooOld")}</p>}
@@ -269,7 +303,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
       {picking && (
         <FoodPicker foods={foods} failed={foodsFailed} onRetry={loadFoods} recent={recent.map(again)} covered={choosing !== null || form !== null}
           nameOf={nameOf} pictureOf={pictureOf} amountText={amountText} showKcal={showKcal}
-          onAdd={(portion) => log.add(portion, day)} onChoose={setChoosing}
+          onAdd={add} onChoose={setChoosing}
           onNewProduct={(name) => setForm({ product: null, name })} onClose={() => setPicking(false)} />
       )}
       {choosing !== null && (
@@ -279,7 +313,7 @@ function FoodDay({ request, log, backTo }: FoodDayProps) {
             if ("id" in choosing) {
               await log.change(choosing, portion.amount, portion.unit)
             } else {
-              log.add(portion, day)
+              add(portion)
               // Back on the day, where the new line shows
               setPicking(false)
             }

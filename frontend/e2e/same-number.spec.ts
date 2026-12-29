@@ -29,9 +29,9 @@ test('a workout with the same number as the exercise shows each set once', async
   })
 
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('barbell squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   const fields = page.locator('.stepper-row input')
   for (const [index, weight] of ['20', '30', '40'].entries()) {
     await fields.nth(0).fill(weight)

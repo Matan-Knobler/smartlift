@@ -12,10 +12,12 @@ type ProgramCardProps = {
   onOpen: (exercise: Exercise) => void
   // The coach's screen already says whose plan this is, so it turns the tag off
   showTag?: boolean
+  // A ready program nobody chose yet has no last workout to tell about
+  showLast?: boolean
 }
 
 // One plan, read only: its days, and in each day the exercises with sets times reps
-function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true }: ProgramCardProps) {
+function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true, showLast = true }: ProgramCardProps) {
   const { t } = useTranslation()
   // When the card opened. A clock read while drawing would give a different answer each time
   const [now] = useState(() => Date.now())
@@ -38,11 +40,13 @@ function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true }: Pro
         <div className="program-card-day" key={index}>
           <b>{day.name}</b>
           {/* Every workout starts from zero, so this is about the last one only */}
-          <small className={day.last && day.last.done === day.exercises.length ? "program-status complete" : "program-status"}>
-            {day.last
-              ? t("dayLast", { when: daysAgo(day.last.started_at), done: day.last.done, total: day.exercises.length })
-              : t("programNotStarted")}
-          </small>
+          {showLast && (
+            <small className={day.last && day.last.done === day.exercises.length ? "program-status complete" : "program-status"}>
+              {day.last
+                ? t("dayLast", { when: daysAgo(day.last.started_at), done: day.last.done, total: day.exercises.length })
+                : t("programNotStarted")}
+            </small>
+          )}
           <ul>
             {day.exercises.map((exercise, position) => {
               const found = exercises.get(exercise.exercise_id)

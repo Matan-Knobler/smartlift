@@ -38,16 +38,16 @@ async function openPhone(page: Page, vibrates: boolean) {
 const asked = (page: Page) => page.evaluate(() => (window as unknown as { asked: Asked }).asked)
 
 async function openChoice(page: Page) {
-  await page.locator('.avatar').click()
+  await page.locator('.account-button').click()
   await page.getByRole('button', { name: 'צליל ורטט' }).click()
 }
 
 // Adds a set, and shortens its rest from 90 seconds to less than 15. All the way to 0 is a skipped rest, with no signal
 async function restAlmostOver(page: Page) {
   await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
   await page.locator('.search-input').fill('squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await page.locator('.stepper-row input').nth(0).fill('60')
   await page.locator('.stepper-row input').nth(1).fill('5')
   await page.locator('.add-form .primary-button').click()
@@ -111,7 +111,7 @@ test('after a reload in the middle of a rest, one tap brings the sound back', as
     localStorage.setItem('restEndsAt', String(Date.now() + 8000))
   })
   await page.reload()
-  await page.locator('.bottom-nav a[href="/history"]').click()
+  await page.locator('.bottom-nav a[href="/programs"]').click()
   await expect.poll(async () => (await asked(page)).tones, { timeout: 12000 }).toBe(2)
 })
 
@@ -129,7 +129,7 @@ test('the rest ends once, also on another screen', async ({ page }) => {
   // Six seconds left on the rest that a reload finds
   await page.evaluate(() => localStorage.setItem('restEndsAt', String(Date.now() + 6000)))
   await page.reload()
-  await page.locator('.bottom-nav a[href="/history"]').click()
+  await page.locator('.bottom-nav a[href="/programs"]').click()
   await expect.poll(async () => (await asked(page)).vibrations, { timeout: 10000 }).toBe(1)
   await page.locator('.bottom-nav a').first().click()
   await expect(page.locator('.rest-done')).toBeVisible()
@@ -168,7 +168,7 @@ test('an iPhone that refuses to keep the screen on after a reload is asked again
   await page.reload()
   await expect(page.locator('.rest')).toBeVisible()
   expect((await asked(page)).locks).toBe(0)
-  await page.locator('.bottom-nav a[href="/history"]').click()
+  await page.locator('.bottom-nav a[href="/programs"]').click()
   await expect.poll(async () => (await asked(page)).locks).toBe(1)
   // With a lock in hand, more taps ask for nothing
   await page.locator('.bottom-nav a').first().click()

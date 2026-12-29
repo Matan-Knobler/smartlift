@@ -47,6 +47,11 @@
 .product-field input { flex: none; width: 104px; height: 44px; border-radius: 12px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
 .product-field input[aria-invalid] { border-color: var(--danger); }
 .product-warning { margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised); text-wrap: pretty; }
+/* A question and not a line of the day, so it has no card of its own color */
+.food-together { padding: 14px 14px 2px; border: 1px dashed var(--border); border-radius: 18px; }
+.food-together h2 { margin: 0; font-size: 16px; font-weight: 600; text-wrap: balance; }
+.food-together .food-small { flex: none; }
+.food-together .food-list { margin: 4px 0 0; padding: 0; }
 /* For screen readers. On the screen the + turns into a check mark */
 .food-announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .food-plus, .food-stepper button { display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 14px; background: var(--surface-raised); color: var(--text); }

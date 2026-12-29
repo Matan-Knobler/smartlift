@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FoodImage from './FoodImage'
-import { eaten, firstPortion } from './portions'
+import { eaten, firstPortion, foodKey } from './portions'
+import QuickFood from './QuickFood'
 import { searchFoods } from './searchFoods'
 import type { Food, FoodPortion } from '../shared/types'
 
@@ -49,16 +50,12 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, pictureOf
 
   function addAgain(portion: FoodPortion) {
     onAdd(portion)
-    setAdded(keyOf(portion))
+    setAdded(foodKey(portion))
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setAdded(null), ADDED_MS)
   }
 
-  function keyOf({ food_key, user_food_id }: FoodPortion) {
-    return food_key ?? `mine-${user_food_id}`
-  }
-
-  const addedFood = recent.find((portion) => keyOf(portion) === added)
+  const addedFood = recent.find((portion) => foodKey(portion) === added)
 
   return (
     <dialog ref={dialog} className="picker" aria-labelledby="food-picker-title"
@@ -78,24 +75,10 @@ function FoodPicker({ foods, failed, onRetry, recent, covered, nameOf, pictureOf
             <>
               <h2 className="food-heading">{t("foodRecent")}</h2>
               <ul className="food-card food-list">
-                {recent.map((portion) => {
-                  const key = keyOf(portion)
-                  return (
-                    <li key={key} className="food-row">
-                      <button className="food-open" onClick={() => onChoose(portion)}>
-                        <FoodImage picture={pictureOf(portion)} />
-                        <span className="food-text">
-                          <b>{nameOf(portion)}</b>
-                          <small>{amountText(portion)}{showKcal && ` · ${Math.round(eaten(portion, "kcal"))} ${t("foodKcalOnly")}`}</small>
-                        </span>
-                      </button>
-                      <button className="food-plus" disabled={added === key} onClick={() => addAgain(portion)}
-                        aria-label={t("foodAddSame", { food: nameOf(portion), amount: amountText(portion) })}>
-                        {added === key ? "✓" : "+"}
-                      </button>
-                    </li>
-                  )
-                })}
+                {recent.map((portion) => (
+                  <QuickFood key={foodKey(portion)} portion={portion} name={nameOf(portion)} picture={pictureOf(portion)} amount={amountText(portion)}
+                    showKcal={showKcal} done={added === foodKey(portion)} onAdd={() => addAgain(portion)} onOpen={() => onChoose(portion)} />
+                ))}
               </ul>
               <p className="food-hint">{t("foodQuickHint")}</p>
             </>

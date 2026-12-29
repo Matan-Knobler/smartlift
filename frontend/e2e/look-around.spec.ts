@@ -132,21 +132,31 @@ test('a coach who opens an exercise in a trainee\'s plan comes back to the train
   await expect(page.locator('.trainee')).toBeVisible()
 })
 
-test('leaving an open program through the menu leaves no empty steps for the back button', async ({ page }) => {
-  await openPrograms(page)
-  await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
-  await page.locator('.template-option').first().click()
-  await expect(page.locator('.template-back')).toBeVisible()
-  await page.locator('.bottom-nav a[href="/history"]').click()
-  // The address changes a moment before the screen does
-  await expect(page.locator('.programs')).toHaveCount(0)
-  await page.goBack()
-  await expect(page.getByRole('button', { name: 'תוכניות מוכנות' })).toBeVisible()
-  // Waits until the skipped steps are over: only the program screen itself is left
-  await expect.poll(() => page.evaluate(() => Boolean(history.state?.backStep))).toBe(false)
-  await page.goBack()
-  await expect(page.locator('.workout-start')).toBeVisible()
-})
+const menuWays = [
+  { where: 'a tab', leave: (page: Page) => page.locator('.bottom-nav a[href="/progress"]').click() },
+  { where: 'the More menu', leave: async (page: Page) => {
+    await page.locator('.bottom-more').click()
+    await page.locator('.account-menu a[href="/profile"]').click()
+  } },
+]
+
+for (const { where, leave } of menuWays) {
+  test(`leaving an open program through ${where} leaves no empty steps for the back button`, async ({ page }) => {
+    await openPrograms(page)
+    await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+    await page.locator('.template-option').first().click()
+    await expect(page.locator('.template-back')).toBeVisible()
+    await leave(page)
+    // The address changes a moment before the screen does
+    await expect(page.locator('.programs')).toHaveCount(0)
+    await page.goBack()
+    await expect(page.getByRole('button', { name: 'תוכניות מוכנות' })).toBeVisible()
+    // Waits until the skipped steps are over: only the program screen itself is left
+    await expect.poll(() => page.evaluate(() => Boolean(history.state?.backStep))).toBe(false)
+    await page.goBack()
+    await expect(page.locator('.workout-start')).toBeVisible()
+  })
+}
 
 test('on a laptop the menu does not cover the last button of the program screen', async ({ page }) => {
   await openPrograms(page)
