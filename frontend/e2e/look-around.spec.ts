@@ -49,7 +49,7 @@ test('back closes the question about replacing, and nothing is left behind after
     await choose.click()
   }
   await pick()
-  await expect(choose).toHaveCount(0)
+  await expect(page.locator('.template-back')).toHaveCount(0)
   await pick()
   await expect(page.locator('.confirm-dialog')).toBeVisible()
   await page.goBack()
@@ -57,7 +57,8 @@ test('back closes the question about replacing, and nothing is left behind after
   await expect(choose).toBeVisible()
   await choose.click()
   await page.locator('.confirm-dialog .danger-button').click()
-  await expect(choose).toHaveCount(0)
+  // Gone only when the save ended. The button itself changes its name while saving
+  await expect(page.locator('.template-back')).toHaveCount(0)
 
   // An exercise opened from the user's own plan
   await page.locator('.program-exercise-open').first().click()
@@ -137,7 +138,8 @@ test('leaving an open program through the menu leaves no empty steps for the bac
   await page.locator('.template-option').first().click()
   await expect(page.locator('.template-back')).toBeVisible()
   await page.locator('.bottom-nav a[href="/history"]').click()
-  await expect(page).toHaveURL(/\/history$/)
+  // The address changes a moment before the screen does
+  await expect(page.locator('.programs')).toHaveCount(0)
   await page.goBack()
   await expect(page.getByRole('button', { name: 'תוכניות מוכנות' })).toBeVisible()
   // Waits until the skipped steps are over: only the program screen itself is left
@@ -154,8 +156,50 @@ test('on a laptop the menu does not cover the last button of the program screen'
   const last = page.getByRole('button', { name: 'כל התרגילים' })
   await expect(last).toBeVisible()
   await page.setViewportSize({ width: 1280, height: 664 })
-  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
-  const button = (await last.boundingBox())!
-  const menu = (await page.locator('.bottom-nav').boundingBox())!
-  expect(button.y + button.height).toBeLessThanOrEqual(menu.y)
+  // Again until it fits: the page may still be changing to the new size
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+    const button = (await last.boundingBox())!
+    const menu = (await page.locator('.bottom-nav').boundingBox())!
+    expect(button.y + button.height).toBeLessThanOrEqual(menu.y)
+  }).toPass({ timeout: 5000 })
+})
+
+test('while a program is being saved, back and a tap on an exercise wait for it', async ({ page }) => {
+  await openPrograms(page)
+  await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+  await page.locator('.template-option').first().click()
+  let finish = () => {}
+  const waiting = new Promise<void>((resolve) => { finish = resolve })
+  await page.route('**/programs', async (route) => {
+    if (route.request().method() === 'POST') await waiting
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'בחר בתוכנית הזאת' }).click()
+  await expect(page.locator('.program-actions .primary-button')).toBeDisabled()
+  await page.locator('.program-exercise-open').first().click()
+  await expect(page.locator('.details')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.locator('.template-back')).toBeVisible()
+  finish()
+  await expect(page.locator('.template-back')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'ערוך את התוכנית' })).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.workout-start')).toBeVisible()
+})
+
+test('one back that jumps over two steps does not throw the user out of the screen later', async ({ page }) => {
+  await openPrograms(page)
+  await page.getByRole('button', { name: 'תוכניות מוכנות' }).click()
+  await page.locator('.template-option').first().click()
+  await expect(page.locator('.template-back')).toBeVisible()
+  // What a long press on the browser's back button allows
+  await page.evaluate(() => history.go(-2))
+  await expect(page.locator('.template-back')).toHaveCount(0)
+  await page.locator('.template-option').first().click()
+  await page.getByRole('button', { name: 'בחר בתוכנית הזאת' }).click()
+  await expect(page.getByRole('button', { name: 'ערוך את התוכנית' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => Boolean(history.state?.backStep))).toBe(false)
+  await expect(page).toHaveURL(/\/programs$/)
+  await expect(page.locator('.program-card')).toBeVisible()
 })

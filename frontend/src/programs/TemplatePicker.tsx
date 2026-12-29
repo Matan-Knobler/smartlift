@@ -139,7 +139,8 @@ function TemplatePicker({ request, exercises, nameOf, replaces, onSave, onClose,
               <p className="injury-advice">{t("injuryNotMedical")}</p>
             </section>
           )}
-          <ProgramCard program={preview} exercises={exercises} nameOf={nameOf} onOpen={setViewing} showTag={false} />
+          {/* Not while saving: this screen closes when the save ends, and the exercise would close with it */}
+          <ProgramCard program={preview} exercises={exercises} nameOf={nameOf} onOpen={(exercise) => { if (!saving) setViewing(exercise) }} showTag={false} />
           <div className="program-actions">
             <button type="button" className="primary-button" disabled={saving || shown.body.days.length === 0} onClick={() => (replaces ? setAsking(true) : save(shown.body))}>
               {saving ? t("programSaving") : t("templateChoose")}
