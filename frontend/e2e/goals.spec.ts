@@ -42,7 +42,6 @@ test('reaching a strength goal is said once, and a coach sees the goals only whe
   await page.locator('.workout-start').click()
   await page.locator('.search-input').fill('Barbell Squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await page.locator('.stepper-row input').nth(0).fill('100')
   await page.locator('.stepper-row input').nth(1).fill('3')
   await page.locator('.add-form .primary-button').click()

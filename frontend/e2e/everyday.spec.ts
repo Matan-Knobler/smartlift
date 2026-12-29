@@ -21,7 +21,6 @@ async function signUp(page: Page) {
 async function addSet(page: Page, search: string, weight: string) {
   await page.locator('.search-input').fill(search)
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await page.locator('.stepper-row input').nth(0).fill(weight)
   await page.locator('.stepper-row input').nth(1).fill('5')
   await page.locator('.add-form .primary-button').click()
@@ -68,7 +67,7 @@ test('back closes the exercise list one step at a time, and only then leaves the
   await signUp(page)
   await page.locator('.workout-start').click()
   await page.locator('.area-card').first().click()
-  await page.locator('.picker-option').first().click()
+  await page.locator('.picker-info').first().click()
   await expect(page.locator('.details')).toBeVisible()
 
   await page.goBack()

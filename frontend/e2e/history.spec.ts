@@ -330,7 +330,6 @@ test('a slow delete never shows its set again, and a failed re-read keeps the hi
   await page.locator('.exercise-choice').click()
   await page.locator('.search-input').fill(exercises[0].name)
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await sent
   await page.waitForTimeout(500)
   await expect(page.locator('.add-form input').first()).toHaveValue('')

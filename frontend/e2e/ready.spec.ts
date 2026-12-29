@@ -32,7 +32,6 @@ async function startSquat(page: Page) {
   await page.locator('.workout-start').click()
   await page.locator('.search-input').fill('barbell squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
 }
 
 test.use({ viewport: { width: 390, height: 664 } })

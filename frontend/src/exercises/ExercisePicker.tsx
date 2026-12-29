@@ -254,10 +254,11 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
               return (
               <Fragment key={exercise.id}>
               {firstBlocked && <li className="picker-blocked-title">{t("injuryBlockedTitle")}</li>}
-              <li>
+              <li className="picker-row">
+                {/* One tap chooses the exercise. One that loads an injury can't be added, so its tap shows why and what to do instead */}
                 <button
                   className={blockedMark(exercise.id) ? "picker-option picker-option-blocked" : "picker-option"}
-                  onClick={() => setViewing(exercise)}
+                  onClick={() => (blockedMark(exercise.id) ? setViewing(exercise) : onSelect(exercise))}
                 >
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
@@ -277,6 +278,14 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
                       {mark && <InjuryTag areas={mark.areas} caution={mark.caution} />}
                     </span>
                   </span>
+                </button>
+                {/* Next to the row's button and not inside it, so each tap does one thing */}
+                <button className="picker-info" aria-label={`${t("howTo")}: ${nameOf(exercise)}`} onClick={() => setViewing(exercise)}>
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+                    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01" />
+                  </svg>
+                  {t("howToShort")}
                 </button>
               </li>
               </Fragment>

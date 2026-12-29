@@ -19,7 +19,7 @@ test('the exercise photos load, and nothing comes from another site', async ({ p
   await loaded(page, '.area-photo')
   await page.locator('.search-input').fill('סקוואט')
   await loaded(page, '.picker-option .thumb img')
-  await page.locator('.picker-option').first().click()
+  await page.locator('.picker-info').first().click()
   await loaded(page, '.details-photos img')
 
   expect(elsewhere).toEqual([])

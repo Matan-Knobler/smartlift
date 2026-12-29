@@ -92,6 +92,7 @@
     "primaryMuscle": "ראשי",
     "secondaryMuscles": "משני",
     "howTo": "איך עושים",
+    "howToShort": "הסבר",
     "instructionsEnglishOnly": "ההוראות זמינות כרגע באנגלית בלבד",
     "detailsError": "לא הצלחנו לטעון את פרטי התרגיל.",
     "level_beginner": "מתחילים",

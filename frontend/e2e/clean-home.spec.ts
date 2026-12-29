@@ -18,7 +18,6 @@ async function signUp(page: Page) {
 async function firstSet(page: Page) {
   await page.locator('.search-input').fill('Barbell Squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await page.locator('.stepper-row input').nth(0).fill('60')
   await page.locator('.stepper-row input').nth(1).fill('8')
   await page.locator('.add-form .primary-button').click()
@@ -101,7 +100,6 @@ async function pickNext(page: Page, name: string) {
   await page.locator('.exercise-choice').click()
   await page.locator('.search-input').fill(name)
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
 }
 
 const numbers = (page: Page) => page.locator('.stepper-row input').evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value))

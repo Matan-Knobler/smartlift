@@ -113,7 +113,6 @@ test('many injuries do not make the laptop screen scroll', async ({ page }) => {
   await page.locator('.workout-start').click()
   await page.locator('.search-input').fill('squat')
   await page.locator('.picker-option').first().click()
-  await page.locator('.details-action .primary-button').click()
   await page.locator('.stepper-row input').nth(0).fill('60')
   await page.locator('.stepper-row input').nth(1).fill('5')
   await page.locator('.add-form .primary-button').click()

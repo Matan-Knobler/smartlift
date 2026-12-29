@@ -141,7 +141,6 @@ test('the trainee sees the note while doing that exercise', async ({ page, playw
   await screen.locator('.exercise-choice').click()
   await screen.locator('.search-input').fill(squat.name_he ?? squat.name)
   await screen.locator('.picker-option').first().click()
-  await screen.locator('.details-action .primary-button').click()
   await expect(screen.locator('.exercise-tip')).toContainText('גב ישר')
   await context.close()
 })

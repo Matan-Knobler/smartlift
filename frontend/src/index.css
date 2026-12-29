@@ -632,6 +632,31 @@ button:disabled {
   font-weight: 600;
 }
 
+/* The explanation button lies over the end of the exercise's card, and the card's text stays clear of it */
+.picker-row {
+  position: relative;
+}
+
+.picker-row .picker-option {
+  padding-inline-end: 66px;
+}
+
+.picker-info {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 62px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--accent);
+  background: none;
+  border: none;
+}
+
 /* Exercise picture: the start and end photos swap every second, like a short animation.
    The library's photos have a white background, so the frame is white on purpose and
    reads as a picture card instead of a bright hole in the dark screen */
