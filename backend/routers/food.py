@@ -3,6 +3,7 @@
 Private to the user. A coach has no way in here."""
 
 import json
+from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path as FilePath
@@ -16,7 +17,7 @@ from database import MAX_ID, get_session
 from routers.exercises import LIBRARY_CACHE
 from limits import FOOD_ENTRIES_PER_DAY, USER_FOODS_PER_DAY, check_daily_limit
 from models import FoodEntry, FoodValues, User, UserFood
-from schemas import FoodAmount, FoodEntryIn, FoodEntryPublic, FoodPublic, NewUserFood, UserFoodIn, UserFoodPublic
+from schemas import FoodAmount, FoodEntryIn, FoodEntryPublic, FoodHabit, FoodPublic, NewUserFood, UserFoodIn, UserFoodPublic
 
 router = APIRouter()
 
@@ -30,6 +31,12 @@ VALUES = tuple(FoodValues.model_fields)
 # How far back a day can still change
 DAYS_BACK = 7
 RECENT = 20
+# After a food was eaten on this many days, what the user really adds to it replaces the fixed list
+HABIT_DAYS = 3
+# Added this soon after a food, it belongs to the same meal
+SAME_MEAL = timedelta(minutes=10)
+HABIT_ENTRIES = 1000
+MOST_TOGETHER = 3
 
 
 @lru_cache
@@ -182,6 +189,49 @@ def read_recent(user: User = Depends(get_current_user), session: Session = Depen
     entries = select(FoodEntry).where(col(FoodEntry.id).in_(newest)).order_by(col(FoodEntry.id).desc()).limit(RECENT)
     # Neither can a food that has left the list
     return [entry for entry in session.exec(entries) if entry.food_key is None or entry.food_key in load_foods()]
+
+
+@router.get("/food-log/habits", response_model=list[FoodHabit])
+def read_habits(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    """For each food eaten on enough days: what was added right after it on at least half of them."""
+    latest = select(FoodEntry).where(FoodEntry.user_id == user.id).order_by(col(FoodEntry.id).desc()).limit(HABIT_ENTRIES)
+    by_day: dict[date, list[FoodEntry]] = defaultdict(list)
+    for entry in reversed(session.exec(latest).all()):
+        # A deleted product, or a food that left the list, can't be added again
+        if entry.user_food_id is not None or entry.food_key in load_foods():
+            by_day[entry.day].append(entry)
+
+    def food_of(entry: FoodEntry) -> tuple[str | None, int | None]:
+        return entry.food_key, entry.user_food_id
+
+    days: Counter = Counter()
+    # food -> what came after it -> on how many days
+    after: dict[tuple, Counter] = defaultdict(Counter)
+    last: dict[tuple, FoodEntry] = {}
+    for entries in by_day.values():
+        days.update({food_of(entry) for entry in entries})
+        # A set, so a second coffee on the same day doesn't count twice
+        after_today = {
+            (food_of(entry), food_of(later))
+            for place, entry in enumerate(entries)
+            for later in entries[place + 1:]
+            if food_of(later) != food_of(entry) and later.created_at - entry.created_at <= SAME_MEAL
+        }
+        for food, added in after_today:
+            after[food][added] += 1
+        for entry in entries:
+            if food_of(entry) not in last or last[food_of(entry)].id < entry.id:
+                last[food_of(entry)] = entry
+
+    return [
+        {
+            "food_key": food[0],
+            "user_food_id": food[1],
+            "goes_with": [last[added] for added, times in after[food].most_common(MOST_TOGETHER) if times * 2 >= count],
+        }
+        for food, count in days.items()
+        if count >= HABIT_DAYS
+    ]
 
 
 def find_by_client_id(session: Session, user_id: int, client_id: str | None) -> FoodEntry | None:

@@ -277,6 +277,8 @@ export type Food = FoodValues & {
   aliases_he: string[]
   // Besides grams, which always work
   units: FoodUnit[]
+  // What is often eaten with it, until the user has a habit of their own
+  goes_with?: { key: string; amount: number; unit: FoodUnitName }[]
   // The name of the picture file, or null for a product that the user typed in
   picture: string | null
   // Only on a product that the user typed in
@@ -300,6 +302,9 @@ export type FoodEntry = FoodPortion & {
   day: string
   client_id: string | null
 }
+
+// What the user usually adds after a food they eat often
+export type FoodHabit = { food_key: string | null; user_food_id: number | null; goes_with: FoodEntry[] }
 
 // An entry that the server hasn't confirmed yet
 export type UnsentFood = FoodPortion & {

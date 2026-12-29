@@ -558,6 +558,8 @@
   "foodHowTarget": "How the target is set",
   "foodSetTarget": "Work out my daily target",
   "foodEmpty": "Nothing here yet.",
+  "foodTogether": "Anything with the {{food}}?",
+  "foodTogetherNo": "No, thanks",
   "foodAdd": "Add food",
   "foodTooOld": "Only the last week can be changed.",
   "foodSaving": "Saving...",

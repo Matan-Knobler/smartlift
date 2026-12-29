@@ -169,6 +169,75 @@ def test_recent_shows_each_food_once_with_the_last_amount(me, other):
     ]
 
 
+# What is eaten together
+
+def eat(person, day: date, *keys: str):
+    for key in keys:
+        assert person.post("/food-log", json={"day": day.isoformat(), "food_key": key, "amount": 20, "unit": "gram"}).status_code == 201
+
+
+def habit_of(person, key: str) -> list[str] | None:
+    found = [habit for habit in person.get("/food-log/habits").json() if habit["food_key"] == key]
+    return [entry["food_key"] for entry in found[0]["goes_with"]] if found else None
+
+
+def test_what_goes_with_a_food_is_in_the_list_and_has_that_unit(me):
+    foods = {item["key"]: item for item in me.get("/foods").json()}
+    pairs = [(item["key"], offered) for item in foods.values() for offered in item["goes_with"]]
+    assert pairs
+    for key, offered in pairs:
+        assert offered["key"] != key
+        assert offered["unit"] in ["gram", *(unit["unit"] for unit in foods[offered["key"]]["units"])], (key, offered)
+
+
+def test_the_group_reaches_the_browser(me):
+    assert {item["key"]: item["group"] for item in me.get("/foods").json()}["honey"] == "other"
+
+
+def test_a_habit_starts_on_the_third_day(me, other):
+    for back in (1, 2):
+        eat(me, TODAY - timedelta(days=back), "tomato", "olive-oil")
+    assert habit_of(me, "tomato") is None
+    eat(me, TODAY, "tomato", "olive-oil")
+    assert habit_of(me, "tomato") == ["olive-oil"]
+    # What came first isn't an addition to what came after it
+    assert habit_of(me, "olive-oil") == []
+    assert other.get("/food-log/habits").json() == []
+
+
+def test_what_is_rarely_added_is_not_a_habit_and_twice_in_a_day_counts_once(me):
+    eat(me, TODAY, "tomato", "olive-oil", "tomato", "olive-oil")
+    for back in (1, 2):
+        eat(me, TODAY - timedelta(days=back), "tomato")
+    assert habit_of(me, "tomato") == []
+
+
+def test_another_meal_is_not_an_addition(me, monkeypatch):
+    monkeypatch.setattr(food, "SAME_MEAL", timedelta(minutes=-1))
+    for back in range(3):
+        eat(me, TODAY - timedelta(days=back), "tomato", "olive-oil")
+    assert habit_of(me, "tomato") == []
+
+
+def test_a_habit_survives_a_deleted_product_and_offers_the_last_amount(me):
+    bar_id = me.post("/foods/mine", json=BAR).json()["id"]
+    for back in range(3):
+        day = (TODAY - timedelta(days=back)).isoformat()
+        me.post("/food-log", json={**RICE, "day": day})
+        me.post("/food-log", json={"day": day, "user_food_id": bar_id, "amount": back + 1, "unit": "unit"})
+    [habit] = [one for one in me.get("/food-log/habits").json() if one["food_key"] == RICE["food_key"]]
+    assert [(entry["name"], entry["amount"]) for entry in habit["goes_with"]] == [("Protein bar", 3)]
+    me.delete(f"/foods/mine/{bar_id}")
+    assert habit_of(me, RICE["food_key"]) == []
+
+
+def test_habits_cost_one_query_however_much_was_eaten(me):
+    eat(me, TODAY, "tomato")
+    before = count_queries(me, "/food-log/habits")
+    eat(me, TODAY, "egg", "banana", "apple")
+    assert count_queries(me, "/food-log/habits") == before
+
+
 # Products from a package
 
 def test_a_product_keeps_what_the_package_does_not_say_empty(me):
@@ -243,7 +312,7 @@ def test_nobody_reaches_the_food_of_someone_else(me, other):
 
 @pytest.mark.parametrize("method, path", [
     ("GET", "/foods"), ("GET", "/foods/mine"), ("POST", "/foods/mine"), ("PUT", "/foods/mine/1"), ("DELETE", "/foods/mine/1"),
-    ("GET", "/food-log?day=2026-12-24"), ("GET", "/food-log/recent"), ("POST", "/food-log"), ("PATCH", "/food-log/1"), ("DELETE", "/food-log/1"),
+    ("GET", "/food-log?day=2026-12-24"), ("GET", "/food-log/recent"), ("GET", "/food-log/habits"), ("POST", "/food-log"), ("PATCH", "/food-log/1"), ("DELETE", "/food-log/1"),
 ])
 def test_everything_needs_a_login(client, method, path):
     assert client.request(method, path).status_code == 401

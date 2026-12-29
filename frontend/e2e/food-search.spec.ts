@@ -89,8 +89,8 @@ test('the amount starts from something a person eats', () => {
     const { amount, unit } = firstPortion(foods.find((food) => food.key === key)!)
     return `${amount} ${unit}`
   }
-  expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked', 'sour-cream-15', 'cottage-cheese-5'].map(start))
-    .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram', '1 tbsp', '100 gram'])
+  expect(['egg', 'olive-oil', 'butter', 'almonds', 'cola', 'white-rice-cooked', 'sour-cream-15', 'cottage-cheese-5', 'honey', 'moh-4497'].map(start))
+    .toEqual(['1 unit', '1 tbsp', '1 tbsp', '30 gram', '1 cup', '100 gram', '1 tbsp', '100 gram', '1 tbsp', '1 tsp'])
   // No first tap puts in a whole package or a family loaf
   for (const food of foods) {
     const { amount, unit_grams } = firstPortion(food)

@@ -1,4 +1,4 @@
-import type { Food, FoodPortion, FoodUnit, FoodUnitName, UserFood } from '../shared/types'
+import type { Food, FoodHabit, FoodPortion, FoodUnit, FoodUnitName, UserFood } from '../shared/types'
 
 type Eaten = "kcal" | "protein_g" | "carbs_g"
 
@@ -41,14 +41,33 @@ const MOST_FIRST_KCAL = 600
 // A bigger tub, like cottage cheese, is for the whole family
 const MOST_FIRST_TUB = 200
 
+// The same food, whatever the amount
+export function foodKey({ food_key, user_food_id }: Pick<FoodPortion, "food_key" | "user_food_id">) {
+  return food_key ?? `mine-${user_food_id}`
+}
+
+// What to offer after a food was added. The user's own habit, once there is one, and until then the fixed list
+export function eatenWith(portion: FoodPortion, foods: Food[], habits: FoodHabit[]): FoodPortion[] {
+  const habit = habits.find((one) => foodKey(one) === foodKey(portion))
+  if (habit) return habit.goes_with
+  const food = foods.find(({ key }) => key === portion.food_key)
+  // A list that the browser kept from before this feature has no goes_with
+  return (food?.goes_with ?? []).flatMap(({ key, amount, unit }) => {
+    const offered = foods.find((other) => other.key === key)
+    const found = offered && [GRAM, ...offered.units].find((one) => one.unit === unit)
+    return found ? [{ ...firstPortion(offered), amount, unit, unit_grams: found.grams }] : []
+  })
+}
+
 // What the amount screen starts from: one of what is counted, a spoon of oil or honey and not 100 grams of it
 export function firstPortion(food: Food): FoodPortion {
   const spooned = food.group === "nuts_oils" || food.group === "other" || food.fat_g > 50 || /^(שמנת|רסק עגבניות)/.test(food.name_he)
-  const order: FoodUnitName[] = spooned ? ["unit", "slice", "tbsp", "cup"] : ["unit", "slice", "tub"]
+  const spice = food.group === "spices"
+  const order: FoodUnitName[] = spice ? ["tsp"] : spooned ? ["unit", "slice", "tbsp", "cup"] : ["unit", "slice", "tub"]
   const start = order
     .map((name) => food.units.find(({ unit }) => unit === name))
     // Nobody eats one almond, or a cup of them
-    .find((unit) => unit !== undefined && (unit.grams >= 5 || food.own_id !== undefined) && !(food.group === "nuts_oils" && unit.unit === "cup")
+    .find((unit) => unit !== undefined && (unit.grams >= 5 || spice || food.own_id !== undefined) && !(food.group === "nuts_oils" && unit.unit === "cup")
       && !(unit.unit === "tub" && unit.grams > MOST_FIRST_TUB)
       // What the user typed in is theirs to say
       && (food.own_id !== undefined || (food.kcal * unit.grams) / 100 <= MOST_FIRST_KCAL))

@@ -570,6 +570,8 @@
   "foodHowTarget": "איך חושב היעד",
   "foodSetTarget": "חשב לי יעד יומי",
   "foodEmpty": "עוד לא רשמת כאן כלום.",
+  "foodTogether": "היה גם משהו עם {{food}}?",
+  "foodTogetherNo": "לא, תודה",
   "foodAdd": "הוסף אוכל",
   "foodTooOld": "אפשר לשנות רק את השבוע האחרון.",
   "foodSaving": "שומר...",
