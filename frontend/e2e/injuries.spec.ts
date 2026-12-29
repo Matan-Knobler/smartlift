@@ -111,7 +111,7 @@ test('many injuries do not make the laptop screen scroll', async ({ page }) => {
     await expect(page.getByRole('list', { name: 'פציעות פעילות' })).toContainText(area)
   }
   await page.locator('.workout-start').click()
-  await page.locator('.search-input').fill('squat')
+  await page.locator('.search-input').fill('Barbell Curl')
   await page.locator('.picker-option').first().click()
   await page.locator('.stepper-row input').nth(0).fill('60')
   await page.locator('.stepper-row input').nth(1).fill('5')
@@ -157,4 +157,19 @@ test('an exercise that loads an injury is marked during the workout, and a swap 
   await healed
   await expect(page.locator('.plan-list')).toContainText(squat.name_he!)
   await expect(page.locator('.plan-list')).not.toContainText('במקום')
+})
+
+test('without a program too, an exercise that loads an injury shows a replacement and is not added', async ({ page }) => {
+  await signUpTrainee(page)
+  await page.request.post('http://localhost:8000/injuries', { data: { area: 'lower_back' } })
+  await page.reload()
+  await page.locator('.workout-start').click()
+  await page.locator('.search-input').fill('Barbell Squat')
+  await page.locator('.picker-option-blocked').first().click()
+  await expect(page.locator('.details')).toContainText('מעמיס על גב תחתון')
+  await expect(page.getByRole('button', { name: 'הוסף לאימון' })).toHaveCount(0)
+  await page.locator('.details').getByRole('listitem').getByRole('button').first().click()
+  await expect(page.locator('.picker')).toHaveCount(0)
+  await expect(page.locator('.injury-now')).toHaveCount(0)
+  await expect(page.locator('.stepper-row')).toBeVisible()
 })

@@ -284,14 +284,15 @@ test('with an injury the whole library is open too, and what is chosen there sta
 test('without a program an injured exercise can be replaced from the whole library too', async ({ page }) => {
   const find = await signUp(page, 'hurtfree')
   const [squat, curl] = [find(SQUAT), find('Seated Leg Curl')]
-  await page.request.post(`${API}/injuries`, { data: { area: 'lower_back' } })
-  await page.reload()
   await page.locator('.workout-start').click()
   const pick = async (name: string) => {
     await page.locator('.picker .search-input').fill(name)
     await page.locator('.picker .picker-option').filter({ hasText: name }).first().click()
   }
   await pick(squat.name)
+  // It started to hurt after the exercise was chosen
+  await page.getByRole('button', { name: 'סמן פציעה' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'גב תחתון' }).click()
   await weight(page).fill('100')
   await page.locator('.add-form input').last().fill('5')
   await page.locator('.injury-now').getByRole('button', { name: 'החלף' }).click()

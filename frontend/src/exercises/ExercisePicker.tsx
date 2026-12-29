@@ -30,7 +30,7 @@ type ExercisePickerProps = {
   onClose: () => void
   // The ids of what the user did last, newest first. null while they are loading
   recent?: number[] | null
-  // Only when building a plan: what the injuries of the person it is for mean
+  // What the injuries of the person who will train mean. Missing where nothing is trained, like choosing a goal
   injuries?: {
     marks: Map<number, InjuryMark>
     // Already in the current plan, so the server lets them stay even when they load an injured area
@@ -81,6 +81,12 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
   function blockedMark(id: number) {
     const mark = injuries?.marks.get(id)
     return mark && !mark.caution && !injuries?.kept.has(id) ? mark : undefined
+  }
+
+  // One that loads an injury can't be added, so choosing it shows why and what to do instead
+  function choose(exercise: Exercise) {
+    if (blockedMark(exercise.id)) setViewing(exercise)
+    else onSelect(exercise)
   }
 
   // What can be done comes first: free exercises, then "careful", and the blocked ones last
@@ -208,7 +214,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
         )}
         {showAreas ? (
           <>
-            <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={onSelect} />
+            <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={choose} />
             <div className="area-grid">
               {AREAS.filter((item) => item.figure).map((item) => (
                 <button
@@ -255,10 +261,9 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, recent = [], inj
               <Fragment key={exercise.id}>
               {firstBlocked && <li className="picker-blocked-title">{t("injuryBlockedTitle")}</li>}
               <li className="picker-row">
-                {/* One tap chooses the exercise. One that loads an injury can't be added, so its tap shows why and what to do instead */}
                 <button
                   className={blockedMark(exercise.id) ? "picker-option picker-option-blocked" : "picker-option"}
-                  onClick={() => (blockedMark(exercise.id) ? setViewing(exercise) : onSelect(exercise))}
+                  onClick={() => choose(exercise)}
                 >
                   <Thumb exercise={exercise} />
                   <span className="picker-option-text">
