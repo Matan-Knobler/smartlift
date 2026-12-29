@@ -10,6 +10,7 @@ import NotesList from './NotesList'
 import ProgramCard from '../programs/ProgramCard'
 import ProgramEditor from '../programs/ProgramEditor'
 import TemplatePicker from '../programs/TemplatePicker'
+import { useBackStep } from '../shared/useBackStep'
 import WeekList from '../history/WeekList'
 import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type SavedGoals, type TraineeWorkout } from '../shared/types'
 import './coach.css'
@@ -41,6 +42,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
   const [picking, setPicking] = useState(false)
   // The exercise whose details screen is open. null means none
   const [viewing, setViewing] = useState<Exercise | null>(null)
+  useBackStep(Number(viewing !== null), () => setViewing(null))
   // The notes this coach wrote to this trainee, newest first. undefined until the server answers
   const [notes, setNotes] = useState<CoachNote[] | undefined>(undefined)
   // Which note box is open: "general", the id of the workout it is about, or null for none
@@ -206,7 +208,7 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
             traineePath={`/trainees/${traineeId}`}
           />
         ) : picking ? (
-          <TemplatePicker request={request} exercises={byId} nameOf={nameOf} onOpen={setViewing}
+          <TemplatePicker request={request} exercises={byId} nameOf={nameOf}
             replaces={program !== null && program !== undefined} onSave={saveProgram} onClose={() => setPicking(false)} traineePath={`/trainees/${traineeId}`} />
         ) : program === undefined ? (
           <p className="status">{t("loading")}</p>

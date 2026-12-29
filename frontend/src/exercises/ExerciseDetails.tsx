@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import BackArrow from '../shared/BackArrow'
 import { apiFetch } from '../shared/api'
 import { photoUrl } from './photos'
 import type { Exercise } from '../shared/types'
@@ -52,10 +53,7 @@ function ExerciseDetails({ exercise, nameOf, onAdd, onBack, notice }: ExerciseDe
         {exercise.image_start && <img src={photoUrl(exercise.image_start, "large")} alt="" />}
         {exercise.image_end && <img src={photoUrl(exercise.image_end, "large")} alt="" />}
         <button className="nav-button details-back" onClick={onBack}>
-          <svg aria-hidden="true" className="back-arrow" width="20" height="20" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 6l6 6-6 6" />
-          </svg>
+          <BackArrow />
           {t("back")}
         </button>
       </div>
