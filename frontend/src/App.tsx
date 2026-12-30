@@ -2,34 +2,20 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch } from './shared/api'
-import Alternatives from './exercises/Alternatives'
-import ExerciseDetails from './exercises/ExerciseDetails'
-import ExercisePicker from './exercises/ExercisePicker'
-import FullScreen from './shared/FullScreen'
-import Greeting from './workout/Greeting'
 import { withoutWarmups } from './shared/groupByExercise'
 import LoginForm from './account/LoginForm'
 import SignUpForm from './account/SignUpForm'
 import { useLeaveGuard } from './shared/leaveGuard'
 import Logo from './shared/Logo'
-import Stepper from './shared/Stepper'
-import RestTimer from './workout/RestTimer'
-import SwapMore from './workout/SwapMore'
 import StillTrainingCheck from './workout/StillTrainingCheck'
-import { WeekStrip, WeekSummary, type WorkoutDay } from './history/WeekStrip'
+import { type WorkoutDay } from './history/WeekStrip'
 import BottomNav from './shared/BottomNav'
 import RecordTile from './workout/RecordTile'
 import AccountMenu from './account/AccountMenu'
-import WorkoutBar from './workout/WorkoutBar'
-import InjuryStrip from './injuries/InjuryStrip'
-import ReadinessPicker from './workout/ReadinessPicker'
-import LoggedSets from './workout/LoggedSets'
-import LastTime from './workout/LastTime'
-import ReadyHint from './workout/ReadyHint'
-import { needsWeight } from './shared/needsWeight'
-import ExerciseNote from './workout/ExerciseNote'
-import RepRecordTry from './workout/RepRecordTry'
 import RecordToast from './workout/RecordToast'
+import AddSetForm from './workout/AddSetForm'
+import WorkoutDialogs from './workout/WorkoutDialogs'
+import WorkoutScreen from './workout/WorkoutScreen'
 import { useFoodLog } from './food/useFoodLog'
 import { useInjuries } from './injuries/useInjuries'
 import { usePlan } from './programs/usePlan'
@@ -37,15 +23,12 @@ import { useRecentExercises } from './exercises/useRecentExercises'
 import { useRest } from './workout/useRest'
 import { useSetQueue, type SavedSet } from './workout/useSetQueue'
 import { dayFromKey, startOfWeek } from './shared/time'
-import InjuryTag from './injuries/InjuryTag'
-import { photoUrl } from './exercises/photos'
 import { problemKey } from './shared/problem'
-import { MAX_REPS, MAX_WEIGHT_KG, missingInSet } from './shared/setNumbers'
+import { missingInSet } from './shared/setNumbers'
 import { readStored, writeStored } from './shared/storage'
 import type { PlanItem } from './programs/plan'
 import { useBackOnline } from './shared/useBackOnline'
 import type { Exercise, Program, ProgramBody, ProgramTemplate, Readiness, User, Workout, WorkoutSet } from './shared/types'
-import { usesDumbbells, weightLabel } from './shared/weightLabel'
 import { withNewerSets } from './workout/withNewerSets'
 import './workout/swap.css'
 import './workout/workout.css'
@@ -69,14 +52,6 @@ const TraineeScreen = lazy(() => import('./coach/TraineeScreen'))
 const DayView = lazy(() => import('./history/DayView'))
 // In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
 const NOTHING_KEPT: Set<number> = new Set()
-const StartChoice = lazy(() => import('./programs/StartChoice'))
-const StartTemplate = lazy(() => import('./programs/StartTemplate'))
-const PlanCard = lazy(() => import('./workout/PlanCard'))
-// Only when an exercise loads an injury
-const SwapDialog = lazy(() => import('./workout/SwapDialog'))
-const SwapToday = lazy(() => import('./workout/SwapToday'))
-// After a workout
-const EffortCard = lazy(() => import('./workout/EffortCard'))
 const EditSetDialog = lazy(() => import('./workout/EditSetDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./profile/ProfileForm'))
@@ -1264,149 +1239,32 @@ function App() {
       )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}
       {onWorkout && !loading && (
-        // One column on a phone. On a wide screen: a narrow side column with the overview,
-        // and a wide main column with adding a set and the exercises
-        <div className={workout ? "workout-layout running" : "workout-layout"}>
-          <div className="workout-side">
-            {/* During a workout only the workout is on the screen */}
-            {!workout && <Greeting request={request} lastSetAt={sets.at(-1)?.created_at ?? null} />}
-            {!workout && <WeekStrip workouts={weekWorkouts} />}
-            {!workout && askEffort !== null && (
-              <Suspense fallback={null}>
-                <EffortCard key={askEffort} request={request} workoutId={askEffort} nameOf={exerciseName} onDone={effortDone} />
-              </Suspense>
-            )}
-            {/* What hurts shows above the start button, and marking a new injury is right below it */}
-            <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName} onChange={injuriesChanged}>
-              <WorkoutBar
-                workout={workout}
-                busy={workoutBusy}
-                volume={volume}
-                setsDone={countedSets.length}
-                onStart={startWorkout}
-                onEnd={() => endWorkout(false)}
-              />
-            </InjuryStrip>
-            {!workout && <WeekSummary workouts={weekWorkouts} />}
-            {!workout && recordTile}
-          </div>
-          <div className="workout-main">
-            {/* Shown after each set until it's closed or the next set is added */}
-            {restEndsAt !== null && <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={stopRest} />}
-            {/* Only during a workout, so the first screen is one button and not a form */}
-            {workout && (
-              <div className="add-form">
-                <div className="exercise-row">
-                  {/* Looks like a field, but opens the full exercise list */}
-                  <div className="exercise-line-row">
-                    {chosen?.image_start && (
-                      <button type="button" className="exercise-photo-button" aria-label={`${t("howTo")}: ${displayName(chosen)}`}
-                        onClick={() => setExplaining(true)}>
-                        <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
-                        <span aria-hidden="true">{t("howToShort")}</span>
-                      </button>
-                    )}
-                    <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
-                      <span>
-                        {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
-                        {planned && <small>{t("programSetsDone", { done: planned.done, sets: planned.sets })}</small>}
-                      </span>
-                      {/* Shows that this opens another screen */}
-                      <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M15 6l-6 6 6 6" />
-                      </svg>
-                    </button>
-                    {plannedPlace && !mark && (
-                      <button type="button" className="swap-button" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
-                    )}
-                  </div>
-                  {mark && (
-                    <div className="injury-now">
-                      <InjuryTag areas={mark.areas} caution={mark.caution} />
-                      <button className="injury-link" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
-                    </div>
-                  )}
-                </div>
-                {/* The words in the keys: a workout and an exercise can have the same number, and keys side by side must differ */}
-                {user.role === "trainee" && (
-                  <ExerciseNote key={`note-${workout.id}`} request={request} exerciseId={Number(exerciseId)} />
-                )}
-                {chosenSets.length > 0 && (
-                  <LoggedSets key={`sets-${exerciseId}`} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup} />
-                )}
-                {exerciseId !== "" && (
-                  <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
-                    setsDone={withoutWarmups(chosenSets).length} onLoaded={fillFromLastTime}
-                    hiddenIds={hiddenIds} version={setsVersion}
-                    onPick={(set) => {
-                      setWeight(String(set.weight_kg))
-                      setReps(String(set.reps))
-                    }} />
-                )}
-                {exerciseId !== "" && (
-                  <ReadyHint request={request} exerciseId={exerciseId} workout={workout}
-                    setsDone={withoutWarmups(chosenSets).length} version={`${planVersion}:${setsVersion}`}
-                    onPick={(kind, liftedKg, nextReps) => {
-                      setWeight(String(liftedKg))
-                      setReps(String(nextReps))
-                      setRaise(kind === "weight" ? { exerciseId, from: String(liftedKg) } : null)
-                    }} />
-                )}
-                {/* Weight and reps of nothing in particular would only be in the way */}
-                {exerciseId !== "" && (
-                  <>
-                    {/* The boxes have no visible names here. The weight box names itself, so a screen reader skips this */}
-                    {usesDumbbells(chosen) && <p className="weight-of-one" aria-hidden="true">{weightLabel(t, chosen)}</p>}
-                    <div className="stepper-row">
-                      <Stepper label={weightLabel(t, chosen)} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG}
-                        placeholder={chosen !== undefined && needsWeight(chosen) ? "–" : undefined}
-                        nudge={raise?.exerciseId === exerciseId && raise.from === weight} />
-                      <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
-                    </div>
-                    <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd}>
-                      {t(tryingRecord ? "repRecordAdd" : "addButton")}
-                    </button>
-                    {/* Says what is still missing, so a grayed-out button never looks broken */}
-                    {addHint !== null && <p className="form-hint">{t(addHint)}</p>}
-                    {chosen && planned && planned.sets > 1 && planned.done === planned.sets - 1 && setsSaved && (
-                      <RepRecordTry request={request} exercise={chosen} setsDone={planned.done}
-                        version={`${planVersion}:${setsVersion}:${workout.readiness}`} trying={tryingRecord}
-                        onTry={(weightKg) => {
-                          setRecordTry(weightKg === null ? null : { exerciseId, weightKg })
-                          if (weightKg !== null) setWeight(String(weightKg))
-                        }} />
-                    )}
-                  </>
-                )}
-                {/* A program shows what is next. Without one, this is the way on */}
-                {chosenSets.length > 0 && planDay === null && (
-                  <button type="button" className="plan-link" onClick={() => setPickerOpen(true)}>+ {t("programAddExercise")}</button>
-                )}
-              </div>
-            )}
-            {workout && (
-              <Suspense fallback={null}>
-                <PlanCard key={workout.id} request={request} workout={workout} plan={plan} hiddenIds={hiddenIds} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
-                  nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
-                  formExercise={exerciseId === "" ? null : Number(exerciseId)} formPosition={plannedPlace?.position ?? null}
-                  onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} onUndoSwap={undoSwap}
-                  onWithout={() => { if (exerciseId === "") setPickerOpen(true) }} />
-              </Suspense>
-            )}
-            {workout && (
-              <div className="readiness">
-                <ReadinessPicker readiness={workout.readiness} onMark={markReadiness} />
-              </div>
-            )}
-            {/* The same summary at the bottom on a phone, so it doesn't push the form down. CSS shows one of the two */}
-            {!workout && (
-              <div className="week-summary-bottom">
-                <WeekSummary workouts={weekWorkouts} />
-                {recordTile}
-              </div>
-            )}
-          </div>
-        </div>
+        <WorkoutScreen
+          workout={workout} request={request} sets={sets} workoutSets={workoutSets} countedSets={countedSets}
+          volume={volume} weekWorkouts={weekWorkouts} exercises={exercises} exerciseName={exerciseName}
+          displayName={displayName} recordTile={recordTile} askEffort={askEffort} effortDone={effortDone}
+          injuriesChanged={injuriesChanged} workoutBusy={workoutBusy} startWorkout={startWorkout}
+          endWorkout={endWorkout} markReadiness={markReadiness} setWorkout={setWorkout} restEndsAt={restEndsAt}
+          adjustRest={adjustRest} stopRest={stopRest} plan={plan} hiddenIds={hiddenIds} exerciseId={exerciseId}
+          weight={weight} reps={reps} plannedPlace={plannedPlace} fillForm={fillForm} showAddButton={showAddButton}
+          openLogged={openLogged} undoSwap={undoSwap} setPickerOpen={setPickerOpen}
+        >
+          {/* Only during a workout, so the first screen is one button and not a form */}
+          {workout && (
+            <AddSetForm
+              user={user} workout={workout} request={request} exerciseId={exerciseId} chosen={chosen}
+              exerciseName={exerciseName} displayName={displayName} plannedPlace={plannedPlace} planned={planned}
+              planDay={planDay} mark={mark} chosenSets={chosenSets} setsSaved={setsSaved} hiddenIds={hiddenIds}
+              setsVersion={setsVersion} planVersion={planVersion} weight={weight} reps={reps} raise={raise}
+              tryingRecord={tryingRecord} canAdd={canAdd} addHint={addHint}
+              addButtonRef={addButton}
+              setWeight={setWeight} setReps={setReps} setRaise={setRaise} setRecordTry={setRecordTry}
+              setPickerOpen={setPickerOpen} setExplaining={setExplaining} setSwapping={setSwapping}
+              setEditing={setEditing} startDelete={startDelete} toggleWarmup={toggleWarmup}
+              fillFromLastTime={fillFromLastTime} handleAdd={handleAdd}
+            />
+          )}
+        </WorkoutScreen>
       )}
       {withBottomNav && <BottomNav workoutPath={user?.role === "coach" ? "/workout" : "/"}>{accountMenu}</BottomNav>}
       {/* Shown only while a delete is waiting, so it can still be undone */}
@@ -1436,69 +1294,16 @@ function App() {
             onSave={(weightKg, reps) => saveEdit(editing, weightKg, reps)} />
         </Suspense>
       )}
-      {swapping === "options" && injured && (
-        <Suspense fallback={null}>
-          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
-            <Alternatives mark={injured} exercises={exercises} nameOf={displayName} load={injuries.loadAlternatives}
-              note={t("swapUntilHealed")} action={t("swapChoose")} onAdd={(exercise) => swapUntilHealed(injured.exercise_id, exercise)}
-              chosen={plannedPlace?.swap === "injury" ? chosen : undefined}>
-              <SwapMore onAll={() => setSwapping("all")} onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
-            </Alternatives>
-          </SwapDialog>
-        </Suspense>
-      )}
-      {swapping === "options" && !injured && plannedPlace && workout && (
-        <Suspense fallback={null}>
-          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
-            <SwapToday load={loadSwapOptions} exercises={exercises} nameOf={displayName} onAll={() => setSwapping("all")}
-              onChoose={(exercise) => swapToday(plannedPlace, exercise)}
-              onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
-          </SwapDialog>
-        </Suspense>
-      )}
-      {swapping === "all" && (injured || plannedPlace) && workout && (
-        // The server refuses what loads an injured area, so the library marks it here too
-        <ExercisePicker exercises={exercises} nameOf={displayName} injuries={libraryInjuries}
-          onSelect={(exercise) => {
-            if (injured) swapUntilHealed(injured.exercise_id, exercise)
-            else if (plannedPlace) swapToday(plannedPlace, exercise)
-          }}
-          onClose={() => setSwapping("options")} />
-      )}
-      {(pickerOpen || (pickFirst && !askHow)) && (
-        <ExercisePicker
-          exercises={exercises}
-          nameOf={displayName}
-          onSelect={handlePick}
-          // Back to the question, for someone who came from it
-          onClose={alone ? () => setAlone(false) : closePicker}
-          recent={recentExercises}
-          above={noProgram && (
-            <button className="ready-link" onClick={() => setReadyOpen(true)}>
-              <span>{t("startReady")}</span>
-              <small>{t("startReadyAbout")}</small>
-            </button>
-          )}
-          injuries={libraryInjuries}
-        />
-      )}
-      {(askHow || readyOpen) && (
-        <Suspense fallback={null}>
-          <StartChoice request={request} asks={askHow} onAlone={() => setAlone(true)} onTemplate={setTemplate}
-            onClose={askHow ? closePicker : () => setReadyOpen(false)} />
-        </Suspense>
-      )}
-      {template !== null && workout && (
-        <Suspense fallback={null}>
-          <StartTemplate template={template} request={request} exercises={exercises} nameOf={displayName}
-            onStart={startTemplate} onClose={() => setTemplate(null)} />
-        </Suspense>
-      )}
-      {explaining && chosen && (
-        <FullScreen label={displayName(chosen)} onBack={() => setExplaining(false)}>
-          <ExerciseDetails exercise={chosen} nameOf={displayName} onBack={() => setExplaining(false)} />
-        </FullScreen>
-      )}
+      <WorkoutDialogs
+        workout={workout} request={request} exercises={exercises} displayName={displayName} chosen={chosen}
+        swapping={swapping} setSwapping={setSwapping} injured={injured} injuries={injuries}
+        libraryInjuries={libraryInjuries} plannedPlace={plannedPlace} swappedPlace={swappedPlace}
+        loadSwapOptions={loadSwapOptions} swapUntilHealed={swapUntilHealed} swapToday={swapToday}
+        undoSwap={undoSwap} pickerOpen={pickerOpen} pickFirst={pickFirst} askHow={askHow} noProgram={noProgram}
+        recentExercises={recentExercises} alone={alone} setAlone={setAlone} readyOpen={readyOpen}
+        setReadyOpen={setReadyOpen} template={template} setTemplate={setTemplate} startTemplate={startTemplate}
+        handlePick={handlePick} closePicker={closePicker} explaining={explaining} setExplaining={setExplaining}
+      />
     </main>
   )
 }
