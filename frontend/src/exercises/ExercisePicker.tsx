@@ -225,7 +225,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
             {above}
             {onSelect && <RecentExercises exercises={recentExercises} nameOf={nameOf} onSelect={choose} />}
             <div className="area-grid">
-              {AREAS.filter((item) => item.figure).map((item) => (
+              {AREAS.filter((item) => item.hasCard).map((item) => (
                 <button
                   key={item.key}
                   className={item.wide ? "area-card area-card-wide" : "area-card"}
@@ -250,7 +250,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
               ))}
             </div>
             <div className="area-pills">
-              {AREAS.filter((item) => !item.figure).map((item) => (
+              {AREAS.filter((item) => !item.hasCard).map((item) => (
                 <button key={item.key} className="area-pill" onClick={() => setArea(item)}>
                   {t(`area_${item.key}`)}
                   <span className="area-count">{countIn(item)}</span>
