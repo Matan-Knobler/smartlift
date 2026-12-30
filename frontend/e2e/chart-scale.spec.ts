@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest } from '../src/progress/chartScale'
+import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, weeksSince } from '../src/progress/chartScale'
 
 // The calculations of the progress graph. No browser is opened
 
@@ -84,4 +84,11 @@ test("a touch picks the closest workout, and nothing when all are far", () => {
   expect(nearest([10, 30, 40], 36, 16)).toBe(2)
   expect(nearest([10, 30, 40], 100, 16)).toBeNull()
   expect(nearest([], 5, 16)).toBeNull()
+})
+
+test("whole weeks since a record", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z")
+  expect(weeksSince(now - 6 * DAY_MS, now)).toBe(0)
+  expect(weeksSince(now - 7 * DAY_MS, now)).toBe(1)
+  expect(weeksSince(now - 20 * DAY_MS, now)).toBe(2)
 })

@@ -2,11 +2,11 @@ import { useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeSet } from '../shared/describeSet'
 import type { ProgressInjury, ProgressPoint } from '../shared/types'
-import ChartBubble from './ChartBubble'
 import ChartInjuries from './ChartInjuries'
 import ChartPeriods from './ChartPeriods'
 import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, nearest, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
 import Plaster from './Plaster'
+import RecordLine from './RecordLine'
 import useInjuryName from './useInjuryName'
 
 // The drawing is this many units wide and high, and is stretched to the width of the phone
@@ -44,7 +44,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const [view, setView] = useState<{ preset: Preset | null; range: Range }>(
     () => ({ preset: "quarter", range: presetRange("quarter", firstWorkout, lastWorkout, now) }))
   const { range } = view
-  // The bubble that is open, only one at a time: of a workout or of an injury mark
+  // What was touched, only one at a time: a workout or an injury mark
   const [open, setOpen] = useState<{ point: string } | { injury: number } | null>(null)
   const injuryName = useInjuryName()
   const shown = points.filter((point) => Date.parse(point.when) >= range.from && Date.parse(point.when) <= range.to)
@@ -106,6 +106,20 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
     setOpen(when === null || when === picked?.when ? null : { point: when })
   }
 
+  const record = points.findLast((point) => point.record)
+  // Picks a workout from the line above the graph. When it is older than what is shown, the graph
+  // moves to the shortest period that has it
+  const showWorkout = (point: ProgressPoint) => {
+    const time = Date.parse(point.when)
+    if (time < range.from || time > range.to) {
+      const preset = availablePresets(firstWorkout, lastWorkout, now)
+        .filter((name) => name !== "dates")
+        .find((name) => time >= presetRange(name, firstWorkout, lastWorkout, now).from) ?? "all"
+      setView({ preset, range: presetRange(preset, firstWorkout, lastWorkout, now) })
+    }
+    setOpen({ point: point.when })
+  }
+
   // "dates" starts from the period that is on the screen
   const showPeriod = (preset: Preset, period: Range) => {
     setOpen(null)
@@ -117,6 +131,8 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   return (
     <>
       <article className="goal-card chart-card">
+        <RecordLine picked={picked} record={record} last={points[points.length - 1]} now={now}
+          onClose={() => setOpen(null)} onShow={showWorkout} />
         {shown.length === 0 ? (
           <div className="chart-none">
             <p>{t("chartNoWorkouts")}</p>
@@ -184,20 +200,6 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
           </svg>
           <ChartInjuries marks={marks} open={open && "injury" in open ? open.injury : null}
             onOpen={(key) => setOpen(key === null ? null : { injury: key })} />
-          {picked && (
-            <ChartBubble left={(at(picked) / WIDTH) * 100} top={(y(picked.height) / HEIGHT) * 100} edge={23}>
-              <p>
-                <b>{date(Date.parse(picked.when), { day: "numeric", month: "short", year })}</b>
-                <bdi>{describeSet(t, picked.weight_kg, picked.reps)}</bdi>
-              </p>
-              {/* The same set is not written twice */}
-              {picked.record && (
-                <p>{picked.record.weight_kg === picked.weight_kg && picked.record.reps === picked.reps
-                  ? t("chartRecordThis")
-                  : t("chartRecordSet", { set: describeSet(t, picked.record.weight_kg, picked.record.reps) })}</p>
-              )}
-            </ChartBubble>
-          )}
         </div>
         )}
         <p className="chart-range">{shortDate(range.from)} – {shortDate(range.to)}</p>

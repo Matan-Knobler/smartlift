@@ -151,3 +151,8 @@ export function nearest(places: number[], x: number, reach: number): number | nu
   })
   return found
 }
+
+// Whole weeks that passed
+export function weeksSince(time: number, now: number): number {
+  return Math.max(Math.floor((now - time) / (7 * DAY_MS)), 0)
+}
