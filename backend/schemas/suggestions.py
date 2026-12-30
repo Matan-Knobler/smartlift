@@ -13,7 +13,7 @@ class Ready(BaseModel):
     reps: int
     # What the plan asked for, or what was done the time before
     target_reps: int
-    reason: Literal["above", "streak", "effort"]
+    reason: Literal["above", "streak", "effort", "top"]
     options: list[Literal["reps", "weight"]]
 
 

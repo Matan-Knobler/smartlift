@@ -132,7 +132,7 @@ def test_coach_sends_a_program_and_the_trainee_sees_it(dana, yossi):
     assert seen["name"] == "Push day plan"
     assert seen["by_coach"] is True
     assert seen["days"] == [
-        {"id": 1, "name": "Chest", "last": None, "exercises": [{"exercise_id": 1, "sets": 3, "reps": 8, "weight_kg": None, "note": None, "blocked_by": [], "swap_exercise_id": None}]}
+        {"id": 1, "name": "Chest", "last": None, "exercises": [{"exercise_id": 1, "sets": 3, "reps": 8, "reps_max": None, "weight_kg": None, "note": None, "blocked_by": [], "swap_exercise_id": None}]}
     ]
     # The coach does not learn anything the trainee's list did not already say
     assert "coach_id" not in seen

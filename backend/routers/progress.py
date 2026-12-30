@@ -33,6 +33,8 @@ class Target(NamedTuple):
     sets: int
     reps: int
     weight_kg: float | None
+    # The top of a rep range, or None for a single number
+    reps_max: int | None = None
 
 
 class PastWorkout(NamedTuple):
@@ -49,6 +51,7 @@ def suggest(history: list[PastWorkout], target: Target | None) -> Ready | None:
 
     With a plan the workout must reach the planned sets and reps, and then one more sign is needed: it went above
     them, it reached them the time before as well, or the trainee said there was strength left.
+    With a rep range (6-10) the one sign is that every planned set reached the top of it.
     Without a plan it must match the time before. At a new weight there is no time before, and strength left is enough.
     After a suggestion, the next workout at the same weight stays quiet: ignoring it must not nag."""
     before: PastWorkout | None = None
@@ -66,26 +69,33 @@ def suggest(history: list[PastWorkout], target: Target | None) -> Ready | None:
             ready = reached or (now.strength_left and not same_weight)
         else:
             kept = target.reps
+            top = target.reps_max or target.reps
             planned_weight = target.weight_kg or 0
-            reached = len(now.reps) >= target.sets and min(now.reps) >= kept and now.weight_kg >= planned_weight
-            above = reached and max(now.reps) > kept
+            reached = len(now.reps) >= target.sets and min(now.reps) >= top and now.weight_kg >= planned_weight
+            above = reached and max(now.reps) > top
             streak = reached and reached_before
-            ready = above or streak or (reached and now.strength_left)
+            if target.reps_max is None:
+                ready = above or streak or (reached and now.strength_left)
+            else:
+                ready = reached
         if ready and shown is None:
-            shown = offer(now, kept, "above" if above else "streak" if streak else "effort", planned=target is not None)
+            ranged = target is not None and target.reps_max is not None
+            reason = "top" if ranged else "above" if above else "streak" if streak else "effort"
+            shown = offer(now, kept, reason, planned=target is not None, ranged=ranged)
         else:
             shown = None
         before, reached_before = now, reached
     return shown
 
 
-def offer(done: PastWorkout, target_reps: int, reason: str, planned: bool) -> Ready | None:
+def offer(done: PastWorkout, target_reps: int, reason: str, planned: bool, ranged: bool = False) -> Ready | None:
     """What can be offered after this workout, or None when there is nothing to add."""
     reps = min(done.reps)
     if done.weight_kg == 0:
         # Bodyweight: only reps can go up
         options = ["reps"] if reps < MANY_REPS else []
-    elif reps >= MANY_REPS:
+    elif ranged or reps >= MANY_REPS:
+        # A range is climbed with reps, so at its top only the weight is left to raise
         options = ["weight"]
     elif done.weight_kg < LIGHT_KG:
         options = ["reps", "weight"] if reps >= target_reps + LIGHT_EXTRA_REPS else ["reps"]
@@ -105,7 +115,7 @@ def plan_targets(session: Session, day_id: int | None, exercise_ids: list[int]) 
     for row in session.exec(
         select(ProgramExercise).where(ProgramExercise.day_id == day_id, col(ProgramExercise.exercise_id).in_(exercise_ids))
     ):
-        targets.setdefault(row.exercise_id, []).append(Target(row.sets, row.reps, row.weight_kg))
+        targets.setdefault(row.exercise_id, []).append(Target(row.sets, row.reps, row.weight_kg, row.reps_max))
     return targets
 
 
@@ -123,6 +133,8 @@ def followed(user: User, exercise_id: int, target: Target | None):
             Program.trainee_id == user.id,
             ProgramExercise.exercise_id == exercise_id,
             ProgramExercise.reps == target.reps,
+            # None turns into "IS NULL", so a single number is only compared with a single number
+            ProgramExercise.reps_max == target.reps_max,
             ProgramExercise.weight_kg == target.weight_kg,
         )
     )

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from database import MAX_ID
 from schemas.common import Input, NO_NUL, TextInput
@@ -16,8 +16,17 @@ class ProgramExerciseIn(TextInput):
     exercise_id: int = Field(ge=1, le=MAX_ID)
     sets: int = Field(ge=1, le=8)
     reps: int = Field(ge=1, le=150)
+    # The top of a rep range. Left out or null for a single number of reps
+    reps_max: int | None = Field(default=None, ge=1, le=150)
     weight_kg: float | None = Field(default=None, ge=0, le=600, allow_inf_nan=False)
     note: str | None = Field(default=None, min_length=1, max_length=200, pattern=NO_NUL)
+
+    # Runs after each field passed on its own, to check the two numbers against each other
+    @model_validator(mode="after")
+    def range_goes_up(self):
+        if self.reps_max is not None and self.reps_max <= self.reps:
+            raise ValueError("reps_max must be above reps")
+        return self
 
 
 class ProgramDayIn(TextInput):
@@ -36,6 +45,7 @@ class ProgramExercisePublic(BaseModel):
     exercise_id: int
     sets: int
     reps: int
+    reps_max: int | None = None
     weight_kg: float | None
     note: str | None
     # The trainee's open injuries that this exercise loads. Empty means it is fine to do

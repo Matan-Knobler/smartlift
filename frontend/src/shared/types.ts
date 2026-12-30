@@ -41,7 +41,7 @@ export type Ready = {
   weight_kg: number
   reps: number
   target_reps: number
-  reason: "above" | "streak" | "effort"
+  reason: "above" | "streak" | "effort" | "top"
   options: ("reps" | "weight")[]
 }
 
@@ -152,6 +152,8 @@ export type ProgramExercise = {
   exercise_id: number
   sets: number
   reps: number
+  // The top of a rep range like 6-10, where reps is the bottom. Missing or null is a single number
+  reps_max?: number | null
   weight_kg: number | null
   note: string | null
   // What the trainee does instead while an injury lasts. Missing in a plan that is being built
