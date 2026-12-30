@@ -1,0 +1,158 @@
+/* The login and sign-up screen: the landing page's buttons lead here */
+.auth {
+  display: grid;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+/* ---- The login and sign-up screen ---- */
+
+.auth-page .login-form {
+  margin-top: 40px;
+  padding: 32px;
+  background: #fff;
+}
+
+.auth-page .login-form h2 {
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.auth-page .login-form input:focus {
+  box-shadow: 0 0 0 3px rgb(6 82 92 / 0.15);
+}
+
+.auth-page .primary-button {
+  border-radius: 999px;
+}
+
+/* Switching forms and going home are links, not big outlined buttons */
+.auth-page .switch-form {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+}
+
+.auth-page .language-button {
+  background: #fff;
+  border-radius: 999px;
+}
+
+
+/* Keyboard focus: one clear ring for everything you can tab to. Only for keyboard use (focus-visible),
+   so tapping with a finger or a mouse doesn't leave a ring behind */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Inputs already change their border on focus (and hide the default outline), so the ring is added back
+   for the keyboard only */
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Shown instead of the landing-page redirect when the server doesn't answer */
+.server-down {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+/* Why a sign-up form opened from a coach's link */
+.auth-invite {
+  margin: 0 0 16px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Phone: the page itself never scrolls. The header stays on top and the menu at the bottom,
+   and the workout screen scrolls inside its own area, like the exercise list does on a laptop */
+@media (max-width: 899px) {
+  #root:has(.workout-layout) {
+    height: 100svh;
+    /* Room for the menu below */
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  main:has(> .workout-layout) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* Everything but the workout screen keeps its own height */
+  main:has(> .workout-layout) > :not(.workout-layout) {
+    flex: none;
+  }
+
+  main:has(> .workout-layout) > .workout-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 24px;
+    overflow-y: auto;
+    /* A fast scroll stops at the edge instead of pulling the page along */
+    overscroll-behavior: contain;
+    /* No system gray bar, as with the list on a laptop */
+    scrollbar-width: none;
+    /* Fades out at the bottom edge, so it's clear there is more above the menu */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  }
+
+  main:has(> .workout-layout) > .workout-layout::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* A link that looks like a button and doesn't stretch across the column */
+.back-link {
+  align-self: flex-start;
+  margin-bottom: 8px;
+  text-decoration: none;
+}
+
+/* The coach's note on this exercise. Two lines at most until tapped, so the form stays in reach */
+.exercise-tip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; width: 100%; padding: 4px 6px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.exercise-tip.open { display: block; }
+.exercise-tip strong { color: var(--accent); }
+
+
+/* Floats above the screen, so it moves nothing when it comes and goes */
+.server-waking { position: fixed; top: 12px; inset-inline: 16px; z-index: 30; max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgb(6 40 46 / 0.25); text-align: center; }
+
+/* The gym word that found an exercise whose shown name doesn't contain it */
+.picker-option-found {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* A quiet button under a list, for seeing more of it */
+.more-button { width: 100%; min-height: 48px; border: 1px solid var(--border); border-radius: 24px; background: none; color: var(--accent); font-weight: 600; }
+
+/* What was done last, above the areas. It scrolls sideways, and the card cut at the edge shows there is more */
+.recent { margin-bottom: 16px; }
+.recent h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+/* The height is fixed, so the areas don't move when the exercises arrive */
+.recent ul { display: flex; gap: 10px; height: 128px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-padding-inline: 16px; scrollbar-width: none; list-style: none; }
+.recent li { flex: 0 0 116px; }
+.recent-exercise { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 1px solid transparent; border-radius: 16px; background: var(--surface); color: var(--text); text-align: start; }
+.recent-exercise:active { border-color: var(--accent); }
+.recent-exercise img { width: 100%; height: 76px; object-fit: cover; object-position: 50% 20%; }
+.recent-exercise span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin: 6px 10px 0; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; }
+/* A mouse can't swipe, so there the scroll bar shows */
+@media (hover: hover) { .recent ul { height: 140px; scrollbar-width: thin; } }

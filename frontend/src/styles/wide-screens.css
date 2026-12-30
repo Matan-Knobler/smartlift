@@ -1,0 +1,280 @@
+/* Wide screens: a laptop, or a tablet on its side. Everything above is the phone layout;
+   this block only changes what needs more room, so the phone stays exactly as it was */
+@media (min-width: 900px) {
+  #root {
+    max-width: 1040px;
+    padding-inline: 32px;
+  }
+
+  /* The overview across the top (greeting, week, timer, rest), then two equal columns:
+     adding a set on one side, the exercises on the other */
+  .workout-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 32px;
+    align-items: start;
+    margin-top: 8px;
+  }
+
+  /* The two wrappers step aside, so their pieces are placed in the grid directly */
+  .workout-side,
+  .workout-main {
+    display: contents;
+  }
+
+  /* Row 1: the greeting on one side, the week on the other, to save a whole row of height */
+  .greeting {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .week-strip {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+  }
+
+  /* Row 2: the workout card on one side; "this week" and the last record on the other */
+  .workout-bar {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .workout-side .week-summary,
+  .workout-side .record-tile {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: stretch;
+    width: calc(50% - 6px);
+    margin: 0;
+  }
+
+  .workout-side .week-summary { justify-self: start; }
+  .workout-side .record-tile { justify-self: end; }
+
+  /* Below: the rest timer, the form and "not a normal day" in one column,
+     the exercises in the other. The exercises take the height that's left and scroll
+     inside their column, so the page itself never needs scrolling */
+  .rest,
+  .add-form,
+  .readiness {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  .rest { grid-row: 3; }
+  .add-form { grid-row: 4; }
+  .readiness { grid-row: 5; align-self: start; }
+
+  /* The injuries share row 3 with the rest timer, one beside the other, so they never add a row.
+     A row of their own pushed the page 7px past the screen. They sit at the start of the exercises' column
+     and the button to mark a new one at its end. Many injuries scroll sideways in one line */
+  .workout-layout .injury-tags,
+  .workout-layout .injury-add {
+    grid-column: 2;
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .workout-layout .injury-tags {
+    justify-self: start;
+    max-width: calc(100% - 200px);
+    overflow-x: auto;
+  }
+
+  .workout-layout .injury-list {
+    flex-wrap: nowrap;
+  }
+
+  /* A mouse needs less than a finger, and the button doesn't need the full width */
+  .workout-layout .injury-add {
+    justify-self: end;
+    width: auto;
+    min-height: 40px;
+    padding: 0 18px;
+  }
+
+  /* The rest timer is one slim row on a laptop: label and time side by side. The tall version pushed the
+     page 19px past the screen, and moved the form down by almost 100px when the first set was added */
+  .rest {
+    padding: 8px 12px 8px 16px;
+  }
+
+  .rest-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .rest-time {
+    font-size: 26px;
+  }
+
+  /* A mouse needs less than a finger */
+  .rest-button {
+    min-height: 40px;
+  }
+
+  /* Denser on a laptop, so the whole screen fits at 100% zoom without scrolling */
+  #root {
+    padding-top: 16px;
+  }
+
+  /* The page is exactly one screen: everything above the menu. The room for the menu is the page's own
+     padding, so on a window too short for the form the page scrolls and its end still stops above the menu */
+  #root {
+    padding-bottom: 0;
+  }
+
+  #root:has(.bottom-nav) {
+    padding-bottom: 64px;
+  }
+
+  .workout-layout {
+    row-gap: 12px;
+    /* The screen's height minus the header above and the menu below.
+       Never less than 440px, so a very short window still shows the whole form */
+    min-height: max(420px, calc(100svh - 84px - 64px));
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  }
+
+  .greeting-title {
+    font-size: 24px;
+  }
+
+  .greeting-details {
+    font-size: 15px;
+  }
+
+  .week-day-number {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* On a computer the name sits next to the icon, so the menu is one low line,
+     and the page leaves room for it below */
+  .bottom-nav > a,
+  .bottom-more {
+    max-width: 150px;
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    font-size: 15px;
+  }
+
+  /* The add-set hint only: the gray button already says it. The password hint stays */
+  .add-form .form-hint {
+    display: none;
+  }
+
+  .workout-bar {
+    padding: 12px 20px;
+  }
+
+  .workout-ring {
+    width: 88px;
+  }
+
+  .workout-ring .workout-timer {
+    font-size: 24px;
+  }
+
+  .workout-ring .workout-timer.long {
+    font-size: 16px;
+  }
+
+  .workout-ring-label {
+    display: none;
+  }
+
+  /* Weight and reps: − and + on either side of the number, instead of under it */
+  .stepper {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    row-gap: 2px;
+    align-items: center;
+    padding: 10px 12px;
+  }
+
+  .stepper-label {
+    grid-column: 1 / -1;
+  }
+
+  .stepper-value {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: center;
+  }
+
+  .stepper-buttons {
+    display: contents;
+  }
+
+  .stepper-button:first-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .stepper-button:last-child {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .stepper-input {
+    font-size: 34px;
+  }
+
+  .stepper-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .exercise-choice {
+    min-height: 44px;
+  }
+
+  .add-form .primary-button {
+    min-height: 46px;
+  }
+
+  .readiness-button {
+    min-height: 44px;
+  }
+
+  /* The workout card is wide here: ring, then the numbers in a row, End at the far side */
+  .workout-bar .workout-stats {
+    flex-direction: row;
+    gap: 28px;
+    align-items: center;
+  }
+
+  .workout-bar .workout-end {
+    margin-inline-start: auto;
+    padding-inline: 24px;
+  }
+
+  /* The exercise picker gets four area cards per row instead of two */
+  .picker-top,
+  .picker-content {
+    max-width: 880px;
+  }
+
+  .area-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .details-photos,
+  .details-body,
+  .details-action {
+    max-width: 640px;
+  }
+
+  .details-photos {
+    height: 320px;
+  }
+}

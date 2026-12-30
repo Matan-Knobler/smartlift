@@ -1,0 +1,115 @@
+/* ---- Login and sign-up ---- */
+
+.login-form {
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  margin: 24px auto 0;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+}
+
+.login-form h2 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.login-form input {
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--bg);
+  border-radius: 14px;
+}
+
+.login-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+/* Email and password are typed left to right, but the hint inside an empty box is Hebrew,
+   so until something is typed the box reads right to left like the rest of the page */
+[dir="rtl"] .login-form input[dir="ltr"]:placeholder-shown {
+  direction: rtl;
+}
+
+.login-form .primary-button {
+  min-height: 52px;
+  margin-top: 4px;
+  font-size: 17px;
+  border-radius: 26px;
+}
+
+.login-form .form-hint {
+  margin-top: -4px;
+  text-align: start;
+}
+
+/* Choosing a new password: the email the code was sent to, where to look for it, the code and "show password" */
+.login-form p[role="status"] {
+  margin: 0;
+}
+
+.sent-to {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.spam-note {
+  margin: 0;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 14px;
+}
+
+/* Bigger digits, so they are easy to compare with the email */
+.login-form .code-input:not(:placeholder-shown) {
+  font-size: 22px;
+  letter-spacing: 0.12em;
+}
+
+.login-form .show-password {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.login-form .show-password input {
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--accent);
+}
+
+/* Trainee or coach: two buttons side by side, the chosen one in green */
+.role-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.role-option {
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+}
+
+.role-option.active {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+/* "Already have an account?" under the form, centered */
+#login > .link-button {
+  align-self: center;
+  margin-top: 4px;
+}
