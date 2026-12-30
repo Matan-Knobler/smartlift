@@ -15,6 +15,7 @@ from routers import account
 from routers import alternatives
 from routers import coaching
 from routers import effort
+from routers import exercise_progress
 from routers import exercises
 from routers import feel
 from routers import food
@@ -109,6 +110,7 @@ app.include_router(coaching.router)
 app.include_router(injuries.router)
 app.include_router(feel.router)
 app.include_router(effort.router)
+app.include_router(exercise_progress.router)
 app.include_router(alternatives.router)
 app.include_router(programs.router)
 app.include_router(workout_swaps.router)

@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test'
+
+test('the progress screen lists an exercise that was done, and leads to its graph', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`list${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await page.locator('.workout-start').click()
+  await page.locator('.start-answer').last().click()
+  await page.locator('.search-input').fill('Barbell Squat')
+  await page.locator('.picker-option').first().click()
+  await page.locator('.stepper-row input').nth(0).fill('80')
+  await page.locator('.stepper-row input').nth(1).fill('5')
+  await page.locator('.add-form .primary-button').click()
+  await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
+  await page.getByRole('button', { name: 'סיים אימון' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+
+  await page.goto('/progress')
+  const list = page.locator('.exercise-list')
+  // One workout is not enough for a graph, so the exercise waits in the full list
+  await expect(list).toContainText('הגרף יופיע אחרי 3 אימונים')
+  await list.getByRole('button', { name: 'הצג הכל' }).click()
+  await expect(list.locator('li')).toContainText('80 ק״ג × 5')
+  await expect(list.locator('li')).toContainText('היום')
+  await expect(list.locator('li')).toContainText('1 מתוך 3')
+  await list.locator('li a').click()
+  await expect(page).toHaveURL(/\/progress\/exercise\/\d+/)
+  await expect(page.locator('.status')).toContainText('הגרף יופיע אחרי 3 אימונים')
+  // Coming back finds the whole list still open
+  await page.locator('.back-link').click()
+  await expect(list.getByRole('button', { name: 'הצג פחות' })).toBeVisible()
+})

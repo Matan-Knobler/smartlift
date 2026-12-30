@@ -114,3 +114,14 @@ from schemas.suggestions import (
     Ready,
     RepRecord,
 )
+from schemas.progress import (
+    CoachExerciseProgress,
+    CoachProgressRow,
+    ExerciseProgress,
+    ProgressInjury,
+    ProgressPoint,
+    ProgressRecord,
+    ProgressRow,
+    ProgressSet,
+    SmallLinePoint,
+)

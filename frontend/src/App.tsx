@@ -58,6 +58,7 @@ const EditSetDialog = lazy(() => import('./workout/EditSetDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./profile/ProfileForm'))
 const Progress = lazy(() => import('./progress/Progress'))
+const ExerciseGraph = lazy(() => import('./progress/ExerciseGraph'))
 const FoodDay = lazy(() => import('./food/FoodDay'))
 const NutritionTarget = lazy(() => import('./food/NutritionTarget'))
 
@@ -991,7 +992,8 @@ function App() {
   // For a trainee every address but a coach's link is the workout screen
   // Only a coach looks at a trainee. A trainee who types this address gets their own workout screen
   const dayPage = user?.role === "coach" ? matchPath("/trainee/:id/day/:date", pathname) : null
-  const traineePage = dayPage ?? (user?.role === "coach" ? matchPath("/trainee/:id", pathname) : null)
+  const traineeGraphPage = user?.role === "coach" ? matchPath("/trainee/:id/exercise/:exerciseId", pathname) : null
+  const traineePage = dayPage ?? traineeGraphPage ?? (user?.role === "coach" ? matchPath("/trainee/:id", pathname) : null)
   const traineeId = traineePage?.params.id
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
   // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
@@ -1000,9 +1002,10 @@ function App() {
   const onProfile = onProfileSetup || (user !== null && matchPath("/profile", pathname) !== null)
   // /goals: the address from before the screen showed more than goals
   const onProgress = user !== null && (matchPath("/progress", pathname) ?? matchPath("/goals", pathname)) !== null
+  const graphPage = user !== null ? matchPath("/progress/exercise/:id", pathname) : null
   const onNutritionTarget = user !== null && matchPath("/nutrition/target", pathname) !== null
   const onNutrition = onNutritionTarget || (user !== null && matchPath("/nutrition", pathname) !== null)
-  const onCoachHome = user?.role === "coach" && !onProfile && !onProgress && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && !onProfile && !onProgress && !graphPage && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
   // Trainees and coaches both train, so both have their own program
@@ -1012,7 +1015,7 @@ function App() {
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onProgress && !onNutrition && joinCode === undefined
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onProgress && !graphPage && !onNutrition && joinCode === undefined
 
   const plan = usePlan(request, workout, workoutSets, onWorkout, planVersion)
   // Sets done out of the sets planned, for the exercise in the form
@@ -1028,7 +1031,7 @@ function App() {
   // Only someone who has neither a program nor an exercise done before
   const askHow = pickFirst && noProgram && recentExercises.length === 0 && !alone
 
-  const withBottomNav = onWorkout || onHistory || onPrograms || onProgress || onNutrition || onMyCoach || (onProfile && !onProfileSetup)
+  const withBottomNav = onWorkout || onHistory || onPrograms || onProgress || graphPage !== null || onNutrition || onMyCoach || (onProfile && !onProfileSetup)
   // The last button of the bottom menu. Screens without that menu have it at the top
   const accountMenu = user !== null && (
     <AccountMenu email={user.email} role={user.role} inBottomNav={withBottomNav} onLogout={handleLogout}
@@ -1122,7 +1125,10 @@ function App() {
       )}
       {onTrainee && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          {dayStart === undefined
+          {traineeGraphPage
+            ? <ExerciseGraph key={pathname} request={request} traineeId={Number(traineeId)}
+                exerciseId={Number(traineeGraphPage.params.exerciseId)} name={exerciseName(Number(traineeGraphPage.params.exerciseId))} />
+            : dayStart === undefined
             ? <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
             : <DayView key={dayStart} path={`/trainees/${traineeId}/workouts`} backTo={`/trainee/${traineeId}`}
                 notFoundMessage={t("traineeNotLinked")} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request}
@@ -1148,6 +1154,13 @@ function App() {
       {onProgress && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           <Progress request={request} exercises={exercises} nameOf={displayName} version={setsVersion} />
+        </Suspense>
+      )}
+      {graphPage && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          {/* The key starts an empty screen for another exercise */}
+          <ExerciseGraph key={graphPage.params.id} request={request} exerciseId={Number(graphPage.params.id)}
+            name={exerciseName(Number(graphPage.params.id))} />
         </Suspense>
       )}
       {onNutrition && user && (

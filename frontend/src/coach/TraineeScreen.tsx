@@ -10,9 +10,10 @@ import NotesList from './NotesList'
 import ProgramCard from '../programs/ProgramCard'
 import ProgramEditor from '../programs/ProgramEditor'
 import TemplatePicker from '../programs/TemplatePicker'
+import TraineeProgress from './TraineeProgress'
 import { useBackStep } from '../shared/useBackStep'
 import WeekList from '../history/WeekList'
-import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type SavedGoals, type TraineeWorkout } from '../shared/types'
+import { type CoachLink, type CoachNote, type Exercise, type PainReport, type Program, type ProgramBody, type SavedGoals, type TraineeProgressRow, type TraineeWorkout } from '../shared/types'
 import './coach.css'
 
 // The coach sees this many days at first, and this many more each time they ask
@@ -85,6 +86,17 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
       .then(setPain)
       .catch(() => {})
   }, [request, traineeId])
+
+  // Also an extra
+  const [progress, setProgress] = useState<TraineeProgressRow[]>([])
+  useEffect(() => {
+    request(`/trainees/${traineeId}/progress`)
+      .then((response) => response.json())
+      .then(setProgress)
+      .catch(() => {})
+  }, [request, traineeId])
+  // Without an exercise the library doesn't know there is no name to show
+  const progressRows = progress.filter((row) => byId.has(row.exercise_id))
 
   // Asked only while the trainee shares them
   const [goals, setGoals] = useState<SavedGoals | null>(null)
@@ -194,6 +206,9 @@ function TraineeScreen({ traineeId, exercises, nameOf, request }: TraineeScreenP
             })}
           </ul>
         </section>
+      )}
+      {progressRows.length > 0 && (
+        <TraineeProgress traineeId={traineeId} rows={progressRows} nameOf={(id) => nameOf(byId.get(id)!)} />
       )}
       <section className="programs trainee-program">
         <h2>{t("coachProgramTitle")}</h2>
