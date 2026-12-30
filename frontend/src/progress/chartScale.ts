@@ -112,21 +112,6 @@ export function injuryPeriods<T extends { started_at: string; resolved_at: strin
   return periods
 }
 
-// The height of the line at a moment, or null where there is no line
-export function heightAt(points: { when: string; line: { height: number } }[], time: number): number | null {
-  for (const group of splitAtGaps(points)) {
-    const next = group.findIndex((point) => Date.parse(point.when) >= time)
-    if (next === -1) continue
-    const after = group[next]
-    if (Date.parse(after.when) === time) return after.line.height
-    if (next === 0) return null
-    const before = group[next - 1]
-    const passed = (time - Date.parse(before.when)) / (Date.parse(after.when) - Date.parse(before.when))
-    return before.line.height + passed * (after.line.height - before.line.height)
-  }
-  return null
-}
-
 // Marks that would cover each other become one, standing between them
 export function joinCloseMarks<T>(marks: { x: number; y: number; width: number; items: T[] }[]) {
   const joined: typeof marks = []

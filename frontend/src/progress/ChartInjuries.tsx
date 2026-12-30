@@ -8,8 +8,6 @@ export type InjuryMark = {
   key: number
   left: number
   top: number
-  // There is room for the words. Otherwise only the plaster is shown
-  wide: boolean
   injuries: ProgressInjury[]
 }
 
@@ -19,8 +17,8 @@ type Props = {
   onOpen: (key: number | null) => void
 }
 
-// The marks over the drawing, and the bubble of the one that was touched. They are real buttons and
-// text, so they can be reached by a screen reader and don't shrink with the drawing
+// The marks over the drawing, and the bubble of the one that was touched. They are real buttons, so
+// they can be reached by a screen reader and don't shrink with the drawing
 function ChartInjuries({ marks, open, onOpen }: Props) {
   const { t, i18n } = useTranslation()
   const injuryName = useInjuryName()
@@ -37,10 +35,7 @@ function ChartInjuries({ marks, open, onOpen }: Props) {
         <button key={mark.key} type="button" className="chart-injury" style={{ left: `${mark.left}%`, top: `${mark.top}%` }}
           aria-label={injuryName(mark.injuries)} aria-expanded={mark.key === open}
           onClick={() => onOpen(mark.key === open ? null : mark.key)}>
-          <span dir={i18n.dir()}>
-            <Plaster />
-            {mark.wide && injuryName(mark.injuries)}
-          </span>
+          <span><Plaster /></span>
         </button>
       ))}
       {touched && (

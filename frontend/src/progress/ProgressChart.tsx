@@ -4,17 +4,17 @@ import { describeSet } from '../shared/describeSet'
 import type { ProgressInjury, ProgressPoint } from '../shared/types'
 import ChartInjuries from './ChartInjuries'
 import ChartPeriods from './ChartPeriods'
-import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, nearest, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
+import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, nearest, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
 import Plaster from './Plaster'
 import RecordLine from './RecordLine'
 import useInjuryName from './useInjuryName'
 
 // The drawing is this many units wide and high, and is stretched to the width of the phone
 const WIDTH = 340
-const HEIGHT = 250
+const HEIGHT = 228
 const SIDE = 26
 // Free space above and below the results, for the labels of the sets
-const TOP = 56
+const TOP = 34
 const BOTTOM = 56
 // The line under which the month names are written
 const BASE = HEIGHT - 28
@@ -24,12 +24,9 @@ const SET_LABEL = 90
 const MIN_FILL = 16
 // With more workouts than this on the screen, their circles get smaller so they don't pile up
 const CROWDED = 30
-// An injury gets its words only when its part of the graph is at least this wide
-const WIDE_INJURY = 100
-// The room that a mark without words takes
-const MARK = 34
-// How far above the line the mark of an injury stands
-const ABOVE_LINE = 24
+// The room that the mark of an injury takes, and where it stands: under the results
+const MARK = 26
+const MARK_Y = HEIGHT - 42
 // A touch this close to a workout, on either side of it, picks it
 const REACH = 16
 
@@ -70,31 +67,24 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const injured = injuryPeriods(injuries, now)
     .filter((period) => period.to >= range.from && period.from <= range.to)
     .map((period) => ({ ...period, start: Math.max(period.from, range.from), end: Math.min(period.to, range.to) }))
-  // The mark of each one: above the middle of its part of the line, or in the middle of the graph
-  // where there is no line. Ones that would cover each other are one mark
-  const places = injured.map((period) => {
-    const middle = (period.start + period.end) / 2
-    const height = heightAt(points, middle)
-    const width = x(period.end) - x(period.start) >= WIDE_INJURY ? WIDE_INJURY : MARK
-    return {
-      x: Math.min(Math.max(x(middle), width / 2), WIDTH - width / 2),
-      y: height === null ? (TOP + HEIGHT - BOTTOM) / 2 : y(height) - ABOVE_LINE,
-      width,
-      items: [period],
-    }
-  })
-  const marks = shown.length === 0 ? [] : joinCloseMarks(places).map((mark) => {
-    // Higher than the text of the last set, when it would cover it
-    const lastTop = Math.min(y(last.height), y(last.line.height)) - 14
-    const covers = mark.x + mark.width / 2 > at(last) - SET_LABEL && Math.abs(mark.y - lastTop) < 24
-    return {
-      key: mark.items[0].from,
-      wide: mark.width > MARK,
-      injuries: mark.items.flatMap((period) => period.injuries),
-      left: (mark.x / WIDTH) * 100,
-      top: (Math.max(covers ? lastTop - 26 : mark.y, 14) / HEIGHT) * 100,
-    }
-  })
+  // The mark of each one, at the bottom of its shaded part. Ones that would cover each other are one mark
+  const places = injured.map((period) => ({
+    x: Math.min(Math.max(x((period.start + period.end) / 2), MARK / 2), WIDTH - MARK / 2),
+    y: MARK_Y,
+    width: MARK,
+    items: [period],
+  }))
+  const marks = shown.length === 0 ? [] : joinCloseMarks(places).map((mark) => ({
+    key: mark.items[0].from,
+    injuries: mark.items.flatMap((period) => period.injuries),
+    left: (mark.x / WIDTH) * 100,
+    top: (mark.y / HEIGHT) * 100,
+  }))
+  // The first set is written under its circle, and above it when an injury mark stands there
+  const firstBelow = first ? Math.max(y(first.height), y(first.line.height)) + 22 : 0
+  const firstLeft = first ? Math.min(Math.max(4, at(first) - 22), WIDTH - SET_LABEL) : 0
+  const firstCovered = Math.abs(firstBelow - 5 - MARK_Y) < MARK / 2 + 8
+    && marks.some((mark) => Math.abs((mark.left / 100) * WIDTH - (firstLeft + SET_LABEL / 2)) < (SET_LABEL + MARK) / 2)
 
   const picked = open && "point" in open ? shown.find((point) => point.when === open.point) : undefined
   // The whole height of the graph can be touched, so a small circle doesn't have to be hit
@@ -159,6 +149,8 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
                 {injured.map((period) => <rect key={period.from} x={x(period.start)} y="0" width={x(period.end) - x(period.start)} height={HEIGHT} fill="black" />)}
               </mask>
           </defs>
+            {injured.map((period) => <rect key={period.from} className="chart-injured-time" x={x(period.start)} y="6"
+              width={Math.max(x(period.end) - x(period.start), 3)} height={BASE - 6} />)}
             <g clipPath="url(#chart-area)">
               {splitAtGaps(points).map((group) => {
                 const line = "M" + group.map((point) => `${at(point)},${y(point.line.height)}`).join(" L")
@@ -190,7 +182,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
               </text>
             ))}
             {shown.length > 1 && (
-              <text className="chart-set" direction={i18n.dir()} x={Math.min(Math.max(4, at(first) - 22), WIDTH - SET_LABEL)} y={Math.max(y(first.height), y(first.line.height)) + 22} textAnchor={fromLeft}>
+              <text className="chart-set" direction={i18n.dir()} x={firstLeft} y={firstCovered ? Math.min(y(first.height), y(first.line.height)) - 14 : firstBelow} textAnchor={fromLeft}>
                 {describeSet(t, first.weight_kg, first.reps)}
               </text>
             )}
@@ -216,7 +208,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
           <span><svg width="12" height="12" aria-hidden="true"><circle className="chart-record" cx="6" cy="6" r="5.5" /></svg>{t("chartRecordLegend")}</span>
         )}
         {injured.length > 0 && (
-          <span><Plaster /><svg width="18" height="8" aria-hidden="true"><path className="chart-line-injured" d="M1 4H17" /></svg>{t("chartInjuryLegend")}</span>
+          <span><Plaster /><svg width="18" height="14" aria-hidden="true"><rect className="chart-injured-time" width="18" height="14" rx="3" /><path className="chart-line-injured" d="M2 7H16" /></svg>{t("chartInjuryLegend")}</span>
         )}
       </div>
     </>

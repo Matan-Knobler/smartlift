@@ -64,13 +64,13 @@
 .chart-dates input { width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 /* Side by side the year would be cut off on a very narrow phone */
 @media (max-width: 359px) { .chart-dates { grid-template-columns: 1fr; } }
+.chart-injured-time { fill: var(--injury); fill-opacity: 0.13; }
 .chart-line-injured { fill: none; stroke: var(--injury); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 3 6; }
 /* The marks are placed by percent of the drawing, from its left also in Hebrew */
 .chart-wrap { position: relative; direction: ltr; }
 /* The button is 44px high to be easy to touch, and what is seen inside it is small */
 .chart-injury { position: absolute; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; background: transparent; border: 0; transform: translate(-50%, -50%); }
-.chart-injury span { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 26px; height: 26px; padding: 0 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--injury-text); background: var(--surface); border: 1.5px solid var(--injury); border-radius: 999px; }
-.chart-injury span { box-shadow: 0 2px 6px rgb(6 82 92 / 0.16); }
+.chart-injury span { display: grid; place-items: center; width: 22px; height: 22px; background: var(--surface); border: 1.5px solid var(--injury); border-radius: 50%; }
 .plaster { flex: none; fill: none; stroke: var(--injury-text); stroke-width: 1.4; stroke-linecap: round; }
 .chart-bubble { position: absolute; z-index: 1; display: grid; gap: 6px; width: max-content; max-width: 60%; padding: 8px 12px; font-size: 13px; text-align: center; color: var(--accent-text); background: var(--accent); border-radius: 12px; transform: translate(-50%, 20px); }
 .chart-bubble-above { transform: translate(-50%, calc(-100% - 20px)); }

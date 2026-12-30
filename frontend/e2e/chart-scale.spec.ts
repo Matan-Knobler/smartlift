@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, weeksSince } from '../src/progress/chartScale'
+import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, weeksSince } from '../src/progress/chartScale'
 
 // The calculations of the progress graph. No browser is opened
 
@@ -64,13 +64,6 @@ test('overlapping injuries are one period, and an open one lasts until now', () 
   ], NOW)
   expect(periods.map((period) => period.injuries.length)).toEqual([1, 2])
   expect(periods[1]).toMatchObject({ from: NOW - 50 * DAY_MS, to: NOW })
-})
-
-test('the height of the line between two workouts, and nothing in a long break', () => {
-  const point = (day: number, height: number) => ({ when: new Date(NOW + day * DAY_MS).toISOString(), line: { height } })
-  const points = [point(0, 10), point(10, 20), point(60, 30)]
-  expect([0, 5, 10].map((day) => heightAt(points, NOW + day * DAY_MS))).toEqual([10, 15, 20])
-  expect([-1, 30, 61].map((day) => heightAt(points, NOW + day * DAY_MS))).toEqual([null, null, null])
 })
 
 test('marks that would cover each other are one', () => {
