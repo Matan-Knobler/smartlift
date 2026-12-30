@@ -514,6 +514,7 @@
   "chartLineLegend": "הסט הטוב ב-4 שבועות",
   "chartDotLegend": "אימון",
   "chartEasyLegend": "יום עייף או חולה",
+  "chartRecordLegend": "ניסיון שיא",
   "graphLoadError": "לא הצלחנו לטעון את הגרף",
   "graphTooEarly": "הגרף יופיע אחרי 3 אימונים בתרגיל",
   "progressTitle": "ההתקדמות שלי",

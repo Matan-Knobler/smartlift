@@ -84,6 +84,10 @@ function ProgressChart({ points }: { points: ProgressPoint[] }) {
         <span><svg width="18" height="8" aria-hidden="true"><path className="chart-line" d="M1 4H17" /></svg>{t("chartLineLegend")}</span>
         <span><svg width="10" height="10" aria-hidden="true"><circle className="chart-dot" cx="5" cy="5" r="4" /></svg>{t("chartDotLegend")}</span>
         <span><svg width="10" height="10" aria-hidden="true"><circle className="chart-easy" cx="5" cy="5" r="4" /></svg>{t("chartEasyLegend")}</span>
+        {/* Explained only when such a point is on the screen */}
+        {shown.some((point) => point.record_try) && (
+          <span><svg width="12" height="12" aria-hidden="true"><circle className="chart-record" cx="6" cy="6" r="5.5" /></svg>{t("chartRecordLegend")}</span>
+        )}
       </div>
     </>
   )
