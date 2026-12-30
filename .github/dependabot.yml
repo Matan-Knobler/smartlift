@@ -1,15 +1,22 @@
 # Opens a pull request when a library or a GitHub Action has a newer version, so updates
 # (and security fixes) don't wait for someone to remember. Each one runs through CI first
+# Updates are grouped, so each month brings one pull request per part and not one per library
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      backend:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      frontend:
+        patterns: ["*"]
     ignore:
       # typescript-eslint, which checks our code in CI, only supports TypeScript below 6.1.
       # Remove this once it supports 7
@@ -18,4 +25,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
