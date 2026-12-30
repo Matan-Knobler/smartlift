@@ -1,7 +1,32 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { AREAS, inArea } from '../src/exercises/areas'
+import { PARTS } from '../src/exercises/parts'
+import type { Exercise } from '../src/shared/types'
 
 // Inside chest and back the picker can show one part of the area.
 // Needs the server running. It signs up a new user each time, so runs never collide
+
+// An exercise that is in no part would be missing from its tab, and nothing on screen would say so
+test('every chest and back exercise in the library is in exactly one part', () => {
+  const library: { name: string; primaryMuscles: string[]; category: string }[] = JSON.parse(
+    readFileSync(new URL('../../backend/data/exercises.json', import.meta.url), 'utf8'),
+  )
+  // Only the three fields the area and part rules read
+  const exercises = library.map((entry) => ({
+    name: entry.name,
+    primary_muscle: entry.primaryMuscles[0],
+    category: entry.category,
+  })) as Exercise[]
+
+  for (const [key, parts] of Object.entries(PARTS)) {
+    const area = AREAS.find((area) => area.key === key)!
+    const wrong = exercises
+      .filter((exercise) => inArea(exercise, area))
+      .filter((exercise) => parts.filter((part) => part.has(exercise)).length !== 1)
+    expect(wrong.map((exercise) => exercise.name), key).toEqual([])
+  }
+})
 
 test('the chest and the back can be narrowed to one part', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })

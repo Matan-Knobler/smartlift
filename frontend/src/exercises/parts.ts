@@ -7,8 +7,8 @@ export type Part = {
   has: (exercise: Exercise) => boolean
 }
 
-// The library only says "chest", so these two are listed by their English names. Every other chest
-// exercise is middle chest. The angle decides, not the name: push-ups with the hands raised
+// The library only says "chest", so all three parts are listed by their English names. A new chest
+// exercise must be added to one of them, and e2e/body-parts.spec.ts fails until it is. The angle decides, not the name: push-ups with the hands raised
 // ("Incline") work the lower chest, and with the feet raised they work the upper chest
 const UPPER_CHEST = new Set([
   "Barbell Incline Bench Press - Medium Grip",
@@ -25,6 +25,51 @@ const UPPER_CHEST = new Set([
   "Decline Push-Up",
   "Push-Ups With Feet Elevated",
   "Push-Ups With Feet On An Exercise Ball",
+])
+
+const MIDDLE_CHEST = new Set([
+  "Alternating Floor Press",
+  "Around The Worlds",
+  "Barbell Bench Press - Medium Grip",
+  "Barbell Guillotine Bench Press",
+  "Bench Press - With Bands",
+  "Bent-Arm Dumbbell Pullover",
+  "Bodyweight Flyes",
+  "Butterfly",
+  "Cable Chest Press",
+  "Cable Crossover",
+  "Cable Iron Cross",
+  "Chain Press",
+  "Clock Push-Up",
+  "Cross Over - With Bands",
+  "Dumbbell Bench Press",
+  "Dumbbell Bench Press with Neutral Grip",
+  "Dumbbell Flyes",
+  "Extended Range One-Arm Kettlebell Floor Press",
+  "Flat Bench Cable Flyes",
+  "Forward Drag with Press",
+  "Front Raise And Pullover",
+  "Isometric Wipers",
+  "Leg-Over Floor Press",
+  "Leverage Chest Press",
+  "Machine Bench Press",
+  "Neck Press",
+  "One Arm Dumbbell Bench Press",
+  "One-Arm Flat Bench Dumbbell Flye",
+  "One-Arm Kettlebell Floor Press",
+  "Plyo Kettlebell Pushups",
+  "Push Up to Side Plank",
+  "Push-Up Wide",
+  "Pushups",
+  "Pushups (Close and Wide Hand Positions)",
+  "Single-Arm Cable Crossover",
+  "Single-Arm Push-Up",
+  "Smith Machine Bench Press",
+  "Standing Cable Chest Press",
+  "Straight-Arm Dumbbell Pullover",
+  "Suspended Push-Up",
+  "Svend Press",
+  "Wide-Grip Barbell Bench Press",
 ])
 
 const LOWER_CHEST = new Set([
@@ -47,7 +92,7 @@ const LOWER_CHEST = new Set([
 export const PARTS: Record<string, Part[]> = {
   chest: [
     { key: "upperChest", has: (exercise) => UPPER_CHEST.has(exercise.name) },
-    { key: "middleChest", has: (exercise) => !UPPER_CHEST.has(exercise.name) && !LOWER_CHEST.has(exercise.name) },
+    { key: "middleChest", has: (exercise) => MIDDLE_CHEST.has(exercise.name) },
     { key: "lowerChest", has: (exercise) => LOWER_CHEST.has(exercise.name) },
   ],
   back: [
