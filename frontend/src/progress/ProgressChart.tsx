@@ -16,17 +16,16 @@ const SIDE = 26
 // Free space above and below the results, for the labels of the sets
 const TOP = 34
 const BOTTOM = 56
-// The line under which the month names are written
-const BASE = HEIGHT - 28
 // About the width of the text of one set
 const SET_LABEL = 90
 // A part of the line that is narrower than this has no fill under it, or it would look like a bar
 const MIN_FILL = 16
 // With more workouts than this on the screen, their circles get smaller so they don't pile up
 const CROWDED = 30
-// The room that the mark of an injury takes, and where it stands: under the results
+// The room that the mark of an injury takes
 const MARK = 26
-const MARK_Y = HEIGHT - 42
+// Added under the results when there is an injury, so its mark covers nothing
+const INJURY_ROW = 20
 // A touch this close to a workout, on either side of it, picks it
 const REACH = 16
 
@@ -46,7 +45,6 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const injuryName = useInjuryName()
   const shown = points.filter((point) => Date.parse(point.when) >= range.from && Date.parse(point.when) <= range.to)
   const x = scale(range, SIDE, WIDTH - SIDE)
-  const y = scale(heightRange(shown.flatMap((point) => [point.height, point.line.height])), HEIGHT - BOTTOM, TOP)
   const at = (point: ProgressPoint) => x(Date.parse(point.when))
 
   // The first and last of them. Read only when the drawing is shown, so there is one
@@ -67,10 +65,14 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const injured = injuryPeriods(injuries, now)
     .filter((period) => period.to >= range.from && period.from <= range.to)
     .map((period) => ({ ...period, start: Math.max(period.from, range.from), end: Math.min(period.to, range.to) }))
+  const height = HEIGHT + (injured.length > 0 ? INJURY_ROW : 0)
+  // The line under which the month names are written
+  const base = height - 28
+  const y = scale(heightRange(shown.flatMap((point) => [point.height, point.line.height])), HEIGHT - BOTTOM, TOP)
   // The mark of each one, at the bottom of its shaded part. Ones that would cover each other are one mark
   const places = injured.map((period) => ({
     x: Math.min(Math.max(x((period.start + period.end) / 2), MARK / 2), WIDTH - MARK / 2),
-    y: MARK_Y,
+    y: base - 12,
     width: MARK,
     items: [period],
   }))
@@ -78,13 +80,8 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
     key: mark.items[0].from,
     injuries: mark.items.flatMap((period) => period.injuries),
     left: (mark.x / WIDTH) * 100,
-    top: (mark.y / HEIGHT) * 100,
+    top: (mark.y / height) * 100,
   }))
-  // The first set is written under its circle, and above it when an injury mark stands there
-  const firstBelow = first ? Math.max(y(first.height), y(first.line.height)) + 22 : 0
-  const firstLeft = first ? Math.min(Math.max(4, at(first) - 22), WIDTH - SET_LABEL) : 0
-  const firstCovered = Math.abs(firstBelow - 5 - MARK_Y) < MARK / 2 + 8
-    && marks.some((mark) => Math.abs((mark.left / 100) * WIDTH - (firstLeft + SET_LABEL / 2)) < (SET_LABEL + MARK) / 2)
 
   const picked = open && "point" in open ? shown.find((point) => point.when === open.point) : undefined
   // The whole height of the graph can be touched, so a small circle doesn't have to be hit
@@ -130,7 +127,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
           </div>
         ) : (
         <div className="chart-wrap">
-          <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t("chartLabel")} onClick={touch}>
+          <svg className="chart" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={t("chartLabel")} onClick={touch}>
             <defs>
               <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop className="chart-fill-top" offset="0" />
@@ -138,26 +135,26 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
               </linearGradient>
               {/* The line can begin before the range that is shown */}
               <clipPath id="chart-area">
-                <rect x={SIDE - 6} y="0" width={WIDTH - 2 * SIDE + 12} height={HEIGHT} />
+                <rect x={SIDE - 6} y="0" width={WIDTH - 2 * SIDE + 12} height={height} />
               </clipPath>
               {/* In the time of an injury the line is hidden, and drawn again dashed */}
               <clipPath id="chart-injured">
-                {injured.map((period) => <rect key={period.from} x={x(period.start)} y="0" width={x(period.end) - x(period.start)} height={HEIGHT} />)}
+                {injured.map((period) => <rect key={period.from} x={x(period.start)} y="0" width={x(period.end) - x(period.start)} height={height} />)}
               </clipPath>
-              <mask id="chart-healthy" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
-                <rect width={WIDTH} height={HEIGHT} fill="white" />
-                {injured.map((period) => <rect key={period.from} x={x(period.start)} y="0" width={x(period.end) - x(period.start)} height={HEIGHT} fill="black" />)}
+              <mask id="chart-healthy" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={height}>
+                <rect width={WIDTH} height={height} fill="white" />
+                {injured.map((period) => <rect key={period.from} x={x(period.start)} y="0" width={x(period.end) - x(period.start)} height={height} fill="black" />)}
               </mask>
           </defs>
             {injured.map((period) => <rect key={period.from} className="chart-injured-time" x={x(period.start)} y="6"
-              width={Math.max(x(period.end) - x(period.start), 3)} height={BASE - 6} />)}
+              width={Math.max(x(period.end) - x(period.start), 3)} height={base - 6} />)}
             <g clipPath="url(#chart-area)">
               {splitAtGaps(points).map((group) => {
                 const line = "M" + group.map((point) => `${at(point)},${y(point.line.height)}`).join(" L")
                 return (
                   <g key={group[0].when}>
                     {at(group[group.length - 1]) - at(group[0]) >= MIN_FILL && (
-                      <path fill="url(#chart-fill)" d={`${line} L${at(group[group.length - 1])},${BASE} L${at(group[0])},${BASE}Z`} />
+                      <path fill="url(#chart-fill)" d={`${line} L${at(group[group.length - 1])},${base} L${at(group[0])},${base}Z`} />
                     )}
                     <path className="chart-line" d={line} mask="url(#chart-healthy)" />
                     <path className="chart-line-injured" d={line} clipPath="url(#chart-injured)" />
@@ -167,7 +164,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
             </g>
             {picked && (
               <>
-                <line className="chart-guide" x1={at(picked)} x2={at(picked)} y1={y(picked.height)} y2={BASE} />
+                <line className="chart-guide" x1={at(picked)} x2={at(picked)} y1={y(picked.height)} y2={base} />
                 <circle className="chart-ring" cx={at(picked)} cy={y(picked.height)} r="9" />
               </>
             )}
@@ -175,14 +172,14 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
               <circle key={point.when} cx={at(point)} cy={y(point.height)} r={point.record ? 5.5 : radius}
                 className={point.record ? "chart-record" : point.easy_day ? "chart-easy" : "chart-dot"} />
             ))}
-            <line className="chart-base" x1="8" x2={WIDTH - 8} y1={BASE} y2={BASE} />
+            <line className="chart-base" x1="8" x2={WIDTH - 8} y1={base} y2={base} />
             {monthStarts(range).map((time) => (
-              <text key={time} className="chart-month" x={x(time)} y={HEIGHT - 9} textAnchor="middle">
+              <text key={time} className="chart-month" x={x(time)} y={height - 9} textAnchor="middle">
                 {monthName(time)}
               </text>
             ))}
             {shown.length > 1 && (
-              <text className="chart-set" direction={i18n.dir()} x={firstLeft} y={firstCovered ? Math.min(y(first.height), y(first.line.height)) - 14 : firstBelow} textAnchor={fromLeft}>
+              <text className="chart-set" direction={i18n.dir()} x={Math.min(Math.max(4, at(first) - 22), WIDTH - SET_LABEL)} y={Math.max(y(first.height), y(first.line.height)) + 22} textAnchor={fromLeft}>
                 {describeSet(t, first.weight_kg, first.reps)}
               </text>
             )}
