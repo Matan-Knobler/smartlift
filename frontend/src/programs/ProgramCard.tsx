@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { photoUrl } from '../exercises/photos'
 import { calendarDaysAgo } from '../shared/time'
 import type { Exercise, Program } from '../shared/types'
+import { repsText } from './reps'
 import './programs.css'
 
 type ProgramCardProps = {
@@ -63,7 +64,7 @@ function ProgramCard({ program, exercises, nameOf, onOpen, showTag = true, showL
                       {swap && <small className="program-swap">{t("swapNow", { name: nameOf(swap) })}</small>}
                     </span>
                     <small>
-                      {exercise.sets} × {exercise.reps}
+                      <bdi>{exercise.sets} × {repsText(exercise)}</bdi>
                       {exercise.weight_kg !== null && ` · ${exercise.weight_kg} ${t("kg")}`}
                     </small>
                   </button>

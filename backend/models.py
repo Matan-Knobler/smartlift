@@ -325,6 +325,8 @@ class ProgramExercise(SQLModel, table=True):
     exercise_id: int = Field(foreign_key="exercise.id")
     sets: int
     reps: int
+    # The top of a rep range like 6-10, where reps is the bottom. Empty means exactly reps
+    reps_max: int | None = None
     # Empty when the plan leaves the weight to the trainee
     weight_kg: float | None = None
     note: str | None = None

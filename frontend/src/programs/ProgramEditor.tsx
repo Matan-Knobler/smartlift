@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { newClientId } from '../shared/api'
-import { photoUrl } from '../exercises/photos'
 import { PROGRAM_LIMITS, type Exercise, type ProgramBody } from '../shared/types'
 import { useUnsavedChanges } from '../shared/leaveGuard'
 import { useInjuries } from '../injuries/useInjuries'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import ExercisePicker from '../exercises/ExercisePicker'
-import InjuryTag from '../injuries/InjuryTag'
-import Stepper from '../shared/Stepper'
 import { useBackStep } from '../shared/useBackStep'
-import { weightLabel } from '../shared/weightLabel'
+import ProgramExerciseCard, { type DraftExercise } from './ProgramExerciseCard'
 import './programs.css'
 
 type ProgramEditorProps = {
@@ -27,8 +24,6 @@ type ProgramEditorProps = {
   traineePath: string
 }
 
-// What is being typed. The numbers stay text, like in the Stepper, so a box can be empty while typing
-type DraftExercise = { key: string; exerciseId: number; sets: string; reps: string; weight: string; note: string }
 type DraftDay = { key: string; name: string; exercises: DraftExercise[] }
 type Draft = { name: string; days: DraftDay[] }
 
@@ -51,6 +46,7 @@ function toDraft(plan: ProgramBody | null): Draft {
         exerciseId: exercise.exercise_id,
         sets: String(exercise.sets),
         reps: String(exercise.reps),
+        repsMax: exercise.reps_max ? String(exercise.reps_max) : "",
         weight: exercise.weight_kg === null ? "" : String(exercise.weight_kg),
         note: exercise.note ?? "",
       })),
@@ -68,6 +64,8 @@ function toBody(draft: Draft): ProgramBody {
         exercise_id: exercise.exerciseId,
         sets: Number(exercise.sets),
         reps: Number(exercise.reps),
+        // Sent only for a range, so a server from before ranges still saves a plan with single numbers
+        ...(exercise.repsMax.trim() === "" ? {} : { reps_max: Number(exercise.repsMax) }),
         weight_kg: exercise.weight.trim() === "" ? null : Number(exercise.weight),
         note: exercise.note.trim() === "" ? null : exercise.note.trim(),
       })),
@@ -75,10 +73,24 @@ function toBody(draft: Draft): ProgramBody {
   }
 }
 
+const whole = (value: number, max: number) => Number.isInteger(value) && value >= 1 && value <= max
+
+// What is wrong with the numbers of one exercise, as a text key. null means nothing is
+function wrongNumbers(exercise: ProgramBody["days"][number]["exercises"][number]): string | null {
+  if (!whole(exercise.sets, PROGRAM_LIMITS.sets) || !whole(exercise.reps, PROGRAM_LIMITS.reps)) {
+    return "programNeedNumbers"
+  }
+  const top = exercise.reps_max
+  if (top != null && !(whole(top, PROGRAM_LIMITS.reps) && top > exercise.reps)) {
+    return "programNeedRange"
+  }
+  const weight = exercise.weight_kg
+  return weight !== null && !(weight >= 0 && weight <= PROGRAM_LIMITS.weightKg) ? "programNeedWeight" : null
+}
+
 // The same rules the server checks, so "Save" stays gray until the plan can be accepted.
 // Returns the text key of the first thing missing, which the editor shows under the plan. null means it can be saved
 function missingOf(body: ProgramBody): string | null {
-  const whole = (value: number, max: number) => Number.isInteger(value) && value >= 1 && value <= max
   if (body.name === "") {
     return "programNeedName"
   }
@@ -88,16 +100,20 @@ function missingOf(body: ProgramBody): string | null {
   if (body.days.some((day) => day.exercises.length === 0)) {
     return "programNeedExercise"
   }
-  const badNumbers = body.days.some((day) =>
-    day.exercises.some((exercise) => !whole(exercise.sets, PROGRAM_LIMITS.sets) || !whole(exercise.reps, PROGRAM_LIMITS.reps))
-  )
-  if (badNumbers) {
-    return "programNeedNumbers"
+  return body.days.flatMap((day) => day.exercises).map(wrongNumbers).find((key) => key !== null) ?? null
+}
+
+// A new exercise gets the sets and reps of the one added before it: in this day, or else the last one of the plan.
+// The weight and the note belong to one exercise, so they start empty
+function newExercise(draft: Draft, dayKey: string, exerciseId: number): DraftExercise {
+  const before = draft.days.find((day) => day.key === dayKey)?.exercises.at(-1)
+    ?? draft.days.flatMap((day) => day.exercises).at(-1)
+  return {
+    key: newClientId(), exerciseId, weight: "", note: "",
+    sets: before?.sets || "3",
+    reps: before?.reps || "6",
+    repsMax: before ? before.repsMax : "10",
   }
-  const badWeight = body.days.some((day) =>
-    day.exercises.some((exercise) => exercise.weight_kg !== null && !(exercise.weight_kg >= 0 && exercise.weight_kg <= PROGRAM_LIMITS.weightKg))
-  )
-  return badWeight ? "programNeedWeight" : null
 }
 
 function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, traineePath }: ProgramEditorProps) {
@@ -150,7 +166,7 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
     changeDay(dayKey, (day) =>
       day.exercises.length >= PROGRAM_LIMITS.exercisesPerDay
         ? day
-        : { ...day, exercises: [...day.exercises, { key: newClientId(), exerciseId: exercise.id, sets: "", reps: "", weight: "", note: "" }] }
+        : { ...day, exercises: [...day.exercises, newExercise(draft, day.key, exercise.id)] }
     )
   }
 
@@ -184,7 +200,7 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
         aria-label={t("programName")}
         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
       />
-      {draft.days.map((day) => (
+      {draft.days.map((day, dayIndex) => (
         <div className="program-day" key={day.key}>
           <div className="program-day-head">
             <input
@@ -204,65 +220,25 @@ function ProgramEditor({ initial, exercises, nameOf, onSave, onClose, request, t
               ×
             </button>
           </div>
-          {day.exercises.map((exercise) => {
+          {day.exercises.map((exercise, position) => {
             const found = byId.get(exercise.exerciseId)
             const mark = marks.get(exercise.exerciseId)
+            const sent = body.days[dayIndex].exercises[position]
             return (
-              <div className="program-exercise" key={exercise.key}>
-                <div className="program-exercise-head">
-                  {found?.image_start && <img src={photoUrl(found.image_start, "small")} alt="" loading="lazy" />}
-                  <b>{found === undefined ? "" : nameOf(found)}</b>
-                  <button
-                    className="program-remove"
-                    aria-label={t("programRemoveExercise")}
-                    onClick={() =>
-                      changeDay(day.key, (current) => ({
-                        ...current,
-                        exercises: current.exercises.filter((other) => other.key !== exercise.key),
-                      }))
-                    }
-                  >
-                    ×
-                  </button>
-                </div>
-                {mark && <InjuryTag areas={mark.areas} caution={mark.caution || kept.has(mark.exercise_id)} />}
-                <div className="stepper-row">
-                  <Stepper
-                    label={t("programSets")}
-                    value={exercise.sets}
-                    onChange={(sets) => changeExercise(day.key, exercise.key, { sets })}
-                    step={1}
-                    max={PROGRAM_LIMITS.sets}
-                    wholeNumbers
-                  />
-                  <Stepper
-                    label={t("repsLabel")}
-                    value={exercise.reps}
-                    onChange={(reps) => changeExercise(day.key, exercise.key, { reps })}
-                    step={1}
-                    max={PROGRAM_LIMITS.reps}
-                    wholeNumbers
-                  />
-                </div>
-                <div className="stepper-row">
-                  <Stepper
-                    label={weightLabel(t, found)}
-                    unit={t("kg")}
-                    value={exercise.weight}
-                    onChange={(weight) => changeExercise(day.key, exercise.key, { weight })}
-                    step={2.5}
-                    max={PROGRAM_LIMITS.weightKg}
-                  />
-                </div>
-                <input
-                  className="program-input program-note"
-                  value={exercise.note}
-                  maxLength={PROGRAM_LIMITS.note}
-                  placeholder={t("programNote")}
-                  aria-label={t("programNote")}
-                  onChange={(event) => changeExercise(day.key, exercise.key, { note: event.target.value })}
-                />
-              </div>
+              <ProgramExerciseCard
+                key={exercise.key}
+                exercise={exercise}
+                found={found}
+                name={found === undefined ? "" : nameOf(found)}
+                mark={mark}
+                kept={mark !== undefined && kept.has(mark.exercise_id)}
+                wrong={wrongNumbers(sent) !== null}
+                onChange={(change) => changeExercise(day.key, exercise.key, change)}
+                onRemove={() => changeDay(day.key, (current) => ({
+                  ...current,
+                  exercises: current.exercises.filter((other) => other.key !== exercise.key),
+                }))}
+              />
             )
           })}
           {/* The buttons disappear at the server's limit, so a plan it will refuse can't be built */}

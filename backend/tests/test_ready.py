@@ -255,3 +255,52 @@ def test_stretches_and_cardio_are_never_pushed(client, category):
         do_workout(client, *SAME, exercise_id=exercise_id)
     do_workout(client, finish=False)
     assert ask(client, exercise_id) is None
+
+
+RANGE = Target(sets=3, reps=6, weight_kg=None, reps_max=10)
+
+
+@pytest.mark.parametrize("reps, offered", [
+    ((10, 10, 10), ["weight"]),
+    # Above the bottom of the range is not enough, and neither is one set at the top
+    ((8, 8, 8), None),
+    ((10, 10, 9), None),
+    ((10, 10), None),
+])
+def test_with_a_range_only_the_top_in_every_set_earns_more_weight(reps, offered):
+    assert options((60, *reps), target=RANGE) == offered
+
+
+def test_with_a_range_the_new_weight_starts_at_the_bottom():
+    found = suggest(history((60, 10, 10, 10)), RANGE)
+    assert (found.reason, found.target_reps) == ("top", 6)
+    # Ignoring it must not nag
+    assert suggest(history((60, 10, 10, 10), (60, 10, 10, 10)), RANGE) is None
+
+
+def test_with_a_range_a_light_weight_also_goes_up_and_bodyweight_adds_reps():
+    assert options((10, 10, 10, 10), target=RANGE) == ["weight"]
+    assert options((0, 10, 10, 10), target=RANGE) == ["reps"]
+
+
+def save_range(client, reps, reps_max):
+    exercise = {"exercise_id": 1, "sets": 3, "reps": reps, "reps_max": reps_max}
+    return client.post("/programs", json={"name": "Push", "days": [{"name": "Heavy", "exercises": [exercise]}]})
+
+
+def test_a_program_keeps_its_range_and_offers_weight_at_the_top(client):
+    log_in(client)
+    saved = save_range(client, 6, 10)
+    assert saved.status_code == 201
+    exercise = saved.json()["days"][0]["exercises"][0]
+    assert (exercise["reps"], exercise["reps_max"]) == (6, 10)
+    day = saved.json()["days"][0]["id"]
+    do_workout(client, *[(60, 10)] * 3, day_id=day)
+    do_workout(client, day_id=day, finish=False)
+    assert ask(client) == {"weight_kg": 60, "reps": 10, "target_reps": 6, "reason": "top", "options": ["weight"]}
+
+
+@pytest.mark.parametrize("reps_max", [6, 5, 151, "10"])
+def test_a_range_must_go_up(client, reps_max):
+    log_in(client)
+    assert save_range(client, 6, reps_max).status_code == 422

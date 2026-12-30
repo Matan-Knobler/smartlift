@@ -6,6 +6,7 @@ import { isFinished, isWithoutPlan, saveWithoutPlan, type PlanItem } from '../pr
 import type { Exercise, Workout, WorkoutSet } from '../shared/types'
 import type { Plan } from '../programs/usePlan'
 import { CHECK } from '../shared/icons'
+import { repsText } from '../programs/reps'
 import DayPicker from './DayPicker'
 import './plan.css'
 
@@ -79,18 +80,26 @@ function PlanCard({ hiddenIds, request, workout, plan, onWorkout, sets, exercise
     // What was actually lifted today wins over the plan
     const lifted = sets.filter((set) => set.exercise_id === item.exercise_id).at(-1)
     const weight = lifted?.weight_kg ?? item.weight_kg
-    const reps = lifted?.reps ?? item.reps
-    if (weight !== null) {
-      onFill(item, weight, reps)
+    if (lifted) {
+      onFill(item, weight, lifted.reps)
       return
     }
-    // No weight in the plan: the one from last time
+    // In a range the reps go on from last time, so it is asked even when the plan has the weight
+    const top = item.reps_max
+    if (weight !== null && !top) {
+      onFill(item, weight, item.reps)
+      return
+    }
     request(`/sets/last?exercise_id=${item.exercise_id}`)
       .then((response) => response.json())
-      .then((last: WorkoutSet[]) => last.find((set) => !hiddenIds.includes(set.id))?.weight_kg ?? null)
-      .catch(() => null)
+      .then((last: WorkoutSet[]) => last.find((set) => !hiddenIds.includes(set.id)))
+      .catch(() => undefined)
       .then((found) => {
-        if (turn === asked.current) onFill(item, found, reps)
+        if (turn !== asked.current) return
+        // With another weight than last time the range starts again from its bottom
+        const goesOn = top && found && (weight === null || found.weight_kg === weight)
+        const reps = goesOn ? Math.min(top, Math.max(item.reps, found.reps)) : item.reps
+        onFill(item, weight ?? found?.weight_kg ?? null, reps)
       })
   }, [sets, onFill, request, hiddenIds])
 
@@ -201,8 +210,12 @@ function PlanCard({ hiddenIds, request, workout, plan, onWorkout, sets, exercise
                 <span className="plan-name">{nameById(item.exercise_id)}</span>
                 <small>
                   {now || item.done > 0
-                    ? t("programSetsDone", { done: item.done, sets: item.sets })
-                    : <bdi>{item.sets} × {item.reps}</bdi>}
+                    ? <>
+                        {t("programSetsDone", { done: item.done, sets: item.sets })}
+                        {/* The target stays in sight while its sets are being done */}
+                        {item.reps_max && <> · <bdi>{repsText(item)}</bdi> {t("repsShort")}</>}
+                      </>
+                    : <bdi>{item.sets} × {repsText(item)}</bdi>}
                 </small>
                 {item.swap !== null && (
                   <small className="plan-note">

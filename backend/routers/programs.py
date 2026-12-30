@@ -111,6 +111,7 @@ def replace_program(session: Session, trainee_id: int, coach_id: int | None, bod
                 exercise_id=item.exercise_id,
                 sets=item.sets,
                 reps=item.reps,
+                reps_max=item.reps_max,
                 weight_kg=item.weight_kg,
                 note=item.note,
             )

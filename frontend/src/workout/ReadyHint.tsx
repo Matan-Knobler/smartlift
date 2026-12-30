@@ -17,7 +17,7 @@ type ReadyHintProps = {
 }
 
 // What earned the offer, as a translation key
-const WHY = { above: "readyAbove", streak: "readyTwice", effort: "readyEffort" }
+const WHY = { above: "readyAbove", streak: "readyTwice", effort: "readyEffort", top: "readyTop" }
 
 // "Ready to progress": the server saw that all the reps were done, and offers one more rep or more weight.
 // The weight never changes by itself, and no new weight is named: that is the trainee's choice
@@ -44,7 +44,8 @@ function ReadyHint({ request, exerciseId, workout, setsDone, version, onPick }: 
   if (!ready) return null
 
   const kind = picked?.question === question ? picked.kind : null
-  const values = { weight: ready.weight_kg, reps: ready.target_reps }
+  // At the top of a range the sentence says what was reached, and the button goes back to the bottom
+  const values = { weight: ready.weight_kg, reps: ready.reason === "top" ? ready.reps : ready.target_reps }
   const bodyweight = ready.weight_kg === 0
 
   return (
