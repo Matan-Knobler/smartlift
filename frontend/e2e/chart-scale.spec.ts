@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, openingPreset, weeksSince, howLongAgo } from '../src/progress/chartScale'
+import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, openingPreset, weeksSince, howLongAgo, moveRange } from '../src/progress/chartScale'
 
 // The calculations of the progress graph. No browser is opened
 
@@ -101,4 +101,19 @@ test('how long ago is said in the biggest unit that fits', () => {
     { value: 0, unit: "day" }, { value: 6, unit: "day" }, { value: 1, unit: "week" }, { value: 4, unit: "week" },
     { value: 1, unit: "month" }, { value: 11, unit: "month" }, { value: 2, unit: "year" },
   ])
+})
+
+test('two fingers zoom around the place they hold, and a drag moves in time, inside the history', () => {
+  const bounds = { from: NOW - 400 * DAY_MS, to: NOW }
+  const quarter = { from: NOW - 90 * DAY_MS, to: NOW }
+  const days = (range: { from: number; to: number }) => [(NOW - range.from) / DAY_MS, (NOW - range.to) / DAY_MS]
+  // Twice closer, holding the middle
+  expect(days(moveRange(quarter, bounds, 2, 0.5, 0.5))).toEqual([67.5, 22.5])
+  // A drag to the right, by half of the width, shows older days
+  expect(days(moveRange(quarter, bounds, 1, 0.25, 0.75))).toEqual([135, 45])
+  // Not past today, not before the first workout, and between a week and all of it
+  expect(days(moveRange(quarter, bounds, 1, 0.75, 0.25))).toEqual([90, 0])
+  expect(days(moveRange(quarter, bounds, 1, 0, 100))).toEqual([400, 310])
+  expect(days(moveRange(quarter, bounds, 1000, 1, 1))).toEqual([7, 0])
+  expect(days(moveRange(quarter, bounds, 0.001, 0.5, 0.5))).toEqual([400, 0])
 })

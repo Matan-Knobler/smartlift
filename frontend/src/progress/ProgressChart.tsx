@@ -7,6 +7,7 @@ import ChartPeriods from './ChartPeriods'
 import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, nearest, openingPreset, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
 import Plaster from './Plaster'
 import RecordLine from './RecordLine'
+import useChartGestures from './useChartGestures'
 import useInjuryName from './useInjuryName'
 
 // The drawing is this many units wide and high, and is stretched to the width of the phone
@@ -26,6 +27,8 @@ const CROWDED = 30
 const MARK = 26
 // Added under the results when there is an injury, so its mark covers nothing
 const INJURY_ROW = 20
+// Set once two fingers or a drag were used, and then the hint isn't shown again
+const GESTURE_KEY = "graphGestureUsed"
 // A touch this close to a workout, on either side of it, picks it
 const REACH = 16
 
@@ -50,6 +53,38 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const x = scale(range, SIDE, WIDTH - SIDE)
   const at = (point: ProgressPoint) => x(Date.parse(point.when))
 
+  const [hint, setHint] = useState(() => {
+    try {
+      // A mouse can't pinch, and in a history of one week there is nowhere to move
+      return matchMedia("(pointer: coarse)").matches && !localStorage.getItem(GESTURE_KEY)
+        && now - firstWorkout > 7 * DAY_MS
+    } catch {
+      return false
+    }
+  })
+  // How far the fingers can go: from the first workout, or a month back for a beginner, until today
+  const bounds = {
+    from: Math.min(firstWorkout, range.from, presetRange("month", firstWorkout, lastWorkout, now).from),
+    to: Math.max(now, range.to),
+  }
+  const gestures = useChartGestures(range, bounds,
+    (clientX, element) => {
+      const box = element.getBoundingClientRect()
+      return (((clientX - box.left) / box.width) * WIDTH - SIDE) / (WIDTH - 2 * SIDE)
+    },
+    // After a zoom no period button is lit
+    (moved) => {
+      setView({ preset: null, range: moved })
+      setOpen(null)
+      if (!hint) return
+      setHint(false)
+      try {
+        localStorage.setItem(GESTURE_KEY, "1")
+      } catch {
+        // Storage that is blocked only means that the hint comes back next time
+      }
+    })
+
   // The first and last of them. Read only when the drawing is shown, so there is one
   const first = shown[0]
   const last = shown[shown.length - 1]
@@ -71,7 +106,15 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const height = HEIGHT + (injured.length > 0 ? INJURY_ROW : 0)
   // The line under which the month names are written
   const base = height - 28
-  const y = scale(heightRange(shown.flatMap((point) => [point.height, point.line.height])), HEIGHT - BOTTOM, TOP)
+  // After a zoom or a drag there may be no workout on the screen, only the line that passes over it.
+  // The drawing stays (the fingers are on it), and its height follows the workouts on both sides too
+  const moved = view.preset === null
+  const empty = shown.length === 0 && !moved
+  const around = moved
+    ? [points.findLast((point) => Date.parse(point.when) < range.from), points.find((point) => Date.parse(point.when) > range.to)]
+    : []
+  const measured = [...shown, ...around.filter((point) => point !== undefined)]
+  const y = scale(heightRange(measured.flatMap((point) => [point.height, point.line.height])), HEIGHT - BOTTOM, TOP)
   // The mark of each one, at the bottom of its shaded part. Ones that would cover each other are one mark
   const places = injured.map((period) => ({
     x: Math.min(Math.max(x((period.start + period.end) / 2), MARK / 2), WIDTH - MARK / 2),
@@ -79,7 +122,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
     width: MARK,
     items: [period],
   }))
-  const marks = shown.length === 0 ? [] : joinCloseMarks(places).map((mark) => ({
+  const marks = empty ? [] : joinCloseMarks(places).map((mark) => ({
     key: mark.items[0].from,
     injuries: mark.items.flatMap((period) => period.injuries),
     left: (mark.x / WIDTH) * 100,
@@ -89,6 +132,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const picked = open && "point" in open ? shown.find((point) => point.when === open.point) : undefined
   // The whole height of the graph can be touched, so a small circle doesn't have to be hit
   const touch = (event: MouseEvent<SVGSVGElement>) => {
+    if (gestures.wasDrag()) return
     const box = event.currentTarget.getBoundingClientRect()
     const found = nearest(shown.map(at), ((event.clientX - box.left) / box.width) * WIDTH, REACH)
     const when = found === null ? null : shown[found].when
@@ -123,14 +167,14 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
       <article className="goal-card chart-card">
         <RecordLine picked={picked} record={record} last={points[points.length - 1]} now={now}
           onClose={() => setOpen(null)} onShow={showWorkout} />
-        {shown.length === 0 ? (
+        {empty ? (
           <div className="chart-none">
             <p>{t("chartNoWorkouts")}</p>
             {injured.map((period) => <p key={period.from}><Plaster />{injuryName(period.injuries)}</p>)}
           </div>
         ) : (
         <div className="chart-wrap">
-          <svg className="chart" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={t("chartLabel")} onClick={touch}>
+          <svg className="chart" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={t("chartLabel")} onClick={touch} {...gestures.handlers}>
             <defs>
               <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop className="chart-fill-top" offset="0" />
@@ -186,15 +230,18 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
                 {describeSet(t, first.weight_kg, first.reps)}
               </text>
             )}
-            <text className="chart-set" direction={i18n.dir()} x={Math.max(Math.min(WIDTH - 4, at(last) + 22), SET_LABEL)} y={Math.min(y(last.height), y(last.line.height)) - 14} textAnchor={toRight}>
-              {describeSet(t, last.weight_kg, last.reps)}
-            </text>
+            {shown.length > 0 && (
+              <text className="chart-set" direction={i18n.dir()} x={Math.max(Math.min(WIDTH - 4, at(last) + 22), SET_LABEL)} y={Math.min(y(last.height), y(last.line.height)) - 14} textAnchor={toRight}>
+                {describeSet(t, last.weight_kg, last.reps)}
+              </text>
+            )}
           </svg>
           <ChartInjuries marks={marks} open={open && "injury" in open ? open.injury : null}
             onOpen={(key) => setOpen(key === null ? null : { injury: key })} />
         </div>
         )}
         <p className="chart-range">{shortDate(range.from)} – {shortDate(range.to)}</p>
+        {hint && !empty && <p className="chart-hint">{t("chartGestureHint")}</p>}
         <ChartPeriods presets={availablePresets(firstWorkout, lastWorkout, now)} preset={view.preset} range={range}
           firstWorkout={firstWorkout} now={now} onPreset={choosePreset}
           onDates={(picked) => showPeriod("dates", picked)} />
