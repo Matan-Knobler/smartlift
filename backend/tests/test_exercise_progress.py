@@ -180,7 +180,24 @@ def test_the_coach_gets_the_same_list(client):
     train(client, (60, 8))
     coach, trainee_id, _ = coach_of(client)
 
-    assert coach.get(f"/trainees/{trainee_id}/progress").json() == client.get("/progress").json()
+    mine = client.get("/progress").json()
+    assert coach.get(f"/trainees/{trainee_id}/progress").json() == [{**row, "hurting_areas": []} for row in mine]
+
+
+def test_the_coach_list_marks_exercises_that_load_what_hurts_now(client):
+    log_in(client)
+    train(client, (60, 8))
+    client.post("/injuries", json={"area": "lower_back"})
+    # Healed, so it is not marked
+    healed = client.post("/injuries", json={"area": "neck"}).json()["id"]
+    client.post(f"/injuries/{healed}/resolve")
+    # Exercise 1 does not load the knee
+    client.post("/injuries", json={"area": "knee"})
+    coach, trainee_id, _ = coach_of(client)
+
+    rows = coach.get(f"/trainees/{trainee_id}/progress").json()
+
+    assert [row["hurting_areas"] for row in rows] == [["lower_back"]]
 
 
 def test_more_exercises_need_no_more_queries(client):
@@ -191,6 +208,18 @@ def test_more_exercises_need_no_more_queries(client):
         train(client, (60, 8), exercise_id=exercise_id)
 
     assert count_queries(client, "/progress") == before
+
+
+def test_a_longer_coach_list_needs_no_more_queries(client):
+    log_in(client)
+    train(client, (60, 8))
+    coach, trainee_id, _ = coach_of(client)
+    path = f"/trainees/{trainee_id}/progress"
+    before = count_queries(coach, path)
+    for exercise_id in range(2, 8):
+        train(client, (60, 8), exercise_id=exercise_id)
+
+    assert count_queries(coach, path) == before
 
 
 def test_only_a_workout_that_broke_a_record_is_marked(client):

@@ -1,5 +1,8 @@
 // Where things go on the progress graph. Plain calculations with nothing of React, so they are tested alone
 
+// With fewer workouts than this there is no line to draw and no trend to tell
+export const MIN_WORKOUTS = 3
+
 export const DAY_MS = 24 * 60 * 60 * 1000
 
 // "Yesterday", "a week ago": the biggest unit that says how long ago, from a number of days

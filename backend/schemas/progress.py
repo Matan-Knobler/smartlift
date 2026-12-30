@@ -72,3 +72,10 @@ class ProgressRow(BaseModel):
     trend: Literal["up", "same", "down"] | None
     # The last 3 months that the exercise was done in
     line: list[SmallLinePoint]
+
+
+class CoachProgressRow(ProgressRow):
+    """The same row for a coach, who also needs to know whom to check on."""
+
+    # Areas that hurt now and that this exercise loads
+    hurting_areas: list[BodyArea]

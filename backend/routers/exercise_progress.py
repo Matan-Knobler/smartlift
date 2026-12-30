@@ -12,7 +12,7 @@ from models import Exercise, Injury, User, Workout, WorkoutSet
 from progress_curve import Point, SetDone, best_lately, best_of_each_workout, trend
 from routers.coaching import get_coached_trainee
 from routers.workouts import as_utc
-from schemas import CoachExerciseProgress, ExerciseProgress, ProgressInjury, ProgressPoint, ProgressRecord, ProgressRow, ProgressSet, SmallLinePoint
+from schemas import CoachExerciseProgress, CoachProgressRow, ExerciseProgress, ProgressInjury, ProgressPoint, ProgressRecord, ProgressRow, ProgressSet, SmallLinePoint
 
 router = APIRouter()
 
@@ -118,12 +118,28 @@ def list_my_progress(
     return rows_of(session, user.id)
 
 
-@router.get("/trainees/{trainee_id}/progress", response_model=list[ProgressRow])
+@router.get("/trainees/{trainee_id}/progress", response_model=list[CoachProgressRow])
 def list_trainee_progress(
     trainee: User = Depends(get_coached_trainee),
     session: Session = Depends(get_session),
 ):
-    return rows_of(session, trainee.id)
+    rows = rows_of(session, trainee.id)
+    # One query for the open injuries and one for the exercises, however long the list is
+    open_areas = list(dict.fromkeys(session.exec(
+        select(Injury.area)
+        .where(Injury.user_id == trainee.id, col(Injury.resolved_at).is_(None))
+        .order_by(col(Injury.started_at), col(Injury.id))
+    )))
+    loads = dict(session.exec(
+        select(Exercise.id, Exercise.loads_areas).where(col(Exercise.id).in_([row.exercise_id for row in rows]))
+    ).all())
+    return [
+        CoachProgressRow(
+            **row.model_dump(),
+            hurting_areas=[area for area in open_areas if area in loads[row.exercise_id]],
+        )
+        for row in rows
+    ]
 
 
 @router.get("/exercises/{exercise_id}/progress", response_model=ExerciseProgress)

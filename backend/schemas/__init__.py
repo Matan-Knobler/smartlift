@@ -116,6 +116,7 @@ from schemas.suggestions import (
 )
 from schemas.progress import (
     CoachExerciseProgress,
+    CoachProgressRow,
     ExerciseProgress,
     ProgressInjury,
     ProgressPoint,

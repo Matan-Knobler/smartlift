@@ -270,6 +270,8 @@ export type ProgressRow = {
   trend: "up" | "same" | "down" | null
   line: { when: string; height: number }[]
 }
+// The coach's row also says which injured areas the exercise loads
+export type TraineeProgressRow = ProgressRow & { hurting_areas: BodyArea[] }
 
 export type FoodUnitName = "gram" | "unit" | "slice" | "tub" | "cup" | "tbsp" | "tsp"
 export type FoodUnit = { unit: FoodUnitName; grams: number }

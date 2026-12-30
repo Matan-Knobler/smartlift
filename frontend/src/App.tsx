@@ -992,7 +992,8 @@ function App() {
   // For a trainee every address but a coach's link is the workout screen
   // Only a coach looks at a trainee. A trainee who types this address gets their own workout screen
   const dayPage = user?.role === "coach" ? matchPath("/trainee/:id/day/:date", pathname) : null
-  const traineePage = dayPage ?? (user?.role === "coach" ? matchPath("/trainee/:id", pathname) : null)
+  const traineeGraphPage = user?.role === "coach" ? matchPath("/trainee/:id/exercise/:exerciseId", pathname) : null
+  const traineePage = dayPage ?? traineeGraphPage ?? (user?.role === "coach" ? matchPath("/trainee/:id", pathname) : null)
   const traineeId = traineePage?.params.id
   const onTrainee = traineeId !== undefined && /^[1-9]\d{0,15}$/.test(traineeId)
   // An address with a day that doesn't exist (2026-02-31, "abc") shows the trainee's list instead
@@ -1124,7 +1125,10 @@ function App() {
       )}
       {onTrainee && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          {dayStart === undefined
+          {traineeGraphPage
+            ? <ExerciseGraph key={pathname} request={request} traineeId={Number(traineeId)}
+                exerciseId={Number(traineeGraphPage.params.exerciseId)} name={exerciseName(Number(traineeGraphPage.params.exerciseId))} />
+            : dayStart === undefined
             ? <TraineeScreen traineeId={Number(traineeId)} exercises={exercises} nameOf={displayName} request={request} />
             : <DayView key={dayStart} path={`/trainees/${traineeId}/workouts`} backTo={`/trainee/${traineeId}`}
                 notFoundMessage={t("traineeNotLinked")} dayStart={dayStart} exercises={exercises} nameOf={displayName} request={request}

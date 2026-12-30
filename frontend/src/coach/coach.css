@@ -200,3 +200,14 @@
 .trainee-pain li { display: flex; flex-direction: column; padding: 8px 0; }
 .trainee-pain li b { font-weight: 600; }
 .trainee-pain small { color: var(--muted); font-size: 14px; }
+
+/* The trainee's progress: one card, closed until the coach asks */
+.trainee-progress { margin-bottom: 20px; padding-block: 12px; }
+.trainee-progress h2 { margin: 0; }
+.trainee-progress h2 button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; font: inherit; text-align: start; color: var(--text); background: transparent; border: 0; -webkit-tap-highlight-color: transparent; }
+.trainee-progress h2 b { font-size: 17px; font-weight: 600; }
+.trainee-progress h2 small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.trainee-check { font-size: 14px; font-weight: 600; }
+.trainee-progress h2 .list-go { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.trainee-progress h2 button[aria-expanded="true"] .list-go { transform: rotate(-90deg); }
+.trainee-progress ul { border-top: 1px solid var(--border); margin-top: 6px; }
