@@ -156,10 +156,6 @@
   color: var(--muted);
 }
 
-.body-icon {
-  flex-shrink: 0;
-}
-
 /* Stretching and cardio: not muscle areas, so smaller buttons under the cards */
 .area-pills {
   display: flex;
