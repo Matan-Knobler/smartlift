@@ -1,7 +1,7 @@
 import { needsWeight } from './needsWeight'
 import type { Exercise } from './types'
 
-// The most the server accepts for one set (schemas.py). The steppers stop here, and typing past it shows a hint
+// The most the server accepts for one set (schemas/). The steppers stop here, and typing past it shows a hint
 export const MAX_WEIGHT_KG = 600
 export const MAX_REPS = 100
 

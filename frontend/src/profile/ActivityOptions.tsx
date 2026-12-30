@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import './activity.css'
 
-// The same values the server accepts (schemas.py)
+// The same values the server accepts (schemas/)
 const ACTIVITIES = ["inactive", "low_active", "active", "very_active"]
 
 type ActivityOptionsProps = {

@@ -5,7 +5,7 @@ from sqlmodel import Field, SQLModel
 
 
 class WorkoutSet(SQLModel, table=True):
-    """A set as stored in the database. What clients may send is in schemas.py."""
+    """A set as stored in the database. What clients may send is in schemas/."""
 
     # The same client_id sent twice by one user is the same set. Only sets that have one are counted
     __table_args__ = (
@@ -206,7 +206,7 @@ class Injury(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     # The owner, taken from the login token like everywhere else
     user_id: int = Field(foreign_key="user.id", index=True)
-    # One of the areas in schemas.py. A plain string here, because the server checks it on the way in
+    # One of the areas in schemas/. A plain string here, because the server checks it on the way in
     area: str
     # When the trainee marked it (UTC)
     started_at: datetime
@@ -229,7 +229,7 @@ class ExerciseFeel(SQLModel, table=True):
     # The owner of the workout is the owner of the answer, so there is no user_id of its own
     workout_id: int = Field(foreign_key="workout.id")
     exercise_id: int = Field(foreign_key="exercise.id", index=True)
-    # One of the areas in schemas.py
+    # One of the areas in schemas/
     area: str
     hurt: bool
 
