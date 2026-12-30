@@ -61,7 +61,11 @@ function VideoCheck({ set, name, onUpdate, onClose }: Props) {
         setMarked(null)
         setStep({ at: "mark" })
       })
-      .catch(() => setStep({ at: "pick", problem: "videoCannotOpen" }))
+      .catch((caught) => {
+        // The reason is only for whoever fixes it
+        console.warn(caught)
+        setStep({ at: "pick", problem: "videoCannotOpen" })
+      })
   }
 
   async function count(video: Video, next: Marked) {
@@ -75,8 +79,10 @@ function VideoCheck({ set, name, onUpdate, onClose }: Props) {
       const result = await analyse(video, next.from, next.to, next.plate, controller.signal,
         (part) => setStep({ at: "working", part }))
       setStep(result ? { at: "result", result } : { at: "failed" })
-    } catch {
-      if (!controller.signal.aborted) setStep({ at: "pick", problem: "videoFailed" })
+    } catch (caught) {
+      if (controller.signal.aborted) return
+      console.warn(caught)
+      setStep({ at: "pick", problem: "videoFailed" })
     } finally {
       awake?.release().catch(() => {})
     }
