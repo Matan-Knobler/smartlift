@@ -3,9 +3,20 @@
 The line shows at each point the best of the last 28 days, so a lighter day doesn't read as getting weaker."""
 
 from datetime import datetime, timedelta
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 WINDOW = timedelta(days=28)
+# The formula gets less accurate the higher the reps, so a longer set is scored as this many
+MAX_SCORED_REPS = 15
+
+
+class SetDone(NamedTuple):
+    """One working set of the exercise, from a finished workout."""
+
+    workout_id: int
+    when: datetime
+    weight_kg: float
+    reps: int
 
 
 class Point(NamedTuple):
@@ -18,9 +29,37 @@ class Point(NamedTuple):
     score: float
 
 
+class Graph(NamedTuple):
+    """What the height of the graph measures, and the best set of each workout, oldest first."""
+
+    kind: Literal["weight", "reps"]
+    points: list[Point]
+
+
 def estimated_strength(weight_kg: float, reps: int) -> float:
     """Puts different weights and reps on one scale (Epley's formula), good enough up to about 15 reps."""
     return weight_kg * (1 + reps / 30)
+
+
+def best_of_each_workout(sets: list[SetDone]) -> Graph:
+    """The latest workout decides the kind: with any added weight it is a weight graph, otherwise a reps
+    graph. Only sets of that kind are drawn, because the two can't share one axis."""
+    if not sets:
+        return Graph("weight", [])
+    latest = max(sets, key=lambda s: s.when).workout_id
+    weighted = any(s.weight_kg > 0 for s in sets if s.workout_id == latest)
+
+    best: dict[int, Point] = {}
+    for done in sets:
+        if (done.weight_kg > 0) != weighted:
+            continue
+        score = estimated_strength(done.weight_kg, min(done.reps, MAX_SCORED_REPS)) if weighted else done.reps
+        point = Point(done.when, done.weight_kg, done.reps, score)
+        current = best.get(done.workout_id)
+        # Of two sets that score the same (both over the cap), the one with more reps is the better one
+        if current is None or (point.score, point.reps) > (current.score, current.reps):
+            best[done.workout_id] = point
+    return Graph("weight" if weighted else "reps", sorted(best.values(), key=lambda p: p.when))
 
 
 def best_lately(points: list[Point]) -> list[Point]:

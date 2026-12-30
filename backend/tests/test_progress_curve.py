@@ -1,7 +1,7 @@
 import random
 from datetime import datetime, timedelta
 
-from progress_curve import WINDOW, Point, best_lately, estimated_strength
+from progress_curve import WINDOW, Point, SetDone, best_lately, best_of_each_workout, estimated_strength
 
 START = datetime(2026, 1, 1, 18, 0)
 
@@ -44,3 +44,51 @@ def test_same_line_as_looking_over_the_whole_history():
             for i, now in enumerate(points)
         ]
         assert [best.score for best in best_lately(points)] == expected
+
+
+def done(workout: int, weight_kg: float, reps: int) -> SetDone:
+    """A set of the workout that many weeks after the first."""
+    return SetDone(workout, START + timedelta(weeks=workout), weight_kg, reps)
+
+
+def drawn(sets: list[SetDone]) -> tuple[str, list[tuple[float, int]]]:
+    graph = best_of_each_workout(sets)
+    return graph.kind, [(p.weight_kg, p.reps) for p in graph.points]
+
+
+def test_no_sets_no_points():
+    assert best_of_each_workout([]).points == []
+
+
+def test_one_point_for_each_workout_oldest_first():
+    sets = [done(2, 62.5, 8), done(1, 60, 10), done(1, 60, 12), done(2, 40, 10)]
+    assert drawn(sets) == ("weight", [(60, 12), (62.5, 8)])
+
+
+def test_reps_over_15_add_nothing_to_the_score():
+    graph = best_of_each_workout([done(1, 60, 30), done(2, 80, 10)])
+    assert graph.points[0].score == estimated_strength(60, 15) < graph.points[1].score
+    # The screen still gets what was really done
+    assert graph.points[0].reps == 30
+
+
+def test_of_two_sets_over_the_cap_the_one_with_more_reps_is_kept():
+    assert drawn([done(1, 20, 20), done(1, 20, 17)]) == ("weight", [(20, 20)])
+    assert drawn([done(1, 20, 17), done(1, 20, 20)]) == ("weight", [(20, 20)])
+
+
+def test_without_weight_it_is_a_reps_graph():
+    graph = best_of_each_workout([done(1, 0, 8), done(1, 0, 6), done(2, 0, 20)])
+    assert graph.kind == "reps"
+    assert [p.score for p in graph.points] == [8, 20]
+
+
+def test_the_latest_workout_decides_the_kind_and_the_other_kind_is_left_out():
+    added_later = [done(1, 0, 8), done(2, 5, 5)]
+    assert drawn(added_later) == ("weight", [(5, 5)])
+    back_to_bodyweight = [done(1, 5, 5), done(2, 0, 9)]
+    assert drawn(back_to_bodyweight) == ("reps", [(0, 9)])
+
+
+def test_a_latest_workout_with_both_kinds_is_a_weight_graph():
+    assert drawn([done(1, 0, 10), done(1, 5, 5)]) == ("weight", [(5, 5)])
