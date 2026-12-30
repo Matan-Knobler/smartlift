@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import BackLink from '../shared/BackLink'
 import type { ExerciseProgress } from '../shared/types'
 import '../profile/profile.css'
+import ProgressChart from './ProgressChart'
 import './progress.css'
 
 type ExerciseGraphProps = {
@@ -34,6 +35,7 @@ function ExerciseGraph({ request, exerciseId, name }: ExerciseGraphProps) {
       {failed && <p role="alert" className="error">{t("graphLoadError")}</p>}
       {!failed && progress === null && <p className="status">{t("loading")}</p>}
       {progress && progress.points.length < MIN_WORKOUTS && <p className="status">{t("graphTooEarly")}</p>}
+      {progress && progress.points.length >= MIN_WORKOUTS && <ProgressChart points={progress.points} />}
     </section>
   )
 }
