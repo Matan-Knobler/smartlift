@@ -1,0 +1,38 @@
+.video-check { width: min(94vw, 420px); max-height: 94dvh; }
+.video-check .confirm-body { gap: 12px; padding: 16px 14px; }
+.video-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.video-head h2:focus { outline: none; }
+.video-head > div { min-width: 0; }
+.video-head p { overflow: hidden; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.video-close { flex: none; width: 44px; height: 44px; font-size: 24px; color: var(--muted); background: none; border: 0; }
+.video-check .primary-button { min-height: 48px; border: 0; border-radius: 24px; font: inherit; font-weight: 600; }
+.video-check .video-pick { display: grid; place-items: center; font-size: 16px; cursor: pointer; }
+/* Hidden to the eye, and still reached by keyboard */
+.video-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.video-pick:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
+.confirm-body .video-private { font-size: 13px; text-align: center; color: var(--muted); }
+.confirm-body .video-ask { font-weight: 600; }
+.video-frame, .video-player { position: relative; align-self: center; flex: none; max-width: 100%; padding: 0; overflow: hidden; background: #0d1a1c; border: 0; border-radius: 14px; direction: ltr; }
+.video-frame canvas, .video-frame svg, .video-player video, .video-player svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.video-frame svg { touch-action: manipulation; }
+.video-plate { fill: none; stroke: #ffd23f; stroke-width: 3; }
+.video-middle { fill: #ffd23f; }
+.video-path { fill: none; stroke: #ffd23f; stroke-width: 3; stroke-linejoin: round; opacity: 0.85; }
+.video-count { position: absolute; top: 8px; left: 8px; padding: 4px 10px; font-size: 16px; font-weight: 600; color: #fff; background: rgb(0 0 0 / 0.55); border-radius: 10px; }
+.video-paused { position: absolute; bottom: 10px; left: 10px; display: grid; place-items: center; width: 40px; height: 40px; color: #fff; background: rgb(0 0 0 / 0.55); border-radius: 50%; }
+.video-slider { font-size: 14px; }
+.video-trim summary { min-height: 40px; align-content: center; font-size: 14px; color: var(--muted); cursor: pointer; }
+/* The button that finishes a step stays on the screen on a short phone */
+.video-check .confirm-body > .primary-button { position: sticky; bottom: 10px; flex: none; box-shadow: 0 0 0 10px var(--bg); }
+.confirm-body .video-slider { display: grid; gap: 0; }
+.video-slider input { width: 100%; height: 36px; accent-color: var(--accent); direction: ltr; }
+.video-check progress { width: 100%; height: 12px; accent-color: var(--accent); }
+.video-summary strong { display: block; font-size: 18px; }
+.confirm-body .video-summary p { font-size: 14px; color: var(--muted); }
+.video-bars { display: flex; align-items: end; gap: 3px; }
+.video-bars button { display: grid; flex: 1; justify-items: center; align-content: end; gap: 4px; min-width: 0; min-height: 88px; padding: 4px 0; font: inherit; font-size: 12px; color: var(--muted); background: none; border: 2px solid transparent; border-radius: 10px; }
+.video-bars button[aria-current="true"] { border-color: var(--accent); }
+.video-bars i { width: min(26px, 80%); background: var(--purple); border-radius: 5px; }
+.video-bars .slow i { background: var(--orange); }
+.video-wrong { min-height: 44px; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; background: none; border: 0; }
+.confirm-body .video-same { font-weight: 600; text-align: center; color: var(--purple-text); }

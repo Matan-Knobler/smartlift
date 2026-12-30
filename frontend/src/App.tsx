@@ -55,6 +55,7 @@ const DayView = lazy(() => import('./history/DayView'))
 // In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
 const NOTHING_KEPT: Set<number> = new Set()
 const EditSetDialog = lazy(() => import('./workout/EditSetDialog'))
+const VideoCheck = lazy(() => import('./video/VideoCheck'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./profile/ProfileForm'))
 const Progress = lazy(() => import('./progress/Progress'))
@@ -137,6 +138,8 @@ function App() {
   const [setsVersion, setSetsVersion] = useState(0)
   // The saved set whose numbers are being corrected
   const [editing, setEditing] = useState<WorkoutSet | null>(null)
+  // The set that is being checked from a video
+  const [filming, setFilming] = useState<WorkoutSet | null>(null)
   const {
     pending: pendingDelete, hiddenIds, problemKey: deleteProblemKey, start: startUndo, undo: handleUndo,
     cancelTimer: cancelDeleteTimer, clearPending: clearPendingDelete, hide: hideSet, unhide: unhideSet,
@@ -267,6 +270,7 @@ function App() {
     resetDelete()
     setAskEffort(null)
     setEditing(null)
+    setFilming(null)
     setRecordTry(null)
     if (endTimer.current !== null) {
       clearTimeout(endTimer.current)
@@ -1219,7 +1223,7 @@ function App() {
               addButtonRef={addButton}
               setWeight={setWeight} setReps={setReps} setRaise={setRaise} setRecordTry={setRecordTry}
               setPickerOpen={setPickerOpen} setExplaining={setExplaining} setSwapping={setSwapping}
-              setEditing={setEditing} startDelete={startDelete} toggleWarmup={toggleWarmup}
+              setEditing={setEditing} setFilming={setFilming} startDelete={startDelete} toggleWarmup={toggleWarmup}
               fillFromLastTime={fillFromLastTime} handleAdd={handleAdd}
             />
           )}
@@ -1251,6 +1255,12 @@ function App() {
           <EditSetDialog set={editing} exercise={exercises.find((exercise) => exercise.id === editing.exercise_id)}
             name={exerciseName(editing.exercise_id)} onClose={() => setEditing(null)}
             onSave={(weightKg, reps) => saveEdit(editing, weightKg, reps)} />
+        </Suspense>
+      )}
+      {filming !== null && (
+        <Suspense fallback={null}>
+          <VideoCheck set={filming} name={exerciseName(filming.exercise_id)} onClose={() => setFilming(null)}
+            onUpdate={(reps) => saveEdit(filming, filming.weight_kg, reps)} />
         </Suspense>
       )}
       <WorkoutDialogs

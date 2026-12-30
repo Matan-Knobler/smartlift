@@ -12,6 +12,7 @@ import type { PlanItem } from '../programs/plan'
 import type { Plan } from '../programs/usePlan'
 import { withoutWarmups } from '../shared/groupByExercise'
 import { needsWeight } from '../shared/needsWeight'
+import { hasPlates } from '../video/hasPlates'
 import { MAX_REPS, MAX_WEIGHT_KG } from '../shared/setNumbers'
 import Stepper from '../shared/Stepper'
 import type { Exercise, User, Workout, WorkoutSet } from '../shared/types'
@@ -53,6 +54,7 @@ type AddSetFormProps = {
   setSwapping: (swapping: "options") => void
   setEditing: (set: WorkoutSet) => void
   startDelete: (set: WorkoutSet) => void
+  setFilming: (set: WorkoutSet) => void
   toggleWarmup: (set: WorkoutSet) => void
   fillFromLastTime: (last: WorkoutSet[]) => void
   handleAdd: () => void
@@ -63,7 +65,7 @@ function AddSetForm({
   user, workout, request, exerciseId, chosen, exerciseName, displayName, plannedPlace, planned, planDay, mark,
   chosenSets, setsSaved, hiddenIds, setsVersion, planVersion, weight, reps, raise, tryingRecord, canAdd, addHint,
   addButtonRef, setWeight, setReps, setRaise, setRecordTry, setPickerOpen, setExplaining, setSwapping, setEditing,
-  startDelete, toggleWarmup, fillFromLastTime, handleAdd,
+  startDelete, toggleWarmup, fillFromLastTime, handleAdd, setFilming,
 }: AddSetFormProps) {
   const { t } = useTranslation()
 
@@ -105,7 +107,8 @@ function AddSetForm({
         <ExerciseNote key={`note-${workout.id}`} request={request} exerciseId={Number(exerciseId)} />
       )}
       {chosenSets.length > 0 && (
-        <LoggedSets key={`sets-${exerciseId}`} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup} />
+        <LoggedSets key={`sets-${exerciseId}`} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup}
+          onFilm={hasPlates(chosen) ? setFilming : undefined} />
       )}
       {exerciseId !== "" && (
         <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
