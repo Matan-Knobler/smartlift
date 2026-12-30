@@ -5,6 +5,7 @@ import { photoUrl } from './photos'
 import { AREAS, inArea, type Area } from './areas'
 import ExerciseDetails from './ExerciseDetails'
 import InjuryTag from '../injuries/InjuryTag'
+import { PARTS, type Part } from './parts'
 import { popularRank } from './popular'
 import RecentExercises from './RecentExercises'
 import Thumb from './Thumb'
@@ -54,6 +55,8 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
   // Only the picker cares about these, so they live here and not in App
   const [area, setArea] = useState<Area | null>(null)
   const [query, setQuery] = useState("")
+  // null means the whole area
+  const [part, setPart] = useState<Part | null>(null)
   // null means all equipment
   const [equipment, setEquipment] = useState<string | null>(null)
   // The exercise whose details screen is open. null means the list is showing
@@ -75,18 +78,30 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
 
   const inChosenArea = exercises.filter((exercise) => area === null || inArea(exercise, area))
 
+  const parts = area ? PARTS[area.key] : undefined
+  // A search looks in the whole area, so a chosen part never hides what they typed
+  const chosenPart = search === "" ? part : null
+  const inChosenPart = chosenPart ? inChosenArea.filter(chosenPart.has) : inChosenArea
+
   const viewingBlocked = viewing === null ? undefined : blockedMark(viewing.id)
 
   function countWith(item: string) {
-    return inChosenArea.filter((exercise) => exercise.equipment === item).length
+    return inChosenPart.filter((exercise) => exercise.equipment === item).length
   }
 
-  // Only equipment that this area really uses, each once
+  // Only equipment that the shown part of the area really uses, each once
   const equipmentOptions = [
-    ...new Set(inChosenArea.map((exercise) => exercise.equipment).filter((item) => item !== null)),
+    ...new Set(inChosenPart.map((exercise) => exercise.equipment).filter((item) => item !== null)),
   ]
     // Most used first. "Other" says the least, so it always goes last
     .sort((a, b) => Number(a === "other") - Number(b === "other") || countWith(b) - countWith(a))
+
+  // The equipment filter stays, unless the new part has nothing with that equipment
+  function choosePart(next: Part | null) {
+    setPart(next)
+    const inNext = next ? inChosenArea.filter(next.has) : inChosenArea
+    if (!inNext.some((exercise) => exercise.equipment === equipment)) setEquipment(null)
+  }
 
   // The mark of an exercise that can't be added, or undefined when it can
   function blockedMark(id: number) {
@@ -124,7 +139,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
     return t(`muscle_${exercise.primary_muscle}`).toLowerCase().includes(search)
   }
 
-  const shown = inChosenArea
+  const shown = inChosenPart
     .filter((exercise) => equipment === null || exercise.equipment === equipment)
     .filter((exercise) => nameMatches(exercise) || muscleMatches(exercise))
     // Exercises that suit the injuries first. Then a name match before a match through the muscle only,
@@ -152,6 +167,7 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
       setArea(null)
       setQuery("")
       setEquipment(null)
+      setPart(null)
     }
   }
 
@@ -201,8 +217,30 @@ function ExercisePicker({ exercises, nameOf, onSelect, onClose, title, addLabel,
         />
       </div>
       <div className="picker-content" inert={viewing !== null}>
+        {parts && search === "" && (
+          <>
+            <div className="part-tabs" role="group" aria-label={t("partsLabel")}>
+              {[null, ...parts].map((item) => (
+                <button
+                  key={item?.key ?? "all"}
+                  className={part === item ? "part-tab part-tab-active" : "part-tab"}
+                  aria-pressed={part === item}
+                  onClick={() => choosePart(item)}
+                >
+                  {item ? t(`part_${item.key}`) : t("allEquipment")}
+                </button>
+              ))}
+            </div>
+            {/* Says where on the body the chosen part is, for someone who doesn't know the names */}
+            {part && (
+              <p className="part-hint">
+                {t(`partHint_${part.key}`)} · {t("exerciseCount", { count: inChosenPart.length })}
+              </p>
+            )}
+          </>
+        )}
         {area && (
-          <div className="chips">
+          <div className="chips picker-chips">
             <button
               className={equipment === null ? "chip chip-active" : "chip"}
               onClick={() => setEquipment(null)}
