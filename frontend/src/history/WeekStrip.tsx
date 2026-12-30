@@ -53,27 +53,3 @@ export function WeekStrip({ workouts }: { workouts: WorkoutDay[] }) {
     </ol>
   )
 }
-
-// "This week": how many days you trained, with a bar per day for its minutes
-export function WeekSummary({ workouts }: { workouts: WorkoutDay[] }) {
-  const { t } = useTranslation()
-  const minutes = minutesPerDay(workouts)
-  const days = minutes.filter((value) => value > 0).length
-  // The longest day is a full bar; the rest are measured against it
-  const longest = Math.max(...minutes, 1)
-
-  return (
-    <section className="week-summary">
-      <span className="week-summary-label">{t("thisWeek")}</span>
-      <span className="week-summary-number">
-        {days} <small>{t("trainingDays", { count: days })}</small>
-      </span>
-      <div className="week-bars" aria-hidden="true">
-        {minutes.map((value, index) => (
-          <span key={index} style={{ height: `${Math.max(8, (value / longest) * 100)}%` }}
-            className={value > 0 ? "week-bar trained" : "week-bar"} />
-        ))}
-      </div>
-    </section>
-  )
-}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router'
 import type { TraineeWorkout } from '../shared/types'
 import BackLink from '../shared/BackLink'
 import WeekList from './WeekList'
@@ -17,6 +18,9 @@ type HistoryProps = {
 // The user's own past workouts, by week and day
 function History({ request, version }: HistoryProps) {
   const { t } = useTranslation()
+  // Back to the summary when it was opened from there, otherwise to the progress screen
+  const { state } = useLocation()
+  const fromSummary = state?.backTo === "/summary"
   const [days, setDays] = useState(STEP_DAYS)
   // Remembers how many days it was asked for, so "show more" can wait for its own answer
   const [loaded, setLoaded] = useState<{ days: number; workouts: TraineeWorkout[] } | null>(null)
@@ -38,7 +42,7 @@ function History({ request, version }: HistoryProps) {
 
   return (
     <section className="trainee-screen">
-      <BackLink to="/progress" label={t("tabProgress")} />
+      <BackLink to={fromSummary ? "/summary" : "/progress"} label={t(fromSummary ? "summaryTitle" : "tabProgress")} />
       <h1>{t("navHistory")}</h1>
       {/* A read after a delete that fails keeps the list that is already on the screen */}
       {failed && loaded?.days !== days ? (

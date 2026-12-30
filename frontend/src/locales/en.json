@@ -189,7 +189,6 @@
   "trainingDays_other": "training days",
   "setsCount_one": "1 set",
   "setsCount_other": "{{count}} sets",
-  "lastRecord": "Last record",
   "today": "today",
   "daysAgo_one": "yesterday",
   "daysAgo_other": "{{count}} days ago",
@@ -726,5 +725,19 @@
   "readyTwiceBodyweight": "At least {{reps}} reps, twice in a row",
   "readyMoreReps": "One more rep",
   "readyMoreWeight": "More weight",
-  "readyRaise": "Choose how much with + next to the weight"
+  "readyRaise": "Choose how much with + next to the weight",
+  "summaryTitle": "Summary",
+  "summaryHint": "A week or a month: training days, sets and records",
+  "summarySets_one": "set",
+  "summarySets_other": "sets",
+  "summaryRecords_one": "record",
+  "summaryRecords_other": "records",
+  "summaryWeek": "Week",
+  "thisMonth": "This month",
+  "lastWeek": "Last week",
+  "lastMonth": "Last month",
+  "summaryEmpty": "No workouts yet",
+  "summaryAreas": "Sets per area",
+  "summaryShowAll": "Show all",
+  "summaryLoadError": "We couldn't load the summary."
 }

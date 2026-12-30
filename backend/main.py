@@ -29,6 +29,7 @@ from routers import progress
 from routers import programs
 from routers import rep_record
 from routers import sets
+from routers import summary
 from routers import templates
 from routers import users
 from routers import workout_swaps
@@ -102,6 +103,7 @@ async def security_headers(request: Request, call_next):
 # Each part of the API lives in its own file. This one only builds the app and connects them
 app.include_router(users.router)
 app.include_router(workouts.router)
+app.include_router(summary.router)
 app.include_router(sets.router)
 app.include_router(progress.router)
 app.include_router(rep_record.router)

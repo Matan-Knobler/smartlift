@@ -11,6 +11,7 @@ from schemas.workouts import (
     SetReps,
     SetWeight,
     StrengthLeftIn,
+    Summary,
     SwapDone,
     TraineeSet,
     WorkoutDetail,

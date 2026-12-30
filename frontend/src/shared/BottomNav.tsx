@@ -20,7 +20,9 @@ type BottomNavProps = {
 function BottomNav({ workoutPath, children }: BottomNavProps) {
   const { t } = useTranslation()
   const { askBeforeLeaving } = useLeaveGuard()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  // The summary belongs to the screen it was opened from
+  const current = pathname === "/summary" ? state?.backTo ?? workoutPath : pathname
   // also: more addresses that belong to the screen, so its button stays marked on them
   const screens = [
     { to: workoutPath, icon: DUMBBELL, name: t("tabWorkout"), also: [] },
@@ -28,7 +30,7 @@ function BottomNav({ workoutPath, children }: BottomNavProps) {
     { to: "/programs", icon: LIST, name: t("tabProgram"), also: [] },
     { to: "/progress", icon: RISING, name: t("tabProgress"), also: ["/goals", "/history"] },
   ]
-  const isOpen = (path: string) => pathname === path || (path !== "/" && pathname.startsWith(`${path}/`))
+  const isOpen = (path: string) => current === path || (path !== "/" && current.startsWith(`${path}/`))
 
   return (
     <nav className="bottom-nav" aria-label={t("bottomNav")}>

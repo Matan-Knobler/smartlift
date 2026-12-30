@@ -1,0 +1,24 @@
+.summary-periods { display: flex; gap: 4px; margin-bottom: 12px; padding: 4px; background: var(--surface-raised); border-radius: 999px; }
+.summary-periods button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 600; }
+.summary-periods button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.summary-card { display: grid; gap: 14px; margin-bottom: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+.summary-card ul { margin: 0; padding: 0; list-style: none; }
+.summary-card h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 17px; font-weight: 600; }
+.summary-card h2 span { font-size: 14px; font-weight: 400; color: var(--muted); }
+.summary-card .summary-numbers { display: grid; grid-template-columns: repeat(3, 1fr); }
+.summary-numbers li { display: grid; font-size: 14px; color: var(--muted); }
+.summary-numbers li + li { padding-inline-start: 12px; border-inline-start: 1px solid var(--border); }
+.summary-numbers b { font-size: 30px; font-weight: 600; color: var(--text); }
+.summary-numbers .days b { color: var(--purple-text); }
+.summary-numbers .records b, .summary-records .trophy { color: var(--orange); }
+.summary-records .trophy { flex: none; }
+.summary-records li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+.summary-records span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.summary-records b { flex: none; font-weight: 600; }
+.summary-areas { border-top: 1px solid var(--border); }
+.summary-areas summary { min-height: 44px; padding-top: 12px; font-weight: 600; cursor: pointer; }
+.summary-areas li { display: grid; grid-template-columns: 92px 1fr 28px; align-items: center; gap: 10px; min-height: 30px; font-size: 14px; }
+.summary-areas li > i { display: block; height: 8px; background: var(--surface-raised); border-radius: 999px; }
+.summary-areas li > i > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.summary-areas li > b { font-weight: 600; text-align: end; }
+.summary-all { display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; color: var(--text); font-weight: 600; text-decoration: none; }
