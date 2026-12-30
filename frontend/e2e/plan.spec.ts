@@ -55,6 +55,59 @@ test('a workout follows the program: choose a day, the form fills, and it moves 
   await expect(page.locator('.add-form .primary-button')).toBeInViewport({ ratio: 1 })
 })
 
+test('an exercise done out of order leads back to the one that was skipped', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`skip${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  const [first, second, third] = await (await page.request.get(`${API}/exercises`)).json()
+  const exercises = [
+    { exercise_id: first.id, sets: 1, reps: 8, weight_kg: 40 },
+    { exercise_id: second.id, sets: 1, reps: 12, weight_kg: 15 },
+    { exercise_id: third.id, sets: 2, reps: 10, weight_kg: 25 },
+  ]
+  await page.request.post(`${API}/programs`, { data: { name: 'P', days: [{ name: 'Day A', exercises }] } })
+  await page.locator('.workout-start').click()
+  await page.getByRole('button', { name: 'Day A' }).click()
+  const weight = page.locator('.add-form input').first()
+  const items = page.locator('.plan-item')
+  const add = page.locator('.add-form .primary-button')
+  await expect(weight).toHaveValue('40')
+
+  // The first machine is taken. The form stays on the third exercise until all its sets are in
+  await items.nth(2).click()
+  await expect(weight).toHaveValue('25')
+  await add.click()
+  await expect(items.nth(2)).toContainText('1 מתוך 2')
+  await expect(weight).toHaveValue('25')
+  // The same set again too fast is taken for a double tap
+  await page.waitForTimeout(700)
+  await add.click()
+  await expect(items.nth(2)).toHaveClass(/done/)
+  await expect(weight).toHaveValue('40')
+
+  // Going back to a finished one for another set doesn't throw the user out of it
+  await items.nth(2).click()
+  await expect(weight).toHaveValue('25')
+  await page.waitForTimeout(700)
+  await add.click()
+  await expect(items.nth(2)).toContainText('3 מתוך 2')
+  await expect(weight).toHaveValue('25')
+
+  // Still taken: the second one, this time from the list of all the exercises, and then back to the first again
+  await page.locator('.exercise-choice').click()
+  const name = await items.nth(1).locator('.plan-name').innerText()
+  await page.locator('.picker .search-input').fill(name)
+  await page.locator('.picker .picker-option').first().click()
+  await expect(page.locator('.exercise-choice')).toContainText(name)
+  await weight.fill('15')
+  await page.locator('.add-form input').last().fill('12')
+  await add.click()
+  await expect(weight).toHaveValue('40')
+})
+
 test('every workout starts from zero, and suggests the day after the last one', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`days${Date.now()}@example.com`)
