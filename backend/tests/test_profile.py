@@ -149,7 +149,7 @@ def test_the_latest_birth_year_moves_with_the_calendar(client, monkeypatch, this
             return datetime(this_year, 1, 1, tzinfo=timezone.utc)
 
     log_in(client)
-    monkeypatch.setattr(schemas, "datetime", Clock)
+    monkeypatch.setattr(schemas.profile, "datetime", Clock)
     assert client.put("/profile", json={"birth_year": latest}).status_code == 200
     assert client.put("/profile", json={"birth_year": latest + 1}).status_code == 422
     assert client.get("/profile").json()["birth_year"] == latest

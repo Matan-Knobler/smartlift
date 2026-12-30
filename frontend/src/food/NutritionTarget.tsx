@@ -14,7 +14,7 @@ type NutritionTargetProps = {
 
 type Profile = Record<string, string | number | null>
 
-// The same limits as the server (schemas.py)
+// The same limits as the server (schemas/)
 const LIMITS = {
   birth_year: { label: "profileBirthYear", min: 1920, max: LATEST_BIRTH_YEAR, step: 1 },
   height_cm: { label: "profileHeight", min: 100, max: 250, step: 1 },

@@ -1,35 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch } from './shared/api'
-import Alternatives from './exercises/Alternatives'
-import ExerciseDetails from './exercises/ExerciseDetails'
-import ExercisePicker from './exercises/ExercisePicker'
-import FullScreen from './shared/FullScreen'
-import Greeting from './workout/Greeting'
 import { withoutWarmups } from './shared/groupByExercise'
 import LoginForm from './account/LoginForm'
 import SignUpForm from './account/SignUpForm'
 import { useLeaveGuard } from './shared/leaveGuard'
 import Logo from './shared/Logo'
-import Stepper from './shared/Stepper'
-import RestTimer from './workout/RestTimer'
-import SwapMore from './workout/SwapMore'
 import StillTrainingCheck from './workout/StillTrainingCheck'
-import { WeekStrip, WeekSummary, type WorkoutDay } from './history/WeekStrip'
+import { type WorkoutDay } from './history/WeekStrip'
 import BottomNav from './shared/BottomNav'
 import RecordTile from './workout/RecordTile'
 import AccountMenu from './account/AccountMenu'
-import WorkoutBar from './workout/WorkoutBar'
-import InjuryStrip from './injuries/InjuryStrip'
-import ReadinessPicker from './workout/ReadinessPicker'
-import LoggedSets from './workout/LoggedSets'
-import LastTime from './workout/LastTime'
-import ReadyHint from './workout/ReadyHint'
-import { needsWeight } from './shared/needsWeight'
-import ExerciseNote from './workout/ExerciseNote'
-import RepRecordTry from './workout/RepRecordTry'
 import RecordToast from './workout/RecordToast'
+import AddSetForm from './workout/AddSetForm'
+import WorkoutDialogs from './workout/WorkoutDialogs'
+import WorkoutScreen from './workout/WorkoutScreen'
 import { useFoodLog } from './food/useFoodLog'
 import { useInjuries } from './injuries/useInjuries'
 import { usePlan } from './programs/usePlan'
@@ -37,15 +23,14 @@ import { useRecentExercises } from './exercises/useRecentExercises'
 import { useRest } from './workout/useRest'
 import { useSetQueue, type SavedSet } from './workout/useSetQueue'
 import { dayFromKey, startOfWeek } from './shared/time'
-import InjuryTag from './injuries/InjuryTag'
-import { photoUrl } from './exercises/photos'
 import { problemKey } from './shared/problem'
-import { MAX_REPS, MAX_WEIGHT_KG, missingInSet } from './shared/setNumbers'
+import { deleteSet } from './workout/deleteSet'
+import { UNDO_MS, useSetDelete } from './workout/useSetDelete'
+import { missingInSet } from './shared/setNumbers'
 import { readStored, writeStored } from './shared/storage'
 import type { PlanItem } from './programs/plan'
 import { useBackOnline } from './shared/useBackOnline'
 import type { Exercise, Program, ProgramBody, ProgramTemplate, Readiness, User, Workout, WorkoutSet } from './shared/types'
-import { usesDumbbells, weightLabel } from './shared/weightLabel'
 import { withNewerSets } from './workout/withNewerSets'
 import './workout/swap.css'
 import './workout/workout.css'
@@ -69,14 +54,6 @@ const TraineeScreen = lazy(() => import('./coach/TraineeScreen'))
 const DayView = lazy(() => import('./history/DayView'))
 // In a swap nothing is in the plan already, so the server refuses everything that loads an injured area
 const NOTHING_KEPT: Set<number> = new Set()
-const StartChoice = lazy(() => import('./programs/StartChoice'))
-const StartTemplate = lazy(() => import('./programs/StartTemplate'))
-const PlanCard = lazy(() => import('./workout/PlanCard'))
-// Only when an exercise loads an injury
-const SwapDialog = lazy(() => import('./workout/SwapDialog'))
-const SwapToday = lazy(() => import('./workout/SwapToday'))
-// After a workout
-const EffortCard = lazy(() => import('./workout/EffortCard'))
 const EditSetDialog = lazy(() => import('./workout/EditSetDialog'))
 // Right after sign-up, and later from the account menu
 const ProfileForm = lazy(() => import('./profile/ProfileForm'))
@@ -88,8 +65,6 @@ const NutritionTarget = lazy(() => import('./food/NutritionTarget'))
 // The screen has already gone back to the login form, so no other error message is shown on top
 // Set after the first login on this browser
 const KNOWN_KEY = "loggedInBefore"
-// How long Undo is offered, after deleting a set or ending a workout
-const UNDO_MS = 5000
 const SESSION_EXPIRED = "sessionExpired"
 const LOGIN_CHECK_MS = 60 * 60 * 1000
 
@@ -157,21 +132,15 @@ function App() {
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
   const [error, setError] = useState<string | null>(null)
-  // The set waiting to be deleted. Kept for a few seconds so the delete can be undone
-  const [pendingDelete, setPendingDelete] = useState<WorkoutSet | null>(null)
-  // For the day screen, which reads its own data: the sets sent to be deleted, and how many times
-  // a saved set was deleted or corrected
-  const [deletedIds, setDeletedIds] = useState<number[]>([])
+  // For the day screen, which reads its own data: how many times a saved set was deleted or corrected
   const [setsVersion, setSetsVersion] = useState(0)
   // The saved set whose numbers are being corrected
   const [editing, setEditing] = useState<WorkoutSet | null>(null)
-  // Sets that must not show or fill anything: deleted, or waiting for Undo. The server may still have them
-  const hiddenIds = useMemo(() => pendingDelete ? [...deletedIds, pendingDelete.id] : deletedIds, [deletedIds, pendingDelete])
-  // A delete that failed, and the page it failed on: the message is gone on the next screen
-  const [deleteProblem, setDeleteProblem] = useState<{ key: string; path: string } | null>(null)
-  // A ref, not state: the timer id is never shown, so changing it shouldn't redraw the screen
-  const deleteTimer = useRef<number | null>(null)
-  const shownPath = useRef("")
+  const {
+    pending: pendingDelete, hiddenIds, problemKey: deleteProblemKey, start: startUndo, undo: handleUndo,
+    cancelTimer: cancelDeleteTimer, clearPending: clearPendingDelete, hide: hideSet, unhide: unhideSet,
+    fail: failDelete, clearProblem: clearDeleteProblem, backOnline: deleteBackOnline, reset: resetDelete,
+  } = useSetDelete(pathname)
   // Kept as text like the number inputs: "" means nothing chosen yet
   const [exerciseId, setExerciseId] = useState("")
   // The last set goes for a rep record in this exercise, with this weight
@@ -294,15 +263,10 @@ function App() {
   // Clears everything that belongs to the logged-in user, so the next person on this phone starts clean.
   // message: a translation key to show on the login screen, or null for none
   const resetToLoggedOut = useCallback((message: string | null) => {
-    if (deleteTimer.current !== null) {
-      clearTimeout(deleteTimer.current)
-      deleteTimer.current = null
-    }
+    resetDelete()
     setAskEffort(null)
     setEditing(null)
     setRecordTry(null)
-    setPendingDelete(null)
-    setDeleteProblem(null)
     if (endTimer.current !== null) {
       clearTimeout(endTimer.current)
       endTimer.current = null
@@ -327,7 +291,7 @@ function App() {
       // They have an account, even if this visit began with the sign-up form
       setShowSignUp(false)
     }
-  }, [stopRest, clearForm, dropSets])
+  }, [stopRest, clearForm, dropSets, resetDelete])
 
   // Every answer to a logged-in request passes through here before it is used
   const checkResponse = useCallback(
@@ -475,10 +439,10 @@ function App() {
   const cameBack = useCallback(() => {
     if (loadFailed) return retryLoad()
     setError((current) => (current === "noConnection" ? "backOnline" : current))
-    setDeleteProblem((current) => current && { ...current, key: "backOnline" })
+    deleteBackOnline()
     loadWeek()
-  }, [loadFailed, retryLoad, loadWeek])
-  useBackOnline(user !== null && (error === "noConnection" || deleteProblem?.key === "noConnection"), cameBack)
+  }, [loadFailed, retryLoad, loadWeek, deleteBackOnline])
+  useBackOnline(user !== null && (error === "noConnection" || deleteProblemKey === "noConnection"), cameBack)
 
   function startWorkout() {
     setWorkoutBusy(true)
@@ -794,14 +758,6 @@ function App() {
     }
   }
 
-  // Stops the Undo countdown without deleting anything
-  function cancelDeleteTimer() {
-    if (deleteTimer.current !== null) {
-      clearTimeout(deleteTimer.current)
-      deleteTimer.current = null
-    }
-  }
-
   function handleLogout() {
     // A delete still waiting for Undo is done now, while the login cookie still works
     const waiting = pendingDelete
@@ -810,15 +766,15 @@ function App() {
       waiting === null ? Promise.resolve() : apiFetch(`/sets/${waiting.id}`, { method: "DELETE" }).then(
         // Either way the Undo message goes: a deleted set can't come back, and one that stayed shows again
         (response) => {
-          setPendingDelete(null)
+          clearPendingDelete()
           if (response.ok || response.status === 404) {
             setSets((current) => current.filter((set) => set.id !== waiting.id))
-            setDeletedIds((ids) => [...ids, waiting.id])
+            hideSet(waiting.id)
             setSetsVersion((count) => count + 1)
           }
         },
         (caught) => {
-          setPendingDelete(null)
+          clearPendingDelete()
           throw caught
         })
     finishDelete
@@ -871,7 +827,7 @@ function App() {
       check: checkResponse,
       onSaved: (createdSet, temporaryId) => {
         // SQLite gives the number of a deleted last set again, and the new set must not be hidden
-        setDeletedIds((ids) => ids.filter((id) => id !== createdSet.id))
+        unhideSet(createdSet.id)
         // Update from the current list, not from `sets`, which may be an old snapshot.
         // The guess is swapped for the saved set, which has the real id and record flag
         // In place, so the rows don't jump. Added at the end if the list was read again meanwhile
@@ -918,30 +874,22 @@ function App() {
   }
 
   function handleDelete(deleted: WorkoutSet) {
-    setDeletedIds((ids) => [...ids, deleted.id])
-    setDeleteProblem(null)
-    const gone = () => {
-      setSets((current) => current.filter((set) => set.id !== deleted.id))
-      setSetsVersion((count) => count + 1)
-      setError(null)
-      // An old workout can lose its only set, and then its day loses the ring in the week
-      loadWeek()
-      // Only the records on the screen. The set is deleted even if reading them fails
-      loadSets().catch(showError("loadError"))
-    }
-    request(`/sets/${deleted.id}`, { method: "DELETE" })
-      .then(gone)
-      .catch(async (caught: Error) => {
-        // The answer can be lost after the server already deleted, so ask before saying it failed.
-        // 404 is the same news: it was deleted by an earlier try
-        const stillThere = caught.message !== "404" && await getJson(`/sets?exercise_id=${deleted.exercise_id}`)
-          .then((left: WorkoutSet[]) => left.some((set) => set.id === deleted.id))
-          // No answer to this either: better to show a set that may be gone than to hide one that is saved
-          .catch(() => true)
-        if (!stillThere) return gone()
+    hideSet(deleted.id)
+    clearDeleteProblem()
+    deleteSet(deleted, request, getJson)
+      .then(() => {
+        setSets((current) => current.filter((set) => set.id !== deleted.id))
+        setSetsVersion((count) => count + 1)
+        setError(null)
+        // An old workout can lose its only set, and then its day loses the ring in the week
+        loadWeek()
+        // Only the records on the screen. The set is deleted even if reading them fails
+        loadSets().catch(showError("loadError"))
+      })
+      .catch((caught: Error) => {
         // It is still there, so it comes back to the screen
-        setDeletedIds((ids) => ids.filter((id) => id !== deleted.id))
-        if (caught.message !== SESSION_EXPIRED) setDeleteProblem({ key: problemKey(caught, "deleteError"), path: shownPath.current })
+        unhideSet(deleted.id)
+        if (caught.message !== SESSION_EXPIRED) failDelete(problemKey(caught, "deleteError"))
       })
   }
 
@@ -983,35 +931,10 @@ function App() {
   }
 
   function startDelete(set: WorkoutSet) {
-    // Only one delete waits at a time, so a new delete finishes the previous one right away
-    if (deleteTimer.current !== null && pendingDelete !== null) {
-      cancelDeleteTimer()
-      handleDelete(pendingDelete)
-    }
-    setPendingDelete(set)
-    // Wait before deleting for real, so there is time to undo.
-    // The id is saved so handleUndo can cancel the timer
-    deleteTimer.current = setTimeout(() => {
-      handleDelete(set)
-      setPendingDelete(null)
-      deleteTimer.current = null
-    }, UNDO_MS)
+    startUndo(set, handleDelete)
   }
 
-  // Closing the tab or locking the phone inside the 5 seconds would lose the delete (the timer dies with
-  // the page), and the set would come back. keepalive lets the browser finish the request after the page is gone
-  useEffect(() => {
-    if (pendingDelete === null) {
-      return
-    }
-    const sendDelete = () => {
-      apiFetch(`/sets/${pendingDelete.id}`, { method: "DELETE", keepalive: true }).catch(() => {})
-    }
-    window.addEventListener("pagehide", sendDelete)
-    return () => window.removeEventListener("pagehide", sendDelete)
-  }, [pendingDelete])
-
-  // The same for a workout that is waiting to end
+  // A workout that is waiting to end is sent when the page closes, like a delete that waits (see useSetDelete)
   useEffect(() => {
     if (!ending || runningWorkout === null) {
       return
@@ -1036,11 +959,6 @@ function App() {
         }
       })
       .catch(() => {})
-  }
-
-  function handleUndo() {
-    cancelDeleteTimer()
-    setPendingDelete(null)
   }
 
   // Only the running workout's sets. One that is waiting to be deleted is already left out, so the totals
@@ -1091,8 +1009,6 @@ function App() {
   const onPrograms = user !== null && matchPath("/programs", pathname) !== null
   // Trainees and coaches both train, so both have a history
   const historyDayPage = user !== null ? matchPath("/history/:date", pathname) : null
-  if (deleteProblem !== null && deleteProblem.path !== pathname) setDeleteProblem(null)
-  useEffect(() => { shownPath.current = pathname }, [pathname])
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
@@ -1182,7 +1098,7 @@ function App() {
       {error && (user === null || onWorkout || error === "logoutError") && (
         <p className={error === "accountDeleted" || error === "backOnline" ? "notice" : "error"} role="status">{t(error)}</p>
       )}
-      {deleteProblem?.path === pathname && <p className={deleteProblem.key === "backOnline" ? "notice" : "error"} role="alert">{t(deleteProblem.key)}</p>}
+      {deleteProblemKey !== null && <p className={deleteProblemKey === "backOnline" ? "notice" : "error"} role="alert">{t(deleteProblemKey)}</p>}
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
@@ -1264,149 +1180,32 @@ function App() {
       )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}
       {onWorkout && !loading && (
-        // One column on a phone. On a wide screen: a narrow side column with the overview,
-        // and a wide main column with adding a set and the exercises
-        <div className={workout ? "workout-layout running" : "workout-layout"}>
-          <div className="workout-side">
-            {/* During a workout only the workout is on the screen */}
-            {!workout && <Greeting request={request} lastSetAt={sets.at(-1)?.created_at ?? null} />}
-            {!workout && <WeekStrip workouts={weekWorkouts} />}
-            {!workout && askEffort !== null && (
-              <Suspense fallback={null}>
-                <EffortCard key={askEffort} request={request} workoutId={askEffort} nameOf={exerciseName} onDone={effortDone} />
-              </Suspense>
-            )}
-            {/* What hurts shows above the start button, and marking a new injury is right below it */}
-            <InjuryStrip request={request} workoutRunning={workout !== null} nameOf={exerciseName} onChange={injuriesChanged}>
-              <WorkoutBar
-                workout={workout}
-                busy={workoutBusy}
-                volume={volume}
-                setsDone={countedSets.length}
-                onStart={startWorkout}
-                onEnd={() => endWorkout(false)}
-              />
-            </InjuryStrip>
-            {!workout && <WeekSummary workouts={weekWorkouts} />}
-            {!workout && recordTile}
-          </div>
-          <div className="workout-main">
-            {/* Shown after each set until it's closed or the next set is added */}
-            {restEndsAt !== null && <RestTimer endsAt={restEndsAt} onAdjust={adjustRest} onClose={stopRest} />}
-            {/* Only during a workout, so the first screen is one button and not a form */}
-            {workout && (
-              <div className="add-form">
-                <div className="exercise-row">
-                  {/* Looks like a field, but opens the full exercise list */}
-                  <div className="exercise-line-row">
-                    {chosen?.image_start && (
-                      <button type="button" className="exercise-photo-button" aria-label={`${t("howTo")}: ${displayName(chosen)}`}
-                        onClick={() => setExplaining(true)}>
-                        <img className="exercise-photo" src={photoUrl(chosen.image_start, "small")} alt="" />
-                        <span aria-hidden="true">{t("howToShort")}</span>
-                      </button>
-                    )}
-                    <button className="exercise-choice" onClick={() => setPickerOpen(true)}>
-                      <span>
-                        {exerciseId === "" ? t("chooseExercise") : exerciseName(Number(exerciseId))}
-                        {planned && <small>{t("programSetsDone", { done: planned.done, sets: planned.sets })}</small>}
-                      </span>
-                      {/* Shows that this opens another screen */}
-                      <svg className="exercise-choice-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M15 6l-6 6 6 6" />
-                      </svg>
-                    </button>
-                    {plannedPlace && !mark && (
-                      <button type="button" className="swap-button" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
-                    )}
-                  </div>
-                  {mark && (
-                    <div className="injury-now">
-                      <InjuryTag areas={mark.areas} caution={mark.caution} />
-                      <button className="injury-link" onClick={() => setSwapping("options")}>{t("swapButton")}</button>
-                    </div>
-                  )}
-                </div>
-                {/* The words in the keys: a workout and an exercise can have the same number, and keys side by side must differ */}
-                {user.role === "trainee" && (
-                  <ExerciseNote key={`note-${workout.id}`} request={request} exerciseId={Number(exerciseId)} />
-                )}
-                {chosenSets.length > 0 && (
-                  <LoggedSets key={`sets-${exerciseId}`} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup} />
-                )}
-                {exerciseId !== "" && (
-                  <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}
-                    setsDone={withoutWarmups(chosenSets).length} onLoaded={fillFromLastTime}
-                    hiddenIds={hiddenIds} version={setsVersion}
-                    onPick={(set) => {
-                      setWeight(String(set.weight_kg))
-                      setReps(String(set.reps))
-                    }} />
-                )}
-                {exerciseId !== "" && (
-                  <ReadyHint request={request} exerciseId={exerciseId} workout={workout}
-                    setsDone={withoutWarmups(chosenSets).length} version={`${planVersion}:${setsVersion}`}
-                    onPick={(kind, liftedKg, nextReps) => {
-                      setWeight(String(liftedKg))
-                      setReps(String(nextReps))
-                      setRaise(kind === "weight" ? { exerciseId, from: String(liftedKg) } : null)
-                    }} />
-                )}
-                {/* Weight and reps of nothing in particular would only be in the way */}
-                {exerciseId !== "" && (
-                  <>
-                    {/* The boxes have no visible names here. The weight box names itself, so a screen reader skips this */}
-                    {usesDumbbells(chosen) && <p className="weight-of-one" aria-hidden="true">{weightLabel(t, chosen)}</p>}
-                    <div className="stepper-row">
-                      <Stepper label={weightLabel(t, chosen)} unit={t("kg")} value={weight} onChange={setWeight} step={2.5} max={MAX_WEIGHT_KG}
-                        placeholder={chosen !== undefined && needsWeight(chosen) ? "–" : undefined}
-                        nudge={raise?.exerciseId === exerciseId && raise.from === weight} />
-                      <Stepper label={t("repsLabel")} unit={t("repsUnit")} value={reps} onChange={setReps} step={1} max={MAX_REPS} wholeNumbers />
-                    </div>
-                    <button ref={addButton} className="primary-button" onClick={handleAdd} disabled={!canAdd}>
-                      {t(tryingRecord ? "repRecordAdd" : "addButton")}
-                    </button>
-                    {/* Says what is still missing, so a grayed-out button never looks broken */}
-                    {addHint !== null && <p className="form-hint">{t(addHint)}</p>}
-                    {chosen && planned && planned.sets > 1 && planned.done === planned.sets - 1 && setsSaved && (
-                      <RepRecordTry request={request} exercise={chosen} setsDone={planned.done}
-                        version={`${planVersion}:${setsVersion}:${workout.readiness}`} trying={tryingRecord}
-                        onTry={(weightKg) => {
-                          setRecordTry(weightKg === null ? null : { exerciseId, weightKg })
-                          if (weightKg !== null) setWeight(String(weightKg))
-                        }} />
-                    )}
-                  </>
-                )}
-                {/* A program shows what is next. Without one, this is the way on */}
-                {chosenSets.length > 0 && planDay === null && (
-                  <button type="button" className="plan-link" onClick={() => setPickerOpen(true)}>+ {t("programAddExercise")}</button>
-                )}
-              </div>
-            )}
-            {workout && (
-              <Suspense fallback={null}>
-                <PlanCard key={workout.id} request={request} workout={workout} plan={plan} hiddenIds={hiddenIds} onWorkout={setWorkout} sets={workoutSets} exercises={exercises}
-                  nameOf={displayName} formEmpty={exerciseId === "" && weight === "" && reps === ""}
-                  formExercise={exerciseId === "" ? null : Number(exerciseId)} formPosition={plannedPlace?.position ?? null}
-                  onFill={fillForm} onPicked={showAddButton} onOpen={openLogged} onUndoSwap={undoSwap}
-                  onWithout={() => { if (exerciseId === "") setPickerOpen(true) }} />
-              </Suspense>
-            )}
-            {workout && (
-              <div className="readiness">
-                <ReadinessPicker readiness={workout.readiness} onMark={markReadiness} />
-              </div>
-            )}
-            {/* The same summary at the bottom on a phone, so it doesn't push the form down. CSS shows one of the two */}
-            {!workout && (
-              <div className="week-summary-bottom">
-                <WeekSummary workouts={weekWorkouts} />
-                {recordTile}
-              </div>
-            )}
-          </div>
-        </div>
+        <WorkoutScreen
+          workout={workout} request={request} sets={sets} workoutSets={workoutSets} countedSets={countedSets}
+          volume={volume} weekWorkouts={weekWorkouts} exercises={exercises} exerciseName={exerciseName}
+          displayName={displayName} recordTile={recordTile} askEffort={askEffort} effortDone={effortDone}
+          injuriesChanged={injuriesChanged} workoutBusy={workoutBusy} startWorkout={startWorkout}
+          endWorkout={endWorkout} markReadiness={markReadiness} setWorkout={setWorkout} restEndsAt={restEndsAt}
+          adjustRest={adjustRest} stopRest={stopRest} plan={plan} hiddenIds={hiddenIds} exerciseId={exerciseId}
+          weight={weight} reps={reps} plannedPlace={plannedPlace} fillForm={fillForm} showAddButton={showAddButton}
+          openLogged={openLogged} undoSwap={undoSwap} setPickerOpen={setPickerOpen}
+        >
+          {/* Only during a workout, so the first screen is one button and not a form */}
+          {workout && (
+            <AddSetForm
+              user={user} workout={workout} request={request} exerciseId={exerciseId} chosen={chosen}
+              exerciseName={exerciseName} displayName={displayName} plannedPlace={plannedPlace} planned={planned}
+              planDay={planDay} mark={mark} chosenSets={chosenSets} setsSaved={setsSaved} hiddenIds={hiddenIds}
+              setsVersion={setsVersion} planVersion={planVersion} weight={weight} reps={reps} raise={raise}
+              tryingRecord={tryingRecord} canAdd={canAdd} addHint={addHint}
+              addButtonRef={addButton}
+              setWeight={setWeight} setReps={setReps} setRaise={setRaise} setRecordTry={setRecordTry}
+              setPickerOpen={setPickerOpen} setExplaining={setExplaining} setSwapping={setSwapping}
+              setEditing={setEditing} startDelete={startDelete} toggleWarmup={toggleWarmup}
+              fillFromLastTime={fillFromLastTime} handleAdd={handleAdd}
+            />
+          )}
+        </WorkoutScreen>
       )}
       {withBottomNav && <BottomNav workoutPath={user?.role === "coach" ? "/workout" : "/"}>{accountMenu}</BottomNav>}
       {/* Shown only while a delete is waiting, so it can still be undone */}
@@ -1436,69 +1235,16 @@ function App() {
             onSave={(weightKg, reps) => saveEdit(editing, weightKg, reps)} />
         </Suspense>
       )}
-      {swapping === "options" && injured && (
-        <Suspense fallback={null}>
-          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
-            <Alternatives mark={injured} exercises={exercises} nameOf={displayName} load={injuries.loadAlternatives}
-              note={t("swapUntilHealed")} action={t("swapChoose")} onAdd={(exercise) => swapUntilHealed(injured.exercise_id, exercise)}
-              chosen={plannedPlace?.swap === "injury" ? chosen : undefined}>
-              <SwapMore onAll={() => setSwapping("all")} onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
-            </Alternatives>
-          </SwapDialog>
-        </Suspense>
-      )}
-      {swapping === "options" && !injured && plannedPlace && workout && (
-        <Suspense fallback={null}>
-          <SwapDialog swapped={swappedPlace !== null} onClose={() => setSwapping(null)}>
-            <SwapToday load={loadSwapOptions} exercises={exercises} nameOf={displayName} onAll={() => setSwapping("all")}
-              onChoose={(exercise) => swapToday(plannedPlace, exercise)}
-              onUndo={swappedPlace ? () => undoSwap(swappedPlace) : undefined} />
-          </SwapDialog>
-        </Suspense>
-      )}
-      {swapping === "all" && (injured || plannedPlace) && workout && (
-        // The server refuses what loads an injured area, so the library marks it here too
-        <ExercisePicker exercises={exercises} nameOf={displayName} injuries={libraryInjuries}
-          onSelect={(exercise) => {
-            if (injured) swapUntilHealed(injured.exercise_id, exercise)
-            else if (plannedPlace) swapToday(plannedPlace, exercise)
-          }}
-          onClose={() => setSwapping("options")} />
-      )}
-      {(pickerOpen || (pickFirst && !askHow)) && (
-        <ExercisePicker
-          exercises={exercises}
-          nameOf={displayName}
-          onSelect={handlePick}
-          // Back to the question, for someone who came from it
-          onClose={alone ? () => setAlone(false) : closePicker}
-          recent={recentExercises}
-          above={noProgram && (
-            <button className="ready-link" onClick={() => setReadyOpen(true)}>
-              <span>{t("startReady")}</span>
-              <small>{t("startReadyAbout")}</small>
-            </button>
-          )}
-          injuries={libraryInjuries}
-        />
-      )}
-      {(askHow || readyOpen) && (
-        <Suspense fallback={null}>
-          <StartChoice request={request} asks={askHow} onAlone={() => setAlone(true)} onTemplate={setTemplate}
-            onClose={askHow ? closePicker : () => setReadyOpen(false)} />
-        </Suspense>
-      )}
-      {template !== null && workout && (
-        <Suspense fallback={null}>
-          <StartTemplate template={template} request={request} exercises={exercises} nameOf={displayName}
-            onStart={startTemplate} onClose={() => setTemplate(null)} />
-        </Suspense>
-      )}
-      {explaining && chosen && (
-        <FullScreen label={displayName(chosen)} onBack={() => setExplaining(false)}>
-          <ExerciseDetails exercise={chosen} nameOf={displayName} onBack={() => setExplaining(false)} />
-        </FullScreen>
-      )}
+      <WorkoutDialogs
+        workout={workout} request={request} exercises={exercises} displayName={displayName} chosen={chosen}
+        swapping={swapping} setSwapping={setSwapping} injured={injured} injuries={injuries}
+        libraryInjuries={libraryInjuries} plannedPlace={plannedPlace} swappedPlace={swappedPlace}
+        loadSwapOptions={loadSwapOptions} swapUntilHealed={swapUntilHealed} swapToday={swapToday}
+        undoSwap={undoSwap} pickerOpen={pickerOpen} pickFirst={pickFirst} askHow={askHow} noProgram={noProgram}
+        recentExercises={recentExercises} alone={alone} setAlone={setAlone} readyOpen={readyOpen}
+        setReadyOpen={setReadyOpen} template={template} setTemplate={setTemplate} startTemplate={startTemplate}
+        handlePick={handlePick} closePicker={closePicker} explaining={explaining} setExplaining={setExplaining}
+      />
     </main>
   )
 }
