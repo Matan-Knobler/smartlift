@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, weeksSince } from '../src/progress/chartScale'
+import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, weeksSince, howLongAgo } from '../src/progress/chartScale'
 
 // The calculations of the progress graph. No browser is opened
 
@@ -84,4 +84,11 @@ test("whole weeks since a record", () => {
   expect(weeksSince(now - 6 * DAY_MS, now)).toBe(0)
   expect(weeksSince(now - 7 * DAY_MS, now)).toBe(1)
   expect(weeksSince(now - 20 * DAY_MS, now)).toBe(2)
+})
+
+test('how long ago is said in the biggest unit that fits', () => {
+  expect([0, 6, 7, 29, 30, 364, 800].map(howLongAgo)).toEqual([
+    { value: 0, unit: "day" }, { value: 6, unit: "day" }, { value: 1, unit: "week" }, { value: 4, unit: "week" },
+    { value: 1, unit: "month" }, { value: 11, unit: "month" }, { value: 2, unit: "year" },
+  ])
 })

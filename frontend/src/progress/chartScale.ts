@@ -1,6 +1,14 @@
 // Where things go on the progress graph. Plain calculations with nothing of React, so they are tested alone
 
 export const DAY_MS = 24 * 60 * 60 * 1000
+
+// "Yesterday", "a week ago": the biggest unit that says how long ago, from a number of days
+export function howLongAgo(days: number): { value: number; unit: "day" | "week" | "month" | "year" } {
+  if (days < 7) return { value: days, unit: "day" }
+  if (days < 30) return { value: Math.floor(days / 7), unit: "week" }
+  if (days < 365) return { value: Math.min(11, Math.floor(days / 30)), unit: "month" }
+  return { value: Math.floor(days / 365), unit: "year" }
+}
 // The graph opens on the last 3 months
 const OPENING_DAYS = 90
 // After a longer break than this the line is broken: nothing is known about what happened in between

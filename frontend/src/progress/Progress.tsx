@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import ExercisePicker from '../exercises/ExercisePicker'
-import type { Exercise, SavedGoals } from '../shared/types'
+import type { Exercise, ProgressRow, SavedGoals } from '../shared/types'
+import ExerciseList from './ExerciseList'
 import StrengthGoalForm from './StrengthGoalForm'
 import WeightCard from './WeightCard'
 import '../profile/profile.css'
@@ -16,11 +17,11 @@ type ProgressProps = {
   version: number
 }
 
-// How far the user got: body weight, strength goals, and the way to all the past workouts
+// How far the user got: the exercises and their graphs, body weight, strength goals, and the way to all the past workouts
 function Progress({ request, exercises, nameOf, version }: ProgressProps) {
   const { t, i18n } = useTranslation()
-  // null until both answers arrive
-  const [loaded, setLoaded] = useState<{ goals: SavedGoals; weightKg: number | null } | null>(null)
+  // null until all the answers arrive
+  const [loaded, setLoaded] = useState<{ goals: SavedGoals; weightKg: number | null; rows: ProgressRow[] } | null>(null)
   const [picking, setPicking] = useState(false)
   // The exercise whose goal is being set or changed
   const [aiming, setAiming] = useState<Exercise | null>(null)
@@ -32,10 +33,10 @@ function Progress({ request, exercises, nameOf, version }: ProgressProps) {
 
   const load = useCallback(() => {
     const read = ++newestRead.current
-    return Promise.all(["/goals", "/profile"].map((path) => request(path).then((response) => response.json())))
-      .then(([goals, profile]) => {
+    return Promise.all(["/goals", "/profile", "/progress"].map((path) => request(path).then((response) => response.json())))
+      .then(([goals, profile, rows]) => {
         if (read !== newestRead.current) return
-        setLoaded({ goals, weightKg: profile.weight_kg })
+        setLoaded({ goals, weightKg: profile.weight_kg, rows })
         setError(null)
       })
   }, [request])
@@ -65,7 +66,7 @@ function Progress({ request, exercises, nameOf, version }: ProgressProps) {
     )
   }
 
-  const { goals, weightKg } = loaded
+  const { goals, weightKg, rows } = loaded
 
   if (aiming !== null) {
     return (
@@ -80,6 +81,11 @@ function Progress({ request, exercises, nameOf, version }: ProgressProps) {
     <section className="profile-form">
       <h2>{t("progressTitle")}</h2>
       {error && <p role="alert" className="error">{t(error)}</p>}
+
+      <ExerciseList rows={rows} nameOf={(id) => {
+        const exercise = exercises.find((item) => item.id === id)
+        return exercise ? nameOf(exercise) : ""
+      }} />
 
       <WeightCard weightKg={weightKg} goal={goals.weight} busy={busy} send={send} />
 

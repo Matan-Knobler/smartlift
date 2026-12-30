@@ -260,6 +260,17 @@ export type ProgressInjury = { area: BodyArea; started_at: string; resolved_at: 
 export type ExerciseProgress = { kind: "weight" | "reps"; points: ProgressPoint[]; injuries: ProgressInjury[] }
 
 
+// One exercise in the progress list. "line" is the small line: its last 3 months
+export type ProgressRow = {
+  exercise_id: number
+  kind: "weight" | "reps"
+  workouts: number
+  last_done: string
+  last: ProgressSet
+  trend: "up" | "same" | "down" | null
+  line: { when: string; height: number }[]
+}
+
 export type FoodUnitName = "gram" | "unit" | "slice" | "tub" | "cup" | "tbsp" | "tsp"
 export type FoodUnit = { unit: FoodUnitName; grams: number }
 
