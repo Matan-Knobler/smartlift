@@ -317,3 +317,58 @@
   background: var(--accent);
   border-color: var(--accent);
 }
+
+/* Upper, middle, lower: one part of the chest or the back at a time. The four share one row */
+.part-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  margin-bottom: 10px;
+  background: var(--surface-raised);
+  border-radius: 999px;
+}
+
+.part-tab {
+  /* As wide as its word, and the free space shared, so a long name doesn't break into two lines */
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+}
+
+.part-tab:active {
+  transform: scale(0.97);
+}
+
+.part-tab-active {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.picker .part-hint {
+  margin: 0 4px 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* On a phone the equipment buttons are one row that scrolls sideways, so the exercises start higher.
+   The fade at the end says there are more */
+@media (max-width: 600px) {
+  .picker-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-inline-end: 40px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+
+  [dir="rtl"] .picker-chips {
+    mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  }
+}
