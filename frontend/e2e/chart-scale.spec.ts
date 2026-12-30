@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { availablePresets, DAY_MS, heightRange, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue } from '../src/progress/chartScale'
+import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue } from '../src/progress/chartScale'
 
 // The calculations of the progress graph. No browser is opened
 
@@ -53,4 +53,28 @@ test('picked dates include both days, and a date that passes the other takes it 
   expect(days(pickDates(range, 'to', '2026-09-05'))).toEqual(['2026-09-05', '2026-09-05'])
   const oneDay = pickDates(range, 'to', '2026-10-01')
   expect(oneDay.to - oneDay.from).toBeGreaterThan(23 * 60 * 60 * 1000)
+})
+
+test('overlapping injuries are one period, and an open one lasts until now', () => {
+  const day = (days: number) => new Date(NOW - days * DAY_MS).toISOString()
+  const periods = injuryPeriods([
+    { started_at: day(50), resolved_at: day(30) },
+    { started_at: day(100), resolved_at: day(90) },
+    { started_at: day(40), resolved_at: null },
+  ], NOW)
+  expect(periods.map((period) => period.injuries.length)).toEqual([1, 2])
+  expect(periods[1]).toMatchObject({ from: NOW - 50 * DAY_MS, to: NOW })
+})
+
+test('the height of the line between two workouts, and nothing in a long break', () => {
+  const point = (day: number, height: number) => ({ when: new Date(NOW + day * DAY_MS).toISOString(), line: { height } })
+  const points = [point(0, 10), point(10, 20), point(60, 30)]
+  expect([0, 5, 10].map((day) => heightAt(points, NOW + day * DAY_MS))).toEqual([10, 15, 20])
+  expect([-1, 30, 61].map((day) => heightAt(points, NOW + day * DAY_MS))).toEqual([null, null, null])
+})
+
+test('marks that would cover each other are one', () => {
+  const mark = (x: number, name: string) => ({ x, y: 50, width: 34, items: [name] })
+  const joined = joinCloseMarks([mark(300, 'c'), mark(100, 'a'), mark(290, 'b')])
+  expect(joined.map((one) => one.items)).toEqual([['a'], ['b', 'c']])
 })

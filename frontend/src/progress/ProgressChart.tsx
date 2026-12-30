@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeSet } from '../shared/describeSet'
-import type { ProgressPoint } from '../shared/types'
+import type { ProgressInjury, ProgressPoint } from '../shared/types'
+import ChartInjuries from './ChartInjuries'
 import ChartPeriods from './ChartPeriods'
-import { availablePresets, DAY_MS, heightRange, monthStarts, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
+import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
+import Plaster from './Plaster'
+import useInjuryName from './useInjuryName'
 
 // The drawing is this many units wide and high, and is stretched to the width of the phone
 const WIDTH = 340
 const HEIGHT = 250
 const SIDE = 26
 // Free space above and below the results, for the labels of the sets
-const TOP = 40
+const TOP = 56
 const BOTTOM = 56
 // The line under which the month names are written
 const BASE = HEIGHT - 28
@@ -20,8 +23,14 @@ const SET_LABEL = 90
 const MIN_FILL = 16
 // With more workouts than this on the screen, their circles get smaller so they don't pile up
 const CROWDED = 30
+// An injury gets its words only when its part of the graph is at least this wide
+const WIDE_INJURY = 100
+// The room that a mark without words takes
+const MARK = 34
+// How far above the line the mark of an injury stands
+const ABOVE_LINE = 24
 
-function ProgressChart({ points }: { points: ProgressPoint[] }) {
+function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries: ProgressInjury[] }) {
   const { t, i18n } = useTranslation()
   // The time the screen was opened, the same on every redraw
   const [now] = useState(Date.now)
@@ -32,6 +41,9 @@ function ProgressChart({ points }: { points: ProgressPoint[] }) {
   const [view, setView] = useState<{ preset: Preset | null; range: Range }>(
     () => ({ preset: "quarter", range: presetRange("quarter", firstWorkout, lastWorkout, now) }))
   const { range } = view
+  // The injury whose bubble is open
+  const [openInjury, setOpenInjury] = useState<number | null>(null)
+  const injuryName = useInjuryName()
   const shown = points.filter((point) => Date.parse(point.when) >= range.from && Date.parse(point.when) <= range.to)
   const x = scale(range, SIDE, WIDTH - SIDE)
   const y = scale(heightRange(shown.flatMap((point) => [point.height, point.line.height])), HEIGHT - BOTTOM, TOP)
@@ -51,15 +63,55 @@ function ProgressChart({ points }: { points: ProgressPoint[] }) {
   const monthName = (time: number) => date(time, { month: "short", year: range.to - range.from > 366 * DAY_MS ? "2-digit" : undefined })
   const radius = shown.length > CROWDED ? 2.5 : 4
 
+  // The injuries of this period, cut to its sides
+  const injured = injuryPeriods(injuries, now)
+    .filter((period) => period.to >= range.from && period.from <= range.to)
+    .map((period) => ({ ...period, start: Math.max(period.from, range.from), end: Math.min(period.to, range.to) }))
+  // The mark of each one: above the middle of its part of the line, or in the middle of the graph
+  // where there is no line. Ones that would cover each other are one mark
+  const places = injured.map((period) => {
+    const middle = (period.start + period.end) / 2
+    const height = heightAt(points, middle)
+    const width = x(period.end) - x(period.start) >= WIDE_INJURY ? WIDE_INJURY : MARK
+    return {
+      x: Math.min(Math.max(x(middle), width / 2), WIDTH - width / 2),
+      y: height === null ? (TOP + HEIGHT - BOTTOM) / 2 : y(height) - ABOVE_LINE,
+      width,
+      items: [period],
+    }
+  })
+  const marks = shown.length === 0 ? [] : joinCloseMarks(places).map((mark) => {
+    // Higher than the text of the last set, when it would cover it
+    const lastTop = Math.min(y(last.height), y(last.line.height)) - 14
+    const covers = mark.x + mark.width / 2 > at(last) - SET_LABEL && Math.abs(mark.y - lastTop) < 24
+    return {
+      key: mark.items[0].from,
+      wide: mark.width > MARK,
+      injuries: mark.items.flatMap((period) => period.injuries),
+      left: (mark.x / WIDTH) * 100,
+      top: (Math.max(covers ? lastTop - 26 : mark.y, 14) / HEIGHT) * 100,
+    }
+  })
+
   // "dates" starts from the period that is on the screen
+  const showPeriod = (preset: Preset, period: Range) => {
+    setOpenInjury(null)
+    setView({ preset, range: period })
+  }
   const choosePreset = (preset: Preset) =>
-    setView({ preset, range: preset === "dates" ? range : presetRange(preset, firstWorkout, lastWorkout, now) })
+    showPeriod(preset, preset === "dates" ? range : presetRange(preset, firstWorkout, lastWorkout, now))
 
   return (
     <>
       <article className="goal-card chart-card">
-        {shown.length === 0 ? <p className="chart-none">{t("chartNoWorkouts")}</p> : (
-          <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t("chartLabel")}>
+        {shown.length === 0 ? (
+          <div className="chart-none">
+            <p>{t("chartNoWorkouts")}</p>
+            {injured.map((period) => <p key={period.from}><Plaster />{injuryName(period.injuries)}</p>)}
+          </div>
+        ) : (
+        <div className="chart-wrap">
+          <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t("chartLabel")} onClick={() => setOpenInjury(null)}>
             <defs>
               <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop className="chart-fill-top" offset="0" />
@@ -69,7 +121,15 @@ function ProgressChart({ points }: { points: ProgressPoint[] }) {
               <clipPath id="chart-area">
                 <rect x={SIDE - 6} y="0" width={WIDTH - 2 * SIDE + 12} height={HEIGHT} />
               </clipPath>
-            </defs>
+              {/* In the time of an injury the line is hidden, and drawn again dashed */}
+              <clipPath id="chart-injured">
+                {injured.map((period) => <rect key={period.from} x={x(period.start)} y="0" width={x(period.end) - x(period.start)} height={HEIGHT} />)}
+              </clipPath>
+              <mask id="chart-healthy" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
+                <rect width={WIDTH} height={HEIGHT} fill="white" />
+                {injured.map((period) => <rect key={period.from} x={x(period.start)} y="0" width={x(period.end) - x(period.start)} height={HEIGHT} fill="black" />)}
+              </mask>
+          </defs>
             <g clipPath="url(#chart-area)">
               {splitAtGaps(points).map((group) => {
                 const line = "M" + group.map((point) => `${at(point)},${y(point.line.height)}`).join(" L")
@@ -78,7 +138,8 @@ function ProgressChart({ points }: { points: ProgressPoint[] }) {
                     {at(group[group.length - 1]) - at(group[0]) >= MIN_FILL && (
                       <path fill="url(#chart-fill)" d={`${line} L${at(group[group.length - 1])},${BASE} L${at(group[0])},${BASE}Z`} />
                     )}
-                    <path className="chart-line" d={line} />
+                    <path className="chart-line" d={line} mask="url(#chart-healthy)" />
+                    <path className="chart-line-injured" d={line} clipPath="url(#chart-injured)" />
                   </g>
                 )
               })}
@@ -102,11 +163,13 @@ function ProgressChart({ points }: { points: ProgressPoint[] }) {
               {describeSet(t, last.weight_kg, last.reps)}
             </text>
           </svg>
+          <ChartInjuries marks={marks} open={openInjury} onOpen={setOpenInjury} />
+        </div>
         )}
         <p className="chart-range">{shortDate(range.from)} – {shortDate(range.to)}</p>
         <ChartPeriods presets={availablePresets(firstWorkout, lastWorkout, now)} preset={view.preset} range={range}
           firstWorkout={firstWorkout} now={now} onPreset={choosePreset}
-          onDates={(picked) => setView({ preset: "dates", range: picked })} />
+          onDates={(picked) => showPeriod("dates", picked)} />
       </article>
       <div className="chart-legend">
         <span><svg width="18" height="8" aria-hidden="true"><path className="chart-line" d="M1 4H17" /></svg>{t("chartLineLegend")}</span>
@@ -115,6 +178,9 @@ function ProgressChart({ points }: { points: ProgressPoint[] }) {
         {/* Explained only when such a point is on the screen */}
         {shown.some((point) => point.record_try) && (
           <span><svg width="12" height="12" aria-hidden="true"><circle className="chart-record" cx="6" cy="6" r="5.5" /></svg>{t("chartRecordLegend")}</span>
+        )}
+        {injured.length > 0 && (
+          <span><Plaster /><svg width="18" height="8" aria-hidden="true"><path className="chart-line-injured" d="M1 4H17" /></svg>{t("chartInjuryLegend")}</span>
         )}
       </div>
     </>

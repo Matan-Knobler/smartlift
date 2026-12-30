@@ -35,7 +35,7 @@ function ExerciseGraph({ request, exerciseId, name }: ExerciseGraphProps) {
       {failed && <p role="alert" className="error">{t("graphLoadError")}</p>}
       {!failed && progress === null && <p className="status">{t("loading")}</p>}
       {progress && progress.points.length < MIN_WORKOUTS && <p className="status">{t("graphTooEarly")}</p>}
-      {progress && progress.points.length >= MIN_WORKOUTS && <ProgressChart points={progress.points} />}
+      {progress && progress.points.length >= MIN_WORKOUTS && <ProgressChart points={progress.points} injuries={progress.injuries} />}
     </section>
   )
 }

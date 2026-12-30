@@ -94,3 +94,50 @@ export function monthStarts({ from, to }: Range): number[] {
   const step = Math.ceil(starts.length / MAX_MONTH_NAMES)
   return starts.filter((_, index) => index % step === 0)
 }
+
+// Injuries whose times overlap are one period, so their marks don't land on each other. An injury
+// that isn't over lasts until now
+export function injuryPeriods<T extends { started_at: string; resolved_at: string | null }>(injuries: T[], now: number) {
+  const periods: (Range & { injuries: T[] })[] = []
+  const byStart = [...injuries].sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at))
+  for (const injury of byStart) {
+    const from = Date.parse(injury.started_at)
+    const to = injury.resolved_at === null ? now : Date.parse(injury.resolved_at)
+    const previous = periods[periods.length - 1]
+    if (previous && from <= previous.to) {
+      previous.to = Math.max(previous.to, to)
+      previous.injuries.push(injury)
+    } else periods.push({ from, to, injuries: [injury] })
+  }
+  return periods
+}
+
+// The height of the line at a moment, or null where there is no line
+export function heightAt(points: { when: string; line: { height: number } }[], time: number): number | null {
+  for (const group of splitAtGaps(points)) {
+    const next = group.findIndex((point) => Date.parse(point.when) >= time)
+    if (next === -1) continue
+    const after = group[next]
+    if (Date.parse(after.when) === time) return after.line.height
+    if (next === 0) return null
+    const before = group[next - 1]
+    const passed = (time - Date.parse(before.when)) / (Date.parse(after.when) - Date.parse(before.when))
+    return before.line.height + passed * (after.line.height - before.line.height)
+  }
+  return null
+}
+
+// Marks that would cover each other become one, standing between them
+export function joinCloseMarks<T>(marks: { x: number; y: number; width: number; items: T[] }[]) {
+  const joined: typeof marks = []
+  for (const mark of [...marks].sort((a, b) => a.x - b.x)) {
+    const previous = joined[joined.length - 1]
+    if (previous && mark.x - previous.x < (mark.width + previous.width) / 2 && Math.abs(mark.y - previous.y) < mark.width) {
+      joined[joined.length - 1] = {
+        x: (previous.x + mark.x) / 2, y: Math.min(previous.y, mark.y),
+        width: Math.max(previous.width, mark.width), items: [...previous.items, ...mark.items],
+      }
+    } else joined.push(mark)
+  }
+  return joined
+}
