@@ -99,8 +99,17 @@ function PlanCard({ hiddenIds, request, workout, plan, onWorkout, sets, exercise
   const nextPlace = `${workout.program_day_id}:${nextIndex}:`
   const nextKey = next ? `${nextPlace}${next.exercise_id}` : null
 
+  // The places that were finished when this last ran
+  const finishedBefore = useRef<{ dayId: number | null; places: number[] } | null>(null)
+
   useEffect(() => {
-    if (nextKey === null || next === undefined || filled.current === nextKey) return
+    const before = finishedBefore.current
+    const finished = items.filter(isFinished)
+    finishedBefore.current = { dayId: workout.program_day_id, places: finished.map((item) => item.position) }
+    // The exercise in the form was finished just now. When it was done out of order, the next one is still the one that was skipped
+    const formFinished = before?.dayId === workout.program_day_id && finished.some((item) => !before.places.includes(item.position)
+      && (formPosition === null ? item.exercise_id === formExercise : item.position === formPosition))
+    if (nextKey === null || next === undefined || (filled.current === nextKey && !formFinished)) return
     const appeared = filled.current === undefined
     // Swapped just now, and the form already shows the other exercise. Filling again would erase what was typed since
     const swappedInForm = filled.current?.startsWith(nextPlace) && formExercise === next.exercise_id
@@ -109,7 +118,7 @@ function PlanCard({ hiddenIds, request, workout, plan, onWorkout, sets, exercise
     // Coming back to the screen must not replace what the user put in the form
     if (appeared && !formEmpty) return
     fill(next)
-  }, [nextKey, nextPlace, next, formEmpty, formExercise, fill])
+  }, [nextKey, nextPlace, next, items, workout.program_day_id, formEmpty, formExercise, formPosition, fill])
 
   if (programs === undefined) {
     return null
