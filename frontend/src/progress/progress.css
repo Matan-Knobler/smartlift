@@ -95,6 +95,8 @@
 .list-shape em { font-size: 12px; font-style: normal; font-weight: 600; white-space: nowrap; color: #5c6365; }
 .list-shape .list-up { color: var(--purple-text); }
 .small-line { direction: ltr; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.small-line .small-line-base { stroke: var(--border); stroke-width: 1; }
+.small-line .small-line-fill { fill: color-mix(in srgb, var(--accent) 13%, transparent); stroke: none; }
 .small-line circle { fill: var(--accent); stroke: none; }
 .list-go { flex: none; color: var(--muted); }
 [dir="ltr"] .list-go { transform: scaleX(-1); }

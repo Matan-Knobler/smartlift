@@ -1,7 +1,7 @@
 import random
 from datetime import datetime, timedelta
 
-from progress_curve import WINDOW, Point, SetDone, best_lately, best_of_each_workout, estimated_strength, trend
+from progress_curve import WINDOW, Point, SetDone, best_lately, best_of_each_day, estimated_strength, trend
 
 START = datetime(2026, 1, 1, 18, 0)
 
@@ -52,21 +52,33 @@ def done(workout: int, weight_kg: float, reps: int) -> SetDone:
 
 
 def drawn(sets: list[SetDone]) -> tuple[str, list[tuple[float, int]]]:
-    graph = best_of_each_workout(sets)
+    graph = best_of_each_day(sets)
     return graph.kind, [(p.weight_kg, p.reps) for p in graph.points]
 
 
 def test_no_sets_no_points():
-    assert best_of_each_workout([]).points == []
+    assert best_of_each_day([]).points == []
 
 
-def test_one_point_for_each_workout_oldest_first():
+def test_one_point_for_each_day_oldest_first():
     sets = [done(2, 62.5, 8), done(1, 60, 10), done(1, 60, 12), done(2, 40, 10)]
     assert drawn(sets) == ("weight", [(60, 12), (62.5, 8)])
 
 
+def test_workouts_of_one_day_are_joined_and_a_record_is_kept():
+    def at(workout: int, hours: int, weight_kg: float, record: bool = False) -> SetDone:
+        return SetDone(workout, START + timedelta(hours=hours), weight_kg, 8, record=record)
+
+    # Morning and evening are one day, and the record of the morning stays with the better evening
+    graph = best_of_each_day([at(1, 8, 60, record=True), at(2, 18, 62.5), at(3, 30, 65)])
+    assert [(p.weight_kg, p.record) for p in graph.points] == [(62.5, (60, 8)), (65, None)]
+    # A day is counted from its first workout, so a row of close ones doesn't join into one long day
+    graph = best_of_each_day([at(1, 0, 60), at(2, 11, 60), at(3, 22, 60)])
+    assert len(graph.points) == 2
+
+
 def test_reps_over_15_add_nothing_to_the_score():
-    graph = best_of_each_workout([done(1, 60, 30), done(2, 80, 10)])
+    graph = best_of_each_day([done(1, 60, 30), done(2, 80, 10)])
     assert graph.points[0].score == estimated_strength(60, 15) < graph.points[1].score
     # The screen still gets what was really done
     assert graph.points[0].reps == 30
@@ -78,7 +90,7 @@ def test_of_two_sets_over_the_cap_the_one_with_more_reps_is_kept():
 
 
 def test_without_weight_it_is_a_reps_graph():
-    graph = best_of_each_workout([done(1, 0, 8), done(1, 0, 6), done(2, 0, 20)])
+    graph = best_of_each_day([done(1, 0, 8), done(1, 0, 6), done(2, 0, 20)])
     assert graph.kind == "reps"
     assert [p.score for p in graph.points] == [8, 20]
 

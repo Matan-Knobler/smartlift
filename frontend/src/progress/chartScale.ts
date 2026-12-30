@@ -1,6 +1,6 @@
 // Where things go on the progress graph. Plain calculations with nothing of React, so they are tested alone
 
-// With fewer workouts than this there is no line to draw and no trend to tell
+// With fewer training days than this there is no line to draw and no trend to tell
 export const MIN_WORKOUTS = 3
 
 export const DAY_MS = 24 * 60 * 60 * 1000
@@ -12,8 +12,8 @@ export function howLongAgo(days: number): { value: number; unit: "day" | "week" 
   if (days < 365) return { value: Math.min(11, Math.floor(days / 30)), unit: "month" }
   return { value: Math.floor(days / 365), unit: "year" }
 }
-// The graph opens on the last 3 months
-const OPENING_DAYS = 90
+const MONTH_DAYS = 30
+const QUARTER_DAYS = 90
 // After a longer break than this the line is broken: nothing is known about what happened in between
 const GAP_DAYS = 28
 // The height of the graph stands for at least this part of the best result, so a small change doesn't look like a leap
@@ -26,7 +26,7 @@ export type Range = { from: number; to: number }
 // The period buttons above the graph. "dates" is a period that was picked by hand
 export type Preset = "month" | "quarter" | "year" | "all" | "dates"
 
-const PRESET_DAYS = { month: 30, quarter: OPENING_DAYS, year: 365 }
+const PRESET_DAYS = { month: MONTH_DAYS, quarter: QUARTER_DAYS, year: 365 }
 
 // The days up to today. Whoever hasn't done the exercise for longer than that sees those days
 // before their last workout, up to today, so a button never opens an empty graph
@@ -38,6 +38,14 @@ function lastDays(days: number, lastWorkout: number, now: number): Range {
 export function presetRange(preset: Exclude<Preset, "dates">, firstWorkout: number, lastWorkout: number, now: number): Range {
   if (preset === "all") return { from: firstWorkout, to: now }
   return lastDays(PRESET_DAYS[preset], lastWorkout, now)
+}
+
+// What the graph opens on, and the small line in the list shows the same: the last 3 months, or only
+// the last month when nothing in them is older, so a beginner doesn't get an almost empty graph.
+// The times are oldest first
+export function openingPreset(times: number[], now: number): "month" | "quarter" {
+  const start = (preset: "month" | "quarter") => presetRange(preset, times[0], times[times.length - 1], now).from
+  return times.some((time) => time >= start("quarter") && time < start("month")) ? "quarter" : "month"
 }
 
 // A longer period gets a button only when there are workouts that the shorter one doesn't show

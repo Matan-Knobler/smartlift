@@ -44,6 +44,13 @@ async function coachAndTrainee(page: Page, playwright: PlaywrightTestArgs['playw
 
 test('a coach opens the card, goes to a graph and comes back to the open card', async ({ page, playwright }) => {
   const { traineeId, squat } = await coachAndTrainee(page, playwright)
+  // All 3 workouts were just now, which is one day. The graph needs 3, so they are spread here
+  await page.route(`${API}/trainees/${traineeId}/exercises/${squat.id}/progress`, async (route) => {
+    const progress = await (await route.fetch()).json()
+    const [point] = progress.points
+    const points = [14, 7, 0].map((ago) => ({ ...point, when: new Date(Date.parse(point.when) - ago * 86400000).toISOString() }))
+    await route.fulfill({ json: { ...progress, points } })
+  })
   await page.goto(`/trainee/${traineeId}`)
 
   const card = page.locator('.trainee-progress')

@@ -1,4 +1,4 @@
-"""The progress graph of one exercise: a point for every workout, and the line over them.
+"""The progress graph of one exercise: a point for every training day, and the line over them.
 
 The line shows at each point the best of the last 28 days, so a lighter day doesn't read as getting weaker."""
 
@@ -6,6 +6,9 @@ from datetime import datetime, timedelta
 from typing import Literal, NamedTuple
 
 WINDOW = timedelta(days=28)
+# Workouts that start within this time of each other are one training day. Hours and not dates, because
+# the server doesn't know when midnight is for the user
+SAME_DAY = timedelta(hours=12)
 # The formula gets less accurate the higher the reps, so a longer set is scored as this many
 MAX_SCORED_REPS = 15
 # The last 28 days are compared with the 28 before them, and a smaller change than this is no change
@@ -31,21 +34,21 @@ class RecordSet(NamedTuple):
 
 
 class Point(NamedTuple):
-    """The best set of one workout in the exercise."""
+    """The best set of one training day in the exercise."""
 
     when: datetime
     weight_kg: float
     reps: int
     # What sets are compared by. Never shown: the screen shows the weight and reps that were really done
     score: float
-    # Both are about the whole workout, not only about the best set
+    # About the whole workout, not only about the best set
     easy_day: bool = False
     # The set that broke the record, which is not always the best one. Empty when none did
     record: RecordSet | None = None
 
 
 class Graph(NamedTuple):
-    """What the height of the graph measures, and the best set of each workout, oldest first."""
+    """What the height of the graph measures, and the best set of each training day, oldest first."""
 
     kind: Literal["weight", "reps"]
     points: list[Point]
@@ -56,7 +59,25 @@ def estimated_strength(weight_kg: float, reps: int) -> float:
     return weight_kg * (1 + reps / 30)
 
 
-def best_of_each_workout(sets: list[SetDone]) -> Graph:
+def join_same_day(points: list[Point]) -> list[Point]:
+    """One point for all the workouts of a training day, the best of them. The points must be oldest first.
+
+    Without this, two workouts on one day would draw a line that goes straight up."""
+    days: list[Point] = []
+    started = None
+    for point in points:
+        if started is None or point.when - started >= SAME_DAY:
+            days.append(point)
+            started = point.when
+            continue
+        earlier = days[-1]
+        better = max(earlier, point, key=lambda p: (p.score, p.reps))
+        # A record is kept also when the best set was in the other workout
+        days[-1] = better._replace(record=point.record or earlier.record)
+    return days
+
+
+def best_of_each_day(sets: list[SetDone]) -> Graph:
     """The latest workout decides the kind: with any added weight it is a weight graph, otherwise a reps
     graph. Only sets of that kind are drawn, because the two can't share one axis."""
     if not sets:
@@ -77,7 +98,7 @@ def best_of_each_workout(sets: list[SetDone]) -> Graph:
         # Of two sets that score the same (both over the cap), the one with more reps is the better one
         if current is None or (point.score, point.reps) > (current.score, current.reps):
             best[done.workout_id] = point
-    return Graph("weight" if weighted else "reps", sorted(best.values(), key=lambda p: p.when))
+    return Graph("weight" if weighted else "reps", join_same_day(sorted(best.values(), key=lambda p: p.when)))
 
 
 def best_lately(points: list[Point]) -> list[Point]:

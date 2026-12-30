@@ -4,7 +4,7 @@ import { describeSet } from '../shared/describeSet'
 import type { ProgressInjury, ProgressPoint } from '../shared/types'
 import ChartInjuries from './ChartInjuries'
 import ChartPeriods from './ChartPeriods'
-import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, nearest, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
+import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, nearest, openingPreset, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
 import Plaster from './Plaster'
 import RecordLine from './RecordLine'
 import useInjuryName from './useInjuryName'
@@ -16,8 +16,8 @@ const SIDE = 26
 // Free space above and below the results, for the labels of the sets
 const TOP = 34
 const BOTTOM = 56
-// About the width of the text of one set
-const SET_LABEL = 90
+// The width of the text of a long set, like 102.5 kg × 12 reps
+const SET_LABEL = 130
 // A part of the line that is narrower than this has no fill under it, or it would look like a bar
 const MIN_FILL = 16
 // With more workouts than this on the screen, their circles get smaller so they don't pile up
@@ -38,7 +38,10 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const lastWorkout = Date.parse(points[points.length - 1].when)
   // What the graph shows, and which button says so. The drawing below reads only the range
   const [view, setView] = useState<{ preset: Preset | null; range: Range }>(
-    () => ({ preset: "quarter", range: presetRange("quarter", firstWorkout, lastWorkout, now) }))
+    () => {
+      const preset = openingPreset(points.map((point) => Date.parse(point.when)), now)
+      return { preset, range: presetRange(preset, firstWorkout, lastWorkout, now) }
+    })
   const { range } = view
   // What was touched, only one at a time: a workout or an injury mark
   const [open, setOpen] = useState<{ point: string } | { injury: number } | null>(null)

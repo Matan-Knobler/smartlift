@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeSet } from '../shared/describeSet'
 import { groupByExercise, withoutWarmups } from '../shared/groupByExercise'
-import { isFinished, isWithoutPlan, saveWithoutPlan, suggestedDay, type PlanItem } from '../programs/plan'
+import { isFinished, isWithoutPlan, saveWithoutPlan, type PlanItem } from '../programs/plan'
 import type { Exercise, Workout, WorkoutSet } from '../shared/types'
 import type { Plan } from '../programs/usePlan'
 import { CHECK } from '../shared/icons'
+import DayPicker from './DayPicker'
 import './plan.css'
 
 type PlanCardProps = {
@@ -157,22 +158,12 @@ function PlanCard({ hiddenIds, request, workout, plan, onWorkout, sets, exercise
     return (
       <div className="plan-card plan-choosing">
         <p className="plan-title">{t("planChoose")}</p>
-        {programs.map((item) => {
-          const suggested = suggestedDay(item, workout.id)
-          return (
-            <div className="plan-program" key={item.id}>
-              <span>{item.name} · {t(item.by_coach ? "programFromCoach" : "programOwn")}</span>
-              <div className="plan-days">
-                {item.days.map((option, index) => (
-                  <button type="button" key={option.id} className={index === suggested ? "plan-day suggested" : "plan-day"}
-                    onClick={() => choose(option.id!)}>
-                    {option.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        })}
+        {programs.map((item) => (
+          <div className="plan-program" key={item.id}>
+            <span>{item.name} · {t(item.by_coach ? "programFromCoach" : "programOwn")}</span>
+            <DayPicker program={item} workoutId={workout.id} nameById={nameById} onChoose={choose} />
+          </div>
+        ))}
         <button type="button" className="plan-link" onClick={() => choose(null)}>{t("planNone")}</button>
         {failed && <p className="error" role="alert">{t("planSaveError")}</p>}
       </div>

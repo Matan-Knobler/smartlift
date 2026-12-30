@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, weeksSince, howLongAgo } from '../src/progress/chartScale'
+import { availablePresets, DAY_MS, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest, openingPreset, weeksSince, howLongAgo } from '../src/progress/chartScale'
 
 // The calculations of the progress graph. No browser is opened
 
@@ -11,6 +11,16 @@ test('the graph opens on 3 months, and further back for someone who stopped', ()
   const last = NOW - 200 * DAY_MS
   expect(presetRange("quarter", first, last, NOW)).toEqual({ from: last - 90 * DAY_MS, to: NOW })
   expect(presetRange("all", first, last, NOW)).toEqual({ from: first, to: NOW })
+})
+
+test('the graph opens on a month for a beginner, and on 3 months when there is more to show', () => {
+  const daysAgo = (...days: number[]) => days.map((ago) => NOW - ago * DAY_MS)
+  expect(openingPreset(daysAgo(14, 7, 0), NOW)).toBe("month")
+  expect(openingPreset(daysAgo(45, 7, 0), NOW)).toBe("quarter")
+  // The older ones are before the 3 months, so 3 months would show the same workouts in less room
+  expect(openingPreset(daysAgo(200, 7, 0), NOW)).toBe("month")
+  // Stopped for half a year: the days are counted back from the last workout
+  expect(openingPreset(daysAgo(230, 180), NOW)).toBe("quarter")
 })
 
 test('a small change stays small, and equal results sit in the middle', () => {
