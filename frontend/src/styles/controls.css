@@ -1,0 +1,212 @@
+/* Start button, or the running time with an End button */
+.workout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+/* "How do you feel today?" with three options under it */
+.readiness {
+  display: flex;
+  flex-direction: column;
+  /* Each line keeps its own width at the start of the row, under the timer, instead of stretching across */
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.readiness-saved {
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.workout-start {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 26px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.workout-timer {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  /* Every digit the same width, so the time doesn't jiggle as it counts */
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-end {
+  height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.error {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.notice {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.status {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Forms */
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.login-form h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  /* 16px or more stops iPhones from zooming in when the box is tapped */
+  font-size: 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* The clear (×) button inside a search box takes the app's color, not the browser's blue */
+input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(0.6);
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Buttons */
+
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* One press feel for every button: a small shrink while it is held, so a tap is felt at once.
+   :where() keeps the rule weak (specificity 0 for the selector), so a button that already sets its
+   own transform or press style keeps it. Only transform changes, so nothing around it moves. */
+:where(button:not(:disabled)) {
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:where(button:not(:disabled)):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button):active {
+    transform: none;
+  }
+}
+
+.primary-button {
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+/* The main button while locked: plainly gray, not a faded green */
+.primary-button:disabled {
+  color: var(--muted);
+  background: var(--surface-raised);
+  opacity: 1;
+}
+
+/* Locked while waiting for the server, or while something is still missing */
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* A short line under a field or button that says what it needs */
+.form-hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* The link to the privacy page, inside a line of text */
+.form-hint a,
+.join-leave a {
+  color: var(--text);
+  text-underline-offset: 4px;
+}
+
+.undo-button {
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+}
+
+/* Undo message */
+
+.toast {
+  /* Stays at the bottom of the screen while the list scrolls, near the thumb */
+  position: fixed;
+  right: 16px;
+  /* Above the menu */
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 16px;
+  max-width: 388px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 4px;
+  padding-inline: 16px 4px;
+  background: var(--surface-raised);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(6 40 46 / 0.4);
+}
+
+/* Looks like a link: a quiet way to switch between login and sign-up */
+.link-button {
+  margin-top: 8px;
+  color: var(--accent);
+  background: none;
+}

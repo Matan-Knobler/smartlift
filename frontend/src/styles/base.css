@@ -1,0 +1,203 @@
+:root {
+  /* Colors from the SmartLift design, the same as the landing page. Change one here and it updates everywhere */
+  /* Paper and white: a gym is bright, and the app should read in daylight */
+  --bg: #f7f9f8;
+  --surface: #ffffff;
+  --surface-raised: #ebf0ee;
+  /* A thin teal edge, so every card reads as its own block */
+  --border: rgb(6 82 92 / 0.14);
+  /* Two colors besides the teal, each with one meaning: green = consistency, orange = records */
+  --purple: #4f8a5b;
+  /* The same green for small text: the plain green is 4.1:1 on white, under the 4.5:1 that small text needs. Backgrounds and icons keep --purple */
+  --purple-text: #3b7247;
+  --orange: #c2410c;
+  --text: #06525c;
+  --muted: #2f737d;
+  /* Teal = action and what is happening now: buttons, the running workout, the chosen day */
+  --accent: #06525c;
+  --accent-text: #f7f9f8;
+  --danger: #b42318;
+  /* The parts of the body picture that aren't highlighted */
+  --body-off: #d6dfdc;
+
+  color-scheme: light;
+  /* Instrument Sans for Latin letters and numbers, IBM Plex Sans Hebrew for Hebrew, as on the landing page */
+  font-family: "Instrument Sans", "Plex Hebrew", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+/* Always keep room for the scrollbar, so the page doesn't shift when the list grows */
+html {
+  scrollbar-gutter: stable;
+  /* Links like "Get started" glide down to the form instead of jumping */
+  scroll-behavior: smooth;
+}
+
+/* Width includes padding and border, so sizes add up the way you expect */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#root {
+  /* A narrow column, so the screen looks like a phone even on a laptop */
+  max-width: 420px;
+  margin: 0 auto;
+  /* Extra bottom space so the undo message never covers the last set */
+  /* Extra bottom space so the menu never covers the last set */
+  padding: 24px 16px 112px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* The landing page's fonts, read from its folder so nothing loads from another site.
+   Instrument Sans has no Hebrew letters, so IBM Plex Sans Hebrew draws those */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url(/welcome/fonts/instrument-sans.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plex Hebrew";
+  src: url(/welcome/fonts/plex-hebrew-600.woff2) format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
+}
+
+@font-face {
+  font-family: "Plex Hebrew";
+  src: url(/welcome/fonts/plex-hebrew-500.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
+}
+
+@font-face {
+  font-family: "Plex Hebrew";
+  src: url(/welcome/fonts/plex-hebrew-400.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA;
+}
+
+/* Logo: the S mark and the name. Its size follows the font size around it */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-family: "Instrument Sans", sans-serif;
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.logo-mark {
+  height:2.2em;
+  width: auto;
+}
+
+/* The logo as a link: it keeps the logo's own colors, and a press makes it dip a little like a button */
+.logo-link {
+  display: inline-flex;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.logo-link:active {
+  transform: scale(0.97);
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* A coach's two screens. On a phone the tabs take a line of their own under the logo */
+.header:has(.coach-tabs) {
+  flex-wrap: wrap;
+  row-gap: 12px;
+  margin-bottom: 16px;
+}
+
+.coach-tabs {
+  order: 1;
+  display: flex;
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
+
+.coach-tabs a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.coach-tabs a.active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Wider: logo, tabs and account on one line */
+@media (min-width: 900px) {
+  .header:has(.coach-tabs) {
+    grid-template-columns: auto 1fr auto;
+    margin-bottom: 12px;
+  }
+
+  .header:has(.coach-tabs) h1 {
+    grid-column: 1;
+  }
+
+  .coach-tabs {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    margin-inline-start: 32px;
+  }
+
+  .coach-tabs a {
+    min-height: 38px;
+  }
+}
+
+.language-button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}

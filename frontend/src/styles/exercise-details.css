@@ -1,0 +1,186 @@
+/* Exercise details: a full screen above the picker, so the list underneath stays as it was */
+
+.details {
+  position: fixed;
+  inset: 0;
+  /* One layer above the picker */
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* Start and end photos side by side. White, like the library's photo backgrounds */
+.details-photos {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 420px;
+  height: 230px;
+  margin: 0 auto;
+  background: #ffffff;
+}
+
+.details-photos img {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  /* Show the whole photo so the person is never cropped; the bars take the paper colour */
+  object-fit: contain;
+  background: var(--bg);
+}
+
+/* The back button floats over the photos */
+.details-back {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+  background: var(--bg);
+}
+
+.details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 18px 20px 0;
+}
+
+.details-body h1 {
+  font-size: 30px;
+}
+
+.details-body h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.details-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+/* A short remark under a heading */
+.details-note {
+  margin: -4px 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Front and back pictures next to each other */
+.muscle-map {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  /* The height of the drawing, so the page doesn't jump when it arrives */
+  min-height: 312px;
+}
+
+/* The body picture library draws the body in fixed dark grays; on the light page they become
+   light grays, so only the worked muscles stand out */
+.muscle-map svg path[fill="#3f3f3f"] {
+  fill: var(--body-off);
+}
+
+.muscle-map svg path[fill="#bebebe"] {
+  fill: #c3cfcc;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+/* Same color the muscle map uses for helper muscles */
+.legend-dot-faded {
+  background: #7fb3ba;
+}
+
+/* Numbered steps with the number in a small circle */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 15px;
+}
+
+.steps li {
+  display: flex;
+  gap: 12px;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+
+/* Stays at the bottom of the screen while the instructions scroll */
+.details-action {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  max-width: 420px;
+  margin: auto auto 0;
+  padding: 14px 20px 20px;
+  background: linear-gradient(transparent, var(--bg) 30%);
+}
+
+.details-action .primary-button {
+  width: 100%;
+  min-height: 60px;
+  font-size: 19px;
+  font-weight: 600;
+  border-radius: 30px;
+}
+
+/* People who turned on "reduce motion" in their phone settings get a still page */
+@media (prefers-reduced-motion: reduce) {
+
+  html {
+    scroll-behavior: auto;
+  }
+}

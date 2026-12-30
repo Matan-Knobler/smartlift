@@ -1,7 +1,7 @@
 import { photoUrl } from './photos'
 import type { Exercise } from '../shared/types'
 
-// The exercise's two pictures, taking turns to show the movement. Styled by .thumb in index.css
+// The exercise's two pictures, taking turns to show the movement. Styled by .thumb in styles/exercise-picker.css
 function Thumb({ exercise }: { exercise: Exercise }) {
   return (
     <div className="thumb">

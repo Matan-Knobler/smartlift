@@ -1,0 +1,201 @@
+/* ---- Exercise picker, in the new look ---- */
+
+.picker-title h1 {
+  font-size: 30px;
+  font-weight: 600;
+}
+
+/* "2 exercises" under the title: small and quiet */
+.picker-title p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.search-input {
+  background: var(--surface);
+}
+
+/* Area cards: flat and rounded like the workout cards; a green edge when pressed */
+.area-card,
+.area-pill {
+  border: 1px solid transparent;
+  border-radius: 22px;
+  transition: border-color 0.15s ease;
+}
+
+.area-card:hover,
+.area-pill:hover,
+.picker-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.area-card:active,
+.area-pill:active,
+.picker-option:active {
+  border-color: var(--accent);
+}
+
+/* An exercise row: rounded and flat */
+.picker-option {
+  padding: 10px;
+  border-color: transparent;
+  border-radius: 20px;
+}
+
+.picker-option-name {
+  font-weight: 600;
+}
+
+/* The photo: rounded like the cards, without the white frame */
+.thumb {
+  width: 76px;
+  height: 76px;
+  border: none;
+  border-radius: 16px;
+}
+
+/* Area cards: a photo filling the card, the name on a label at the bottom */
+.area-card {
+  position: relative;
+  align-items: flex-end;
+  min-height: 132px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-raised);
+}
+
+.area-card-wide {
+  min-height: 170px;
+}
+
+.area-photo {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  /* A little wider than the photo itself, cropped from the bottom so the head always stays in view */
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+/* The wide card holds two photos side by side, each the size of a normal card's photo */
+.area-card-wide .area-photo {
+  width: 50%;
+  max-width: none;
+}
+
+.area-card-wide .area-photo-end {
+  inset-inline-start: 50%;
+}
+
+/* The name sits on a small white label in the corner, so the photo shows whole around it */
+.area-card .area-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 10px;
+  margin-inline-start: auto;
+  padding: 6px 12px;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+.area-card .area-name {
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.area-card-wide .area-name {
+  font-size: 22px;
+}
+
+/* Muscle and equipment tags under an exercise's name */
+.picker-option-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.option-tag {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-raised);
+  border-radius: 10px;
+}
+
+.picker-option-name {
+  font-size: 16px;
+}
+
+.thumb {
+  width: 84px;
+  height: 84px;
+}
+
+/* ---- Exercise details, in the new look ---- */
+
+/* The two pictures side by side, tall enough to see the movement */
+.details-photos {
+  gap: 4px;
+  height: 240px;
+}
+
+/* The pictures set their own height, so they're shown whole with no gray bands around them.
+   (.details in front: stronger than the fixed heights set for phones and computers) */
+.details .details-photos {
+  align-items: flex-start;
+  height: auto;
+  background: transparent;
+}
+
+.details .details-photos img {
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+}
+
+.details-body h1 {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.details-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.details-card {
+  background: var(--surface);
+  border: none;
+  border-radius: 22px;
+}
+
+/* How to: each step its own small card, its number in a green circle */
+.steps li {
+  align-items: flex-start;
+  padding: 14px 16px;
+  line-height: 1.5;
+  background: var(--surface);
+  border-radius: 16px;
+}
+
+.steps li::before {
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+}
+
+.details-action .primary-button {
+  border-radius: 30px;
+}

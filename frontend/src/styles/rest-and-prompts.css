@@ -1,0 +1,122 @@
+/* Rest timer: a bar above the add form, since that's where the thumb is between sets */
+.rest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 12px 12px 16px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+.rest-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.rest-label {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.rest-time {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  /* Every digit the same width, so the number doesn't wobble as it counts */
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.rest-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 10px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+  border-radius: 22px;
+}
+
+/* Rest is over: the bar turns the app's green, so it's noticed from across the room */
+.rest-done {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.rest-done .rest-label {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+/* A quiet text button: for choices most people skip */
+.link-button {
+  padding: 8px 0;
+  font-size: 15px;
+  color: var(--muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+}
+
+.readiness-saved .link-button {
+  margin-inline-start: 10px;
+}
+
+/* "Still training?": a card in the middle, over a dark layer that covers the app */
+.prompt-backdrop {
+  position: fixed;
+  inset: 0;
+  /* Above the header (2), the exercise picker (10) and its details (11) */
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(6 40 46 / 0.75);
+}
+
+.prompt {
+  width: 100%;
+  max-width: 360px;
+  padding: 24px;
+  text-align: center;
+  background: var(--surface);
+  border-radius: 24px;
+}
+
+.prompt-title {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.prompt-text {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+.prompt-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.prompt-buttons button {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 26px;
+}
+
+/* The quieter of two choices: same shape as the main button, without its color */
+.secondary-button {
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+}
