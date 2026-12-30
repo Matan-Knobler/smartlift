@@ -1,0 +1,538 @@
+/* ---- Design: dark and calm. Color only where it means something:
+   green = action and progress, purple = consistency, orange = records ---- */
+
+/* Header: logo on one side, the account button on the other. Centered logo on wider screens */
+@media (min-width: 600px) {
+  .header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .header h1 {
+    grid-column: 2;
+  }
+
+  .header-actions {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+
+.account {
+  position: relative;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: none;
+  border-radius: 50%;
+}
+
+.account-menu {
+  position: absolute;
+  top: 46px;
+  /* Opens toward the middle of the screen, in both directions */
+  inset-inline-end: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--surface-raised);
+  border-radius: 16px;
+}
+
+.account-menu button,
+.account-menu a {
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+  text-align: start;
+  color: var(--text);
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+}
+
+.account-menu button:hover,
+.account-menu a:hover {
+  background: var(--surface);
+}
+
+/* Greeting and title */
+.greeting {
+  margin: 14px 0 16px;
+}
+
+.greeting-title {
+  margin: 2px 0 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Under the title: how much is planned, or when the last workout was */
+.greeting-details {
+  margin: 2px 0 0;
+  line-height: 1.3;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+/* The height of the title and the line, so nothing below moves when they arrive */
+.greeting-waiting {
+  min-height: 60px;
+}
+
+/* The week: a green ring around days with a workout, today filled in */
+.week-strip {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  /* Large enough to read at arm's length, also without glasses */
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.week-day-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  font-size: 16px;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+}
+
+.week-day-number.trained {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.week-day-number.today {
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* The workout card: the time ring, then volume, sets and End */
+.workout-bar {
+  gap: 18px;
+  margin: 0 0 12px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 26px;
+}
+
+/* No workout yet: the card is just the big Start button */
+.workout-bar:has(.workout-start) {
+  padding: 0;
+  background: none;
+}
+
+.workout-start {
+  height: 60px;
+  font-size: 19px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 20px;
+}
+
+.workout-ring {
+  position: relative;
+  flex: none;
+  width: 132px;
+}
+
+/* Turned a quarter, so the ring fills from the top */
+.workout-ring svg {
+  display: block;
+  width: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track,
+.ring-progress {
+  fill: none;
+  stroke-width: 10;
+}
+
+.ring-track {
+  stroke: var(--surface-raised);
+}
+
+.ring-progress {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s ease;
+}
+
+.workout-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Digits in the logo's condensed italic, like a sports watch */
+.workout-timer,
+.stat-number,
+.stepper-input,
+.rest-time {
+  font-family: "Instrument Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-timer {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+
+.workout-ring .workout-timer.long {
+  font-size: 24px;
+}
+
+.workout-ring-label {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.workout-stats {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stat-number {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+
+.stat-label {
+  display: block;
+}
+
+.workout-end {
+  height: 40px;
+  color: var(--text);
+  background: var(--surface-raised);
+  border-radius: 20px;
+}
+
+.set-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+/* This week: days trained, and a purple bar per day for its minutes */
+.week-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 18px;
+  align-items: end;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+.week-summary-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.week-summary-number {
+  grid-column: 1;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--purple-text);
+}
+
+.week-summary-number small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.week-bars {
+  display: flex;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  gap: 5px;
+  align-items: flex-end;
+  height: 44px;
+}
+
+.week-bar {
+  flex: 1;
+  background: var(--surface-raised);
+  border-radius: 4px;
+}
+
+.week-bar.trained {
+  background: var(--purple);
+}
+
+/* "Not a normal day?": a quiet pill with a face, below the form */
+.readiness {
+  margin-top: 16px;
+}
+
+.readiness-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+/* The account menu: who is logged in, then actions with icons */
+.account-menu {
+  min-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgb(6 40 46 / 0.5);
+}
+
+.account-email {
+  padding: 8px 12px 10px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  /* An email is written left to right in both languages */
+  direction: ltr;
+  text-align: start;
+  /* A long one is cut short, and the whole of it shows on hover */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* A long one is cut short, so the menu never grows past the screen */
+  max-width: min(260px, calc(100vw - 60px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu button,
+.account-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-menu .account-logout {
+  color: var(--danger);
+}
+
+/* Set apart from log out, so one isn't tapped instead of the other */
+.account-menu .account-delete {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 10px 10px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+/* Phone: the week summary sits at the bottom. Wide screen: in the side column */
+.workout-side .week-summary,
+.workout-side .record-tile {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .workout-side .week-summary {
+    display: grid;
+  }
+
+  .workout-side .record-tile {
+    display: flex;
+  }
+
+  .week-summary-bottom {
+    display: none;
+  }
+}
+
+/* Account button: the app's green ring and letter, not one more gray circle */
+.avatar {
+  color: var(--accent);
+  background: transparent;
+  border: 2px solid var(--accent);
+}
+
+/* End: a clear stop button, in a soft red, since it closes the workout */
+.workout-end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+/* "Not a normal day?": a full row with an icon in a circle and an arrow, like a settings row */
+.readiness {
+  align-items: stretch;
+}
+
+.readiness-button {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: none;
+  border-radius: 18px;
+}
+
+.readiness-button > svg:first-child {
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  color: var(--purple-text);
+  background: color-mix(in srgb, var(--purple) 15%, transparent);
+  border-radius: 50%;
+}
+
+.readiness-button-text {
+  flex: 1;
+  text-align: start;
+}
+
+.readiness-chevron {
+  color: var(--muted);
+}
+
+/* The arrow points to where reading goes: left in Hebrew, right in English */
+[dir="ltr"] .readiness-chevron {
+  transform: scaleX(-1);
+}
+
+/* Rest timer buttons: outlined, matching the cards */
+.rest-button {
+  border: 1px solid var(--border);
+}
+
+.area-tag {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 12px;
+}
+
+/* "Normal day": closes the choices, so it looks like a chip with an ✕, a little quieter than the others */
+.chip-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+/* Records are orange, everywhere */
+.set-check.record {
+  color: #fff;
+  background: var(--orange);
+}
+
+.record-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+.record-tile-label,
+.record-tile-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.record-tile-number {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--orange);
+}
+
+.record-tile-number small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* "New record!": slides in at the top for a few seconds */
+.record-toast {
+  position: fixed;
+  top: 16px;
+  inset-inline: 0;
+  z-index: 15;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 12px 18px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--orange);
+  border-radius: 18px;
+  animation: record-in 0.35s ease-out;
+}
+
+@keyframes record-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}

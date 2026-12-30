@@ -1,0 +1,121 @@
+/* ---- Small buttons and messages ---- */
+
+/* "Today is marked: tired" as a purple tag, with a small ✕ that clears it */
+.readiness-saved {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  align-self: flex-start;
+  padding: 6px 6px 6px 14px;
+  padding-inline: 14px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--purple-text);
+  background: color-mix(in srgb, var(--purple) 12%, transparent);
+  border-radius: 20px;
+}
+
+.readiness-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  color: var(--purple-text);
+  background: color-mix(in srgb, var(--purple) 18%, transparent);
+  border: none;
+  border-radius: 50%;
+}
+
+/* "No account? Sign up" under the form: a clear green text button, centered */
+.switch-form {
+  align-self: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 18px;
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 22px;
+}
+
+/* Undo, in the notice after a delete: a small green button */
+.undo-button {
+  min-height: 34px;
+  padding: 0 14px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 17px;
+}
+
+.toast {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.error {
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+  border-radius: 14px;
+}
+
+/* The menu at the bottom: the full width of the screen, above the phone's own bar */
+.bottom-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  padding: 0 8px env(safe-area-inset-bottom);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.bottom-nav > a,
+.bottom-more {
+  flex: 1;
+  max-width: 120px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 0 11px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.bottom-nav > a[aria-current="page"],
+.bottom-more[aria-current="page"] {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* A button in the same menu, so it takes off the look of a button. Its list opens upwards */
+.bottom-nav .account {
+  flex: 1;
+  max-width: 120px;
+}
+
+.bottom-more {
+  width: 100%;
+  font-weight: inherit;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+.bottom-nav .account-menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+  max-height: calc(100svh - 110px);
+  overflow-y: auto;
+}
+
+/* Thicker, like its word: the color alone is almost the same as on the other icons */
+.bottom-nav > a[aria-current="page"] svg,
+.bottom-more[aria-current="page"] svg {
+  stroke-width: 2.5;
+}

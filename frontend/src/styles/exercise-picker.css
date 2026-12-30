@@ -1,0 +1,323 @@
+/* Exercise picker */
+
+/* Looks like the other fields, so it reads as "fill this in" */
+.exercise-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 16px;
+  text-align: start;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* Drawn pointing left, which is "forward" in Hebrew. Flipped for English */
+.exercise-choice-arrow {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.exercise-choice-arrow:dir(ltr) {
+  transform: scaleX(-1);
+}
+
+/* A full screen on top of everything, so the form underneath keeps what was typed */
+.picker {
+  position: fixed;
+  inset: 0;
+  /* The whole screen, without the frame and the size limits a dialog gets from the browser */
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  color: inherit;
+  border: 0;
+  /* Above the app's header (z-index 2), or the logo and buttons would cover the back button */
+  z-index: 10;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* Stays at the top while the list scrolls, so back and search are always in reach */
+.picker-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 16px 16px 12px;
+  background: var(--bg);
+}
+
+/* Back sits where reading starts: on the right in Hebrew, on the left in English */
+.picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+/* Close and back: an icon with its word, big enough for a thumb */
+.nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding-inline: 12px 16px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+}
+
+/* The arrow is drawn pointing right, which is back in Hebrew. English goes the other way */
+[dir="ltr"] .back-arrow {
+  transform: scaleX(-1);
+}
+
+.picker-title p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.search-input {
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+}
+
+.picker-content {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 4px 16px 24px;
+}
+
+/* Someone who trains without a program still finds the ready ones, in one line above the exercises */
+.ready-link { display: grid; gap: 2px; width: 100%; min-height: 48px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.ready-link span { font-weight: 600; }
+.ready-link small { color: var(--muted); font-size: 14px; }
+
+.area-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.area-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 104px;
+  padding: 14px 16px;
+  text-align: start;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.area-card-wide {
+  grid-column: span 2;
+  min-height: 116px;
+}
+
+.area-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.area-name {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.area-card-wide .area-name {
+  font-size: 24px;
+}
+
+.area-count {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.body-icon {
+  flex-shrink: 0;
+}
+
+/* Stretching and cardio: not muscle areas, so smaller buttons under the cards */
+.area-pills {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.area-pill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 26px;
+}
+
+.picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px;
+  text-align: start;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.area-card:active,
+.area-pill:active,
+.nav-button:active,
+.picker-option:active {
+  background: var(--surface-raised);
+}
+
+.picker-option-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.picker-option-name {
+  font-weight: 600;
+}
+
+/* The explanation button lies over the end of the exercise's card, and the card's text stays clear of it */
+.picker-row {
+  position: relative;
+}
+
+.picker-row .picker-option {
+  padding-inline-end: 66px;
+}
+
+.picker-info {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 62px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--accent);
+  background: none;
+  border: none;
+}
+
+/* Exercise picture: the start and end photos swap every second, like a short animation.
+   The library's photos have a white background, so the frame is white on purpose and
+   reads as a picture card instead of a bright hole in the dark screen */
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 2px solid var(--surface-raised);
+  border-radius: 10px;
+}
+
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb .thumb-end {
+  animation: show-end 2s step-end infinite;
+}
+
+@keyframes show-end {
+  0% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* People who turn off motion in their system settings get a still picture */
+@media (prefers-reduced-motion: reduce) {
+  .thumb .thumb-end {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Equipment filter. Buttons that don't fit move to the next line */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chip {
+  flex-shrink: 0;
+  /* 44px is the smallest size that is easy to hit with a finger */
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  color: var(--text);
+  /* A fill, since the frames are gone; without it a chip would be bare text */
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 19px;
+}
+
+/* Shrinks a little while pressed, so a tap feels like a real button */
+.chip:active {
+  transform: scale(0.95);
+}
+
+.chip-active {
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
