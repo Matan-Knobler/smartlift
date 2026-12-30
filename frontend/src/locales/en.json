@@ -498,6 +498,8 @@
   "tabNutrition": "Food",
   "tabProgress": "Progress",
   "tabMore": "More",
+  "graphLoadError": "Couldn't load the graph",
+  "graphTooEarly": "The graph appears after 3 workouts of this exercise",
   "progressTitle": "My progress",
   "weighToday": "+ Weighed today",
   "weighLabel": "My weight today (kg)",

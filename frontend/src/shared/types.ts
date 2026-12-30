@@ -252,6 +252,13 @@ export type WeightGoal = {
 export type StrengthGoal = WeightGoal & { exercise_id: number; best_kg: number | null }
 export type SavedGoals = { weight: WeightGoal | null; strength: StrengthGoal[] }
 
+// A set on the progress graph. height is where it is drawn, not a number of kg
+export type ProgressSet = { weight_kg: number; reps: number; height: number }
+// The best set of one workout, and what the line shows at that moment
+export type ProgressPoint = ProgressSet & { when: string; easy_day: boolean; record_try: boolean; line: ProgressSet }
+export type ProgressInjury = { area: BodyArea; started_at: string; resolved_at: string | null }
+export type ExerciseProgress = { kind: "weight" | "reps"; points: ProgressPoint[]; injuries: ProgressInjury[] }
+
 
 export type FoodUnitName = "gram" | "unit" | "slice" | "tub" | "cup" | "tbsp" | "tsp"
 export type FoodUnit = { unit: FoodUnitName; grams: number }

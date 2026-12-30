@@ -510,6 +510,8 @@
   "tabNutrition": "תזונה",
   "tabProgress": "התקדמות",
   "tabMore": "עוד",
+  "graphLoadError": "לא הצלחנו לטעון את הגרף",
+  "graphTooEarly": "הגרף יופיע אחרי 3 אימונים בתרגיל",
   "progressTitle": "ההתקדמות שלי",
   "weighToday": "+ נשקלתי היום",
   "weighLabel": "המשקל שלי היום (ק״ג)",
