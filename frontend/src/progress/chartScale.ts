@@ -12,10 +12,45 @@ const MAX_MONTH_NAMES = 5
 // Times in milliseconds, or heights
 export type Range = { from: number; to: number }
 
-// The last 3 months. Whoever hasn't done the exercise for longer sees the 3 months before their last workout, up to today
-export function openingRange(lastWorkout: number, now: number): Range {
-  const stopped = now - lastWorkout > OPENING_DAYS * DAY_MS
-  return { from: (stopped ? lastWorkout : now) - OPENING_DAYS * DAY_MS, to: now }
+// The period buttons above the graph. "dates" is a period that was picked by hand
+export type Preset = "month" | "quarter" | "year" | "all" | "dates"
+
+const PRESET_DAYS = { month: 30, quarter: OPENING_DAYS, year: 365 }
+
+// The days up to today. Whoever hasn't done the exercise for longer than that sees those days
+// before their last workout, up to today, so a button never opens an empty graph
+function lastDays(days: number, lastWorkout: number, now: number): Range {
+  const stopped = now - lastWorkout > days * DAY_MS
+  return { from: (stopped ? lastWorkout : now) - days * DAY_MS, to: now }
+}
+
+export function presetRange(preset: Exclude<Preset, "dates">, firstWorkout: number, lastWorkout: number, now: number): Range {
+  if (preset === "all") return { from: firstWorkout, to: now }
+  return lastDays(PRESET_DAYS[preset], lastWorkout, now)
+}
+
+// A longer period gets a button only when there are workouts that the shorter one doesn't show
+export function availablePresets(firstWorkout: number, lastWorkout: number, now: number): Preset[] {
+  const older = (preset: "quarter" | "year") => firstWorkout < presetRange(preset, firstWorkout, lastWorkout, now).from
+  const presets: Preset[] = ["month", "quarter"]
+  if (older("quarter")) presets.push("year")
+  if (older("year")) presets.push("all")
+  presets.push("dates")
+  return presets
+}
+
+// The value of a date field, "2026-12-30", by the clock of the phone
+export function toDateValue(time: number) {
+  const day = new Date(time)
+  const two = (part: number) => String(part).padStart(2, "0")
+  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
+}
+
+// The dates that were picked, both days included. When one passes the other, the other moves to it
+export function pickDates(range: Range, field: "from" | "to", value: string): Range {
+  const days = { from: toDateValue(range.from), to: toDateValue(range.to), [field]: value }
+  if (days.from > days.to) days[field === "from" ? "to" : "from"] = value
+  return { from: new Date(`${days.from}T00:00:00`).getTime(), to: new Date(`${days.to}T23:59:59`).getTime() }
 }
 
 // From the lowest to the highest height that the graph shows, with the results in the middle
