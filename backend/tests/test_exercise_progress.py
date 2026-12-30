@@ -1,20 +1,29 @@
 """The progress graph endpoints. The calculation itself is tested in test_progress_curve.py."""
 
+from datetime import timedelta
+
 from fastapi.testclient import TestClient
 
+from database import get_session
 from helpers import VALID_SET, count_queries, log_in
 from main import app
+from models import Workout
 
 # Exercise 1 of the starter library loads the neck and the lower back, and not the knee
 PATH = "/exercises/1/progress"
 
 
-def train(client, *sets: tuple[float, int], finish: bool = True, **extra) -> int:
+def train(client, *sets: tuple[float, int], finish: bool = True, days_ago: int = 0, **extra) -> int:
     workout_id = client.post("/workouts").json()["id"]
     for weight_kg, reps in sets:
         client.post("/sets", json={**VALID_SET, "weight_kg": weight_kg, "reps": reps, **extra})
     if finish:
         client.post(f"/workouts/{workout_id}/end")
+    if days_ago:
+        # The API has no workouts in the past, so this one is moved there in the database
+        session = next(app.dependency_overrides[get_session]())
+        session.get(Workout, workout_id).started_at -= timedelta(days=days_ago)
+        session.commit()
     return workout_id
 
 
@@ -47,9 +56,9 @@ def test_nothing_done_yet(client):
     assert client.get(PATH).json() == {"kind": "weight", "points": [], "injuries": []}
 
 
-def test_a_point_for_each_workout_with_the_line_over_them(client):
+def test_a_point_for_each_training_day_with_the_line_over_them(client):
     log_in(client)
-    train(client, (60, 12), (55, 10))
+    train(client, (60, 12), (55, 10), days_ago=3)
     train(client, (62.5, 8))
 
     points = client.get(PATH).json()["points"]
@@ -59,6 +68,16 @@ def test_a_point_for_each_workout_with_the_line_over_them(client):
     assert points[1]["line"] == {"weight_kg": 60, "reps": 12, "height": 84}
     # The time says it is UTC, so the phone shows the right day
     assert points[0]["when"].endswith("Z")
+
+
+def test_two_workouts_on_one_day_are_one_point_and_count_once(client):
+    log_in(client)
+    train(client, (60, 8), days_ago=3)
+    train(client, (62.5, 8))
+    train(client, (60, 8))
+
+    assert drawn(client) == [(60, 8), (62.5, 8)]
+    assert client.get("/progress").json()[0]["workouts"] == 2
 
 
 def test_a_running_workout_and_warmups_are_not_drawn(client):
@@ -224,11 +243,11 @@ def test_a_longer_coach_list_needs_no_more_queries(client):
 
 def test_only_a_workout_that_broke_a_record_is_marked(client):
     log_in(client)
-    train(client, (60, 8))
+    train(client, (60, 8), days_ago=9)
     # Went for a rep record and fell short: not a record
-    train(client, (60, 6), record_try=True)
+    train(client, (60, 6), record_try=True, days_ago=6)
     # The record set is not the best set of its workout, and the workout is still marked
-    train(client, (62.5, 1), (60, 12))
+    train(client, (62.5, 1), (60, 12), days_ago=3)
     train(client, (60, 12))
 
     points = client.get(PATH).json()["points"]

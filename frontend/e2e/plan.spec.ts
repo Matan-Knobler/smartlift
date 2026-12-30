@@ -80,11 +80,37 @@ test('every workout starts from zero, and suggests the day after the last one', 
 
   await page.goto('/')
   await page.locator('.workout-start').click()
-  await expect(page.locator('.plan-day.suggested')).toHaveText('Day B')
+  await expect(page.locator('.plan-day.suggested b')).toHaveText('Day B')
   // Day A can still be chosen, and nothing in it is done yet
   await page.getByRole('button', { name: 'Day A' }).click()
   await expect(page.locator('.plan-item')).toHaveCount(1)
   await expect(page.locator('.plan-item.done')).toHaveCount(0)
+})
+
+test('a program that repeats itself shows the days in the order they come, with numbers', async ({ page }) => {
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`repeat${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  const [first] = await (await page.request.get(`${API}/exercises`)).json()
+  const exercises = [{ exercise_id: first.id, sets: 1, reps: 8, weight_kg: 40 }]
+  const days = ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs'].map((name) => ({ name, exercises }))
+  const saved = await (await page.request.post(`${API}/programs`, { data: { name: 'PPL', days } })).json()
+  const workout = await (await page.request.post(`${API}/workouts`, { data: {} })).json()
+  await page.request.put(`${API}/workouts/${workout.id}/plan`, { data: { program_day_id: saved.days[2].id, marked_done: [] } })
+  await page.request.post(`${API}/workouts/${workout.id}/end`)
+
+  await page.goto('/')
+  await expect(page.locator('.greeting h2')).toContainText('Push 2')
+  await page.locator('.workout-start').click()
+  await expect(page.locator('.plan-day b')).toHaveText(['Push 2', 'Pull 2', 'Legs 2', 'Push 1', 'Pull 1', 'Legs 1'])
+  await expect(page.locator('.plan-day').first()).toContainText('הבא בתור')
+  // The one that was tapped is the one that is followed
+  const followed = page.waitForRequest((request) => request.url().endsWith('/plan') && request.method() === 'PUT')
+  await page.getByRole('button', { name: 'Legs 2' }).click()
+  expect((await followed).postDataJSON().program_day_id).toBe(saved.days[5].id)
 })
 
 test('the title says what is planned for today', async ({ page }) => {

@@ -32,6 +32,17 @@ export function suggestedDay(program: Program, workoutId: number) {
   return (latest + 1) % program.days.length
 }
 
+// The names of the days, with a number only where a name repeats: Push, Pull, Push becomes Push 1, Pull, Push 2
+export function dayNames(days: { name: string }[]): string[] {
+  const seen = new Map<string, number>()
+  return days.map(({ name }) => {
+    if (days.filter((other) => other.name === name).length === 1) return name
+    const number = (seen.get(name) ?? 0) + 1
+    seen.set(name, number)
+    return `${name} ${number}`
+  })
+}
+
 // The day of this workout, place by place, with how many sets each one already has. Sets of the planned exercise and
 // of the one done instead both count. An exercise that appears twice in a day fills its first place before the second.
 // The server counts by the same rules for the program screen, in finished_exercises

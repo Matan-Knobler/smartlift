@@ -9,14 +9,14 @@ from sqlmodel import Session, col, select
 from auth import get_current_user
 from database import MAX_ID, get_session
 from models import Exercise, Injury, User, Workout, WorkoutSet
-from progress_curve import Point, SetDone, best_lately, best_of_each_workout, trend
+from progress_curve import Point, SetDone, best_lately, best_of_each_day, trend
 from routers.coaching import get_coached_trainee
 from routers.workouts import as_utc
 from schemas import CoachExerciseProgress, CoachProgressRow, ExerciseProgress, ProgressInjury, ProgressPoint, ProgressRecord, ProgressRow, ProgressSet, SmallLinePoint
 
 router = APIRouter()
 
-# The small line in the list shows the same range that the big graph opens on
+# As far back as the big graph can open on. The screen shows less of it to a beginner
 SMALL_LINE = timedelta(days=90)
 
 
@@ -65,7 +65,7 @@ def working_sets(session: Session, user_id: int, exercise_id: int | None = None)
 
 
 def graph_of(session: Session, user_id: int, exercise_id: int) -> tuple[str, list[ProgressPoint]]:
-    graph = best_of_each_workout(working_sets(session, user_id, exercise_id).get(exercise_id, []))
+    graph = best_of_each_day(working_sets(session, user_id, exercise_id).get(exercise_id, []))
     points = [
         ProgressPoint(
             **shown_set(point).model_dump(),
@@ -92,7 +92,7 @@ def rows_of(session: Session, user_id: int) -> list[ProgressRow]:
     now = datetime.now(timezone.utc)
     rows = []
     for exercise_id, sets in working_sets(session, user_id).items():
-        graph = best_of_each_workout(sets)
+        graph = best_of_each_day(sets)
         last = graph.points[-1]
         rows.append(ProgressRow(
             exercise_id=exercise_id,

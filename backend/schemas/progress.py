@@ -64,7 +64,7 @@ class ProgressRow(BaseModel):
 
     exercise_id: int
     kind: Literal["weight", "reps"]
-    # With fewer than 3 the screen draws no line
+    # Training days, so two workouts on one day count once. With fewer than 3 the screen draws no line
     workouts: int
     last_done: datetime
     last: ProgressSet

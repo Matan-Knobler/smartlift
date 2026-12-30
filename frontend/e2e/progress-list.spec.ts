@@ -20,15 +20,15 @@ test('the progress screen lists an exercise that was done, and leads to its grap
 
   await page.goto('/progress')
   const list = page.locator('.exercise-list')
-  // One workout is not enough for a graph, so the exercise waits in the full list
-  await expect(list).toContainText('הגרף יופיע אחרי 3 אימונים')
+  // One day is not enough for a graph, so the exercise waits in the full list
+  await expect(list).toContainText('הגרף יופיע אחרי 3 ימי אימון')
   await list.getByRole('button', { name: 'הצג הכל' }).click()
   await expect(list.locator('li')).toContainText('80 ק״ג × 5')
   await expect(list.locator('li')).toContainText('היום')
   await expect(list.locator('li')).toContainText('1 מתוך 3')
   await list.locator('li a').click()
   await expect(page).toHaveURL(/\/progress\/exercise\/\d+/)
-  await expect(page.locator('.status')).toContainText('הגרף יופיע אחרי 3 אימונים')
+  await expect(page.locator('.status')).toContainText('הגרף יופיע אחרי 3 ימי אימון')
   // Coming back finds the whole list still open
   await page.locator('.back-link').click()
   await expect(list.getByRole('button', { name: 'הצג פחות' })).toBeVisible()

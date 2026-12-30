@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { suggestedDay } from '../programs/plan'
+import { dayNames, suggestedDay } from '../programs/plan'
 import { calendarDaysAgo } from '../shared/time'
 import type { Program, ProgramDay } from '../shared/types'
 
@@ -35,7 +35,9 @@ function Greeting({ request, lastSetAt }: GreetingProps) {
       .then((programs: Program[]) => {
         // The coach's program first, like in the workout itself
         const program = programs.find((one) => one.by_coach) ?? programs[0]
-        setToday(program === undefined ? null : program.days[suggestedDay(program, 0)])
+        if (program === undefined) return setToday(null)
+        const next = suggestedDay(program, 0)
+        setToday({ ...program.days[next], name: dayNames(program.days)[next] })
       })
       .catch(() => setToday(null))
   }, [request])
