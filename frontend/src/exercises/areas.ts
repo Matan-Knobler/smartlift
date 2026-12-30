@@ -1,6 +1,4 @@
-// The body areas the exercise picker groups exercises by, in one place,
-// so the picker and the workout screen's title ("Legs day") always agree
-import type { BodyPart } from './BodyIcon'
+// The body areas the exercise picker groups exercises by
 import type { Exercise } from '../shared/types'
 
 export type Area = {
@@ -8,8 +6,8 @@ export type Area = {
   key: string
   muscles?: string[]
   categories?: string[]
-  // Muscle areas get a body picture. Stretching and cardio don't, so they show as smaller buttons
-  figure?: { view: "front" | "back"; highlight: BodyPart[] }
+  // Muscle areas get a photo card. Stretching and cardio don't, so they show as smaller buttons
+  hasCard?: boolean
   // The biggest area gets a full-width card
   wide?: boolean
 }
@@ -21,27 +19,27 @@ export const AREAS: Area[] = [
   {
     key: "legs",
     muscles: ["quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors"],
-    figure: { view: "front", highlight: ["legs", "hips"] },
+    hasCard: true,
     wide: true,
   },
-  { key: "chest", muscles: ["chest"], figure: { view: "front", highlight: ["chest"] } },
+  { key: "chest", muscles: ["chest"], hasCard: true },
   {
     key: "back",
     muscles: ["lats", "middle back", "lower back", "traps"],
-    figure: { view: "back", highlight: ["back"] },
+    hasCard: true,
   },
   {
     key: "shoulders",
     muscles: ["shoulders", "neck"],
-    figure: { view: "front", highlight: ["shoulders"] },
+    hasCard: true,
   },
-  { key: "core", muscles: ["abdominals"], figure: { view: "front", highlight: ["abs"] } },
+  { key: "core", muscles: ["abdominals"], hasCard: true },
   {
     key: "frontArm",
     muscles: ["biceps", "forearms"],
-    figure: { view: "front", highlight: ["biceps", "forearms"] },
+    hasCard: true,
   },
-  { key: "rearArm", muscles: ["triceps"], figure: { view: "back", highlight: ["triceps"] } },
+  { key: "rearArm", muscles: ["triceps"], hasCard: true },
   { key: "stretching", categories: ["stretching"] },
   { key: "cardio", categories: ["cardio", "plyometrics"] },
 ]
@@ -55,9 +53,4 @@ export function inArea(exercise: Exercise, area: Area) {
     area.muscles!.includes(exercise.primary_muscle) &&
     !OWN_AREA_CATEGORIES.includes(exercise.category)
   )
-}
-
-// The area an exercise belongs to, e.g. "legs" for a squat. null if none fits
-export function areaOf(exercise: Exercise) {
-  return AREAS.find((area) => inArea(exercise, area))?.key ?? null
 }
