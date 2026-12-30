@@ -43,7 +43,7 @@ def working_sets(session: Session, user_id: int, exercise_id: int | None = None)
             WorkoutSet.weight_kg,
             WorkoutSet.reps,
             Workout.readiness,
-            WorkoutSet.record_try,
+            WorkoutSet.is_record,
         )
         .join(Workout, col(Workout.id) == WorkoutSet.workout_id)
         .where(
@@ -58,9 +58,9 @@ def working_sets(session: Session, user_id: int, exercise_id: int | None = None)
         query = query.where(WorkoutSet.exercise_id == exercise_id)
 
     sets = defaultdict(list)
-    for exercise, workout_id, started_at, weight_kg, reps, readiness, record_try in session.exec(query):
+    for exercise, workout_id, started_at, weight_kg, reps, readiness, is_record in session.exec(query):
         easy_day = readiness in ("tired", "sick")
-        sets[exercise].append(SetDone(workout_id, as_utc(started_at), weight_kg, reps, easy_day, record_try))
+        sets[exercise].append(SetDone(workout_id, as_utc(started_at), weight_kg, reps, easy_day, is_record))
     return sets
 
 
@@ -71,7 +71,7 @@ def graph_of(session: Session, user_id: int, exercise_id: int) -> tuple[str, lis
             **shown_set(point).model_dump(),
             when=point.when,
             easy_day=point.easy_day,
-            record_try=point.record_try,
+            record=point.record,
             line=shown_set(best),
         )
         for point, best in zip(graph.points, best_lately(graph.points))

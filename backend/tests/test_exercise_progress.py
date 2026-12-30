@@ -191,3 +191,17 @@ def test_more_exercises_need_no_more_queries(client):
         train(client, (60, 8), exercise_id=exercise_id)
 
     assert count_queries(client, "/progress") == before
+
+
+def test_only_a_workout_that_broke_a_record_is_marked(client):
+    log_in(client)
+    train(client, (60, 8))
+    # Went for a rep record and fell short: not a record
+    train(client, (60, 6), record_try=True)
+    # The record set is not the best set of its workout, and the workout is still marked
+    train(client, (62.5, 1), (60, 12))
+    train(client, (60, 12))
+
+    points = client.get(PATH).json()["points"]
+
+    assert [point["record"] for point in points] == [False, False, True, False]

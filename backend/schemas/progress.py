@@ -21,7 +21,7 @@ class ProgressPoint(ProgressSet):
 
     when: datetime
     easy_day: bool
-    record_try: bool
+    record: bool
     line: ProgressSet
 
 

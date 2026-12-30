@@ -145,8 +145,8 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
               })}
             </g>
             {shown.map((point) => (
-              <circle key={point.when} cx={at(point)} cy={y(point.height)} r={point.record_try ? 5.5 : radius}
-                className={point.record_try ? "chart-record" : point.easy_day ? "chart-easy" : "chart-dot"} />
+              <circle key={point.when} cx={at(point)} cy={y(point.height)} r={point.record ? 5.5 : radius}
+                className={point.record ? "chart-record" : point.easy_day ? "chart-easy" : "chart-dot"} />
             ))}
             <line className="chart-base" x1="8" x2={WIDTH - 8} y1={BASE} y2={BASE} />
             {monthStarts(range).map((time) => (
@@ -176,7 +176,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
         <span><svg width="10" height="10" aria-hidden="true"><circle className="chart-dot" cx="5" cy="5" r="4" /></svg>{t("chartDotLegend")}</span>
         <span><svg width="10" height="10" aria-hidden="true"><circle className="chart-easy" cx="5" cy="5" r="4" /></svg>{t("chartEasyLegend")}</span>
         {/* Explained only when such a point is on the screen */}
-        {shown.some((point) => point.record_try) && (
+        {shown.some((point) => point.record) && (
           <span><svg width="12" height="12" aria-hidden="true"><circle className="chart-record" cx="6" cy="6" r="5.5" /></svg>{t("chartRecordLegend")}</span>
         )}
         {injured.length > 0 && (
