@@ -8,6 +8,8 @@ from typing import Literal, NamedTuple
 WINDOW = timedelta(days=28)
 # The formula gets less accurate the higher the reps, so a longer set is scored as this many
 MAX_SCORED_REPS = 15
+# The last 28 days are compared with the 28 before them, and a smaller change than this is no change
+SAME_WITHIN = 0.025
 
 
 class SetDone(NamedTuple):
@@ -81,3 +83,18 @@ def best_lately(points: list[Point]) -> list[Point]:
             start += 1
         line.append(max(reversed(points[start:end + 1]), key=lambda p: p.score))
     return line
+
+
+def trend(points: list[Point], now: datetime) -> Literal["up", "same", "down"] | None:
+    """Where the line stands today against where it stood 28 days ago.
+
+    None when there is nothing to compare: no workout in one of the two periods."""
+    lately = [p.score for p in points if p.when >= now - WINDOW]
+    before = [p.score for p in points if now - 2 * WINDOW <= p.when < now - WINDOW]
+    if not lately or not before:
+        return None
+    # Rounded, or exactly 2.5% would come out as 2.5000000000001% and count as a change
+    change = round(max(lately) / max(before) - 1, 6)
+    if change > SAME_WITHIN:
+        return "up"
+    return "down" if change < -SAME_WITHIN else "same"

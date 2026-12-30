@@ -147,3 +147,47 @@ def test_more_history_needs_no_more_queries(client):
         train(client, (60, 8), (60, 7))
 
     assert count_queries(client, PATH) == before
+
+
+def test_the_list_has_every_exercise_the_latest_first(client):
+    log_in(client)
+    train(client, (60, 8), (60, 10))
+    train(client, (40, 8), exercise_id=2)
+
+    rows = client.get("/progress").json()
+
+    assert [row["exercise_id"] for row in rows] == [2, 1]
+    assert rows[1]["workouts"] == 1
+    assert rows[1]["last"] == {"weight_kg": 60, "reps": 10, "height": 80}
+    assert rows[1]["line"] == [{"when": rows[1]["last_done"], "height": 80}]
+    # One day of training has nothing to be compared with
+    assert rows[1]["trend"] is None
+
+
+def test_the_list_leaves_out_running_workouts_warmups_and_other_users(client):
+    log_in(client)
+    train(client, (60, 8), warmup=True)
+    train(client, (70, 8), finish=False)
+    other = TestClient(app)
+    log_in(other, email="noa@example.com")
+    train(other, (50, 8))
+
+    assert client.get("/progress").json() == []
+
+
+def test_the_coach_gets_the_same_list(client):
+    log_in(client)
+    train(client, (60, 8))
+    coach, trainee_id, _ = coach_of(client)
+
+    assert coach.get(f"/trainees/{trainee_id}/progress").json() == client.get("/progress").json()
+
+
+def test_more_exercises_need_no_more_queries(client):
+    log_in(client)
+    train(client, (60, 8))
+    before = count_queries(client, "/progress")
+    for exercise_id in range(2, 8):
+        train(client, (60, 8), exercise_id=exercise_id)
+
+    assert count_queries(client, "/progress") == before

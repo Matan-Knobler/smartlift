@@ -799,3 +799,23 @@ class CoachExerciseProgress(BaseModel):
     kind: Literal["weight", "reps"]
     points: list[ProgressPoint]
     hurting_areas: list[BodyArea]
+
+
+class SmallLinePoint(BaseModel):
+    when: datetime
+    height: float
+
+
+class ProgressRow(BaseModel):
+    """One exercise in the progress list."""
+
+    exercise_id: int
+    kind: Literal["weight", "reps"]
+    # With fewer than 3 the screen draws no line
+    workouts: int
+    last_done: datetime
+    last: ProgressSet
+    # Against 28 days ago. Empty when there is nothing to compare with
+    trend: Literal["up", "same", "down"] | None
+    # The last 3 months that the exercise was done in
+    line: list[SmallLinePoint]

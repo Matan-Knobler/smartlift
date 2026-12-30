@@ -1,7 +1,7 @@
 import random
 from datetime import datetime, timedelta
 
-from progress_curve import WINDOW, Point, SetDone, best_lately, best_of_each_workout, estimated_strength
+from progress_curve import WINDOW, Point, SetDone, best_lately, best_of_each_workout, estimated_strength, trend
 
 START = datetime(2026, 1, 1, 18, 0)
 
@@ -92,3 +92,26 @@ def test_the_latest_workout_decides_the_kind_and_the_other_kind_is_left_out():
 
 def test_a_latest_workout_with_both_kinds_is_a_weight_graph():
     assert drawn([done(1, 0, 10), done(1, 5, 5)]) == ("weight", [(5, 5)])
+
+
+def trend_of(*weights_by_day: tuple[int, float]) -> str | None:
+    """The trend on day 100, from one set of 5 on each of the given days."""
+    return trend([point(day, weight, 5) for day, weight in weights_by_day], START + timedelta(days=100))
+
+
+def test_trend_compares_the_last_28_days_with_the_28_before():
+    assert trend_of((60, 100), (90, 105)) == "up"
+    assert trend_of((60, 100), (90, 95)) == "down"
+    assert trend_of((60, 100), (90, 102.5)) == "same"
+    assert trend_of((60, 100), (90, 97.5)) == "same"
+
+
+def test_a_light_day_is_not_a_drop():
+    assert trend_of((60, 100), (80, 100), (99, 70)) == "same"
+
+
+def test_no_trend_without_a_workout_in_both_periods():
+    assert trend_of() is None
+    assert trend_of((90, 100)) is None
+    # Not done for a while: the date in the row says it, and no word is needed
+    assert trend_of((50, 100), (60, 105)) is None
