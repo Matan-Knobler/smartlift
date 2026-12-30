@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { ProgressInjury } from '../shared/types'
+import ChartBubble from './ChartBubble'
 import Plaster from './Plaster'
 import useInjuryName from './useInjuryName'
 
@@ -44,9 +45,7 @@ function ChartInjuries({ marks, open, onOpen }: Props) {
         </button>
       ))}
       {touched && (
-        // Below the mark in the upper half and above it in the lower, and never past the sides
-        <div className={touched.top < 50 ? "chart-bubble" : "chart-bubble chart-bubble-above"} role="status" dir={i18n.dir()}
-          style={{ left: `${Math.min(Math.max(touched.left, 30), 70)}%`, top: `${touched.top}%` }}>
+        <ChartBubble left={touched.left} top={touched.top} edge={30}>
           {touched.injuries.map((injury) => (
             <p key={injury.area + injury.started_at}>
               <b>{injuryName([injury])}</b>
@@ -55,7 +54,7 @@ function ChartInjuries({ marks, open, onOpen }: Props) {
                 : t("chartInjuryPeriod", { from: date(injury.started_at), to: date(injury.resolved_at) })}
             </p>
           ))}
-        </div>
+        </ChartBubble>
       )}
     </>
   )

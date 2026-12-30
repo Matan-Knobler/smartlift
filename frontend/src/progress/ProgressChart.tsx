@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeSet } from '../shared/describeSet'
 import type { ProgressInjury, ProgressPoint } from '../shared/types'
+import ChartBubble from './ChartBubble'
 import ChartInjuries from './ChartInjuries'
 import ChartPeriods from './ChartPeriods'
-import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
+import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, nearest, presetRange, scale, splitAtGaps, type Preset, type Range } from './chartScale'
 import Plaster from './Plaster'
 import useInjuryName from './useInjuryName'
 
@@ -29,6 +30,8 @@ const WIDE_INJURY = 100
 const MARK = 34
 // How far above the line the mark of an injury stands
 const ABOVE_LINE = 24
+// A touch this close to a workout, on either side of it, picks it
+const REACH = 16
 
 function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries: ProgressInjury[] }) {
   const { t, i18n } = useTranslation()
@@ -41,8 +44,8 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
   const [view, setView] = useState<{ preset: Preset | null; range: Range }>(
     () => ({ preset: "quarter", range: presetRange("quarter", firstWorkout, lastWorkout, now) }))
   const { range } = view
-  // The injury whose bubble is open
-  const [openInjury, setOpenInjury] = useState<number | null>(null)
+  // The bubble that is open, only one at a time: of a workout or of an injury mark
+  const [open, setOpen] = useState<{ point: string } | { injury: number } | null>(null)
   const injuryName = useInjuryName()
   const shown = points.filter((point) => Date.parse(point.when) >= range.from && Date.parse(point.when) <= range.to)
   const x = scale(range, SIDE, WIDTH - SIDE)
@@ -93,9 +96,19 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
     }
   })
 
+  const picked = open && "point" in open ? shown.find((point) => point.when === open.point) : undefined
+  // The whole height of the graph can be touched, so a small circle doesn't have to be hit
+  const touch = (event: MouseEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const found = nearest(shown.map(at), ((event.clientX - box.left) / box.width) * WIDTH, REACH)
+    const when = found === null ? null : shown[found].when
+    // Touching the same workout again closes it
+    setOpen(when === null || when === picked?.when ? null : { point: when })
+  }
+
   // "dates" starts from the period that is on the screen
   const showPeriod = (preset: Preset, period: Range) => {
-    setOpenInjury(null)
+    setOpen(null)
     setView({ preset, range: period })
   }
   const choosePreset = (preset: Preset) =>
@@ -111,7 +124,7 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
           </div>
         ) : (
         <div className="chart-wrap">
-          <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t("chartLabel")} onClick={() => setOpenInjury(null)}>
+          <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t("chartLabel")} onClick={touch}>
             <defs>
               <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop className="chart-fill-top" offset="0" />
@@ -144,6 +157,12 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
                 )
               })}
             </g>
+            {picked && (
+              <>
+                <line className="chart-guide" x1={at(picked)} x2={at(picked)} y1={y(picked.height)} y2={BASE} />
+                <circle className="chart-ring" cx={at(picked)} cy={y(picked.height)} r="9" />
+              </>
+            )}
             {shown.map((point) => (
               <circle key={point.when} cx={at(point)} cy={y(point.height)} r={point.record ? 5.5 : radius}
                 className={point.record ? "chart-record" : point.easy_day ? "chart-easy" : "chart-dot"} />
@@ -163,7 +182,22 @@ function ProgressChart({ points, injuries }: { points: ProgressPoint[]; injuries
               {describeSet(t, last.weight_kg, last.reps)}
             </text>
           </svg>
-          <ChartInjuries marks={marks} open={openInjury} onOpen={setOpenInjury} />
+          <ChartInjuries marks={marks} open={open && "injury" in open ? open.injury : null}
+            onOpen={(key) => setOpen(key === null ? null : { injury: key })} />
+          {picked && (
+            <ChartBubble left={(at(picked) / WIDTH) * 100} top={(y(picked.height) / HEIGHT) * 100} edge={23}>
+              <p>
+                <b>{date(Date.parse(picked.when), { day: "numeric", month: "short", year })}</b>
+                <bdi>{describeSet(t, picked.weight_kg, picked.reps)}</bdi>
+              </p>
+              {/* The same set is not written twice */}
+              {picked.record && (
+                <p>{picked.record.weight_kg === picked.weight_kg && picked.record.reps === picked.reps
+                  ? t("chartRecordThis")
+                  : t("chartRecordSet", { set: describeSet(t, picked.record.weight_kg, picked.record.reps) })}</p>
+              )}
+            </ChartBubble>
+          )}
         </div>
         )}
         <p className="chart-range">{shortDate(range.from)} – {shortDate(range.to)}</p>

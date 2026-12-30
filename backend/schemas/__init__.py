@@ -119,6 +119,7 @@ from schemas.progress import (
     ExerciseProgress,
     ProgressInjury,
     ProgressPoint,
+    ProgressRecord,
     ProgressRow,
     ProgressSet,
     SmallLinePoint,

@@ -204,4 +204,4 @@ def test_only_a_workout_that_broke_a_record_is_marked(client):
 
     points = client.get(PATH).json()["points"]
 
-    assert [point["record"] for point in points] == [False, False, True, False]
+    assert [point["record"] for point in points] == [None, None, {"weight_kg": 62.5, "reps": 1}, None]

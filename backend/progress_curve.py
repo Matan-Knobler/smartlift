@@ -25,6 +25,11 @@ class SetDone(NamedTuple):
     record: bool = False
 
 
+class RecordSet(NamedTuple):
+    weight_kg: float
+    reps: int
+
+
 class Point(NamedTuple):
     """The best set of one workout in the exercise."""
 
@@ -35,7 +40,8 @@ class Point(NamedTuple):
     score: float
     # Both are about the whole workout, not only about the best set
     easy_day: bool = False
-    record: bool = False
+    # The set that broke the record, which is not always the best one. Empty when none did
+    record: RecordSet | None = None
 
 
 class Graph(NamedTuple):
@@ -59,13 +65,14 @@ def best_of_each_workout(sets: list[SetDone]) -> Graph:
     weighted = any(s.weight_kg > 0 for s in sets if s.workout_id == latest)
 
     # Collected before the other kind is left out, so a record isn't lost with its set
-    recorded = {s.workout_id for s in sets if s.record}
+    # When more than one set of a workout broke it, the last one is kept
+    recorded = {s.workout_id: RecordSet(s.weight_kg, s.reps) for s in sets if s.record}
     best: dict[int, Point] = {}
     for done in sets:
         if (done.weight_kg > 0) != weighted:
             continue
         score = estimated_strength(done.weight_kg, min(done.reps, MAX_SCORED_REPS)) if weighted else done.reps
-        point = Point(done.when, done.weight_kg, done.reps, score, done.easy_day, done.workout_id in recorded)
+        point = Point(done.when, done.weight_kg, done.reps, score, done.easy_day, recorded.get(done.workout_id))
         current = best.get(done.workout_id)
         # Of two sets that score the same (both over the cap), the one with more reps is the better one
         if current is None or (point.score, point.reps) > (current.score, current.reps):

@@ -514,6 +514,8 @@
   "chartLineLegend": "הסט הטוב ב-4 שבועות",
   "chartDotLegend": "אימון",
   "chartEasyLegend": "יום עייף או חולה",
+  "chartRecordThis": "סט שיא",
+  "chartRecordSet": "שיא: {{set}}",
   "chartRecordLegend": "אימון עם שיא",
   "periodLabel": "תקופה בגרף",
   "periodMonth": "חודש",

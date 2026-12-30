@@ -16,12 +16,17 @@ class ProgressSet(BaseModel):
     height: float
 
 
+class ProgressRecord(BaseModel):
+    weight_kg: float
+    reps: int
+
+
 class ProgressPoint(ProgressSet):
     """The best set of one workout, and what the line shows at that moment."""
 
     when: datetime
     easy_day: bool
-    record: bool
+    record: ProgressRecord | None
     line: ProgressSet
 
 

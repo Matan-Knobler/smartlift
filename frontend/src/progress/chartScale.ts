@@ -141,3 +141,13 @@ export function joinCloseMarks<T>(marks: { x: number; y: number; width: number; 
   }
   return joined
 }
+
+// Which of these places is the closest to x. null when none is within reach, so a touch far from all closes
+export function nearest(places: number[], x: number, reach: number): number | null {
+  let found: number | null = null
+  places.forEach((place, index) => {
+    const distance = Math.abs(place - x)
+    if (distance <= reach && (found === null || distance < Math.abs(places[found] - x))) found = index
+  })
+  return found
+}

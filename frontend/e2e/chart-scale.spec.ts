@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue } from '../src/progress/chartScale'
+import { availablePresets, DAY_MS, heightAt, heightRange, injuryPeriods, joinCloseMarks, monthStarts, pickDates, presetRange, scale, splitAtGaps, toDateValue, nearest } from '../src/progress/chartScale'
 
 // The calculations of the progress graph. No browser is opened
 
@@ -77,4 +77,11 @@ test('marks that would cover each other are one', () => {
   const mark = (x: number, name: string) => ({ x, y: 50, width: 34, items: [name] })
   const joined = joinCloseMarks([mark(300, 'c'), mark(100, 'a'), mark(290, 'b')])
   expect(joined.map((one) => one.items)).toEqual([['a'], ['b', 'c']])
+})
+
+test("a touch picks the closest workout, and nothing when all are far", () => {
+  expect(nearest([10, 30, 40], 34, 16)).toBe(1)
+  expect(nearest([10, 30, 40], 36, 16)).toBe(2)
+  expect(nearest([10, 30, 40], 100, 16)).toBeNull()
+  expect(nearest([], 5, 16)).toBeNull()
 })

@@ -12,7 +12,7 @@ from models import Exercise, Injury, User, Workout, WorkoutSet
 from progress_curve import Point, SetDone, best_lately, best_of_each_workout, trend
 from routers.coaching import get_coached_trainee
 from routers.workouts import as_utc
-from schemas import CoachExerciseProgress, ExerciseProgress, ProgressInjury, ProgressPoint, ProgressRow, ProgressSet, SmallLinePoint
+from schemas import CoachExerciseProgress, ExerciseProgress, ProgressInjury, ProgressPoint, ProgressRecord, ProgressRow, ProgressSet, SmallLinePoint
 
 router = APIRouter()
 
@@ -71,7 +71,7 @@ def graph_of(session: Session, user_id: int, exercise_id: int) -> tuple[str, lis
             **shown_set(point).model_dump(),
             when=point.when,
             easy_day=point.easy_day,
-            record=point.record,
+            record=point.record and ProgressRecord(**point.record._asdict()),
             line=shown_set(best),
         )
         for point, best in zip(graph.points, best_lately(graph.points))
