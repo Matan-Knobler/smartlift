@@ -534,6 +534,7 @@
   "tabProgress": "התקדמות",
   "tabMore": "עוד",
   "chartLabel": "גרף ההתקדמות בתרגיל",
+  "chartGestureHint": "שתי אצבעות לזום · גרירה לזוז בזמן",
   "chartLineLegend": "הסט הטוב ב-4 שבועות",
   "chartDotLegend": "אימון",
   "chartEasyLegend": "יום עייף או חולה",

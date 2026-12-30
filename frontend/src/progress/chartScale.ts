@@ -156,6 +156,20 @@ export function nearest(places: number[], x: number, reach: number): number | nu
   return found
 }
 
+// The closest look that two fingers can get
+const MIN_VIEW = 7 * DAY_MS
+
+// The range after a gesture. It began as "start", "zoom" says how much closer it looks now (2 shows half
+// the time), and the moment that was at the fraction "was" of the width is now at the fraction "is".
+// The result never leaves "bounds"
+export function moveRange(start: Range, bounds: Range, zoom: number, was: number, is: number): Range {
+  const widest = bounds.to - bounds.from
+  const span = Math.min(Math.max((start.to - start.from) / zoom, MIN_VIEW), widest)
+  const held = start.from + was * (start.to - start.from)
+  const from = Math.min(Math.max(held - is * span, bounds.from), bounds.to - span)
+  return { from, to: from + span }
+}
+
 // Whole weeks that passed
 export function weeksSince(time: number, now: number): number {
   return Math.max(Math.floor((now - time) / (7 * DAY_MS)), 0)
