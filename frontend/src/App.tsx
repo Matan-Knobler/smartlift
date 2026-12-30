@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 import { apiFetch } from './shared/api'
@@ -24,6 +24,8 @@ import { useRest } from './workout/useRest'
 import { useSetQueue, type SavedSet } from './workout/useSetQueue'
 import { dayFromKey, startOfWeek } from './shared/time'
 import { problemKey } from './shared/problem'
+import { deleteSet } from './workout/deleteSet'
+import { UNDO_MS, useSetDelete } from './workout/useSetDelete'
 import { missingInSet } from './shared/setNumbers'
 import { readStored, writeStored } from './shared/storage'
 import type { PlanItem } from './programs/plan'
@@ -63,8 +65,6 @@ const NutritionTarget = lazy(() => import('./food/NutritionTarget'))
 // The screen has already gone back to the login form, so no other error message is shown on top
 // Set after the first login on this browser
 const KNOWN_KEY = "loggedInBefore"
-// How long Undo is offered, after deleting a set or ending a workout
-const UNDO_MS = 5000
 const SESSION_EXPIRED = "sessionExpired"
 const LOGIN_CHECK_MS = 60 * 60 * 1000
 
@@ -132,21 +132,15 @@ function App() {
   const [loading, setLoading] = useState(true)
   // A translation key, not the text itself, so the message follows a language switch
   const [error, setError] = useState<string | null>(null)
-  // The set waiting to be deleted. Kept for a few seconds so the delete can be undone
-  const [pendingDelete, setPendingDelete] = useState<WorkoutSet | null>(null)
-  // For the day screen, which reads its own data: the sets sent to be deleted, and how many times
-  // a saved set was deleted or corrected
-  const [deletedIds, setDeletedIds] = useState<number[]>([])
+  // For the day screen, which reads its own data: how many times a saved set was deleted or corrected
   const [setsVersion, setSetsVersion] = useState(0)
   // The saved set whose numbers are being corrected
   const [editing, setEditing] = useState<WorkoutSet | null>(null)
-  // Sets that must not show or fill anything: deleted, or waiting for Undo. The server may still have them
-  const hiddenIds = useMemo(() => pendingDelete ? [...deletedIds, pendingDelete.id] : deletedIds, [deletedIds, pendingDelete])
-  // A delete that failed, and the page it failed on: the message is gone on the next screen
-  const [deleteProblem, setDeleteProblem] = useState<{ key: string; path: string } | null>(null)
-  // A ref, not state: the timer id is never shown, so changing it shouldn't redraw the screen
-  const deleteTimer = useRef<number | null>(null)
-  const shownPath = useRef("")
+  const {
+    pending: pendingDelete, hiddenIds, problemKey: deleteProblemKey, start: startUndo, undo: handleUndo,
+    cancelTimer: cancelDeleteTimer, clearPending: clearPendingDelete, hide: hideSet, unhide: unhideSet,
+    fail: failDelete, clearProblem: clearDeleteProblem, backOnline: deleteBackOnline, reset: resetDelete,
+  } = useSetDelete(pathname)
   // Kept as text like the number inputs: "" means nothing chosen yet
   const [exerciseId, setExerciseId] = useState("")
   // The last set goes for a rep record in this exercise, with this weight
@@ -269,15 +263,10 @@ function App() {
   // Clears everything that belongs to the logged-in user, so the next person on this phone starts clean.
   // message: a translation key to show on the login screen, or null for none
   const resetToLoggedOut = useCallback((message: string | null) => {
-    if (deleteTimer.current !== null) {
-      clearTimeout(deleteTimer.current)
-      deleteTimer.current = null
-    }
+    resetDelete()
     setAskEffort(null)
     setEditing(null)
     setRecordTry(null)
-    setPendingDelete(null)
-    setDeleteProblem(null)
     if (endTimer.current !== null) {
       clearTimeout(endTimer.current)
       endTimer.current = null
@@ -302,7 +291,7 @@ function App() {
       // They have an account, even if this visit began with the sign-up form
       setShowSignUp(false)
     }
-  }, [stopRest, clearForm, dropSets])
+  }, [stopRest, clearForm, dropSets, resetDelete])
 
   // Every answer to a logged-in request passes through here before it is used
   const checkResponse = useCallback(
@@ -450,10 +439,10 @@ function App() {
   const cameBack = useCallback(() => {
     if (loadFailed) return retryLoad()
     setError((current) => (current === "noConnection" ? "backOnline" : current))
-    setDeleteProblem((current) => current && { ...current, key: "backOnline" })
+    deleteBackOnline()
     loadWeek()
-  }, [loadFailed, retryLoad, loadWeek])
-  useBackOnline(user !== null && (error === "noConnection" || deleteProblem?.key === "noConnection"), cameBack)
+  }, [loadFailed, retryLoad, loadWeek, deleteBackOnline])
+  useBackOnline(user !== null && (error === "noConnection" || deleteProblemKey === "noConnection"), cameBack)
 
   function startWorkout() {
     setWorkoutBusy(true)
@@ -769,14 +758,6 @@ function App() {
     }
   }
 
-  // Stops the Undo countdown without deleting anything
-  function cancelDeleteTimer() {
-    if (deleteTimer.current !== null) {
-      clearTimeout(deleteTimer.current)
-      deleteTimer.current = null
-    }
-  }
-
   function handleLogout() {
     // A delete still waiting for Undo is done now, while the login cookie still works
     const waiting = pendingDelete
@@ -785,15 +766,15 @@ function App() {
       waiting === null ? Promise.resolve() : apiFetch(`/sets/${waiting.id}`, { method: "DELETE" }).then(
         // Either way the Undo message goes: a deleted set can't come back, and one that stayed shows again
         (response) => {
-          setPendingDelete(null)
+          clearPendingDelete()
           if (response.ok || response.status === 404) {
             setSets((current) => current.filter((set) => set.id !== waiting.id))
-            setDeletedIds((ids) => [...ids, waiting.id])
+            hideSet(waiting.id)
             setSetsVersion((count) => count + 1)
           }
         },
         (caught) => {
-          setPendingDelete(null)
+          clearPendingDelete()
           throw caught
         })
     finishDelete
@@ -846,7 +827,7 @@ function App() {
       check: checkResponse,
       onSaved: (createdSet, temporaryId) => {
         // SQLite gives the number of a deleted last set again, and the new set must not be hidden
-        setDeletedIds((ids) => ids.filter((id) => id !== createdSet.id))
+        unhideSet(createdSet.id)
         // Update from the current list, not from `sets`, which may be an old snapshot.
         // The guess is swapped for the saved set, which has the real id and record flag
         // In place, so the rows don't jump. Added at the end if the list was read again meanwhile
@@ -893,30 +874,22 @@ function App() {
   }
 
   function handleDelete(deleted: WorkoutSet) {
-    setDeletedIds((ids) => [...ids, deleted.id])
-    setDeleteProblem(null)
-    const gone = () => {
-      setSets((current) => current.filter((set) => set.id !== deleted.id))
-      setSetsVersion((count) => count + 1)
-      setError(null)
-      // An old workout can lose its only set, and then its day loses the ring in the week
-      loadWeek()
-      // Only the records on the screen. The set is deleted even if reading them fails
-      loadSets().catch(showError("loadError"))
-    }
-    request(`/sets/${deleted.id}`, { method: "DELETE" })
-      .then(gone)
-      .catch(async (caught: Error) => {
-        // The answer can be lost after the server already deleted, so ask before saying it failed.
-        // 404 is the same news: it was deleted by an earlier try
-        const stillThere = caught.message !== "404" && await getJson(`/sets?exercise_id=${deleted.exercise_id}`)
-          .then((left: WorkoutSet[]) => left.some((set) => set.id === deleted.id))
-          // No answer to this either: better to show a set that may be gone than to hide one that is saved
-          .catch(() => true)
-        if (!stillThere) return gone()
+    hideSet(deleted.id)
+    clearDeleteProblem()
+    deleteSet(deleted, request, getJson)
+      .then(() => {
+        setSets((current) => current.filter((set) => set.id !== deleted.id))
+        setSetsVersion((count) => count + 1)
+        setError(null)
+        // An old workout can lose its only set, and then its day loses the ring in the week
+        loadWeek()
+        // Only the records on the screen. The set is deleted even if reading them fails
+        loadSets().catch(showError("loadError"))
+      })
+      .catch((caught: Error) => {
         // It is still there, so it comes back to the screen
-        setDeletedIds((ids) => ids.filter((id) => id !== deleted.id))
-        if (caught.message !== SESSION_EXPIRED) setDeleteProblem({ key: problemKey(caught, "deleteError"), path: shownPath.current })
+        unhideSet(deleted.id)
+        if (caught.message !== SESSION_EXPIRED) failDelete(problemKey(caught, "deleteError"))
       })
   }
 
@@ -958,35 +931,10 @@ function App() {
   }
 
   function startDelete(set: WorkoutSet) {
-    // Only one delete waits at a time, so a new delete finishes the previous one right away
-    if (deleteTimer.current !== null && pendingDelete !== null) {
-      cancelDeleteTimer()
-      handleDelete(pendingDelete)
-    }
-    setPendingDelete(set)
-    // Wait before deleting for real, so there is time to undo.
-    // The id is saved so handleUndo can cancel the timer
-    deleteTimer.current = setTimeout(() => {
-      handleDelete(set)
-      setPendingDelete(null)
-      deleteTimer.current = null
-    }, UNDO_MS)
+    startUndo(set, handleDelete)
   }
 
-  // Closing the tab or locking the phone inside the 5 seconds would lose the delete (the timer dies with
-  // the page), and the set would come back. keepalive lets the browser finish the request after the page is gone
-  useEffect(() => {
-    if (pendingDelete === null) {
-      return
-    }
-    const sendDelete = () => {
-      apiFetch(`/sets/${pendingDelete.id}`, { method: "DELETE", keepalive: true }).catch(() => {})
-    }
-    window.addEventListener("pagehide", sendDelete)
-    return () => window.removeEventListener("pagehide", sendDelete)
-  }, [pendingDelete])
-
-  // The same for a workout that is waiting to end
+  // A workout that is waiting to end is sent when the page closes, like a delete that waits (see useSetDelete)
   useEffect(() => {
     if (!ending || runningWorkout === null) {
       return
@@ -1011,11 +959,6 @@ function App() {
         }
       })
       .catch(() => {})
-  }
-
-  function handleUndo() {
-    cancelDeleteTimer()
-    setPendingDelete(null)
   }
 
   // Only the running workout's sets. One that is waiting to be deleted is already left out, so the totals
@@ -1066,8 +1009,6 @@ function App() {
   const onPrograms = user !== null && matchPath("/programs", pathname) !== null
   // Trainees and coaches both train, so both have a history
   const historyDayPage = user !== null ? matchPath("/history/:date", pathname) : null
-  if (deleteProblem !== null && deleteProblem.path !== pathname) setDeleteProblem(null)
-  useEffect(() => { shownPath.current = pathname }, [pathname])
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
@@ -1157,7 +1098,7 @@ function App() {
       {error && (user === null || onWorkout || error === "logoutError") && (
         <p className={error === "accountDeleted" || error === "backOnline" ? "notice" : "error"} role="status">{t(error)}</p>
       )}
-      {deleteProblem?.path === pathname && <p className={deleteProblem.key === "backOnline" ? "notice" : "error"} role="alert">{t(deleteProblem.key)}</p>}
+      {deleteProblemKey !== null && <p className={deleteProblemKey === "backOnline" ? "notice" : "error"} role="alert">{t(deleteProblemKey)}</p>}
       {loadFailed && onWorkout && !loading && (
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
