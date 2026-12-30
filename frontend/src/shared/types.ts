@@ -332,3 +332,12 @@ export type UnsentFood = FoodPortion & {
   client_id: string
   state: "saving" | "failed"
 }
+
+// One week or month of training, as GET /summary sends it
+export type Summary = {
+  // When each workout started. The browser counts the days from these
+  starts: string[]
+  exercises: { exercise_id: number; sets: number }[]
+  // The best record of each exercise that had one, newest first
+  records: { exercise_id: number; weight_kg: number; reps: number }[]
+}

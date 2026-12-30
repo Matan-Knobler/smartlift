@@ -119,6 +119,11 @@ function Progress({ request, exercises, nameOf, version }: ProgressProps) {
 
       <button type="button" className="goal-add" onClick={() => setPicking(true)}>{t("goalAdd")}</button>
 
+      <Link className="goal-card all-workouts" to="/summary" state={{ backTo: "/progress" }}>
+        <b>{t("summaryTitle")}</b>
+        <span>{t("summaryHint")}</span>
+      </Link>
+
       <Link className="goal-card all-workouts" to="/history">
         <b>{t("allWorkouts")}</b>
         <span>{t("allWorkoutsHint")}</span>

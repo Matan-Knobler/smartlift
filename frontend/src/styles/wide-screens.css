@@ -36,24 +36,20 @@
     margin: 0;
   }
 
-  /* Row 2: the workout card on one side; "this week" and the last record on the other */
+  /* Row 2: the workout card on one side; the week card on the other */
   .workout-bar {
     grid-column: 1;
     grid-row: 2;
     margin: 0;
   }
 
-  .workout-side .week-summary,
-  .workout-side .record-tile {
+  .workout-side .week-card {
     grid-column: 2;
     grid-row: 2;
     align-self: stretch;
-    width: calc(50% - 6px);
+    align-content: center;
     margin: 0;
   }
-
-  .workout-side .week-summary { justify-self: start; }
-  .workout-side .record-tile { justify-self: end; }
 
   /* Below: the rest timer, the form and "not a normal day" in one column,
      the exercises in the other. The exercises take the height that's left and scroll

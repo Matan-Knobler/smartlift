@@ -10,7 +10,6 @@ import Logo from './shared/Logo'
 import StillTrainingCheck from './workout/StillTrainingCheck'
 import { type WorkoutDay } from './history/WeekStrip'
 import BottomNav from './shared/BottomNav'
-import RecordTile from './workout/RecordTile'
 import AccountMenu from './account/AccountMenu'
 import RecordToast from './workout/RecordToast'
 import AddSetForm from './workout/AddSetForm'
@@ -49,6 +48,7 @@ const RestSignalDialog = lazy(() => import('./workout/RestSignalDialog'))
 const Programs = lazy(() => import('./programs/Programs'))
 // The user's own past workouts
 const History = lazy(() => import('./history/History'))
+const Summary = lazy(() => import('./history/Summary'))
 // A coach's view of one trainee's workouts
 const TraineeScreen = lazy(() => import('./coach/TraineeScreen'))
 const DayView = lazy(() => import('./history/DayView'))
@@ -218,7 +218,7 @@ function App() {
   useEffect(() => {
     if (user?.role !== "trainee") return
     const preload = () => {
-      for (const screen of [() => import('./exercises/MuscleMap'), () => import('./programs/Programs'), () => import('./history/History'), () => import('./progress/Progress'), () => import('./food/FoodDay'), () => import('./profile/ProfileForm')]) {
+      for (const screen of [() => import('./exercises/MuscleMap'), () => import('./programs/Programs'), () => import('./history/History'), () => import('./history/Summary'), () => import('./progress/Progress'), () => import('./food/FoodDay'), () => import('./profile/ProfileForm')]) {
         screen().catch(() => {})
       }
     }
@@ -980,9 +980,8 @@ function App() {
 
   // What was done in this workout in the exercise that is in the form
   const chosenSets = workoutSets.filter((set) => String(set.exercise_id) === exerciseId)
-  // The latest record across all workouts, for the orange tile
+  // The latest record across all workouts, for the week card
   const lastRecord = sets.filter((set) => set.is_record).at(-1) ?? null
-  const recordTile = <RecordTile record={lastRecord} name={lastRecord ? exerciseName(lastRecord.exercise_id) : ""} />
 
   const countedSets = withoutWarmups(workoutSets)
   // Everything lifted in this workout: weight × reps, added up
@@ -1005,7 +1004,7 @@ function App() {
   const graphPage = user !== null ? matchPath("/progress/exercise/:id", pathname) : null
   const onNutritionTarget = user !== null && matchPath("/nutrition/target", pathname) !== null
   const onNutrition = onNutritionTarget || (user !== null && matchPath("/nutrition", pathname) !== null)
-  const onCoachHome = user?.role === "coach" && !onProfile && !onProgress && !graphPage && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && !onTrainee && joinCode === undefined
+  const onCoachHome = user?.role === "coach" && !onProfile && !onProgress && !graphPage && !onNutrition && pathname !== "/workout" && pathname !== "/programs" && !pathname.startsWith("/history") && pathname !== "/summary" && !onTrainee && joinCode === undefined
   // Only a trainee has a coach to look at. A coach who types this address lands on their trainees
   const onMyCoach = user?.role === "trainee" && matchPath("/my-coach", pathname) !== null
   // Trainees and coaches both train, so both have their own program
@@ -1013,9 +1012,10 @@ function App() {
   // Trainees and coaches both train, so both have a history
   const historyDayPage = user !== null ? matchPath("/history/:date", pathname) : null
   const onHistory = historyDayPage !== null || (user !== null && matchPath("/history", pathname) !== null)
+  const onSummary = user !== null && matchPath("/summary", pathname) !== null
   // Like the coach's day screen: a day that doesn't exist shows the list instead
   const historyDayStart = historyDayPage === null ? undefined : dayFromKey(historyDayPage.params.date ?? "")?.getTime()
-  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onProfile && !onProgress && !graphPage && !onNutrition && joinCode === undefined
+  const onWorkout = user !== null && !onCoachHome && !onTrainee && !onMyCoach && !onPrograms && !onHistory && !onSummary && !onProfile && !onProgress && !graphPage && !onNutrition && joinCode === undefined
 
   const plan = usePlan(request, workout, workoutSets, onWorkout, planVersion)
   // Sets done out of the sets planned, for the exercise in the form
@@ -1031,7 +1031,7 @@ function App() {
   // Only someone who has neither a program nor an exercise done before
   const askHow = pickFirst && noProgram && recentExercises.length === 0 && !alone
 
-  const withBottomNav = onWorkout || onHistory || onPrograms || onProgress || graphPage !== null || onNutrition || onMyCoach || (onProfile && !onProfileSetup)
+  const withBottomNav = onWorkout || onHistory || onSummary || onPrograms || onProgress || graphPage !== null || onNutrition || onMyCoach || (onProfile && !onProfileSetup)
   // The last button of the bottom menu. Screens without that menu have it at the top
   const accountMenu = user !== null && (
     <AccountMenu email={user.email} role={user.role} inBottomNav={withBottomNav} onLogout={handleLogout}
@@ -1191,12 +1191,17 @@ function App() {
                 hiddenIds={hiddenIds} />}
         </Suspense>
       )}
+      {onSummary && (
+        <Suspense fallback={<p className="status">{t("loading")}</p>}>
+          <Summary request={request} exercises={exercises} exerciseName={exerciseName} version={setsVersion} />
+        </Suspense>
+      )}
       {onWorkout && loading && <p className="status">{t("loading")}</p>}
       {onWorkout && !loading && (
         <WorkoutScreen
           workout={workout} request={request} sets={sets} workoutSets={workoutSets} countedSets={countedSets}
           volume={volume} weekWorkouts={weekWorkouts} exercises={exercises} exerciseName={exerciseName}
-          displayName={displayName} recordTile={recordTile} askEffort={askEffort} effortDone={effortDone}
+          displayName={displayName} lastRecord={lastRecord} setsVersion={setsVersion} askEffort={askEffort} effortDone={effortDone}
           injuriesChanged={injuriesChanged} workoutBusy={workoutBusy} startWorkout={startWorkout}
           endWorkout={endWorkout} markReadiness={markReadiness} setWorkout={setWorkout} restEndsAt={restEndsAt}
           adjustRest={adjustRest} stopRest={stopRest} plan={plan} hiddenIds={hiddenIds} exerciseId={exerciseId}

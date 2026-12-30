@@ -115,3 +115,24 @@ class WorkoutDetail(BaseModel):
 
     sets: list[TraineeSet]
     swaps: list[SwapDone]
+
+
+class ExerciseSets(BaseModel):
+    exercise_id: int
+    sets: int
+
+
+class SummaryRecord(BaseModel):
+    exercise_id: int
+    weight_kg: float
+    reps: int
+
+
+class Summary(BaseModel):
+    """One week or month of training."""
+
+    # When each workout started (UTC). The browser counts the days from these
+    starts: list[datetime]
+    exercises: list[ExerciseSets]
+    # The best record of each exercise that had one, newest first
+    records: list[SummaryRecord]
