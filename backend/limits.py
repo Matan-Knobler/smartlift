@@ -2,7 +2,10 @@
 
 The checks on each field (lengths, ranges) stop one bad request. These stop many good-looking ones."""
 
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
+from threading import Lock
 
 from fastapi import HTTPException
 from sqlmodel import Session, func, select
@@ -26,6 +29,36 @@ USER_FOODS_PER_DAY = 50
 RESET_EMAILS_PER_USER = 3
 # Gmail lets a script send 100 emails a day. Half of that leaves room, and keeps the account from looking like spam
 RESET_EMAILS_PER_DAY = 50
+# Barcode lookups go out to another site, which blocks whoever asks too much. All our users reach it from one address
+BARCODE_SCANS_PER_USER_PER_DAY = 60
+BARCODE_REQUESTS_PER_MINUTE = 15
+
+
+class Quota:
+    """At most `most` times in `seconds` for each key. For things that leave no row in the database to count.
+
+    Kept in memory, so a restart of the server starts over. That is enough here."""
+
+    def __init__(self, most: int, seconds: int, clock=time.monotonic):
+        self.most = most
+        self.seconds = seconds
+        self.clock = clock
+        # key -> when it was used, the oldest first
+        self.used: dict[object, deque[float]] = defaultdict(deque)
+        # Requests run in several threads at once
+        self.lock = Lock()
+
+    def take(self, key: object = None) -> bool:
+        """Counts one more and says True, or says False when there is nothing left."""
+        with self.lock:
+            now = self.clock()
+            times = self.used[key]
+            while times and now - times[0] >= self.seconds:
+                times.popleft()
+            if len(times) >= self.most:
+                return False
+            times.append(now)
+            return True
 
 
 def count_since(session: Session, model, saved_at, ago: timedelta, *conditions) -> int:

@@ -456,6 +456,8 @@ class UserFood(FoodValues, table=True):
     unit_grams: float | None = None
     created_at: datetime
     client_id: str | None = None
+    # The digits under the bars, when the product was scanned. The next scan finds it without asking anyone
+    barcode: str | None = None
 
 
 class FoodEntry(FoodValues, table=True):

@@ -85,6 +85,7 @@ export function useFoodLog(request: (path: string, options?: RequestInit) => Pro
     const food: UnsentFood = { ...portion, day, client_id: newClientId(), state: "saving" }
     setUnsent((current) => [...current, food])
     send(food)
+    return food.client_id
   }
 
   // The connection is back: what failed is sent again. The same client_id keeps it from being saved twice

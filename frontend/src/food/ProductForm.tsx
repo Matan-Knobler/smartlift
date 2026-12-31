@@ -4,6 +4,7 @@ import { newClientId } from '../shared/api'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import { problemKey } from '../shared/problem'
 import { expectedKcal, impossible, kcalLooksWrong, numberFrom, per100 } from './product'
+import type { Scanned } from './ScanScreen'
 import type { Food, FoodValues, UserFood } from '../shared/types'
 import { useBackStep } from '../shared/useBackStep'
 
@@ -13,6 +14,8 @@ type ProductFormProps = {
   product: Food | null
   // What was typed in the search
   startName: string
+  // Filled in from a scan, for the user to check
+  scanned?: Scanned
   showKcal: boolean
   onSaved: (product: UserFood) => void
   onDeleted: () => void
@@ -29,17 +32,19 @@ const FIELDS = [...NEEDED, ...OPTIONAL].map(([field]) => field)
 const MOST_UNIT_GRAMS = 2000
 
 // A product typed in from its package, once. After that it is in the search like any other food
-function ProductForm({ request, product, startName, showKcal, onSaved, onDeleted, onClose }: ProductFormProps) {
+function ProductForm({ request, product, startName, scanned, showKcal, onSaved, onDeleted, onClose }: ProductFormProps) {
   const { t, i18n } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   // One id for this form, however many times it is sent
   const [clientId] = useState(newClientId)
-  const [name, setName] = useState(product?.name_he ?? startName)
+  // The product being fixed, or what a scan found. A new one typed by hand starts empty
+  const start = product ?? scanned?.product
+  const [name, setName] = useState(product?.name_he ?? scanned?.product?.name ?? startName)
   const [perServing, setPerServing] = useState(false)
   // A serving, or one tub or bar
-  const [unitGrams, setUnitGrams] = useState(String(product?.units[0]?.grams ?? ""))
+  const [unitGrams, setUnitGrams] = useState(String((product ? product.units[0]?.grams : scanned?.product?.unit_grams) ?? ""))
   const [texts, setTexts] = useState(() => (
-    Object.fromEntries(FIELDS.map((field) => [field, String(product?.[field] ?? "")])) as Record<Field, string>
+    Object.fromEntries(FIELDS.map((field) => [field, String(start?.[field] ?? "")])) as Record<Field, string>
   ))
   const [changed, setChanged] = useState(false)
   const [warned, setWarned] = useState(false)
@@ -91,7 +96,7 @@ function ProductForm({ request, product, startName, showKcal, onSaved, onDeleted
     setError(null)
     send(product
       ? request(`/foods/mine/${product.own_id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      : request("/foods/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, client_id: clientId }) }),
+      : request("/foods/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, client_id: clientId, barcode: scanned?.barcode ?? null }) }),
     async (response) => onSaved(await response.json()))
   }
 
@@ -133,6 +138,12 @@ function ProductForm({ request, product, startName, showKcal, onSaved, onDeleted
           <h1 id="product-title">{t(product ? "productFix" : "productTitle")}</h1>
           <button type="button" className="nav-button" onClick={leave}>{t("close")}</button>
         </div>
+        {scanned && (
+          <p className="scan-note">
+            {t(scanned.note || "scanCheck")}
+            {scanned.product && <> <a href={`https://world.openfoodfacts.org/product/${scanned.barcode}`} target="_blank" rel="noreferrer">{t("scanSource")}</a></>}
+          </p>
+        )}
         <label className="product-name">
           <span>{t("productName")}</span>
           <input type="text" value={name} maxLength={80} autoComplete="off" onChange={(event) => edit(() => setName(event.target.value))} />
@@ -151,7 +162,7 @@ function ProductForm({ request, product, startName, showKcal, onSaved, onDeleted
         {perServing && values !== null && (
           <p className="food-hint">{t(showKcal ? "productIn100" : "productIn100Protein", { kcal: show(values.kcal), protein: show(values.protein_g) })}</p>
         )}
-        <details className="food-card food-values" open={OPTIONAL.some(([field]) => product?.[field] != null) || undefined}>
+        <details className="food-card food-values" open={OPTIONAL.some(([field]) => start?.[field] != null) || undefined}>
           <summary>{t("productMore")}</summary>
           <div className="product-fields">
             {!perServing && input("productUnitGrams", unitGrams, setUnitGrams)}
