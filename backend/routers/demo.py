@@ -125,6 +125,7 @@ def start_demo(
 
 @router.post("/demo/switch", response_model=UserPublic, responses={403: {"description": "Not a demo"}})
 def switch_side(
+    to: Literal["trainee", "coach"],
     response: Response,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -132,8 +133,10 @@ def switch_side(
     """Moves a demo visitor between the trainee and the coach of the same pair, and nowhere else."""
     if not is_demo(user.email):
         raise HTTPException(status_code=403, detail="Only in a demo")
-    partner = session.exec(select(User).where(User.email == partner_email(user.email))).first()
-    if partner is None:
-        raise HTTPException(status_code=404, detail="The demo ended")
-    set_login_cookie(response, partner)
-    return partner
+    # The request says where to go, so sending it twice ends on the same side
+    if not user.email.startswith(f"{to}."):
+        user = session.exec(select(User).where(User.email == partner_email(user.email))).first()
+        if user is None:
+            raise HTTPException(status_code=404, detail="The demo ended")
+    set_login_cookie(response, user)
+    return user

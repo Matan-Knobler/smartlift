@@ -57,19 +57,21 @@ def test_the_demo_has_a_calorie_suggestion(client):
 def test_switching_goes_to_the_coach_of_the_same_demo_and_back(client):
     first = start(client)
     second = start(client)
-    coach = client.post("/demo/switch").json()
+    coach = client.post("/demo/switch?to=coach").json()
     assert coach["role"] == "coach"
     links = client.get("/coach-links").json()
     assert [link["trainee_id"] for link in links] == [second["id"]] != [first["id"]]
     assert client.get(f"/trainees/{second['id']}/workouts", params={"since": "2020-01-01T00:00:00Z"}).json()
     assert client.get(f"/trainees/{first['id']}/workouts", params={"since": "2020-01-01T00:00:00Z"}).status_code == 404
-    assert client.post("/demo/switch").json()["id"] == second["id"]
+    # The same request again, as after a lost answer, stays where it is
+    assert client.post("/demo/switch?to=coach").json()["id"] == coach["id"]
+    assert client.post("/demo/switch?to=trainee").json()["id"] == second["id"]
 
 
 def test_a_real_user_cannot_switch_and_keeps_their_account(client):
     sign_up(client)
     real = client.get("/me").json()
-    assert client.post("/demo/switch").status_code == 403
+    assert client.post("/demo/switch?to=coach").status_code == 403
     again = client.post("/demo", json=BODY)
     assert (again.status_code, again.json()["id"]) == (200, real["id"])
     assert count(User) == 1
@@ -93,7 +95,7 @@ def test_a_demo_cannot_reach_outside_itself(client):
     assert client.delete(f"/coach-links/{link}").status_code == 403
     assert client.get("/foods/barcode/7290000000008").status_code == 403
     assert client.post("/me/delete", json={"password": "not-a-real-password"}).status_code == 403
-    client.post("/demo/switch")
+    client.post("/demo/switch?to=coach")
     assert client.post("/coach-code").status_code == 403
 
 
