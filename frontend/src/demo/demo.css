@@ -40,6 +40,8 @@
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
+  /* So a button doesn't shrink while it says to wait */
+  min-width: 96px;
 }
 
 .demo-bar .demo-switch {

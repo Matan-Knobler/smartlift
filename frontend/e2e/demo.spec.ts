@@ -43,3 +43,17 @@ test('logging out of a demo leads to the landing page', async ({ page }) => {
   await page.locator('.account-logout').click()
   await page.waitForURL(/welcome/)
 })
+
+test('a dropped request is sent again, and a failure stays on its own screen', async ({ page }) => {
+  await openDemo(page)
+  let drop = 1
+  await page.route('**/demo/switch*', (route) => (drop-- > 0 ? route.abort() : route.continue()))
+  await page.locator('.demo-switch').click()
+  await expect(page.getByText('מתאמן לדוגמה').first()).toBeVisible()
+
+  drop = 2
+  await page.locator('.demo-switch').click()
+  await expect(page.locator('.demo-bar .error')).toBeVisible()
+  await page.locator('a[href="/workout"]').click()
+  await expect(page.locator('.demo-bar .error')).toHaveCount(0)
+})
