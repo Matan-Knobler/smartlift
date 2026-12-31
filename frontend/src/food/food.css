@@ -28,7 +28,10 @@
 .food-again { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 .food-elsewhere { color: var(--danger); }
 /* In reach however long the day is, above the menu */
-.food-add { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); min-height: 52px; border-radius: 14px; font-size: 17px; }
+.food-add-row { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.food-add-row .food-add { flex: 1; min-height: 52px; border-radius: 14px; font-size: 17px; }
+.food-scan { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 96px; min-height: 52px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--accent); font-size: 16px; font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); }
+.food-scan svg, .scan-photo svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .food-head h1 { font-size: 24px; }
 .food-heading { margin: 4px 0 8px; font-size: 16px; font-weight: 600; }
 .food-hint { margin: 10px 0 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
@@ -100,7 +103,21 @@
 .food-actions button { min-height: 52px; border-radius: 14px; font-size: 17px; }
 .food-delete { border: 0; background: transparent; color: var(--danger); font-weight: 600; }
 .food-day button, .food-plus, .food-amount button { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
-.food-small:active, .food-plus:active, .food-add:active, .food-arrow:active, .food-amount button:active { transform: scale(0.97); }
+.food-small:active, .food-plus:active, .food-add:active, .food-scan:active, .food-arrow:active, .food-amount button:active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) {
   .food-bar i, .food-day button, .food-plus, .food-amount button { transition: none; }
 }
+
+/* Scanning a barcode */
+.scan-camera { position: relative; overflow: hidden; border-radius: 20px; background: #000; }
+.scan-camera[hidden] { display: none; }
+.scan-camera video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.scan-camera i { position: absolute; inset: 24% 8%; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 999px rgb(0 0 0 / 0.4); }
+.scan-status { margin: 0; text-align: center; font-weight: 600; text-wrap: pretty; }
+.scan-photo { position: relative; display: grid; place-items: center; min-height: 52px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--accent); font-weight: 600; }
+.scan-photo input { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.scan-photo:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scan-type { display: flex; gap: 8px; }
+.scan-type input { flex: 1; min-width: 0; height: 52px; border-radius: 14px; background: var(--surface); }
+.scan-note { margin: 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+.scan-note a { color: var(--accent); font-weight: 600; }

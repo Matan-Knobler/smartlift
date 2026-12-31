@@ -8,6 +8,7 @@ import { eaten, eatenWith, firstPortion, foodKey, ownFood, total, unitsOf } from
 import { problemKey } from '../shared/problem'
 import ProductForm from './ProductForm'
 import QuickFood from './QuickFood'
+import ScanScreen, { type Scanned } from './ScanScreen'
 import Suggestions from './Suggestions'
 import { calendarDaysAgo, dayFromKey, dayKey } from '../shared/time'
 import type { Food, FoodEntry, FoodHabit, FoodPortion, NutritionTargets, UserFood } from '../shared/types'
@@ -52,7 +53,8 @@ function FoodDay({ request, log }: FoodDayProps) {
   const [choosing, setChoosing] = useState<FoodPortion | FoodEntry | null>(null)
 
   // The product being typed in, or the one being fixed
-  const [form, setForm] = useState<{ product: Food | null; name: string } | null>(null)
+  const [form, setForm] = useState<{ product: Food | null; name: string; scanned?: Scanned } | null>(null)
+  const [scanning, setScanning] = useState(false)
 
   const day = chosenDay ?? today
   const { load } = log
@@ -94,8 +96,9 @@ function FoodDay({ request, log }: FoodDayProps) {
   const readAgain = useCallback(() => { loadDay(); loadTargets(); loadFoods() }, [loadDay, loadTargets, loadFoods])
   useBackOnline(failed === "noConnection", readAgain)
 
-  useBackStep(Number(picking) + Number(choosing !== null), () => {
+  useBackStep(Number(picking) + Number(scanning) + Number(choosing !== null), () => {
     if (choosing !== null) setChoosing(null)
+    else if (scanning) setScanning(false)
     else setPicking(false)
   })
 
@@ -303,15 +306,26 @@ function FoodDay({ request, log }: FoodDayProps) {
           halfEaten={showKcal && targets.kcal !== null ? kcal >= targets.kcal / 2 : protein >= targets.protein_g / 2} />
       )}
 
-      {canChange
-        ? <button className="primary-button food-add" onClick={() => { setPicking(true); loadRecent(); if (foods === null) loadFoods() }}>+ {t("foodAdd")}</button>
-        : <p className="status">{t("foodTooOld")}</p>}
+      {canChange ? (
+        <div className="food-add-row">
+          <button className="primary-button food-add" onClick={() => { setPicking(true); loadRecent(); if (foods === null) loadFoods() }}>+ {t("foodAdd")}</button>
+          <button className="food-scan" onClick={() => { setScanning(true); if (foods === null) loadFoods() }}>
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M14 8v8M16.5 8v8" /></svg>
+            {t("scanButton")}
+          </button>
+        </div>
+      ) : <p className="status">{t("foodTooOld")}</p>}
 
       {picking && (
         <FoodPicker foods={foods} failed={foodsFailed} onRetry={loadFoods} recent={recent.map(again)} covered={choosing !== null || form !== null}
           nameOf={nameOf} pictureOf={pictureOf} amountText={amountText} showKcal={showKcal}
           onAdd={add} onChoose={setChoosing}
           onNewProduct={(name) => setForm({ product: null, name })} onClose={() => setPicking(false)} />
+      )}
+      {scanning && (
+        <ScanScreen request={request} foods={foods ?? []} onClose={() => setScanning(false)}
+          onOwn={(food) => { setScanning(false); setChoosing(firstPortion(food)) }}
+          onNew={(scanned) => { setScanning(false); setForm({ product: null, name: "", scanned }) }} />
       )}
       {choosing !== null && (
         <FoodAmount portion={choosing} food={foodOf(choosing)} name={nameOf(choosing)} picture={pictureOf(choosing)} showKcal={showKcal}
@@ -329,7 +343,7 @@ function FoodDay({ request, log }: FoodDayProps) {
           onFix={foodOf(choosing)?.own_id === undefined ? undefined : () => setForm({ product: foodOf(choosing)!, name: "" })} />
       )}
       {form !== null && (
-        <ProductForm request={request} product={form.product} startName={form.name} showKcal={showKcal}
+        <ProductForm request={request} product={form.product} startName={form.name} scanned={form.scanned} showKcal={showKcal}
           onSaved={productSaved} onDeleted={() => productChanged()} onClose={() => setForm(null)} />
       )}
     </section>
