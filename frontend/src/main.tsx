@@ -4,6 +4,8 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import './motion.css'
 import './shared/i18n'
+// Listens for the install offer from the first moment
+import './shared/install'
 import App from './App.tsx'
 import ErrorBoundary from './shared/ErrorBoundary'
 import ServerWaking from './shared/ServerWaking'
