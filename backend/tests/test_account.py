@@ -1,6 +1,6 @@
 """Deleting an account: it takes everything of that user, and nothing of anyone else."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,12 +11,12 @@ from database import get_session
 from helpers import VALID_PROGRAM, VALID_SET, log_in
 from login_limiter import LoginLimiter
 from main import app
-from models import ExerciseFeel, ExerciseSwap, PasswordReset, StrengthGoal, WeightGoal, Workout, WorkoutSwap
+from models import CalorieAnswer, ExerciseFeel, ExerciseSwap, PasswordReset, StrengthGoal, WeightGoal, Workout, WorkoutSwap
 
 # Every table delete_user_data knows about, plus the shared exercise library, which stays
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
-    "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
+    "coachnote", "program", "programday", "programexercise", "profile", "bodyweight", "calorieanswer",
     "weightgoal", "strengthgoal", "exercisefeel", "exerciseswap", "workoutswap", "foodentry", "userfood",
     "passwordreset",
 }
@@ -46,6 +46,7 @@ def add_goals(user_id: int) -> None:
     sessions = app.dependency_overrides[get_session]()
     session: Session = next(sessions)
     session.add(WeightGoal(user_id=user_id, target_kg=75))
+    session.add(CalorieAnswer(user_id=user_id, day=date(2026, 1, 1), change_kcal=100, accepted=True, goal="bulk"))
     session.add(StrengthGoal(user_id=user_id, exercise_id=VALID_SET["exercise_id"], target_kg=80))
     session.add(PasswordReset(user_id=user_id, request_hash=str(user_id), code_hash="", created_at=datetime.now(timezone.utc)))
     session.commit()
@@ -109,7 +110,7 @@ def test_trainee_delete_removes_all_their_rows(client):
     assert count_rows() == {
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1, "exerciseswap": 1,
-        "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1, "workoutswap": 1,
+        "profile": 1, "bodyweight": 1, "calorieanswer": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1, "workoutswap": 1,
         "foodentry": 1, "userfood": 1, "passwordreset": 1,
     }
     assert trainee.get("/me").status_code == 401
