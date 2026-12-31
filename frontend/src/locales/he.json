@@ -1022,5 +1022,15 @@
   "installTitle": "התקנת האפליקציה",
   "installIos": "שיתוף ← \"הוספה למסך הבית\"",
   "installAndroid": "תפריט ← \"הוספה למסך הבית\"",
-  "installClose": "סגירה"
+  "installClose": "סגירה",
+  "demoTitle": "חשבון הדגמה",
+  "demoAbout": "נמחק אחרי 24 שעות",
+  "demoToCoach": "לצד המאמן",
+  "demoToTrainee": "לצד המתאמן",
+  "demoSignUp": "פתח חשבון",
+  "demoTrainee": "מתאמן לדוגמה",
+  "demoCoach": "מאמן לדוגמה",
+  "demoStarting": "מכין לך חשבון הדגמה...",
+  "demoBusy": "נפתחו הרבה הדגמות כרגע. נסה שוב בעוד כמה דקות.",
+  "demoFailed": "לא הצלחנו. נסה שוב."
 }

@@ -4,6 +4,8 @@ A strength training app for trainees and their coaches. I started it as my semes
 
 Live: https://smartlift-vt9d.onrender.com/welcome/ (free hosting, so logging in can take up to a minute while the server wakes up)
 
+You can try it without an account: the button on the first page opens a demo with made-up data, for a trainee and a coach.
+
 ## What it does
 
 **Working out**

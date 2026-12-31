@@ -32,6 +32,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cta { display: inline-grid; place-items: center; min-height: 56px; padding: 0 30px; border: 0; border-radius: 28px; background: var(--ink); color: var(--bg); font-size: 18px; font-weight: 500; text-decoration: none; transition: transform 140ms var(--ease-out); }
 .cta:active { transform: scale(0.97); }
 
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.cta--ghost { border: 2px solid var(--ink); background: transparent; color: var(--ink); }
+
 /* Top line */
 .top { display: flex; align-items: center; gap: 4px clamp(16px, 2.4vw, 32px); min-height: 76px; padding: 0 var(--side); font-size: 17px; }
 .top a:not(.cta) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; }

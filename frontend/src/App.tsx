@@ -31,6 +31,7 @@ import type { PlanItem } from './programs/plan'
 import { useBackOnline } from './shared/useBackOnline'
 import type { Exercise, Program, ProgramBody, ProgramTemplate, Readiness, User, Workout, WorkoutSet } from './shared/types'
 import { withNewerSets } from './workout/withNewerSets'
+import { DEMO_MARK, isDemo } from './demo/demo'
 import './workout/swap.css'
 import './workout/workout.css'
 
@@ -61,6 +62,8 @@ const ProfileForm = lazy(() => import('./profile/ProfileForm'))
 const Progress = lazy(() => import('./progress/Progress'))
 const ExerciseGraph = lazy(() => import('./progress/ExerciseGraph'))
 const FoodDay = lazy(() => import('./food/FoodDay'))
+const DemoEntry = lazy(() => import('./demo/DemoEntry'))
+const DemoBar = lazy(() => import('./demo/DemoBar'))
 const NutritionTarget = lazy(() => import('./food/NutritionTarget'))
 
 // The reason a request failed when the server no longer accepts the login.
@@ -188,7 +191,7 @@ function App() {
         if (response.status === 401) {
           // Logging out clears the mark of a known browser, so here the login ended by itself. The form says so,
           // instead of the landing page, which would look like the account is gone
-          if (knownHere && !openedOnForm) {
+          if (knownHere && !openedOnForm && readStored(KNOWN_KEY) !== DEMO_MARK) {
             setAuthMode("login")
             setError(SESSION_EXPIRED)
           }
@@ -198,9 +201,18 @@ function App() {
         return response.json()
       })
       // The form can be sent before this answer arrives. Then the user who just logged in stays
-      .then((data) => setUser((current) => current ?? data))
+      .then((data) => {
+        // Someone who came to open a real account, or to join a coach, leaves the demo for it
+        const wantsAccount = authMode === "signup" || authMode === "login"
+        if (data && isDemo(data.email) && (wantsAccount || joinCode !== undefined)) {
+          return apiFetch("/logout", { method: "POST" }).then(() => {})
+        }
+        setUser((current) => current ?? data)
+      })
       .catch(() => setServerDown(true))
       .finally(() => setCheckingLogin(false))
+    // The form and the code are read as they were when the page opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [knownHere, openedOnForm])
 
   // Once, when the page opens
@@ -243,7 +255,7 @@ function App() {
 
   // Remembered for the next visit. Only the fact, not who it was
   useEffect(() => {
-    if (user !== null) writeStored(KNOWN_KEY, "1")
+    if (user !== null) writeStored(KNOWN_KEY, isDemo(user.email) ? DEMO_MARK : "1")
   }, [user])
 
   // useCallback keeps the same function between redraws, so the effect below can list it
@@ -1095,6 +1107,16 @@ function App() {
           />
         </Suspense>
       )}
+      {user && isDemo(user.email) && (
+        <Suspense fallback={null}>
+          <DemoBar role={user.role} knownKey={KNOWN_KEY} />
+        </Suspense>
+      )}
+      {user === null && authMode === "demo" && (
+        <Suspense fallback={<p className="status">{t("demoStarting")}</p>}>
+          <DemoEntry knownKey={KNOWN_KEY} landingPage={landingPage} />
+        </Suspense>
+      )}
       {serverDown && user === null && (
         <section className="server-down" role="alert">
           <p className="error">{t("serverDown")}</p>
@@ -1110,8 +1132,8 @@ function App() {
         <button className="primary-button" onClick={retryLoad}>{t("retry")}</button>
       )}
       {/* On a browser nobody logged in from, the form shows at once and can be filled while the server wakes up */}
-      {checkingLogin && (knownHere || (installed && authMode === null)) && <p className="status">{t("loading")}</p>}
-      {(!checkingLogin || !knownHere) && user === null && authMode !== null && (
+      {checkingLogin && authMode !== "demo" && (knownHere || (installed && authMode === null)) && <p className="status">{t("loading")}</p>}
+      {(!checkingLogin || !knownHere) && user === null && authMode !== null && authMode !== "demo" && (
         <section className="auth">
           {joinCode !== undefined && <p className="auth-invite">{t("joinInvite")}</p>}
           {/* Both forms report the same way, so App doesn't care which one was used */}
@@ -1124,7 +1146,7 @@ function App() {
       )}
       {onCoachHome && (
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
-          <CoachHome code={user.coach_code} request={request} onUserChange={setUser} />
+          <CoachHome code={user.coach_code} request={request} onUserChange={setUser} demo={isDemo(user.email)} />
         </Suspense>
       )}
       {onTrainee && (
@@ -1171,7 +1193,7 @@ function App() {
         <Suspense fallback={<p className="status">{t("loading")}</p>}>
           {onNutritionTarget
             ? <NutritionTarget request={request} />
-            : <FoodDay request={request} log={foodLog} />}
+            : <FoodDay request={request} log={foodLog} canScan={!isDemo(user.email)} />}
         </Suspense>
       )}
       {onMyCoach && (

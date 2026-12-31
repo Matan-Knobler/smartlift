@@ -7,6 +7,7 @@ from sqlmodel import Session
 
 from config import COOKIE_SECURE
 from database import get_session
+from demo_accounts import has_expired, is_demo
 from models import User
 from security import TOKEN_LIFETIME, create_access_token, read_token
 
@@ -39,7 +40,8 @@ def user_from_token(session: Session, token: str | None, valid_for: timedelta = 
     user_id, token_version = contents
     # The token can outlive the account, so the user must still exist
     user = session.get(User, user_id)
-    if user is None:
+    # A demo ends a day after it began, even if it wasn't deleted yet
+    if user is None or has_expired(user.email, user.created_at):
         return None
     # The user logged out after this token was made, so it is dead even though it hasn't expired
     if token_version != user.token_version:
@@ -56,3 +58,9 @@ def get_current_user(
     if user is None:
         raise HTTPException(status_code=401, detail="Not logged in")
     return user
+
+
+def refuse_demo(user: User) -> None:
+    """For what reaches outside the demo: another account, or a service that all users share."""
+    if is_demo(user.email):
+        raise HTTPException(status_code=403, detail="Not available in the demo")

@@ -16,6 +16,7 @@ from routers import alternatives
 from routers import analysis
 from routers import calorie_target
 from routers import coaching
+from routers import demo
 from routers import effort
 from routers import exercise_progress
 from routers import exercises
@@ -55,6 +56,8 @@ async def lifespan(app: FastAPI):
     with Session(engine) as session:
         seed_exercises(session)
         refresh_exercises(session)
+        # The free server restarts often, which is a good time to clear what expired
+        demo.delete_old_demos(session, most=demo.DEMOS_AT_ONCE)
     yield
 
 
@@ -104,6 +107,7 @@ async def security_headers(request: Request, call_next):
 
 # Each part of the API lives in its own file. This one only builds the app and connects them
 app.include_router(users.router)
+app.include_router(demo.router)
 app.include_router(workouts.router)
 app.include_router(summary.router)
 app.include_router(sets.router)

@@ -23,6 +23,8 @@ import './food.css'
 type FoodDayProps = {
   request: (path: string, options?: RequestInit) => Promise<Response>
   log: FoodLog
+  // Not in a demo: each scan asks another site, which all users share
+  canScan: boolean
 }
 
 // The same as the server (food.py)
@@ -35,7 +37,7 @@ function moveDay(key: string, by: number) {
 }
 
 // What was eaten on one day, next to the daily target
-function FoodDay({ request, log }: FoodDayProps) {
+function FoodDay({ request, log, canScan }: FoodDayProps) {
   const { t, i18n } = useTranslation()
   // null is today, whatever the date is by now
   const [chosenDay, setChosenDay] = useState<string | null>(null)
@@ -318,10 +320,12 @@ function FoodDay({ request, log }: FoodDayProps) {
       {canChange ? (
         <div className="food-add-row">
           <button className="primary-button food-add" onClick={() => { setPicking(true); loadRecent(); if (foods === null) loadFoods() }}>+ {t("foodAdd")}</button>
-          <button className="food-scan" onClick={() => { setScanning(true); if (foods === null) loadFoods() }}>
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M14 8v8M16.5 8v8" /></svg>
-            {t("scanButton")}
-          </button>
+          {canScan && (
+            <button className="food-scan" onClick={() => { setScanning(true); if (foods === null) loadFoods() }}>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2M8 8v8M11 8v8M14 8v8M16.5 8v8" /></svg>
+              {t("scanButton")}
+            </button>
+          )}
         </div>
       ) : <p className="status">{t("foodTooOld")}</p>}
 
