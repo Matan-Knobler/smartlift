@@ -4,5 +4,5 @@ fastapi[standard]==0.165.2
 psycopg[binary]==3.3.10
 pwdlib[argon2]==0.4.2
 pyjwt==2.15.1
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 sqlmodel==0.0.50
