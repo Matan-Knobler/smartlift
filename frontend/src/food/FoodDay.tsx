@@ -8,6 +8,7 @@ import { eaten, eatenWith, firstPortion, foodKey, ownFood, total, unitsOf } from
 import { problemKey } from '../shared/problem'
 import ProductForm from './ProductForm'
 import QuickFood from './QuickFood'
+import Suggestions from './Suggestions'
 import { calendarDaysAgo, dayFromKey, dayKey } from '../shared/time'
 import type { Food, FoodEntry, FoodHabit, FoodPortion, NutritionTargets, UserFood } from '../shared/types'
 import { useBackOnline } from '../shared/useBackOnline'
@@ -294,6 +295,12 @@ function FoodDay({ request, log }: FoodDayProps) {
             ))}
           </ul>
         </section>
+      )}
+
+      {day === today && targets.protein_g !== null && foods !== null && (
+        <Suggestions key={day} day={day} foods={foods} recent={recent} log={log} nameOf={nameOf} pictureOf={pictureOf} amountText={amountText}
+          gap={{ protein: targets.protein_g - protein, kcal: showKcal && targets.kcal !== null ? targets.kcal - kcal : null }}
+          halfEaten={showKcal && targets.kcal !== null ? kcal >= targets.kcal / 2 : protein >= targets.protein_g / 2} />
       )}
 
       {canChange

@@ -52,6 +52,25 @@
 .food-together h2 { margin: 0; font-size: 16px; font-weight: 600; text-wrap: balance; }
 .food-together .food-small { flex: none; }
 .food-together .food-list { margin: 4px 0 0; padding: 0; }
+/* Meals that would complete the day, under what was eaten */
+.food-ideas { padding-block: 12px 4px; }
+.food-ideas h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.food-ideas .food-head small, .food-ideas-note { color: var(--muted); font-size: 14px; }
+.food-ideas .food-small { flex: none; }
+.food-ideas .food-list { margin: 8px 0 0; padding: 0; }
+.food-ideas .food-list li { border-top: 1px solid var(--border); }
+.food-ideas em { margin-inline-start: 6px; color: var(--purple-text); font-style: normal; font-weight: 600; }
+.food-ideas-note { margin: 4px 0; font-size: 12px; text-align: center; }
+.food-duo { display: flex; flex: none; }
+.food-duo .food-photo { width: 40px; height: 40px; border: 1px solid var(--border); }
+.food-duo .food-photo + .food-photo { margin-inline-start: -14px; }
+.food-idea-open { display: grid; gap: 8px; padding: 10px 0; }
+.food-idea-line { display: flex; align-items: center; gap: 10px; }
+.food-idea-total { margin: 0; font-weight: 600; text-align: center; }
+.food-idea-add { min-height: 52px; border-radius: 14px; }
+.food-link { display: block; width: 100%; min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; }
+.food-link:disabled { opacity: 0.5; }
+.food-plus.food-checked { background: var(--accent); color: var(--accent-text); }
 /* For screen readers. On the screen the + turns into a check mark */
 .food-announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .food-plus, .food-stepper button { display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 14px; background: var(--surface-raised); color: var(--text); }
