@@ -32,7 +32,8 @@ async function seePlate(page: Page) {
 
 async function choose(page: Page) {
   await dialog(page).locator('input[type=file]').setInputFiles('e2e/fixtures/plate.webm')
-  await expect(dialog(page).getByText('לוחצים על מרכז המשקולת שעל המוט')).toBeVisible()
+  // There is no body in this video, so after looking for one the screen offers to follow the weight
+  await expect(dialog(page).getByText('לוחצים על מרכז המשקולת שעל המוט')).toBeVisible({ timeout: 90_000 })
   await seePlate(page)
 }
 
@@ -45,8 +46,9 @@ async function mark(page: Page, x: number, y: number) {
   await dialog(page).getByRole('button', { name: 'ספור חזרות' }).click()
 }
 
-test('reps are counted from a video, and the set is corrected', async ({ page }) => {
-  test.slow()
+test('reps are counted from the weight, and the set is corrected', async ({ page }) => {
+  // Each time a video is chosen, the body is looked for first, and that is slow without a graphics card
+  test.setTimeout(300_000)
   await training(page, 5)
   await open(page)
   await choose(page)
@@ -113,7 +115,7 @@ test('no number is given when the plate was not marked, and a file that is not a
 })
 
 test('the screens fit a narrow phone', async ({ page }) => {
-  test.slow()
+  test.setTimeout(300_000)
   await page.setViewportSize({ width: 320, height: 640 })
   await training(page, 5)
   await page.screenshot({ path: '/tmp/p3/s0.png' })
@@ -150,6 +152,6 @@ test('the screens fit a narrow phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Check the last set from a video' }).click()
   const english = page.getByRole('dialog', { name: 'Video check' })
   await english.locator('input[type=file]').setInputFiles('e2e/fixtures/plate.webm')
-  await expect(english.getByText('Tap the middle of the weight on the bar')).toBeVisible()
+  await expect(english.getByText('Tap the middle of the weight on the bar')).toBeVisible({ timeout: 90_000 })
   await page.waitForTimeout(400)
 })

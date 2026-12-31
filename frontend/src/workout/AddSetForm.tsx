@@ -12,7 +12,7 @@ import type { PlanItem } from '../programs/plan'
 import type { Plan } from '../programs/usePlan'
 import { withoutWarmups } from '../shared/groupByExercise'
 import { needsWeight } from '../shared/needsWeight'
-import { hasPlates } from '../video/hasPlates'
+import { STRENGTH } from '../video/pose/family'
 import { MAX_REPS, MAX_WEIGHT_KG } from '../shared/setNumbers'
 import Stepper from '../shared/Stepper'
 import type { Exercise, User, Workout, WorkoutSet } from '../shared/types'
@@ -108,7 +108,7 @@ function AddSetForm({
       )}
       {chosenSets.length > 0 && (
         <LoggedSets key={`sets-${exerciseId}`} sets={chosenSets} onEdit={setEditing} onDelete={startDelete} onWarmup={toggleWarmup}
-          onFilm={hasPlates(chosen) ? setFilming : undefined} />
+          onFilm={chosen && STRENGTH.includes(chosen.category) ? setFilming : undefined} />
       )}
       {exerciseId !== "" && (
         <LastTime request={request} exerciseId={exerciseId} workoutId={workout.id}

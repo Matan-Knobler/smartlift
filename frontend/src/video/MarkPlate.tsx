@@ -16,13 +16,15 @@ type Props = {
   url: string
   // What was marked before, when marking again
   before: Marked | null
+  // Why the plate has to be marked, when the body couldn't be followed
+  note?: string
   onDone: (marked: Marked) => void
 }
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`
 
 // Where the set begins and ends, and where the plate is in its first picture
-function MarkPlate({ video, url, before, onDone }: Props) {
+function MarkPlate({ video, url, before, note, onDone }: Props) {
   const { t } = useTranslation()
   const longer = Math.max(video.width, video.height)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -49,6 +51,8 @@ function MarkPlate({ video, url, before, onDone }: Props) {
 
   return (
     <>
+      {/* Gone after the tap, so the button stays on a small screen */}
+      {note && !place && <p role="status">{note}</p>}
       <p className="video-ask">{t(place ? "videoFitCircle" : "videoTapPlate")}</p>
       <div className="video-frame" style={{ aspectRatio: `${video.width} / ${video.height}`, width: `min(100%, ${(36 * video.width) / video.height}vh)` }}>
         <video ref={film} className="video-source" src={url} muted playsInline preload="auto" onLoadedData={draw} onSeeked={draw} />

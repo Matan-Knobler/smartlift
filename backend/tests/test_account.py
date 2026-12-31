@@ -11,14 +11,14 @@ from database import get_session
 from helpers import VALID_PROGRAM, VALID_SET, log_in
 from login_limiter import LoginLimiter
 from main import app
-from models import ExerciseFeel, ExerciseSwap, PasswordReset, StrengthGoal, WeightGoal, Workout, WorkoutSwap
+from models import ExerciseFeel, ExerciseSwap, PasswordReset, SetAnalysis, WorkoutSet, StrengthGoal, WeightGoal, Workout, WorkoutSwap
 
 # Every table delete_user_data knows about, plus the shared exercise library, which stays
 KNOWN_TABLES = {
     "user", "exercise", "workout", "workoutset", "injury", "coachlink",
     "coachnote", "program", "programday", "programexercise", "profile", "bodyweight",
     "weightgoal", "strengthgoal", "exercisefeel", "exerciseswap", "workoutswap", "foodentry", "userfood",
-    "passwordreset",
+    "passwordreset", "setanalysis",
 }
 PASSWORD = {"password": "mypassword1"}
 
@@ -61,6 +61,8 @@ def add_feel(workout_id: int) -> None:
     owner = session.get(Workout, workout_id).user_id
     session.add(ExerciseSwap(user_id=owner, exercise_id=exercise_id, swap_exercise_id=exercise_id, created_at=datetime.now(timezone.utc)))
     session.add(WorkoutSwap(workout_id=workout_id, position=0, exercise_id=exercise_id))
+    set_id = session.exec(select(WorkoutSet.id).where(WorkoutSet.workout_id == workout_id)).first()
+    session.add(SetAnalysis(set_id=set_id, reps=[["depth"]], checked=True))
     session.commit()
     sessions.close()
 
@@ -110,7 +112,7 @@ def test_trainee_delete_removes_all_their_rows(client):
         **{name: 0 for name in KNOWN_TABLES},
         "exercise": before["exercise"], "user": 1, "workout": 1, "workoutset": 1, "injury": 1, "exerciseswap": 1,
         "profile": 1, "bodyweight": 1, "weightgoal": 1, "strengthgoal": 1, "exercisefeel": 1, "workoutswap": 1,
-        "foodentry": 1, "userfood": 1, "passwordreset": 1,
+        "foodentry": 1, "userfood": 1, "passwordreset": 1, "setanalysis": 1,
     }
     assert trainee.get("/me").status_code == 401
     assert client.get("/coach-links").json() == []

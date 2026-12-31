@@ -56,3 +56,46 @@
 @media (prefers-reduced-motion: reduce) { .video-rep { transition: none; } }
 .video-wrong { min-height: 44px; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; background: none; border: 0; }
 .confirm-body .video-same { font-weight: 600; text-align: center; color: var(--purple-text); }
+
+/* The result of the body analysis */
+.pose { display: flex; flex-direction: column; gap: 10px; }
+.pose-sets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(62px, 1fr); gap: 6px; margin: 0; padding: 3px; overflow-x: auto; list-style: none; }
+.pose-sets li { padding: 6px 2px; font-size: 12px; text-align: center; border: 1.5px dashed var(--border); border-radius: 12px; }
+.pose-sets b { display: block; font-size: 14px; white-space: nowrap; }
+.pose-sets .good { background: color-mix(in srgb, var(--purple) 10%, var(--bg)); border: 1.5px solid var(--purple); }
+.pose-sets .fix { background: color-mix(in srgb, var(--orange) 10%, var(--bg)); border: 1.5px solid var(--orange); }
+.pose-sets .seen { border-style: solid; }
+.pose-sets .current { outline: 2.5px solid var(--accent); outline-offset: 0; }
+.pose-title { margin: 0; font-size: 20px; line-height: 1.3; }
+.confirm-body .pose-sub { font-size: 13px; color: var(--muted); }
+.pose-ok { padding: 12px 14px; background: color-mix(in srgb, var(--purple) 10%, var(--bg)); border: 1.5px solid var(--purple); border-radius: 14px; }
+.pose-ok b { display: block; font-size: 18px; }
+.confirm-body .pose-ok p { font-size: 14px; }
+.pose-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pose-dots button { width: 44px; height: 44px; font: inherit; font-weight: 700; border: 0; border-radius: 50%; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.pose-dots button:active { transform: scale(0.95); }
+.pose-dots .good { color: var(--bg); background: var(--purple-text); }
+.pose-dots .fix { color: #1d1300; background: var(--orange); }
+.pose-dots .seen { color: var(--text); background: var(--surface-raised); }
+.pose-dots button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pose-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pose-shots.one { grid-template-columns: 1fr; }
+.pose-shots figure { position: relative; margin: 0; overflow: hidden; background: #0d1a1c; border: 3px solid var(--border); border-radius: 14px; }
+.pose-shots figure.good { border-color: var(--purple); }
+.pose-shots figure.fix { border-color: var(--orange); }
+.pose-shots canvas { display: block; width: 100%; height: auto; }
+.pose-shots figcaption { position: absolute; top: 6px; inset-inline-start: 6px; padding: 3px 10px; font-size: 12px; font-weight: 700; color: #fff; background: rgb(0 0 0 / 0.65); border-radius: 999px; }
+.pose .video-player canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pose-why { margin: 0; padding: 2px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.pose-why > div + div { border-top: 2px solid var(--border); }
+.pose-why h4 { margin: 8px 0 0; font-size: 14px; }
+.pose-why div div { display: flex; gap: 10px; padding: 9px 0; font-size: 14px; line-height: 1.4; }
+.pose-why div div + div { border-top: 1px solid var(--border); }
+.pose-why dt { flex: none; width: 36px; font-size: 12px; font-weight: 700; color: var(--orange); }
+.pose-why dd { margin: 0; }
+.confirm-body .pose-again { font-size: 14px; font-weight: 600; color: var(--orange); }
+.confirm-body .pose-fixed { font-size: 14px; font-weight: 600; color: var(--purple-text); }
+.video-previous { padding: 10px 13px; font-size: 14px; background: color-mix(in srgb, var(--orange) 10%, var(--bg)); border: 1px solid color-mix(in srgb, var(--orange) 35%, transparent); border-radius: 14px; }
+.video-previous ul { margin: 4px 0 0; padding-inline-start: 18px; }
+@media (prefers-reduced-motion: reduce) { .pose-dots button { transition: none; } }
+.video-update { flex: none; min-height: 48px; font: inherit; font-weight: 600; color: var(--text); background: var(--surface); border: 1.5px solid var(--accent); border-radius: 24px; cursor: pointer; }

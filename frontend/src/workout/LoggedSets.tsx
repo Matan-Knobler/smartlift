@@ -12,7 +12,7 @@ type LoggedSetsProps = {
   onDelete: (set: WorkoutSet) => void
   // Marks a set as a warm-up, or back
   onWarmup: (set: WorkoutSet) => void
-  // Checks a set from a video of it. Set only for exercises that have plates on a bar
+  // Checks a set from a video of it. Set only for strength exercises
   onFilm?: (set: WorkoutSet) => void
 }
 

@@ -343,3 +343,10 @@ export type Summary = {
   // The best record of each exercise that had one, newest first
   records: { exercise_id: number; weight_kg: number; reps: number }[]
 }
+
+// The video analysis around one set: the working sets of the exercise in that workout, and what was
+// found the last time the exercise was filmed. reps is null for a set that wasn't filmed
+export type AnalysisContext = {
+  sets: { set_id: number; reps: string[][] | null; checked: boolean }[]
+  previous: string[]
+}

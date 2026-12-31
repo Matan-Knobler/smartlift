@@ -1260,6 +1260,7 @@ function App() {
       {filming !== null && (
         <Suspense fallback={null}>
           <VideoCheck set={filming} name={exerciseName(filming.exercise_id)} onClose={() => setFilming(null)}
+            exercise={exercises.find((exercise) => exercise.id === filming.exercise_id)!} request={request}
             onUpdate={(reps) => saveEdit(filming, filming.weight_kg, reps)} />
         </Suspense>
       )}

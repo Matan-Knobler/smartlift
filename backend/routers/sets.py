@@ -12,7 +12,7 @@ from auth import get_current_user
 from database import MAX_ID, get_session
 from routers.goals import best_lift, find_strength_goal
 from limits import SETS_PER_DAY, check_daily_limit
-from models import Exercise, User, Workout, WorkoutSet
+from models import Exercise, SetAnalysis, User, Workout, WorkoutSet
 from routers.rep_record import most_reps
 from schemas import WorkoutSetCreate, WorkoutSetUpdate
 
@@ -265,6 +265,11 @@ def delete_set(
     session: Session = Depends(get_session),
 ):
     set_to_delete = get_own_set(session, user, set_id)
+    # Its video analysis points to it, so it goes first
+    found = session.get(SetAnalysis, set_id)
+    if found is not None:
+        session.delete(found)
+        session.flush()
     session.delete(set_to_delete)
     refresh_records(session, user, set_to_delete.exercise_id)
     refresh_goal(session, user, set_to_delete.exercise_id)
