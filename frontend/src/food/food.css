@@ -122,3 +122,45 @@
 .scan-type input { flex: 1; min-width: 0; height: 52px; border-radius: 14px; background: var(--surface); }
 .scan-note { margin: 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
 .scan-note a { color: var(--accent); font-weight: 600; }
+/* The check of the calorie target: a card when there is something to decide, one quiet row otherwise */
+.calorie-card { display: grid; gap: 10px; border: 2px solid var(--accent); }
+.calorie-card h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.calorie-card p { margin: 0; color: var(--muted); font-size: 14px; }
+.calorie-card .calorie-change { display: flex; align-items: baseline; gap: 10px; }
+.calorie-change b { color: var(--text); font-size: 32px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.calorie-change s { font-size: 19px; font-variant-numeric: tabular-nums; }
+.calorie-buttons { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.calorie-buttons button { min-height: 48px; margin: 0; border-radius: 13px; }
+.calorie-keep { border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; }
+.calorie-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; }
+.calorie-row p { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; }
+.calorie-row .food-small { flex: none; }
+.calorie-row form { display: flex; gap: 8px; width: 100%; }
+.calorie-row input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; }
+.calorie-why { width: 100%; }
+.calorie-row .calorie-why { margin-top: -4px; }
+.calorie-graph { display: grid; gap: 8px; }
+.calorie-graph svg { display: block; width: 100%; height: auto; fill: var(--accent); }
+.calorie-graph text { fill: var(--muted); font-size: 11px; }
+.calorie-graph circle { opacity: 0.45; }
+.calorie-grid { stroke: var(--border); }
+.calorie-trend { stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
+.calorie-corridor { fill: var(--purple); opacity: 0.2; }
+.calorie-card .calorie-graph p, .calorie-graph p { margin: 0; color: var(--muted); font-size: 14px; font-weight: 400; }
+.calorie-graph .calorie-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.calorie-legend span::before { content: ""; display: inline-block; margin-inline-end: 6px; vertical-align: middle; }
+.calorie-key-dot::before { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); opacity: 0.45; }
+.calorie-key-line::before { width: 16px; height: 3px; background: var(--accent); }
+.calorie-key-band::before { width: 14px; height: 10px; border-radius: 3px; background: var(--purple); opacity: 0.35; }
+/* Comes in, stays long enough to read, leaves faster than it came. Never in the way of a tap */
+.calorie-praise { position: fixed; z-index: 20; top: calc(12px + env(safe-area-inset-top)); left: 16px; right: 16px; width: fit-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 12px 18px; border-radius: 14px; background: var(--accent); color: var(--accent-text); font-size: 15px; font-weight: 600; text-align: center; box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); pointer-events: none; animation: calorie-praise 4s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.calorie-row .calorie-praise { flex: none; margin: 0 auto; font-size: 15px; }
+@keyframes calorie-praise {
+  0% { opacity: 0; transform: translateY(-8px) scale(0.95); }
+  6%, 95% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calorie-praise { animation-name: calorie-praise-fade; }
+}
+@keyframes calorie-praise-fade { 0%, 100% { opacity: 0; } 6%, 95% { opacity: 1; } }

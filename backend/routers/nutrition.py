@@ -1,16 +1,16 @@
 """How much to eat in a day: calories, protein and carbs, worked out from the profile.
 
-An estimate and not medical advice. Nothing here is saved: the numbers are worked out again on every request,
-so they always fit the latest weight. What the user decides (goal, activity) is saved in the profile."""
+An estimate and not medical advice. The numbers are worked out again on every request, so they always fit the latest weight. What the user decides
+is saved: goal and activity in the profile, and the answers to a suggested change (calorie_target.py)."""
 
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from auth import get_current_user
 from database import get_session
-from models import Profile, User
+from models import CalorieAnswer, Profile, User
 from routers.profiles import week_average
 from schemas import NutritionTargets
 
@@ -67,7 +67,7 @@ def burned_in_a_day(profile: Profile, weight_kg: float, age: int) -> float:
     return sum(results) / len(results)
 
 
-def work_out(profile: Profile, weight_kg: float, this_year: int) -> NutritionTargets:
+def work_out(profile: Profile, weight_kg: float, this_year: int, adjust: int = 0) -> NutritionTargets:
     """The targets for a profile that has a birth year and a height."""
     height_m = profile.height_cm / 100
     age = this_year - profile.birth_year
@@ -83,7 +83,8 @@ def work_out(profile: Profile, weight_kg: float, this_year: int) -> NutritionTar
         goal, reason = "maintain", "underweight"
 
     burned = burned_in_a_day(profile, weight_kg, age)
-    kcal = burned * GOAL_SHARE[goal]
+    # adjust: what the user accepted after seeing how the weight really changed
+    kcal = burned * GOAL_SHARE[goal] + adjust
     # Someone small and old may burn less than the lowest, and a cut shouldn't make them gain
     lowest = min(LOWEST_KCAL.get(profile.sex, LOWEST_KCAL["male"]), burned)
     if kcal < lowest:
@@ -105,6 +106,13 @@ def work_out(profile: Profile, weight_kg: float, this_year: int) -> NutritionTar
     )
 
 
+def accepted_change(session: Session, profile: Profile) -> int:
+    """The accepted changes of the calorie target, added up. Only those for the goal and activity of today."""
+    answers = session.exec(select(CalorieAnswer).where(CalorieAnswer.user_id == profile.user_id))
+    plan = (profile.goal or "maintain", profile.activity)
+    return sum(a.change_kcal for a in answers if a.accepted and (a.goal, a.activity) == plan)
+
+
 @router.get("/nutrition/targets", response_model=NutritionTargets)
 def read_targets(
     user: User = Depends(get_current_user),
@@ -118,4 +126,4 @@ def read_targets(
         needs.append("weight_kg")
     if needs:
         return NutritionTargets(needs=needs)
-    return work_out(profile, weight_kg, datetime.now(timezone.utc).year)
+    return work_out(profile, weight_kg, datetime.now(timezone.utc).year, accepted_change(session, profile))

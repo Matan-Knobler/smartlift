@@ -72,6 +72,18 @@ def test_the_same_weight_is_not_saved_twice(client):
     assert weighings() == [80.0]
 
 
+def test_weighing_in_keeps_the_same_weight_on_a_new_day(client):
+    """A weight that didn't move is what the calorie check needs to see."""
+    log_in(client)
+    client.put("/profile", json=FULL)
+    age_weighings(7)
+    client.post("/weighings", json={"weight_kg": 80})
+    assert weighings() == [80.0, 80.0]
+    # Twice on the same day is still one weighing
+    client.post("/weighings", json={"weight_kg": 80})
+    assert weighings() == [80.0, 80.0]
+
+
 def test_a_new_weight_on_another_day_adds_to_the_history(client):
     log_in(client)
     client.put("/profile", json=FULL)
