@@ -51,16 +51,21 @@ test('reps are counted from a video, and the set is corrected', async ({ page })
   await open(page)
   await choose(page)
   await mark(page, 135, 170)
-  await expect(dialog(page).locator('.video-summary strong')).toHaveText('4 חזרות · האחרונה איטית', { timeout: 60_000 })
-  await expect(dialog(page).locator('.video-summary p')).toHaveText('ההתעייפות התחילה בחזרה 4')
-  await expect(dialog(page).locator('.video-bars button')).toHaveCount(4)
-  await expect(dialog(page).locator('.video-bars button.slow')).toHaveCount(1)
+  await expect(dialog(page).locator('.video-summary strong')).toHaveText('4 חזרות', { timeout: 60_000 })
+  await expect(dialog(page).locator('.video-summary p')).toHaveText('כולן טובות')
+  await expect(dialog(page).locator('.video-tip strong')).toHaveText('להמשיך ככה')
+  const rows = dialog(page).locator('.video-rep')
+  await expect(rows).toHaveCount(4)
+  await expect(rows.nth(3)).toContainText('איטית, מעייפות')
 
-  // A bar jumps to its rep, and the picture itself stops and starts the video
-  await dialog(page).locator('.video-bars button').nth(2).click()
-  await expect(dialog(page).locator('.video-bars button').nth(2)).toHaveAttribute('aria-current', 'true')
+  // A row plays its rep, and the picture itself stops and starts the video
+  await rows.nth(2).click()
+  await expect(rows.nth(2)).toHaveAttribute('aria-current', 'true')
   await dialog(page).getByRole('button', { name: 'עצור' }).click()
   await expect(dialog(page).getByRole('button', { name: 'נגן' })).toBeVisible()
+  // The video is still on the screen when the list is scrolled to its end
+  await rows.nth(3).scrollIntoViewIfNeeded()
+  await expect(dialog(page).locator('.video-player')).toBeInViewport({ ratio: 1 })
 
   await dialog(page).getByRole('button', { name: 'לעדכן את הסט ל-4 חזרות' }).click()
   await expect(dialog(page)).toHaveCount(0)
@@ -76,6 +81,19 @@ test('reps are counted from a video, and the set is corrected', async ({ page })
   await expect(dialog(page).getByRole('button', { name: 'ספור חזרות' })).toBeEnabled()
 })
 
+test('each rep is judged by how far it went, how it came down and tiredness', async ({ page }) => {
+  await page.goto('/')
+  const faults = await page.evaluate(async () => {
+    const { judgeReps } = await import('/src/video/reps.ts' as string)
+    // One picture each 0.1 seconds. Rep 2 is short, rep 3 comes right down, rep 4 is slow
+    const times = Array.from({ length: 100 }, (_, i) => i / 10)
+    const rep = (from: number, height: number, speed: number) => ({ from, to: from + 10, height, speed })
+    return judgeReps([rep(0, 100, 1), rep(20, 70, 1), rep(33, 100, 0.9), rep(60, 100, 0.7)], times)
+  })
+  const none = { short: false, fastDown: false, tired: false }
+  expect(faults).toEqual([none, { ...none, short: true }, { ...none, fastDown: true }, { ...none, tired: true }])
+})
+
 test('no number is given when the plate was not marked, and a file that is not a video is refused', async ({ page }) => {
   test.slow()
   await training(page, 5)
@@ -85,7 +103,7 @@ test('no number is given when the plate was not marked, and a file that is not a
   await choose(page)
   await mark(page, 60, 420)
   await expect(dialog(page).getByRole('alert')).toContainText('לא הצלחנו לעקוב', { timeout: 60_000 })
-  await expect(dialog(page).locator('.video-bars')).toHaveCount(0)
+  await expect(dialog(page).locator('.video-list')).toHaveCount(0)
   // Closing in the middle of the work leaves nothing open
   await dialog(page).getByRole('button', { name: 'לסמן שוב' }).click()
   await dialog(page).getByRole('button', { name: 'ספור חזרות' }).click()
@@ -134,5 +152,4 @@ test('the screens fit a narrow phone', async ({ page }) => {
   await english.locator('input[type=file]').setInputFiles('e2e/fixtures/plate.webm')
   await expect(english.getByText('Tap the middle of the weight on the bar')).toBeVisible()
   await page.waitForTimeout(400)
-  await page.screenshot({ path: '/tmp/p3/s0.png' })
 })

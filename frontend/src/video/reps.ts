@@ -99,3 +99,22 @@ export function slowAtEnd(reps: Rep[]): number {
   while (count < reps.length && reps[reps.length - 1 - count].speed <= SLOW) count++
   return count
 }
+
+// Our first guesses, to be tuned on real videos. A rep is short below this part of the longest one, and
+// its way down was too fast under this many seconds, from the previous top to its own bottom
+const SHORT = 0.85
+const FAST_DOWN = 0.7
+
+export type Fault = { short: boolean; fastDown: boolean; tired: boolean }
+
+// What was wrong in each rep. Being tired is not a mistake, so the screen shows it differently
+export function judgeReps(reps: Rep[], times: number[]): Fault[] {
+  const longest = Math.max(...reps.map((rep) => rep.height))
+  // Only slow reps at the end of the set mean fatigue
+  const firstTired = reps.length - slowAtEnd(reps)
+  return reps.map((rep, i) => ({
+    short: rep.height < SHORT * longest,
+    fastDown: i > 0 && times[rep.from] - times[reps[i - 1].to] < FAST_DOWN,
+    tired: i >= firstTired,
+  }))
+}

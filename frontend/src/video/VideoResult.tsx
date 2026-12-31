@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Analysis, Plate } from './analyse'
-import { SLOW, slowAtEnd } from './reps'
+import { judgeReps, type Fault } from './reps'
 
 type Props = {
   url: string
@@ -11,8 +11,16 @@ type Props = {
   result: Analysis
 }
 
-// The video plays with the plate's path on it, and under it how fast each rep was. A tap on a bar jumps to
-// that rep
+// The word for one rep. A mistake comes before being tired
+function word({ short, fastDown, tired }: Fault) {
+  if (short && fastDown) return "videoBoth"
+  if (short) return "videoShort"
+  if (fastDown) return "videoFastDown"
+  return tired ? "videoTired" : "videoGood"
+}
+
+// The video plays with the plate's path on it and stays on the screen, under it one thing to do in the next
+// set and a row for each rep. A tap on a row plays that rep
 function VideoResult({ url, width, height, plate, result }: Props) {
   const { t } = useTranslation()
   const { times, path, reps } = result
@@ -39,9 +47,14 @@ function VideoResult({ url, width, height, plate, result }: Props) {
     return () => cancelAnimationFrame(request)
   }, [times])
 
-  // The rep that started last. -1 before the first one
-  const current = reps.findLastIndex((rep) => rep.from <= frame)
-  const slow = slowAtEnd(reps)
+  // A rep includes the way down to it, so it starts at the top of the one before. -1 before the first one
+  const next = reps.findIndex((rep) => frame < rep.to)
+  const current = frame < reps[0].from ? -1 : next === -1 ? reps.length - 1 : next
+  const faults = judgeReps(reps, times)
+  const wrong = faults.flatMap((fault, i) => (fault.short || fault.fastDown ? [i + 1] : []))
+  const short = faults.some((fault) => fault.short)
+  const fastDown = faults.some((fault) => fault.fastDown)
+  const advice = short && fastDown ? "Both" : short ? "Short" : fastDown ? "FastDown" : "Good"
   const [x, y] = path[frame]
 
   const toggle = () => {
@@ -50,10 +63,18 @@ function VideoResult({ url, width, height, plate, result }: Props) {
     else element.pause()
   }
 
+  // Starts the video from where the way down to this rep begins, so the whole rep is seen
+  const show = (i: number) => {
+    const element = video.current!
+    element.currentTime = times[i > 0 ? reps[i - 1].to : reps[i].from]
+    element.play().catch(() => {})
+  }
+
   return (
     <>
+      <div className="video-stick">
       <button type="button" className="video-player" aria-label={t(paused ? "videoPlay" : "videoPause")} onClick={toggle}
-        style={{ aspectRatio: `${width} / ${height}`, width: `min(100%, ${(36 * width) / height}vh)` }}>
+        style={{ aspectRatio: `${width} / ${height}`, width: `min(100%, ${(33 * width) / height}vh)` }}>
         <video ref={video} src={url} muted playsInline autoPlay
           onLoadedMetadata={(event) => { event.currentTarget.currentTime = times[0] }} />
         <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -63,24 +84,39 @@ function VideoResult({ url, width, height, plate, result }: Props) {
         {current >= 0 && <span className="video-count">{t("videoRepNow", { rep: current + 1 })}</span>}
         {paused && <span className="video-paused" aria-hidden="true">▶</span>}
       </button>
-
-      <div className="video-summary">
-        <strong>
-          {t("videoReps", { count: reps.length })} · {slow > 0 ? t("videoSlowEnd", { count: slow }) : t("videoPaceKept")}
-        </strong>
-        {slow > 0 && <p>{t("videoSlowFrom", { rep: reps.length - slow + 1 })}</p>}
       </div>
 
-      <div className="video-bars">
-        {reps.map((rep, i) => (
-          <button key={rep.from} type="button" aria-current={i === current}
-            className={rep.speed <= SLOW ? "slow" : undefined}
-            aria-label={t("videoBar", { rep: i + 1, percent: Math.round(rep.speed * 100) })}
-            onClick={() => { video.current!.currentTime = times[rep.from] }}>
-            <i style={{ height: `${Math.round(rep.speed * 56)}px` }} />
-            {i + 1}
-          </button>
-        ))}
+      <div className="video-summary">
+        <strong>{t("videoReps", { count: reps.length })}</strong>
+        <p>{wrong.length === 0 ? t("videoAllGood")
+          : [reps.length - wrong.length > 0 && t("videoGoodCount", { count: reps.length - wrong.length }),
+            t("videoFixCount", { count: wrong.length })].filter(Boolean).join(", ")}</p>
+      </div>
+
+      <section className={wrong.length === 0 ? "video-tip ok" : "video-tip"}>
+        <h3>{t("videoNextSet")}</h3>
+        <strong>{t(`videoAdvice${advice}`)}</strong>
+        <p>{wrong.length === 0
+          ? `${t("videoWhyGood")}${faults.some((fault) => fault.tired) ? ` ${t("videoWhyTired")}` : ""}`
+          : t(`videoWhy${advice}`, { count: wrong.length, reps: wrong.join(", ") })}</p>
+      </section>
+
+      <div className="video-list">
+        <p className="video-list-head"><span>{t("videoTapRep")}</span><span>{t("videoSpeed")}</span></p>
+        {reps.map((rep, i) => {
+          const fault = faults[i]
+          return (
+            <button key={rep.from} type="button" aria-current={i === current}
+              className={fault.short || fault.fastDown ? "video-rep bad" : "video-rep"} onClick={() => show(i)}>
+              <b>{i + 1}</b>
+              <span>{t(word(fault))}</span>
+              <i role="img" aria-label={t("videoBar", { percent: Math.round(rep.speed * 100) })}>
+                <i className={fault.tired ? "tired" : undefined} style={{ width: `${Math.round(rep.speed * 100)}%` }} />
+              </i>
+              <span aria-hidden="true">▶</span>
+            </button>
+          )
+        })}
       </div>
     </>
   )
