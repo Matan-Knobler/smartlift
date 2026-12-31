@@ -1,6 +1,6 @@
 """The profile, weighing and nutrition targets."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
@@ -71,6 +71,35 @@ class WeighingIn(Input):
 
 class WeighingSaved(WeighingIn):
     weight_goal_reached: bool
+
+
+class CalorieCheck(BaseModel):
+    """Where the check of the calorie target stands, worked out from the weighings and the food log."""
+
+    # off: not for this user. waiting: too early or not enough data. on_track: nothing to change
+    status: Literal["off", "waiting", "on_track", "proposal"]
+    # What is still missing while waiting
+    days_left: int = 0
+    weighings_left: int = 0
+    food_days_left: int = 0
+    # The suggested change and the target after it
+    change_kcal: int = 0
+    new_kcal: int | None = None
+    # What the answer is based on, for "how did we work it out". Rates are shares of body weight per week
+    since: date | None = None
+    weights: list[tuple[date, float]] = []
+    rate: float | None = None
+    wanted_rate: tuple[float, float] | None = None
+    eaten_kcal: int | None = None
+    # An answer of today can be taken back
+    can_undo: bool = False
+
+
+class CalorieReply(Input):
+    """"Update" or "keep", to the change that was on the screen."""
+
+    accepted: bool
+    change_kcal: int
 
 
 class NutritionTargets(BaseModel):

@@ -13,6 +13,7 @@ from sqlmodel import Session
 
 from routers import account
 from routers import alternatives
+from routers import calorie_target
 from routers import coaching
 from routers import effort
 from routers import exercise_progress
@@ -120,6 +121,7 @@ app.include_router(templates.router)
 app.include_router(notes.router)
 app.include_router(profiles.router)
 app.include_router(nutrition.router)
+app.include_router(calorie_target.router)
 app.include_router(food.router)
 app.include_router(goals.router)
 app.include_router(account.router)

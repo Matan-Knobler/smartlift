@@ -16,6 +16,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    op.add_column('profile', sa.Column('plan_since', sa.Date(), nullable=True))
     op.create_table(
         'calorieanswer',
         sa.Column('id', sa.Integer(), nullable=False),
@@ -33,3 +34,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table('calorieanswer')
+    op.drop_column('profile', 'plan_since')

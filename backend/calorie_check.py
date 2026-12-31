@@ -21,6 +21,7 @@ def kcal_change(goal: str, rate: float, day: int, weighings: int, wanted: float,
     if day < 42 and miss <= (FAR if weighings >= MANY_WEIGHINGS else VERY_FAR):
         return 0
     limit = 100 if day < 42 else 150
-    change = round(max(-limit, min(limit, wanted - current)))
+    # In steps of 50, like the target itself
+    change = 50 * round(max(-limit, min(limit, wanted - current)) / 50)
     # Too slow can only add food, and too fast can only take away
     return change if (change > 0) == (rate < low) else 0

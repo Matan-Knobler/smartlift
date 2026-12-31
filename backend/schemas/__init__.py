@@ -74,6 +74,8 @@ from schemas.profile import (
     Goal,
     MIN_AGE,
     NutritionTargets,
+    CalorieCheck,
+    CalorieReply,
     ProfileIn,
     ProfilePublic,
     ProfileSaved,

@@ -377,6 +377,8 @@ class Profile(SQLModel, table=True):
     height_cm: int | None = None
     goal: str | None = None
     activity: str | None = None
+    # When the goal or the activity last changed. Older data says nothing about the new plan
+    plan_since: date | None = None
 
 
 class BodyWeight(SQLModel, table=True):

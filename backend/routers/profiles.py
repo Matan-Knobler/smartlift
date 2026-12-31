@@ -94,7 +94,7 @@ def public_profile(session: Session, user_id: int) -> ProfilePublic:
     """The profile with the latest weight. Empty fields for someone who never filled it in."""
     profile = session.get(Profile, user_id)
     latest = latest_weighing(session, user_id)
-    fields = {} if profile is None else profile.model_dump(exclude={"user_id"})
+    fields = {} if profile is None else profile.model_dump(exclude={"user_id", "plan_since"})
     return ProfilePublic(**fields, weight_kg=None if latest is None else latest.weight_kg)
 
 
@@ -121,7 +121,11 @@ def save_profile(
 
     def save() -> bool:
         """Whether this weight reached the weight goal."""
-        profile = session.get(Profile, user_id) or Profile(user_id=user_id)
+        profile = session.get(Profile, user_id)
+        if profile is None:
+            profile = Profile(user_id=user_id)
+        elif (profile.goal, profile.activity) != (data.goal, data.activity):
+            profile.plan_since = datetime.now(timezone.utc).date()
         for field, value in fields.items():
             setattr(profile, field, value)
         session.add(profile)

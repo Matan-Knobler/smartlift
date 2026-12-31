@@ -28,7 +28,7 @@ def test_enough_data(day, weighings, over, food_days, enough):
         ("bulk", -0.001, 28, 4, 2900, 0),  # weighs once a week: needs to be off by more
         ("bulk", -0.003, 28, 4, 2900, 100),
         ("bulk", 0.0, 42, 6, 2900, 150),
-        ("cut", -0.015, 42, 6, 2580, 80),  # losing too fast
+        ("cut", -0.015, 42, 6, 2580, 100),  # losing too fast
         ("cut", 0.0, 42, 6, 2350, -150),
         ("maintain", 0.004, 42, 6, 2450, -50),
         ("bulk", 0.0, 42, 6, 2300, 0),  # ate under the target: not gaining is no reason to lower it
