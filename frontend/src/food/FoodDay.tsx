@@ -9,6 +9,7 @@ import { problemKey } from '../shared/problem'
 import ProductForm from './ProductForm'
 import QuickFood from './QuickFood'
 import ScanScreen, { type Scanned } from './ScanScreen'
+import ShortList from './ShortList'
 import Suggestions from './Suggestions'
 import { calendarDaysAgo, dayFromKey, dayKey } from '../shared/time'
 import type { Food, FoodEntry, FoodHabit, FoodPortion, NutritionTargets, UserFood } from '../shared/types'
@@ -255,7 +256,7 @@ function FoodDay({ request, log }: FoodDayProps) {
       )}
 
       {entries.length + unsent.length === 0 ? <p className="status">{t("foodEmpty")}</p> : (
-        <ul className="food-card food-list">
+        <ShortList key={`eaten-${day}`} className="food-card food-list" keep={unsent.length} moreLabel={(count) => t("foodEarlier", { count })}>
           {entries.map((entry) => (
             <li key={entry.client_id ?? entry.id}>
               <button className="food-row" disabled={!canChange} onClick={() => setChoosing(entry)}>
@@ -282,7 +283,7 @@ function FoodDay({ request, log }: FoodDayProps) {
               )}
             </li>
           ))}
-        </ul>
+        </ShortList>
       )}
 
       {together && canChange && (

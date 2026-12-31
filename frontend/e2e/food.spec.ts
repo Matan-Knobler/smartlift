@@ -309,3 +309,34 @@ test('a food can be left out of a meal idea, the rest added as entries, and undo
   // The explanation does not come back after the first tap
   await expect(hint).toHaveCount(0)
 })
+
+test('a long day shows the newest five, and all of them on a tap', async ({ page }) => {
+  await open(page)
+  const day = await page.evaluate(() => {
+    const now = new Date()
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+  })
+  const add = async (grams: number) => {
+    const response = await page.request.post(`${API}/food-log`, { data: { day, food_key: 'banana', amount: grams, unit: 'gram' } })
+    expect(response.ok()).toBe(true)
+  }
+  const foods = page.locator('.food-day > .food-list .food-row')
+  for (let grams = 101; grams <= 106; grams++) await add(grams)
+  await page.reload()
+  await expect(foods).toHaveCount(6)
+
+  await add(107)
+  await page.reload()
+  await expect(foods).toHaveCount(5)
+  await expect(foods.first()).toContainText('103 גרם')
+  await page.getByRole('button', { name: 'עוד 2 מאכלים מוקדמים יותר' }).click()
+  await expect(foods).toHaveCount(7)
+  await page.screenshot({ path: 'test-results/food-long-day.png' })
+  await page.getByRole('button', { name: 'יום קודם' }).click()
+  await page.getByRole('button', { name: 'יום הבא' }).click()
+  // Another day and back starts short again
+  await expect(foods).toHaveCount(5)
+  await page.getByRole('button', { name: 'עוד 2 מאכלים מוקדמים יותר' }).click()
+  await page.getByRole('button', { name: 'הצג פחות' }).click()
+  await expect(foods).toHaveCount(5)
+})
