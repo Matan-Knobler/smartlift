@@ -8,9 +8,10 @@ from datetime import datetime, timedelta, timezone
 from threading import Lock
 
 from fastapi import HTTPException
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from config import SIGN_UPS_PER_HOUR
+from demo_accounts import DEMO_DOMAIN
 from models import PasswordReset, User
 
 # The biggest real request, a plan of 7 days with 10 exercises each, is about 15 KB
@@ -79,7 +80,9 @@ def check_daily_limit(session: Session, model, *conditions, limit: int, saved_at
 
 def check_sign_ups(session: Session) -> None:
     """Refuses with 429 when the whole site had too many new accounts in the last hour."""
-    if count_since(session, User, User.created_at, timedelta(hours=1)) >= SIGN_UPS_PER_HOUR:
+    # Demos have a limit of their own (routers/demo.py) and must not close the door on real sign-ups
+    real = col(User.email).not_like(f"%{DEMO_DOMAIN}")
+    if count_since(session, User, User.created_at, timedelta(hours=1), real) >= SIGN_UPS_PER_HOUR:
         raise HTTPException(status_code=429, detail="Too many new accounts right now, try again later")
 
 

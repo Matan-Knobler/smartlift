@@ -16,10 +16,12 @@ type CoachHomeProps = {
   // Sends a request as the logged-in user. Fails when the server refuses or doesn't answer
   request: (path: string, options?: RequestInit) => Promise<Response>
   onUserChange: (user: User) => void
+  // A demo has no code: nobody real can join it
+  demo: boolean
 }
 
 // The coach's first screen: who to contact, and how everyone's last week looks
-function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
+function CoachHome({ code, request, onUserChange, demo }: CoachHomeProps) {
   const { t, i18n } = useTranslation()
   // null until the first answer. The time is read together with the list,
   // so "days ago" is never counted from before the newest workout
@@ -98,7 +100,7 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
         <section className="coach-empty">
           <h1>{t("noTrainees")}</h1>
           <p>{t(code === null ? "noCodeHint" : "noTraineesHint")}</p>
-          <CoachCode code={code} onReplace={replaceCode} />
+          {!demo && <CoachCode code={code} onReplace={replaceCode} />}
         </section>
       ) : (
         <div className="coach-columns">
@@ -149,7 +151,7 @@ function CoachHome({ code, request, onUserChange }: CoachHomeProps) {
                 ))}
               </ul>
             </div>
-            <CoachCode code={code} onReplace={replaceCode} />
+            {!demo && <CoachCode code={code} onReplace={replaceCode} />}
           </section>
         </div>
       )}

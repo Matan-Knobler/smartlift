@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select, update
 
 import barcode
-from auth import get_current_user
+from auth import get_current_user, refuse_demo
 from database import MAX_ID, get_session
 from routers.exercises import LIBRARY_CACHE
 from limits import BARCODE_SCANS_PER_USER_PER_DAY, FOOD_ENTRIES_PER_DAY, USER_FOODS_PER_DAY, Quota, check_daily_limit
@@ -63,6 +63,7 @@ scans = Quota(BARCODE_SCANS_PER_USER_PER_DAY, 24 * 60 * 60)
 @router.get("/foods/barcode/{code}", response_model=BarcodeProduct,
             responses={404: {"description": "Not found"}, 429: {"description": "Too many today"}, 503: {"description": "No answer"}})
 def read_barcode(code: str = Path(pattern=BARCODE), user: User = Depends(get_current_user)):
+    refuse_demo(user)
     if not scans.take(user.id):
         raise HTTPException(status_code=429, detail="Daily limit reached, try again tomorrow")
     try:

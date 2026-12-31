@@ -971,5 +971,15 @@
   "installTitle": "Install the app",
   "installIos": "Share button → \"Add to Home Screen\"",
   "installAndroid": "Browser menu → \"Add to Home screen\"",
-  "installClose": "Close"
+  "installClose": "Close",
+  "demoTitle": "Demo account",
+  "demoAbout": "Deleted after 24 hours",
+  "demoToCoach": "Coach's side",
+  "demoToTrainee": "Trainee's side",
+  "demoSignUp": "Sign up",
+  "demoTrainee": "Demo trainee",
+  "demoCoach": "Demo coach",
+  "demoStarting": "Setting up your demo...",
+  "demoBusy": "Too many demos were opened just now. Try again in a few minutes.",
+  "demoFailed": "That didn't work. Try again."
 }

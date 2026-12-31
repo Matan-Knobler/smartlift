@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router'
 import { MORE } from '../shared/icons'
 import { useLeaveGuard } from '../shared/leaveGuard'
 import NavIcon from '../shared/NavIcon'
+import { demoNameKey } from '../demo/demo'
 
 type AccountMenuProps = {
   email: string
@@ -32,6 +33,9 @@ function AccountMenu({ email, role, inBottomNav, onLogout, onRestSignal, onChang
   // The button and the menu together, so a tap on the button is not a tap "outside"
   const account = useRef<HTMLDivElement>(null)
   const nextLanguage = i18n.language === "he" ? "en" : "he"
+  // A demo has no password, so nothing that asks for one is offered
+  const demo = demoNameKey(email)
+  const name = demo ? t(demo) : email
 
   // While open, a tap anywhere outside or Escape closes it
   useEffect(() => {
@@ -61,16 +65,16 @@ function AccountMenu({ email, role, inBottomNav, onLogout, onRestSignal, onChang
       <button
         className={inBottomNav ? "account-button bottom-more" : "account-button avatar"}
         onClick={() => setOpen(!open)}
-        aria-label={inBottomNav ? undefined : `${t("accountMenu")} ${email[0].toUpperCase()}`}
+        aria-label={inBottomNav ? undefined : `${t("accountMenu")} ${name[0].toUpperCase()}`}
         // The screens that are opened from here
         aria-current={inBottomNav && (pathname === "/profile" || pathname === "/my-coach") ? "page" : undefined}
         aria-expanded={open}
       >
-        {inBottomNav ? <><NavIcon path={MORE} />{t("tabMore")}</> : email[0].toUpperCase()}
+        {inBottomNav ? <><NavIcon path={MORE} />{t("tabMore")}</> : name[0].toUpperCase()}
       </button>
       {open && (
         <div className="account-menu">
-          <div className="account-email" title={email}>{email}</div>
+          <div className="account-email" title={name}>{name}</div>
           <Link to="/profile" onClick={(event) => { setOpen(false); askBeforeLeaving("/profile")(event) }}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -104,13 +108,15 @@ function AccountMenu({ email, role, inBottomNav, onLogout, onRestSignal, onChang
             </svg>
             {t("restSignalMenu")}
           </button>
-          <button onClick={() => { setOpen(false); onChangePassword() }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8 11V8a4 4 0 0 1 8 0v3M12 14v3" />
-            </svg>
-            {t("changePassword")}
-          </button>
+          {!demo && (
+            <button onClick={() => { setOpen(false); onChangePassword() }}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8 11V8a4 4 0 0 1 8 0v3M12 14v3" />
+              </svg>
+              {t("changePassword")}
+            </button>
+          )}
           <button className="account-logout" onClick={onLogout}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -118,13 +124,15 @@ function AccountMenu({ email, role, inBottomNav, onLogout, onRestSignal, onChang
             </svg>
             {t("logoutButton")}
           </button>
-          <button className="account-delete" onClick={() => { setOpen(false); onDeleteAccount() }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-            </svg>
-            {t("deleteAccount")}
-          </button>
+          {!demo && (
+            <button className="account-delete" onClick={() => { setOpen(false); onDeleteAccount() }}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+              </svg>
+              {t("deleteAccount")}
+            </button>
+          )}
         </div>
       )}
     </div>

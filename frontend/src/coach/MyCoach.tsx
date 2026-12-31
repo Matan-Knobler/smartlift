@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import BackLink from '../shared/BackLink'
 import type { CoachLink } from '../shared/types'
 import ConfirmDialog from '../shared/ConfirmDialog'
+import { demoNameKey } from '../demo/demo'
 import '../shared/join.css'
 
 type MyCoachProps = {
@@ -100,12 +101,14 @@ function MyCoach({ request }: MyCoachProps) {
     )
   }
 
+  const demo = demoNameKey(link.email)
+
   return (
     <section className="join">
       <BackLink />
       {/* accepted_at is empty until the coach answers */}
       <h2>{link.accepted_at === null ? t("coachPending") : t("coachActive")}</h2>
-      <p className="join-email" dir="ltr">{link.email}</p>
+      <p className="join-email" dir={demo ? undefined : "ltr"}>{demo ? t(demo) : link.email}</p>
       {link.accepted_at !== null && (
         <label className="share-goals">
           <input type="checkbox" checked={link.goals_shared_at !== null} onChange={(event) => shareGoals(event.target.checked)} />
@@ -114,7 +117,8 @@ function MyCoach({ request }: MyCoachProps) {
       )}
       {shareFailed && <p role="alert" className="error">{t("shareGoalsError")}</p>}
       {endFailed && <p role="alert" className="error">{t("endFailed")}</p>}
-      {link.accepted_at === null ? (
+      {/* A demo keeps its coach */}
+      {demo ? null : link.accepted_at === null ? (
         // Nothing was shared yet, so cancelling needs no question
         <button className="leave-button" onClick={() => end(link.id)}>{t("cancelRequest")}</button>
       ) : (

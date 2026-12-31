@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
-from auth import get_current_user
+from auth import get_current_user, refuse_demo
 from database import MAX_ID, get_session
 from limits import LINK_REQUESTS_PER_DAY, check_daily_limit
 from models import CoachLink, Injury, ProgramExercise, User, Workout, WorkoutSet, WorkoutSwap
@@ -104,6 +104,7 @@ def replace_coach_code(
     coach: User = Depends(require_role("coach")),
     session: Session = Depends(get_session),
 ):
+    refuse_demo(coach)
     # secrets, not random: the next code can't be predicted from earlier ones
     coach.coach_code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
     session.add(coach)
@@ -127,6 +128,7 @@ def request_coach(
     trainee: User = Depends(require_role("trainee")),
     session: Session = Depends(get_session),
 ):
+    refuse_demo(trainee)
     coach = find_coach(session, request.code)
     check_daily_limit(session, CoachLink, CoachLink.trainee_id == trainee.id, limit=LINK_REQUESTS_PER_DAY)
     now = datetime.now(timezone.utc)
@@ -245,6 +247,8 @@ def end_link(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
+    # The demo keeps its coach, or the other side would be empty
+    refuse_demo(user)
     link = get_open_link(session, user, link_id)
     link.ended_at = datetime.now(timezone.utc)
     session.add(link)

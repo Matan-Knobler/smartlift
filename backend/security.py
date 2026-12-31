@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 from threading import BoundedSemaphore
 
@@ -39,6 +40,10 @@ def needs_upgrade(hashed_password: str) -> bool:
 # as every user's hash. Login checks against it when the email has no account, so an unknown email
 # takes as long as a wrong password. Otherwise the fast answer would reveal who has an account
 DUMMY_HASH = password_hash.hash("not-a-real-password")
+
+# For demo accounts: a real hash of a random password that is thrown away at once, so no password opens them.
+# Not DUMMY_HASH, whose password is written here in the public repository
+UNUSABLE_HASH = password_hash.hash(secrets.token_urlsafe(32))
 
 def create_access_token(user_id: int, token_version: int) -> str:
     """A signed token that says who the user is. Anyone can read it, but nobody can change it."""
