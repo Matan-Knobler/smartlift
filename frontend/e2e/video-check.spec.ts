@@ -22,9 +22,18 @@ async function training(page: Page, reps: number) {
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'ניתוח סרטון' })
 const open = (page: Page) => page.getByRole('button', { name: 'נתח סרטון של הסט האחרון' }).click()
 
+// The first picture of the video is really on the screen: the plate there is dark
+async function seePlate(page: Page) {
+  await expect.poll(() => dialog(page).locator('.video-frame canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const [red, , , alpha] = canvas.getContext('2d')!.getImageData(canvas.width / 2 + 30, (170 / 480) * canvas.height, 1, 1).data
+    return alpha === 255 && red < 70
+  })).toBe(true)
+}
+
 async function choose(page: Page) {
   await dialog(page).locator('input[type=file]').setInputFiles('e2e/fixtures/plate.webm')
-  await expect(dialog(page).getByText('לוחצים על מרכז הצלחת')).toBeVisible()
+  await expect(dialog(page).getByText('לוחצים על מרכז המשקולת שעל המוט')).toBeVisible()
+  await seePlate(page)
 }
 
 // Taps a place of the first picture and sets the circle to the plate's size
@@ -123,7 +132,7 @@ test('the screens fit a narrow phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Check the last set from a video' }).click()
   const english = page.getByRole('dialog', { name: 'Video check' })
   await english.locator('input[type=file]').setInputFiles('e2e/fixtures/plate.webm')
-  await expect(english.getByText('Tap the middle of the plate')).toBeVisible()
+  await expect(english.getByText('Tap the middle of the weight on the bar')).toBeVisible()
   await page.waitForTimeout(400)
   await page.screenshot({ path: '/tmp/p3/s0.png' })
 })

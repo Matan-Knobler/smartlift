@@ -125,7 +125,7 @@ function VideoCheck({ set, name, onUpdate, onClose }: Props) {
         )}
 
         {step.at === "mark" && chosen && (
-          <MarkPlate video={chosen.video} before={marked} onDone={(next) => count(chosen.video, next)} />
+          <MarkPlate video={chosen.video} url={chosen.url} before={marked} onDone={(next) => count(chosen.video, next)} />
         )}
 
         {step.at === "working" && (

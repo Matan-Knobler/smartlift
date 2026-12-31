@@ -15,6 +15,8 @@
 .video-frame, .video-player { position: relative; align-self: center; flex: none; max-width: 100%; padding: 0; overflow: hidden; background: #0d1a1c; border: 0; border-radius: 14px; direction: ltr; }
 .video-frame canvas, .video-frame svg, .video-player video, .video-player svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .video-frame svg { touch-action: manipulation; }
+/* Only the source of the picture. Not "display: none", which would stop it on iPhone */
+.video-frame video.video-source { width: 2px; height: 2px; opacity: 0.01; }
 .video-plate { fill: none; stroke: #ffd23f; stroke-width: 3; }
 .video-middle { fill: #ffd23f; }
 .video-path { fill: none; stroke: #ffd23f; stroke-width: 3; stroke-linejoin: round; opacity: 0.85; }

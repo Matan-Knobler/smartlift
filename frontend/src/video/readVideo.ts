@@ -28,16 +28,6 @@ export async function openVideo(file: Blob): Promise<Video> {
   }
 }
 
-// Draws the picture of one moment
-export async function drawAt(video: Video, time: number, canvas: HTMLCanvasElement) {
-  const sample = await video.sink.getSample(time) ?? await video.sink.getSample(0)
-  if (!sample) return
-  canvas.width = video.width
-  canvas.height = video.height
-  sample.draw(canvas.getContext("2d")!, 0, 0, video.width, video.height)
-  sample.close()
-}
-
 // Hands every picture between the two times to "give", and returns their times
 export async function readFrames(video: Video, from: number, to: number,
   give: (pixels: Uint8ClampedArray, time: number) => Promise<void>): Promise<number[]> {

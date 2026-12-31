@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Plate } from './analyse'
-import { drawAt, type Video } from './readVideo'
+import type { Video } from './readVideo'
 
 // A set that is longer than this is not analysed, so a phone doesn't run out of memory
 export const MAX_SECONDS = 60
@@ -13,6 +13,7 @@ export type Marked = { from: number; to: number; plate: Plate }
 
 type Props = {
   video: Video
+  url: string
   // What was marked before, when marking again
   before: Marked | null
   onDone: (marked: Marked) => void
@@ -21,7 +22,7 @@ type Props = {
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`
 
 // Where the set begins and ends, and where the plate is in its first picture
-function MarkPlate({ video, before, onDone }: Props) {
+function MarkPlate({ video, url, before, onDone }: Props) {
   const { t } = useTranslation()
   const longer = Math.max(video.width, video.height)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -34,29 +35,25 @@ function MarkPlate({ video, before, onDone }: Props) {
   const radius = (size / 100) * longer
   const length = to - from
 
-  // One picture is read at a time. While it is read, only the latest wish is kept
-  const wanted = useRef(shown)
-  const drawing = useRef(false)
+  // The picture is taken from a video element. The phone's own player shows every file it has filmed
+  const film = useRef<HTMLVideoElement>(null)
+  // A moment later, because on iPhone the picture is not always ready when the event arrives
+  const draw = () => setTimeout(() => {
+    const picture = canvas.current
+    if (picture && film.current) picture.getContext("2d")!.drawImage(film.current, 0, 0, picture.width, picture.height)
+  }, 60)
   useEffect(() => {
-    wanted.current = shown
-    if (drawing.current) return
-    drawing.current = true
-    const draw = async () => {
-      let time
-      do {
-        time = wanted.current
-        await drawAt(video, time, canvas.current!)
-      } while (time !== wanted.current && canvas.current)
-      drawing.current = false
-    }
-    draw().catch(() => { drawing.current = false })
-  }, [video, shown])
+    // Not 0: iPhone shows nothing until it is moved a little
+    film.current!.currentTime = Math.max(0.01, shown)
+  }, [shown])
 
   return (
     <>
       <p className="video-ask">{t(place ? "videoFitCircle" : "videoTapPlate")}</p>
       <div className="video-frame" style={{ aspectRatio: `${video.width} / ${video.height}`, width: `min(100%, ${(36 * video.width) / video.height}vh)` }}>
-        <canvas ref={canvas} />
+        <video ref={film} className="video-source" src={url} muted playsInline preload="auto" onLoadedData={draw} onSeeked={draw} />
+        {/* Twice the size, so it is sharp on a phone */}
+        <canvas ref={canvas} width={video.width * 2} height={video.height * 2} />
         <svg viewBox={`0 0 ${video.width} ${video.height}`} role="img" aria-label={t("videoTapPlate")}
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect()
