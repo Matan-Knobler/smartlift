@@ -37,12 +37,15 @@ def start_of_today(day_started: datetime | None, now: datetime) -> datetime:
     return now.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def record_weight(session: Session, user_id: int, weight_kg: float, day_started: datetime | None = None) -> None:
-    """Add a weighing if the weight changed. A second change on the same day replaces the first,
-    so fixing a typo leaves no false history and the table can't be flooded."""
+def record_weight(
+    session: Session, user_id: int, weight_kg: float, day_started: datetime | None = None, stepped_on_scale: bool = False
+) -> None:
+    """Add a weighing. A second one on the same day replaces the first, so fixing a typo leaves no false history
+    and the table can't be flooded. The same weight as last time is kept only when the user stepped on the scale:
+    the profile form sends the weight along with every save."""
     now = datetime.now(timezone.utc)
     latest = latest_weighing(session, user_id)
-    if latest is not None and latest.weight_kg == weight_kg:
+    if latest is not None and latest.weight_kg == weight_kg and not stepped_on_scale:
         return
     if latest is None or as_utc(latest.measured_at) < start_of_today(day_started, now):
         latest = BodyWeight(user_id=user_id, weight_kg=weight_kg, measured_at=now)
@@ -147,7 +150,7 @@ def weigh_in(
     session: Session = Depends(get_session),
 ):
     """Only today's weight. The rest of the profile stays as it is."""
-    record_weight(session, user.id, data.weight_kg, day_started)
+    record_weight(session, user.id, data.weight_kg, day_started, stepped_on_scale=True)
     reached = check_weight_goal(session, user.id)
     session.commit()
     return WeighingSaved(weight_kg=data.weight_kg, weight_goal_reached=reached)
