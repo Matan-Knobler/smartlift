@@ -122,3 +122,18 @@
 .scan-type input { flex: 1; min-width: 0; height: 52px; border-radius: 14px; background: var(--surface); }
 .scan-note { margin: 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
 .scan-note a { color: var(--accent); font-weight: 600; }
+/* The check of the calorie target: a card when there is something to decide, one quiet row otherwise */
+.calorie-card { display: grid; gap: 10px; border: 2px solid var(--accent); }
+.calorie-card h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.calorie-card p { margin: 0; color: var(--muted); font-size: 14px; }
+.calorie-card .calorie-change { display: flex; align-items: baseline; gap: 10px; }
+.calorie-change b { color: var(--text); font-size: 32px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.calorie-change s { font-size: 19px; font-variant-numeric: tabular-nums; }
+.calorie-buttons { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.calorie-buttons button { min-height: 48px; margin: 0; border-radius: 13px; }
+.calorie-keep { border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; }
+.calorie-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; }
+.calorie-row p { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; }
+.calorie-row .food-small { flex: none; }
+.calorie-row form { display: flex; gap: 8px; width: 100%; }
+.calorie-row input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; }

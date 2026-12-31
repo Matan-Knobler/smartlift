@@ -1,0 +1,61 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const API = 'http://localhost:8000'
+
+async function openFood(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?auth=signup')
+  await page.locator('input[type=email]').fill(`calorie${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', { name: 'דלג' }).click()
+  await expect(page.locator('.workout-start')).toBeVisible()
+  await page.request.put(`${API}/profile`, { data: { birth_year: 1996, sex: 'male', height_cm: 180, weight_kg: 80, goal: 'cut' } })
+  await page.locator('.bottom-nav').getByRole('link', { name: 'תזונה' }).click()
+}
+
+test('a new user sees when the check is, and can weigh in from there', async ({ page }) => {
+  await openFood(page)
+  const row = page.locator('.calorie-row')
+  await expect(row).toContainText('בדיקת יעד בעוד 28 ימים')
+  await row.getByRole('button', { name: 'נשקלתי היום' }).click()
+  await row.getByRole('spinbutton').fill('79.4')
+  await row.getByRole('button', { name: 'שמור' }).click()
+  await expect(row.getByRole('spinbutton')).toHaveCount(0)
+  await expect.poll(async () => (await (await page.request.get(`${API}/profile`)).json()).weight_kg).toBe(79.4)
+})
+
+// A real suggestion needs weeks of weighings, so here the server's answers are made up
+test('a suggestion can be accepted and taken back', async ({ page }) => {
+  const nothing = {
+    days_left: 0, weighings_left: 0, food_days_left: 0, change_kcal: 0, new_kcal: null, since: null,
+    weights: [], rate: null, wanted_rate: null, eaten_kcal: null, can_undo: false,
+  }
+  const proposal = {
+    ...nothing, status: 'proposal', change_kcal: -150, new_kcal: 2250, weights: [['2026-01-01', 80], ['2026-01-29', 79.8]],
+    rate: -0.0006, wanted_rate: [-0.01, -0.005],
+  }
+  let current: object = proposal
+  const replies: unknown[] = []
+  await page.route('**/nutrition/calorie-check?*', (route) => {
+    const method = route.request().method()
+    if (method === 'POST') {
+      replies.push(route.request().postDataJSON())
+      current = { ...nothing, status: 'waiting', days_left: 28, can_undo: true }
+    }
+    if (method === 'DELETE') current = proposal
+    return route.fulfill({ json: current })
+  })
+  await openFood(page)
+
+  const card = page.locator('.calorie-card')
+  await expect(card).toContainText('אתה יורד לאט מהמתוכנן')
+  await expect(card).toContainText('2,250')
+  await card.getByRole('button', { name: 'עדכן את היעד' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(page.locator('.calorie-row')).toContainText('נבדוק שוב בעוד 28 ימים')
+  expect(replies).toEqual([{ accepted: true, change_kcal: -150 }])
+
+  await page.locator('.calorie-row').getByRole('button', { name: 'ביטול' }).click()
+  await expect(card).toBeVisible()
+})

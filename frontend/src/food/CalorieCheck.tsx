@@ -1,0 +1,94 @@
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { CalorieCheck, WeightGoalKind } from '../shared/types'
+import type { CalorieCheckState } from './useCalorieCheck'
+
+type ProposalProps = {
+  state: CalorieCheckState
+  goal: WeightGoalKind
+  target: number
+}
+
+// A new target that waits for an answer. Shown above what was eaten
+export function CalorieProposal({ state, goal, target }: ProposalProps) {
+  const { t, i18n } = useTranslation()
+  const { check, busy, error, answer } = state
+  if (check?.status !== "proposal") return null
+
+  // The rates arrive as shares of body weight, and are easier to read in kilos
+  const average = check.weights.reduce((sum, [, kg]) => sum + kg, 0) / check.weights.length
+  const kilos = (share: number) => Math.abs(share * average).toLocaleString(i18n.language, { maximumFractionDigits: 2 })
+  const rate = check.rate!
+  const [low, high] = check.wanted_rate!
+  const number = (value: number) => value.toLocaleString(i18n.language)
+
+  // Too slow only ever adds calories and too fast only takes them away, so the sign says which it was
+  const title = goal === "cut" ? (check.change_kcal < 0 ? "calorieCutSlow" : "calorieCutFast")
+    : goal === "bulk" ? (check.change_kcal > 0 ? "calorieBulkSlow" : "calorieBulkFast")
+      : check.change_kcal < 0 ? "calorieMaintainUp" : "calorieMaintainDown"
+
+  return (
+    <section className="food-card calorie-card" aria-labelledby="calorie-title">
+      <h2 id="calorie-title">{t(title)}</h2>
+      <p>
+        {t(rate < 0 ? "calorieLost" : "calorieGained", { kg: kilos(rate) })}{" "}
+        {goal === "maintain" ? t("calorieWanted_maintain", { kg: kilos(high) })
+          : t(`calorieWanted_${goal}`, { from: kilos(goal === "cut" ? high : low), to: kilos(goal === "cut" ? low : high) })}
+      </p>
+      <p className="calorie-change">
+        <s>{number(target)}</s>
+        <span aria-hidden="true">←</span>
+        <b>{number(check.new_kcal!)}</b>
+        {t("calorieUnit")}
+      </p>
+      <div className="calorie-buttons">
+        <button type="button" className="primary-button" disabled={busy} onClick={() => answer(true)}>{t("calorieAccept")}</button>
+        <button type="button" className="calorie-keep" disabled={busy} onClick={() => answer(false)}>{t("calorieKeep")}</button>
+      </div>
+      {error && <p role="alert" className="error">{t(error)}</p>}
+    </section>
+  )
+}
+
+// What the row says while there is nothing to decide
+function statusText(check: CalorieCheck, t: ReturnType<typeof useTranslation>["t"]) {
+  if (check.can_undo) return t("calorieAnswered", { count: check.days_left })
+  if (check.status === "on_track") return t("calorieOnTrack")
+  if (check.days_left > 0) return t("calorieIn", { count: check.days_left })
+  const missing = [
+    check.food_days_left > 0 && t("calorieFoodDays", { count: check.food_days_left }),
+    check.weighings_left > 0 && t("calorieWeighings", { count: check.weighings_left }),
+  ].filter(Boolean)
+  // Enough of both, but the weighings are too close together
+  return missing.length > 0 ? t("calorieMissing", { what: missing.join(t("calorieAnd")) }) : t("calorieSpread")
+}
+
+// The quiet row under what was eaten: when the next check is, and weighing in
+export function CalorieRow({ state }: { state: CalorieCheckState }) {
+  const { t } = useTranslation()
+  const { check, busy, error, undo, weigh } = state
+  const [typed, setTyped] = useState<string | null>(null)
+  if (check === null || check.status === "off" || check.status === "proposal") return null
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    weigh(Number(typed)).then((saved) => { if (saved) setTyped(null) })
+  }
+
+  return (
+    <section className="food-card calorie-row">
+      <p role="status">{statusText(check, t)}</p>
+      {check.can_undo ? <button type="button" className="food-small" disabled={busy} onClick={undo}>{t("cancel")}</button>
+        : typed === null && <button type="button" className="food-small" onClick={() => setTyped("")}>{t("calorieWeigh")}</button>}
+      {typed !== null && (
+        <form onSubmit={handleSubmit}>
+          <input autoFocus type="number" inputMode="decimal" required min={30} max={300} step={0.1} value={typed}
+            aria-label={t("weighLabel")} placeholder={t("kg")} onChange={(event) => setTyped(event.target.value)} />
+          <button type="submit" className="food-small food-again" disabled={busy}>{t("profileSave")}</button>
+          <button type="button" className="food-small" disabled={busy} onClick={() => setTyped(null)}>{t("cancel")}</button>
+        </form>
+      )}
+      {error && <p role="alert" className="error">{t(error)}</p>}
+    </section>
+  )
+}

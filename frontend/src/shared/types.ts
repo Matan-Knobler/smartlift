@@ -118,9 +118,27 @@ export type TraineeSet = {
 export type SwapDone = { exercise_id: number; instead_of: number }
 
 // What to eat in a day. When needs isn't empty, everything else is
+export type WeightGoalKind = "bulk" | "cut" | "maintain"
+
+// GET /nutrition/calorie-check. Rates are shares of body weight per week
+export type CalorieCheck = {
+  status: "off" | "waiting" | "on_track" | "proposal"
+  days_left: number
+  weighings_left: number
+  food_days_left: number
+  change_kcal: number
+  new_kcal: number | null
+  since: string | null
+  weights: [string, number][]
+  rate: number | null
+  wanted_rate: [number, number] | null
+  eaten_kcal: number | null
+  can_undo: boolean
+}
+
 export type NutritionTargets = {
   needs: ("birth_year" | "height_cm" | "weight_kg")[]
-  goal: "bulk" | "cut" | "maintain" | null
+  goal: WeightGoalKind | null
   // Why the goal isn't the one in the profile, or why kcal isn't what the goal gives
   reason: "minor" | "underweight" | "lowest" | null
   kcal: number | null
