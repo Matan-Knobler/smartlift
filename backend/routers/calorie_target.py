@@ -70,6 +70,7 @@ def check(session: Session, user_id: int, today: date) -> CalorieCheck:
         since = max(since, last.day + timedelta(days=1))
     since = max(since, profile.plan_since or since)
     can_undo = last is not None and last.day == today
+    female = profile.sex == "female"
 
     weights = weighings_since(session, user_id, since)
     eaten = eaten_per_day(session, user_id, since, today)
@@ -87,6 +88,7 @@ def check(session: Session, user_id: int, today: date) -> CalorieCheck:
             weighings_left=max(min_weighings - len(weights), 0),
             food_days_left=max(min_food_days - len(logged), 0),
             can_undo=can_undo,
+            female=female,
         )
 
     # The line that fits the weighings best. Its slope is the change in kg per day
@@ -109,6 +111,7 @@ def check(session: Session, user_id: int, today: date) -> CalorieCheck:
         wanted_rate=WEEKLY_RATE[target.goal],
         eaten_kcal=round(eaten_kcal),
         can_undo=can_undo,
+        female=female,
     )
 
 

@@ -93,6 +93,8 @@ class CalorieCheck(BaseModel):
     eaten_kcal: int | None = None
     # An answer of today can be taken back
     can_undo: bool = False
+    # Hebrew speaks to a woman in other words
+    female: bool = False
 
 
 class CalorieReply(Input):

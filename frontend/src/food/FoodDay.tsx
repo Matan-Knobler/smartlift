@@ -292,7 +292,7 @@ function FoodDay({ request, log }: FoodDayProps) {
         </ShortList>
       )}
 
-      <CalorieRow state={calorieCheck} />
+      <CalorieRow state={calorieCheck} goal={targets.goal} today={today} />
 
       {together && canChange && (
         <section className="food-together" aria-labelledby="food-together-title">

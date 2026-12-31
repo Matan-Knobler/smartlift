@@ -59,3 +59,31 @@ test('a suggestion can be accepted and taken back', async ({ page }) => {
   await page.locator('.calorie-row').getByRole('button', { name: 'ביטול' }).click()
   await expect(card).toBeVisible()
 })
+
+test('on pace: a cheer once in two weeks, in the words of a woman, and the graph behind a tap', async ({ page }) => {
+  await page.route('**/nutrition/calorie-check?*', (route) => route.fulfill({ json: {
+    status: 'on_track', days_left: 0, weighings_left: 0, food_days_left: 0, change_kcal: 0, new_kcal: null,
+    since: '2026-01-01', weights: [['2026-01-01', 80], ['2026-01-15', 79], ['2026-01-29', 77.6]],
+    rate: -0.0076, wanted_rate: [-0.01, -0.005], eaten_kcal: 2300, can_undo: false, female: true,
+  } }))
+  await openFood(page)
+  const praise = page.locator('.calorie-praise')
+  await expect(praise).toHaveText('את בכיוון הנכון, כל הכבוד!')
+  // It leaves by itself
+  await expect(praise).toHaveCount(0, { timeout: 7000 })
+
+  await page.getByRole('button', { name: 'איך חישבנו?' }).click()
+  await expect(page.locator('.calorie-graph svg circle')).toHaveCount(3)
+
+  const reopen = async () => {
+    await page.reload()
+    await page.locator('.bottom-nav').getByRole('link', { name: 'תזונה' }).click()
+    await expect(page.locator('.calorie-row')).toContainText('את בקצב הנכון')
+  }
+  await reopen()
+  await expect(praise).toHaveCount(0)
+  // Two weeks later it may come again
+  await page.evaluate(() => localStorage.setItem('caloriePraisedOn', '2020-01-01'))
+  await reopen()
+  await expect(praise).toBeVisible()
+})

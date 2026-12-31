@@ -134,6 +134,7 @@ export type CalorieCheck = {
   wanted_rate: [number, number] | null
   eaten_kcal: number | null
   can_undo: boolean
+  female: boolean
 }
 
 export type NutritionTargets = {
