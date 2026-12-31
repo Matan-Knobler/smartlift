@@ -98,6 +98,7 @@ from schemas.feel import (
     PendingFeel,
 )
 from schemas.food import (
+    BarcodeProduct,
     FoodAmount,
     FoodEntryIn,
     FoodEntryPublic,
@@ -107,6 +108,7 @@ from schemas.food import (
     FoodUnit,
     Grams,
     NewUserFood,
+    OwnFoodPublic,
     Unit,
     UserFoodIn,
     UserFoodPublic,

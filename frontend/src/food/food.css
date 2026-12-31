@@ -23,12 +23,16 @@
 .food-text b { font-weight: 600; line-height: 1.3; }
 .food-text small { color: var(--muted); font-size: 14px; }
 .food-text .food-failed { color: var(--danger); font-weight: 600; }
+.food-earlier { width: 100%; min-height: 48px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; }
 .food-side { font-variant-numeric: tabular-nums; }
 .food-small, .food-elsewhere { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; }
 .food-again { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 .food-elsewhere { color: var(--danger); }
 /* In reach however long the day is, above the menu */
-.food-add { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); min-height: 52px; border-radius: 14px; font-size: 17px; }
+.food-add-row { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.food-add-row .food-add { flex: 1; min-height: 52px; border-radius: 14px; font-size: 17px; }
+.food-scan { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 96px; min-height: 52px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--accent); font-size: 16px; font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); }
+.food-scan svg, .scan-photo svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .food-head h1 { font-size: 24px; }
 .food-heading { margin: 4px 0 8px; font-size: 16px; font-weight: 600; }
 .food-hint { margin: 10px 0 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
@@ -52,6 +56,29 @@
 .food-together h2 { margin: 0; font-size: 16px; font-weight: 600; text-wrap: balance; }
 .food-together .food-small { flex: none; }
 .food-together .food-list { margin: 4px 0 0; padding: 0; }
+/* Meals that would complete the day, under what was eaten */
+.food-ideas { padding-block: 12px 4px; }
+.food-ideas h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.food-ideas .food-head small, .food-ideas-note { color: var(--muted); font-size: 14px; }
+.food-ideas .food-small { flex: none; }
+.food-ideas .food-list { margin: 8px 0 0; padding: 0; }
+.food-ideas .food-list li { border-top: 1px solid var(--border); }
+.food-ideas em { margin-inline-start: 6px; color: var(--purple-text); font-style: normal; font-weight: 600; }
+.food-ideas-note { margin: 4px 0; font-size: 12px; text-align: center; }
+.food-duo { display: flex; flex: none; }
+.food-duo .food-photo { width: 40px; height: 40px; border: 1px solid var(--border); }
+.food-duo .food-photo + .food-photo { margin-inline-start: -14px; }
+.food-chips { display: flex; gap: 4px; margin-bottom: 4px; }
+.food-chip { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 52px; padding: 4px; border: 1px solid transparent; border-radius: 14px; background: var(--surface-raised); color: var(--text); font: inherit; font-size: 13px; line-height: 1.3; }
+.food-chip b { font-weight: 600; }
+.food-chips small { color: var(--muted); font-size: 12px; }
+.food-chip[aria-pressed="false"], .food-chip[data-off="true"] { border: 1px dashed var(--border); background: none; color: var(--muted); }
+.food-chip[aria-pressed="false"] { text-decoration: line-through; }
+.food-hint-tap { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--surface-raised); font-size: 14px; }
+.food-link { display: block; width: 100%; min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; }
+.food-link:disabled { opacity: 0.5; }
+.food-ideas .food-plus:disabled { opacity: 0.4; background: var(--surface-raised); color: var(--text); }
+.food-plus.food-checked { background: var(--accent); color: var(--accent-text); }
 /* For screen readers. On the screen the + turns into a check mark */
 .food-announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .food-plus, .food-stepper button { display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 14px; background: var(--surface-raised); color: var(--text); }
@@ -77,7 +104,21 @@
 .food-actions button { min-height: 52px; border-radius: 14px; font-size: 17px; }
 .food-delete { border: 0; background: transparent; color: var(--danger); font-weight: 600; }
 .food-day button, .food-plus, .food-amount button { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
-.food-small:active, .food-plus:active, .food-add:active, .food-arrow:active, .food-amount button:active { transform: scale(0.97); }
+.food-small:active, .food-plus:active, .food-add:active, .food-scan:active, .food-arrow:active, .food-amount button:active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) {
   .food-bar i, .food-day button, .food-plus, .food-amount button { transition: none; }
 }
+
+/* Scanning a barcode */
+.scan-camera { position: relative; overflow: hidden; border-radius: 20px; background: #000; }
+.scan-camera[hidden] { display: none; }
+.scan-camera video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.scan-camera i { position: absolute; inset: 24% 8%; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 999px rgb(0 0 0 / 0.4); }
+.scan-status { margin: 0; text-align: center; font-weight: 600; text-wrap: pretty; }
+.scan-photo { position: relative; display: grid; place-items: center; min-height: 52px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--accent); font-weight: 600; }
+.scan-photo input { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.scan-photo:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scan-type { display: flex; gap: 8px; }
+.scan-type input { flex: 1; min-width: 0; height: 52px; border-radius: 14px; background: var(--surface); }
+.scan-note { margin: 0; color: var(--muted); font-size: 14px; text-wrap: pretty; }
+.scan-note a { color: var(--accent); font-weight: 600; }

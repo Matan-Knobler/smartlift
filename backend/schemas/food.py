@@ -10,6 +10,9 @@ from schemas.common import Input, NO_NUL, TextInput
 
 Unit = Literal["gram", "unit", "slice", "tub", "cup", "tbsp", "tsp"]
 
+# EAN-8 and EAN-13, with room for the other lengths that packages have
+BARCODE = r"^[0-9]{8,14}$"
+
 
 class FoodUnit(BaseModel):
     unit: Unit
@@ -83,6 +86,8 @@ class UserFoodIn(TextInput):
 class NewUserFood(UserFoodIn):
     # Like on an entry: a form that is sent again after a lost answer doesn't make a second product
     client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
+    # Set once, when the product is saved. Fixing the product later doesn't change it
+    barcode: str | None = Field(default=None, pattern=BARCODE)
 
 
 class UserFoodPublic(BaseModel):
@@ -97,6 +102,25 @@ class UserFoodPublic(BaseModel):
     fiber_g: float | None
     sodium_mg: float | None
     unit_grams: float | None
+
+
+class OwnFoodPublic(UserFoodPublic):
+    barcode: str | None
+
+
+class BarcodeProduct(BaseModel):
+    """What Open Food Facts says about a barcode, for 100 grams. None: it doesn't say."""
+
+    name: str
+    unit_grams: float | None
+    kcal: float | None
+    protein_g: float | None
+    carbs_g: float | None
+    fat_g: float | None
+    saturated_fat_g: float | None
+    sugars_g: float | None
+    fiber_g: float | None
+    sodium_mg: float | None
 
 
 class FoodAmount(Input):

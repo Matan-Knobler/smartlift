@@ -12,12 +12,14 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select, update
 
+import barcode
 from auth import get_current_user
 from database import MAX_ID, get_session
 from routers.exercises import LIBRARY_CACHE
-from limits import FOOD_ENTRIES_PER_DAY, USER_FOODS_PER_DAY, check_daily_limit
+from limits import BARCODE_SCANS_PER_USER_PER_DAY, FOOD_ENTRIES_PER_DAY, USER_FOODS_PER_DAY, Quota, check_daily_limit
 from models import FoodEntry, FoodValues, User, UserFood
-from schemas import FoodAmount, FoodEntryIn, FoodEntryPublic, FoodHabit, FoodPublic, NewUserFood, UserFoodIn, UserFoodPublic
+from schemas.food import BARCODE
+from schemas import BarcodeProduct, FoodAmount, FoodEntryIn, FoodEntryPublic, FoodHabit, FoodPublic, NewUserFood, OwnFoodPublic, UserFoodIn
 
 router = APIRouter()
 
@@ -54,6 +56,24 @@ def read_foods(response: Response, user: User = Depends(get_current_user)):
     return list(load_foods().values())
 
 
+scans = Quota(BARCODE_SCANS_PER_USER_PER_DAY, 24 * 60 * 60)
+
+
+# A plain function and not async: waiting for the other site then happens in its own thread, not in everyone's way
+@router.get("/foods/barcode/{code}", response_model=BarcodeProduct,
+            responses={404: {"description": "Not found"}, 429: {"description": "Too many today"}, 503: {"description": "No answer"}})
+def read_barcode(code: str = Path(pattern=BARCODE), user: User = Depends(get_current_user)):
+    if not scans.take(user.id):
+        raise HTTPException(status_code=429, detail="Daily limit reached, try again tomorrow")
+    try:
+        product = barcode.look_up(code)
+    except barcode.Unavailable:
+        raise HTTPException(status_code=503, detail="Product database did not answer")
+    if product is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return product
+
+
 def get_own(session: Session, model, user: User, row_id: int):
     """The user's row. Someone else's gets the same 404 as a missing one, so ids can't be probed."""
     row = session.get(model, row_id)
@@ -62,12 +82,12 @@ def get_own(session: Session, model, user: User, row_id: int):
     return row
 
 
-@router.get("/foods/mine", response_model=list[UserFoodPublic])
+@router.get("/foods/mine", response_model=list[OwnFoodPublic])
 def read_my_foods(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
     return session.exec(select(UserFood).where(UserFood.user_id == user.id).order_by(col(UserFood.id).desc())).all()
 
 
-@router.post("/foods/mine", status_code=201, response_model=UserFoodPublic)
+@router.post("/foods/mine", status_code=201, response_model=OwnFoodPublic)
 def create_my_food(
     data: NewUserFood,
     response: Response,
@@ -99,7 +119,7 @@ def create_my_food(
     return food
 
 
-@router.put("/foods/mine/{food_id}", response_model=UserFoodPublic, responses=NOT_FOUND)
+@router.put("/foods/mine/{food_id}", response_model=OwnFoodPublic, responses=NOT_FOUND)
 def update_my_food(
     data: UserFoodIn,
     food_id: int = Path(ge=1, le=MAX_ID),

@@ -305,9 +305,14 @@ export type Food = FoodValues & {
   picture: string | null
   // Only on a product that the user typed in
   own_id?: number
+  // Only on a product that was saved after a scan
+  barcode?: string | null
 }
 
-export type UserFood = FoodValues & { id: number; name: string; unit_grams: number | null }
+export type UserFood = FoodValues & { id: number; name: string; unit_grams: number | null; barcode: string | null }
+
+// What Open Food Facts says about a barcode. null: it doesn't say
+export type BarcodeProduct = { name: string; unit_grams: number | null } & { [field in keyof FoodValues]: number | null }
 
 // Something that was eaten: a food, how much of it, and on which day
 export type FoodPortion = FoodValues & {
