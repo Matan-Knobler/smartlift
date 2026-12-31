@@ -1,11 +1,12 @@
-import { MEALS, type Part } from './meals'
+import { MEALS, type Meal, type Part } from './meals'
 import { firstPortion, GRAM, total } from './portions'
 import type { Food, FoodPortion, FoodUnitName } from '../shared/types'
 
 // What is still missing today. kcal is null when there is no calorie target (under 18)
 export type Gap = { protein: number; kcal: number | null }
 
-export type Idea = { id: string; portions: FoodPortion[] }
+// `produce` are the vegetables or fruit that can join, one at a time
+export type Idea = { id: string; portions: FoodPortion[]; produce: FoodPortion[] }
 
 const SMALLEST_SIZE = 0.5
 const BIGGEST_SIZE = 1.25
@@ -37,7 +38,7 @@ function portionOf({ key, amount, unit }: Part, foods: Food[]): FoodPortion | nu
 }
 
 // The meal in the size that fits what is missing, or null when even half of it has too many calories
-function fit(parts: Part[], foods: Food[], gap: Gap): Idea | null {
+function fit(parts: Part[], offered: Meal["produce"], foods: Food[], gap: Gap): Idea | null {
   const base = parts.map((one) => portionOf(one, foods)).filter((one) => one !== null)
   if (base.length < parts.length) return null
 
@@ -52,14 +53,22 @@ function fit(parts: Part[], foods: Food[], gap: Gap): Idea | null {
     return { ...one, amount: Math.floor((one.amount * size) / step + 1e-9) * step }
   })
   if (portions.some((one) => one.amount === 0)) return null
-  return { id: parts.map((one) => one.key).join("+"), portions }
+
+  // Only what still fits in the calories. They are not resized: nobody eats half a cucumber for the protein
+  const left = gap.kcal === null ? Infinity : gap.kcal - total(portions, "kcal")
+  const produce = offered
+    .map((one) => portionOf(one, foods))
+    .filter((one) => one !== null && total([one], "kcal") <= left) as FoodPortion[]
+  return { id: parts.map((one) => one.key).join("+"), portions, produce }
 }
 
 // The best first, each main food once. `known` are foods the user already eats, and `turn` changes daily
 export function suggest(gap: Gap, foods: Food[], known: Set<string>, turn: number): Idea[] {
   const single = gap.protein < SMALL_PROTEIN || (gap.kcal !== null && gap.kcal < SMALL_KCAL)
-  const meals = MEALS.flatMap(({ main, sides }) => (single ? [[main]] : sides.map((side) => [main, side])))
-  const ideas = meals.map((parts) => fit(parts, foods, gap)).filter((idea) => idea !== null)
+  const meals = MEALS.flatMap(({ main, sides, produce }) => (
+    (single || sides.length === 0 ? [[main]] : sides.map((side) => [main, side])).map((parts) => ({ parts, produce }))
+  ))
+  const ideas = meals.map(({ parts, produce }) => fit(parts, produce, foods, gap)).filter((idea) => idea !== null)
 
   // Starting from another place each day, so equal ideas take turns
   const start = turn % Math.max(1, ideas.length)

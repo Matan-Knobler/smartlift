@@ -12,8 +12,8 @@ const NOTHING = new Set<string>()
 const mains = (ideas: ReturnType<typeof suggest>) => ideas.map((idea) => idea.portions[0].food_key)
 
 test('every food and unit in the meals is in the list, and no meat comes with dairy', () => {
-  for (const { main, sides } of MEALS) {
-    for (const part of [main, ...sides]) {
+  for (const { main, sides, produce } of MEALS) {
+    for (const part of [main, ...sides, ...produce]) {
       const food = foods.find((one) => one.key === part.key)
       expect(food, part.key).toBeDefined()
       if (part.unit !== "gram") expect(food!.units.map((one) => one.unit), part.key).toContain(part.unit)
@@ -29,7 +29,10 @@ test('no idea goes over the calories that are left, and each main food comes onc
     for (const kcal of [100, 200, 350, 550, 900, 1500]) {
       for (let turn = 1; turn <= 31; turn += 6) {
         const ideas = suggest({ protein, kcal }, foods, NOTHING, turn)
-        for (const idea of ideas) expect(total(idea.portions, "kcal")).toBeLessThanOrEqual(kcal)
+        for (const { portions, produce } of ideas) {
+          expect(total(portions, "kcal")).toBeLessThanOrEqual(kcal)
+          for (const one of produce) expect(total([...portions, one], "kcal")).toBeLessThanOrEqual(kcal)
+        }
         expect(new Set(mains(ideas)).size).toBe(ideas.length)
       }
     }
@@ -38,14 +41,17 @@ test('no idea goes over the calories that are left, and each main food comes onc
 
 test('one food when little is missing, a meal when much is', () => {
   for (const idea of suggest({ protein: 10, kcal: 600 }, foods, NOTHING, 1)) expect(idea.portions).toHaveLength(1)
-  for (const idea of suggest({ protein: 40, kcal: 600 }, foods, NOTHING, 1)) expect(idea.portions).toHaveLength(2)
+  // The yogurt has no side, only fruit
+  for (const idea of suggest({ protein: 40, kcal: 600 }, foods, NOTHING, 1)) {
+    expect(idea.portions).toHaveLength(idea.portions[0].food_key === "moh-9707" ? 1 : 2)
+  }
 })
 
 test('what the user eats comes first, but not before what helps much more', () => {
   const tuna = new Set(["tuna-in-water-drained"])
   expect(mains(suggest({ protein: 40, kcal: 600 }, foods, tuna, 3))[0]).toBe("tuna-in-water-drained")
-  // A banana is eaten often, but the yogurt with it has far less than 60% of 60 grams
-  const banana = mains(suggest({ protein: 60, kcal: 900 }, foods, new Set(["banana"]), 3))
+  // The yogurt is eaten often, but it has far less than 60% of 60 grams
+  const banana = mains(suggest({ protein: 60, kcal: 900 }, foods, new Set(["moh-9707"]), 3))
   expect(banana[0]).not.toBe("moh-9707")
 })
 

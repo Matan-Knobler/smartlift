@@ -277,7 +277,7 @@ test('after three days the question knows the habit, and a food eaten alone asks
   await expect(together(page)).toHaveCount(0)
 })
 
-test('a meal idea can be changed, added as two entries, and undone', async ({ page }) => {
+test('a food can be left out of a meal idea, the rest added as entries, and undone', async ({ page }) => {
   // In the evening, so ideas are offered before anything was eaten
   const evening = new Date()
   evening.setHours(18, 0, 0, 0)
@@ -285,17 +285,27 @@ test('a meal idea can be changed, added as two entries, and undone', async ({ pa
   await open(page)
   const ideas = page.locator('.food-ideas')
   await expect(ideas.locator('li')).toHaveCount(2)
+  const hint = ideas.locator('.food-hint-tap')
+  await expect(hint).toBeVisible()
   await page.screenshot({ path: 'test-results/food-ideas.png', fullPage: true })
 
-  await ideas.locator('.food-open').first().click()
-  await ideas.getByRole('button', { name: /^יותר/ }).first().click()
+  // Main food, side and a vegetable or fruit. Leaving the first one out keeps the other two
+  const first = ideas.locator('li').first()
+  const main = first.locator('.food-chip').first()
+  const chips = await first.locator('.food-chip').count()
+  await main.click()
+  await expect(main).toHaveAttribute('aria-pressed', 'false')
+  await expect(hint).toHaveCount(0)
   await page.screenshot({ path: 'test-results/food-ideas-open.png', fullPage: true })
-  await ideas.getByRole('button', { name: 'הוסף ליומן' }).click()
-  await expect(rows(page)).toHaveCount(2)
+
+  await first.locator('.food-plus').click()
+  await expect(rows(page)).toHaveCount(chips - 1)
   await expect(ideas.getByText('נוסף ליומן')).toBeVisible()
   await page.screenshot({ path: 'test-results/food-ideas-added.png', fullPage: true })
 
   await ideas.getByRole('button', { name: 'ביטול' }).click()
   await expect(rows(page)).toHaveCount(0)
   await expect(kcal(page)).toHaveText('0')
+  // The explanation does not come back after the first tap
+  await expect(hint).toHaveCount(0)
 })

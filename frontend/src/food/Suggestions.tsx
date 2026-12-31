@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FoodImage from './FoodImage'
-import { MOST_GRAMS, total } from './portions'
-import { shouldSuggest, stepOf, suggest, type Gap, type Idea } from './suggest'
+import IdeaRow from './IdeaRow'
+import { shouldSuggest, suggest, type Gap } from './suggest'
 import type { FoodLog } from './useFoodLog'
 import { dayFromKey } from '../shared/time'
 import type { Food, FoodEntry, FoodPortion } from '../shared/types'
@@ -22,15 +22,21 @@ type SuggestionsProps = {
 const SHOWN = 2
 // This close to the target is as good as there
 const ALMOST = 5
+// Set after the first tap on a food, so the explanation is not shown again
+const HINT_SEEN = "food-ideas-hint-seen"
+
+// Storage can throw, for example in some private windows. The hint is then simply shown again
+function hintSeen() {
+  try { return localStorage.getItem(HINT_SEEN) !== null } catch { return false }
+}
 
 // Meals that would complete today's target. Only an offer: nothing is added without a tap
 function Suggestions({ day, gap, halfEaten, foods, recent, log, nameOf, pictureOf, amountText }: SuggestionsProps) {
   const { t, i18n } = useTranslation()
   const [page, setPage] = useState(0)
-  // The idea whose amounts are being changed
-  const [open, setOpen] = useState<Idea | null>(null)
-  // The last idea that was added, and the ids of its entries, for undoing it
-  const [done, setDone] = useState<{ idea: Idea; ids: string[] } | null>(null)
+  // The portions that were added last, and the ids of their entries, for undoing it
+  const [done, setDone] = useState<{ portions: FoodPortion[]; ids: string[] } | null>(null)
+  const [hint, setHint] = useState(() => !hintSeen())
   const [failed, setFailed] = useState(false)
 
   const isDone = (entry: { client_id: string | null }) => done !== null && done.ids.includes(entry.client_id ?? "")
@@ -38,6 +44,7 @@ function Suggestions({ day, gap, halfEaten, foods, recent, log, nameOf, pictureO
   const unsent = log.unsent.filter((food) => isDone(food) && !saved.some((entry) => entry.client_id === food.client_id))
   // Gone when both were deleted by hand
   const added = saved.length + unsent.length > 0 ? done : null
+
 
   const known = new Set(recent.map((entry) => entry.food_key ?? ""))
   const ideas = suggest(gap, foods, known, dayFromKey(day)!.getDate())
@@ -47,40 +54,21 @@ function Suggestions({ day, gap, halfEaten, foods, recent, log, nameOf, pictureO
   const number = (value: number) => Math.round(value).toLocaleString(i18n.language)
   // "Chicken breast, roasted" and "Tilapia (St. Peter's fish)" are too long next to a second food
   const shortName = (portion: FoodPortion) => nameOf(portion).split(/[,(]/)[0].trim()
-  const title = ({ portions }: Idea) => (
-    portions.length === 1 ? shortName(portions[0]) : t("suggestPair", { first: shortName(portions[0]), second: shortName(portions[1]) })
-  )
-  const amounts = ({ portions }: Idea) => portions.map(amountText).join(" + ")
-  const values = ({ portions }: Idea) => [
-    t("suggestProtein", { value: number(total(portions, "protein_g")) }),
-    gap.kcal !== null && t("suggestKcal", { value: number(total(portions, "kcal")) }),
-  ].filter(Boolean).join(" · ")
-  const pictures = ({ portions }: Idea) => (
-    <span className="food-duo">{portions.map((one) => <FoodImage key={one.food_key} picture={pictureOf(one)} />)}</span>
-  )
 
-  function add(idea: Idea) {
-    setDone({ idea, ids: idea.portions.map((portion) => log.add(portion, day)) })
-    setOpen(null)
+  function add(portions: FoodPortion[]) {
+    setDone({ portions, ids: portions.map((portion) => log.add(portion, day)) })
     setFailed(false)
+  }
+
+  function hideHint() {
+    setHint(false)
+    try { localStorage.setItem(HINT_SEEN, "1") } catch { /* shown again next time */ }
   }
 
   function undo() {
     setFailed(false)
     unsent.forEach(log.discard)
     Promise.all(saved.map(log.remove)).then(() => setDone(null)).catch(() => setFailed(true))
-  }
-
-  function changeAmount(index: number, by: number) {
-    setOpen((current) => current && {
-      ...current,
-      portions: current.portions.map((one, i) => {
-        if (i !== index) return one
-        const step = stepOf(one.unit)
-        const amount = Math.min(MOST_GRAMS / one.unit_grams, Math.max(step, one.amount + by * step))
-        return { ...one, amount }
-      }),
-    })
   }
 
   return (
@@ -93,58 +81,33 @@ function Suggestions({ day, gap, halfEaten, foods, recent, log, nameOf, pictureO
           {gap.kcal !== null && gap.kcal > 0 && <small>{t("suggestKcalLeft", { value: number(gap.kcal) })}</small>}
         </div>
         {(added !== null || ideas.length > SHOWN) && (
-          <button className="food-small" onClick={() => { setPage(page + 1); setOpen(null); setDone(null) }}>{t("suggestMore")}</button>
+          <button className="food-small" onClick={() => { setPage(page + 1); setDone(null) }}>{t("suggestMore")}</button>
         )}
       </div>
 
       {added !== null ? (
         <>
           <div className="food-row">
-            {pictures(added.idea)}
-            <span className="food-text"><b>{t("suggestAdded")}</b><small>{title(added.idea)}</small></span>
+            <span className="food-duo">{added.portions.map((one) => <FoodImage key={one.food_key} picture={pictureOf(one)} />)}</span>
+            <span className="food-text"><b>{t("suggestAdded")}</b><small>{added.portions.map(shortName).join(" + ")}</small></span>
             <span className="food-plus food-checked" aria-hidden="true">✓</span>
           </div>
           {failed && <p role="alert" className="error">{t("foodChangeError")}</p>}
-          {/* Waiting until both are saved: deleting one that is still on its way would not stop it */}
+          {/* Waiting until all are saved: deleting one that is still on its way would not stop it */}
           <button className="food-link" disabled={unsent.some((food) => food.state === "saving")} onClick={undo}>{t("suggestUndo")}</button>
         </>
       ) : (
-        <ul className="food-list">
-          {ideas.slice(first, first + SHOWN).map((idea) => (
-            <li key={idea.id}>
-              {open?.id === idea.id ? (
-                <div className="food-idea-open">
-                  {open.portions.map((portion, index) => (
-                    <div key={portion.food_key} className="food-idea-line">
-                      <FoodImage picture={pictureOf(portion)} />
-                      <span className="food-text"><b>{shortName(portion)}</b><small>{amountText(portion)}</small></span>
-                      <button className="food-plus" aria-label={t("suggestLessOf", { food: shortName(portion) })} onClick={() => changeAmount(index, -1)}>−</button>
-                      <button className="food-plus" aria-label={t("suggestMoreOf", { food: shortName(portion) })} onClick={() => changeAmount(index, 1)}>+</button>
-                    </div>
-                  ))}
-                  <p className="food-idea-total">{values(open)}</p>
-                  <button className="primary-button food-idea-add" onClick={() => add(open)}>{t("suggestAdd")}</button>
-                  <button className="food-link" onClick={() => setOpen(null)}>{t("suggestClose")}</button>
-                </div>
-              ) : (
-                <div className="food-row">
-                  <button className="food-open" aria-expanded={false} onClick={() => setOpen(idea)}>
-                    {pictures(idea)}
-                    <span className="food-text">
-                      <b>{title(idea)}</b>
-                      <small>{amounts(idea)}</small>
-                      <small>
-                        {values(idea)}
-                        {gap.protein - total(idea.portions, "protein_g") <= ALMOST && <em>{t("suggestAlmost")}</em>}
-                      </small>
-                    </span>
-                  </button>
-                  <button className="food-plus" aria-label={t("suggestAddNow", { food: title(idea) })} onClick={() => add(idea)}>+</button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          {hint && <p className="food-hint-tap">{t("suggestHint")}</p>}
+          <ul className="food-list">
+            {ideas.slice(first, first + SHOWN).map((idea) => (
+              <li key={idea.id}>
+                <IdeaRow idea={idea} gap={gap} almost={ALMOST} shortName={shortName} amountText={amountText}
+                  onTouch={hideHint} onAdd={add} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <p className="food-ideas-note">{t("suggestNote")}</p>
     </section>
