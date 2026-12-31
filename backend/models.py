@@ -377,6 +377,8 @@ class Profile(SQLModel, table=True):
     height_cm: int | None = None
     goal: str | None = None
     activity: str | None = None
+    # When the goal or the activity last changed. Older data says nothing about the new plan
+    plan_since: date | None = None
 
 
 class BodyWeight(SQLModel, table=True):
@@ -387,6 +389,22 @@ class BodyWeight(SQLModel, table=True):
     weight_kg: float
     # When the user was weighed (UTC)
     measured_at: datetime
+
+
+class CalorieAnswer(SQLModel, table=True):
+    """What a user answered to a suggested change of the calorie target. The accepted changes add up."""
+
+    # One answer a day, so a double tap can't add the same change twice
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_calorie_answer_per_day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
+    day: date
+    change_kcal: int
+    accepted: bool
+    # What the profile said then. After a change of either, the old answers no longer count
+    goal: str
+    activity: str | None = None
 
 
 class WeightGoal(SQLModel, table=True):

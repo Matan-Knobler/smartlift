@@ -9,6 +9,7 @@ from database import get_session
 from login_limiter import LoginLimiter
 from models import (
     BodyWeight,
+    CalorieAnswer,
     CoachLink,
     CoachNote,
     ExerciseFeel,
@@ -106,6 +107,7 @@ def delete_user_data(session: Session, user_id: int) -> None:
         delete(Profile).where(Profile.user_id == user_id),
         delete(BodyWeight).where(BodyWeight.user_id == user_id),
         delete(WeightGoal).where(WeightGoal.user_id == user_id),
+        delete(CalorieAnswer).where(CalorieAnswer.user_id == user_id),
         delete(StrengthGoal).where(StrengthGoal.user_id == user_id),
         delete(CoachLink).where(or_(CoachLink.trainee_id == user_id, CoachLink.coach_id == user_id)),
         delete(PasswordReset).where(PasswordReset.user_id == user_id),

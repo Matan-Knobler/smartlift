@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { CalorieProposal, CalorieRow } from './CalorieCheck'
 import FoodAmount from './FoodAmount'
 import FoodImage from './FoodImage'
 import FoodPicker from './FoodPicker'
@@ -15,6 +16,7 @@ import { calendarDaysAgo, dayFromKey, dayKey } from '../shared/time'
 import type { Food, FoodEntry, FoodHabit, FoodPortion, NutritionTargets, UserFood } from '../shared/types'
 import { useBackOnline } from '../shared/useBackOnline'
 import { useBackStep } from '../shared/useBackStep'
+import { useCalorieCheck } from './useCalorieCheck'
 import type { FoodLog } from './useFoodLog'
 import './food.css'
 
@@ -84,6 +86,8 @@ function FoodDay({ request, log }: FoodDayProps) {
     request("/food-log/recent").then((response) => response.json()).then(setRecent).catch(() => {})
     request("/food-log/habits").then((response) => response.json()).then(setHabits).catch(() => {})
   }, [request])
+
+  const calorieCheck = useCalorieCheck(request, today, day === today, loadTargets)
 
   useEffect(() => { loadDay() }, [loadDay])
   useEffect(() => {
@@ -255,6 +259,8 @@ function FoodDay({ request, log }: FoodDayProps) {
         <button className="food-elsewhere" onClick={() => moveTo(elsewhere.day)}>{t("foodNotSavedOn", { day: dayName(elsewhere.day) })}</button>
       )}
 
+      {targets.kcal !== null && <CalorieProposal state={calorieCheck} goal={targets.goal!} target={targets.kcal} />}
+
       {entries.length + unsent.length === 0 ? <p className="status">{t("foodEmpty")}</p> : (
         <ShortList key={`eaten-${day}`} className="food-card food-list" keep={unsent.length} moreLabel={(count) => t("foodEarlier", { count })}>
           {entries.map((entry) => (
@@ -285,6 +291,8 @@ function FoodDay({ request, log }: FoodDayProps) {
           ))}
         </ShortList>
       )}
+
+      <CalorieRow state={calorieCheck} goal={targets.goal} today={today} />
 
       {together && canChange && (
         <section className="food-together" aria-labelledby="food-together-title">
