@@ -77,6 +77,12 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Two machines run in parallel, each with its own server and database and half of the test files
+    strategy:
+      # A failure in one half doesn't stop the other, so one run shows every broken test
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       SECRET_KEY: ci-test-key-not-used-anywhere-else
       # The browser reaches the server over plain http on localhost
@@ -113,7 +119,7 @@ jobs:
           uvicorn main:app --host 0.0.0.0 --port 8000 > server.log 2>&1 &
           curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8000/
       # Playwright starts the frontend by itself (playwright.config.ts)
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
         working-directory: frontend
       - name: Show the server log
         if: failure()
