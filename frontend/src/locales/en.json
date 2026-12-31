@@ -967,5 +967,9 @@
   "scanSource": "Source: Open Food Facts",
   "scanNotFound": "This product isn't in the database. Type it once from the package, and the next scan will find it.",
   "scanNoAnswer": "The product database didn't answer. You can type it from the package.",
-  "scanTooMany": "You reached today's scan limit. You can type it from the package."
+  "scanTooMany": "You reached today's scan limit. You can type it from the package.",
+  "installTitle": "Install the app",
+  "installIos": "Share button → \"Add to Home Screen\"",
+  "installAndroid": "Browser menu → \"Add to Home screen\"",
+  "installClose": "Close"
 }

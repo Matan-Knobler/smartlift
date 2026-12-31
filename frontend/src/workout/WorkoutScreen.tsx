@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import Greeting from './Greeting'
+import InstallCard from './InstallCard'
 import ReadinessPicker from './ReadinessPicker'
 import RestTimer from './RestTimer'
 import WeekCard from './WeekCard'
@@ -96,6 +97,8 @@ function WorkoutScreen({
             onEnd={() => endWorkout(false)}
           />
         </InjuryStrip>
+        {/* Only for someone who already saved a set: before that there is no reason to keep the site */}
+        {!workout && sets.length > 0 && <InstallCard />}
         {!workout && weekCard}
       </div>
       <div className="workout-main">
