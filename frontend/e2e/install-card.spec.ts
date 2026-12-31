@@ -36,11 +36,27 @@ test.describe('on an iPhone', () => {
     await signUp(page)
     await expect(card(page)).toHaveCount(0)
     await oneWorkout(page)
+    await card(page).getByRole('button', { name: 'התקנת האפליקציה' }).click()
     await expect(card(page)).toContainText('שיתוף')
     await card(page).getByRole('button', { name: 'סגירה' }).click()
     await expect(card(page)).toHaveCount(0)
     await page.reload()
     await expect(page.locator('.workout-start')).toBeVisible()
+    await expect(card(page)).toHaveCount(0)
+  })
+})
+
+test.describe('a week later', () => {
+  test.use({ userAgent: IPHONE, viewport: { width: 390, height: 664 } })
+
+  test('a card that was ignored is gone', async ({ page }) => {
+    await signUp(page)
+    await oneWorkout(page)
+    await expect(card(page)).toBeVisible()
+    await page.evaluate(() => localStorage.setItem('installCardSince', String(Date.now() - 8 * 24 * 60 * 60 * 1000)))
+    await page.reload()
+    await expect(page.locator('.workout-start')).toBeVisible()
+    await expect(page.locator('.week-card').first()).toBeAttached()
     await expect(card(page)).toHaveCount(0)
   })
 })
@@ -51,6 +67,8 @@ test.describe('on Android', () => {
   test('the browser offer becomes a button that installs', async ({ page }) => {
     await signUp(page)
     await oneWorkout(page)
+    const open = card(page).getByRole('button', { name: 'התקנת האפליקציה' })
+    await open.click()
     await expect(card(page)).toContainText('תפריט')
     await page.evaluate(() => {
       const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
@@ -59,7 +77,7 @@ test.describe('on Android', () => {
       })
       window.dispatchEvent(offer)
     })
-    await card(page).getByRole('button', { name: 'התקנה' }).click()
+    await open.click()
     await expect(card(page)).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.dataset.prompted)).toBe('yes')
   })
