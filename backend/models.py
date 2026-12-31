@@ -513,3 +513,13 @@ class FoodEntry(FoodValues, table=True):
     unit_grams: float
     created_at: datetime
     client_id: str | None = None
+
+
+class SetAnalysis(SQLModel, table=True):
+    """What a video of one set showed. Filming the set again replaces it."""
+
+    # The set is the key, so a set can't have two. Its owner is the owner of this too
+    set_id: int = Field(foreign_key="workoutset.id", primary_key=True)
+    # One list of fault codes per rep (schemas/analysis.py)
+    reps: list[list[str]] = Field(sa_column=Column(JSON, nullable=False))
+    checked: bool

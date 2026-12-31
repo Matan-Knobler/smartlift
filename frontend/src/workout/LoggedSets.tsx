@@ -12,14 +12,18 @@ type LoggedSetsProps = {
   onDelete: (set: WorkoutSet) => void
   // Marks a set as a warm-up, or back
   onWarmup: (set: WorkoutSet) => void
+  // Checks a set from a video of it. Set only for strength exercises
+  onFilm?: (set: WorkoutSet) => void
 }
 
 // What was already done in this exercise today, one small button per set.
 // A tap opens what can be done with it, so a finger that slipped changes nothing
-function LoggedSets({ sets, onEdit, onDelete, onWarmup }: LoggedSetsProps) {
+function LoggedSets({ sets, onEdit, onDelete, onWarmup, onFilm }: LoggedSetsProps) {
   const { t } = useTranslation()
   const [openId, setOpenId] = useState<number | null>(null)
   const open = sets.find((set) => set.id === openId)
+  // Only the last set: that is the one that was just filmed
+  const last = sets.findLast((set) => !set.warmup)
 
   return (
     <div className="logged">
@@ -50,6 +54,14 @@ function LoggedSets({ sets, onEdit, onDelete, onWarmup }: LoggedSetsProps) {
           </button>
           <button type="button" className="logged-delete" onClick={() => { onDelete(open); setOpenId(null) }}>{t("setDelete")}</button>
         </div>
+      )}
+      {onFilm && last && last.id > 0 && !open && (
+        <button type="button" className="film-button" onClick={() => onFilm(last)}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 7h12v10H3zM15 10l6-3v10l-6-3" />
+          </svg>
+          {t("videoCheckSet")}
+        </button>
       )}
     </div>
   )

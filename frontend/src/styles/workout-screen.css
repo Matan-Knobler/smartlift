@@ -511,3 +511,6 @@
     transform: translateY(-12px);
   }
 }
+
+/* Under the sets of an exercise with plates */
+.film-button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 4px; padding: 0 14px; font: inherit; font-size: 14px; color: var(--accent); background: none; border: 1px solid var(--border); border-radius: 999px; }

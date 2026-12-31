@@ -1,0 +1,101 @@
+.video-check { width: min(94vw, 420px); max-height: 94dvh; }
+.video-check .confirm-body { gap: 12px; padding: 16px 14px; }
+.video-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.video-head h2:focus { outline: none; }
+.video-head > div { min-width: 0; }
+.video-head p { overflow: hidden; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.video-close { flex: none; width: 44px; height: 44px; font-size: 24px; color: var(--muted); background: none; border: 0; }
+.video-check .primary-button { min-height: 48px; border: 0; border-radius: 24px; font: inherit; font-weight: 600; }
+.video-check .video-pick { display: grid; place-items: center; font-size: 16px; cursor: pointer; }
+/* Hidden to the eye, and still reached by keyboard */
+.video-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.video-pick:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
+.confirm-body .video-private { font-size: 13px; text-align: center; color: var(--muted); }
+.confirm-body .video-ask { font-weight: 600; }
+.video-frame, .video-player { position: relative; align-self: center; flex: none; max-width: 100%; padding: 0; overflow: hidden; background: #0d1a1c; border: 0; border-radius: 14px; direction: ltr; }
+.video-frame canvas, .video-frame svg, .video-player video, .video-player svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.video-frame svg { touch-action: manipulation; }
+/* Only the source of the picture. Not "display: none", which would stop it on iPhone */
+.video-frame video.video-source { width: 2px; height: 2px; opacity: 0.01; }
+.video-plate { fill: none; stroke: #ffd23f; stroke-width: 3; }
+.video-middle { fill: #ffd23f; }
+.video-path { fill: none; stroke: #ffd23f; stroke-width: 3; stroke-linejoin: round; opacity: 0.85; }
+.video-count { position: absolute; top: 8px; left: 8px; padding: 4px 10px; font-size: 16px; font-weight: 600; color: #fff; background: rgb(0 0 0 / 0.55); border-radius: 10px; }
+.video-paused { position: absolute; bottom: 10px; left: 10px; display: grid; place-items: center; width: 40px; height: 40px; color: #fff; background: rgb(0 0 0 / 0.55); border-radius: 50%; }
+.video-slider { font-size: 14px; }
+.video-trim summary { min-height: 40px; align-content: center; font-size: 14px; color: var(--muted); cursor: pointer; }
+/* The button that finishes a step stays on the screen on a short phone */
+.video-check .confirm-body > .primary-button { position: sticky; bottom: 10px; flex: none; box-shadow: 0 0 0 10px var(--bg); }
+.confirm-body .video-slider { display: grid; gap: 0; }
+.video-slider input { width: 100%; height: 36px; accent-color: var(--accent); direction: ltr; }
+.video-check progress { width: 100%; height: 12px; accent-color: var(--accent); }
+/* The video stays at the top while the reps are scrolled, so a tapped rep is seen */
+.video-stick { position: sticky; top: 0; z-index: 1; display: flex; justify-content: center; flex: none; padding: 4px 0; background: var(--bg); }
+.video-summary strong { display: block; font-size: 20px; }
+.confirm-body .video-summary p { font-size: 14px; color: var(--muted); }
+.video-tip { padding: 12px 14px; background: color-mix(in srgb, var(--orange) 10%, var(--bg)); border: 1px solid color-mix(in srgb, var(--orange) 35%, transparent); border-radius: 14px; }
+.video-tip.ok { background: color-mix(in srgb, var(--purple) 10%, var(--bg)); border-color: var(--purple); }
+.video-tip h3 { margin: 0; font-size: 13px; color: var(--orange); }
+.video-tip.ok h3 { color: var(--purple-text); }
+.video-tip strong { display: block; margin: 2px 0; font-size: 19px; line-height: 1.35; }
+.confirm-body .video-tip p { font-size: 14px; }
+.video-list { display: grid; gap: 5px; }
+.confirm-body .video-list-head { display: flex; justify-content: space-between; gap: 8px; padding-inline: 10px 26px; font-size: 12px; color: var(--muted); }
+.video-rep { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; font: inherit; font-size: 14px; text-align: start; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.video-rep:active { transform: scale(0.98); }
+.video-rep.bad { font-weight: 600; background: color-mix(in srgb, var(--orange) 10%, var(--surface)); border-color: var(--orange); }
+/* The rep that is playing now */
+.video-rep[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+.video-rep b { display: grid; flex: none; place-items: center; width: 24px; height: 24px; font-size: 12px; color: var(--bg); background: var(--purple-text); border-radius: 50%; }
+.video-rep.bad b { background: var(--orange); }
+.video-rep > span:first-of-type { flex: 1; min-width: 0; }
+.video-rep > i { flex: none; width: clamp(40px, 16vw, 84px); height: 8px; overflow: hidden; background: var(--surface-raised); border-radius: 4px; }
+.video-rep > i > i { display: block; height: 100%; background: var(--purple); border-radius: 4px; }
+.video-rep > i > i.tired { background: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
+.video-rep > span:last-child { flex: none; width: 14px; font-size: 11px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .video-rep { transition: none; } }
+.video-wrong { min-height: 44px; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; background: none; border: 0; }
+.confirm-body .video-same { font-weight: 600; text-align: center; color: var(--purple-text); }
+
+/* The result of the body analysis */
+.pose { display: flex; flex-direction: column; gap: 10px; }
+.pose-sets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(62px, 1fr); gap: 6px; margin: 0; padding: 3px; overflow-x: auto; list-style: none; }
+.pose-sets li { padding: 6px 2px; font-size: 12px; text-align: center; border: 1.5px dashed var(--border); border-radius: 12px; }
+.pose-sets b { display: block; font-size: 14px; white-space: nowrap; }
+.pose-sets .good { background: color-mix(in srgb, var(--purple) 10%, var(--bg)); border: 1.5px solid var(--purple); }
+.pose-sets .fix { background: color-mix(in srgb, var(--orange) 10%, var(--bg)); border: 1.5px solid var(--orange); }
+.pose-sets .seen { border-style: solid; }
+.pose-sets .current { outline: 2.5px solid var(--accent); outline-offset: 0; }
+.pose-title { margin: 0; font-size: 20px; line-height: 1.3; }
+.confirm-body .pose-sub { font-size: 13px; color: var(--muted); }
+.pose-ok { padding: 12px 14px; background: color-mix(in srgb, var(--purple) 10%, var(--bg)); border: 1.5px solid var(--purple); border-radius: 14px; }
+.pose-ok b { display: block; font-size: 18px; }
+.confirm-body .pose-ok p { font-size: 14px; }
+.pose-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pose-dots button { width: 44px; height: 44px; font: inherit; font-weight: 700; border: 0; border-radius: 50%; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.pose-dots button:active { transform: scale(0.95); }
+.pose-dots .good { color: var(--bg); background: var(--purple-text); }
+.pose-dots .fix { color: #1d1300; background: var(--orange); }
+.pose-dots .seen { color: var(--text); background: var(--surface-raised); }
+.pose-dots button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pose-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pose-shots.one { grid-template-columns: 1fr; }
+.pose-shots figure { position: relative; margin: 0; overflow: hidden; background: #0d1a1c; border: 3px solid var(--border); border-radius: 14px; }
+.pose-shots figure.good { border-color: var(--purple); }
+.pose-shots figure.fix { border-color: var(--orange); }
+.pose-shots canvas { display: block; width: 100%; height: auto; }
+.pose-shots figcaption { position: absolute; top: 6px; inset-inline-start: 6px; padding: 3px 10px; font-size: 12px; font-weight: 700; color: #fff; background: rgb(0 0 0 / 0.65); border-radius: 999px; }
+.pose .video-player canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pose-why { margin: 0; padding: 2px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.pose-why > div + div { border-top: 2px solid var(--border); }
+.pose-why h4 { margin: 8px 0 0; font-size: 14px; }
+.pose-why div div { display: flex; gap: 10px; padding: 9px 0; font-size: 14px; line-height: 1.4; }
+.pose-why div div + div { border-top: 1px solid var(--border); }
+.pose-why dt { flex: none; width: 36px; font-size: 12px; font-weight: 700; color: var(--orange); }
+.pose-why dd { margin: 0; }
+.confirm-body .pose-again { font-size: 14px; font-weight: 600; color: var(--orange); }
+.confirm-body .pose-fixed { font-size: 14px; font-weight: 600; color: var(--purple-text); }
+.video-previous { padding: 10px 13px; font-size: 14px; background: color-mix(in srgb, var(--orange) 10%, var(--bg)); border: 1px solid color-mix(in srgb, var(--orange) 35%, transparent); border-radius: 14px; }
+.video-previous ul { margin: 4px 0 0; padding-inline-start: 18px; }
+@media (prefers-reduced-motion: reduce) { .pose-dots button { transition: none; } }
+.video-update { flex: none; min-height: 48px; font: inherit; font-weight: 600; color: var(--text); background: var(--surface); border: 1.5px solid var(--accent); border-radius: 24px; cursor: pointer; }
