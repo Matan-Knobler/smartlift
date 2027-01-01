@@ -222,11 +222,40 @@ def day_keys(days: list[ProgramDay]) -> dict[int, tuple[int, str, int]]:
     return keys
 
 
+def renamed(session, days, unmatched, trained, items, coach_of, keys, sides) -> dict[int, Workout]:
+    """For days that no old day has by name: the newest workout of an old day with exactly the same exercises,
+    whose name is no longer in the plan. One workout goes to one day."""
+    if not unmatched or not trained:
+        return {}
+    still_here = {(day.program_id, day.name) for day in days}
+    program_of = {coach_id: program_id for program_id, coach_id in sides.items()}
+    now = defaultdict(set)
+    for day_id, exercise_id in session.exec(
+        select(ProgramExercise.day_id, ProgramExercise.exercise_id)
+        .where(col(ProgramExercise.day_id).in_([day.id for day in unmatched]))
+    ):
+        now[day_id].add(exercise_id)
+    free = [
+        workout for workout in reversed(trained)
+        if (program_of.get(coach_of[workout.program_day_id]), keys[workout.program_day_id][1]) not in still_here
+    ]
+    found = {}
+    for day in unmatched:
+        for workout in free:
+            if (coach_of[workout.program_day_id] == sides[day.program_id]
+                    and {item.exercise_id for item in items[workout.program_day_id]} == now[day.id]):
+                found[day.id] = workout
+                free.remove(workout)
+                break
+    return found
+
+
 def carried_over(
     session: Session, programs: list[Program], days: list[ProgramDay]
 ) -> dict[int, tuple[Workout, set[int], set[int]]]:
     """For days that no workout followed yet: the last finished workout of the same day in an older
     version of the plan, with the exercises finished in it and the exercises that old day had.
+    A day is the same one by its name, or, when it was renamed, by having exactly the same exercises.
 
     Saving a plan makes new days, so without this "last done" would start over after every edit."""
     if not days:
@@ -235,8 +264,12 @@ def carried_over(
     old_days = session.exec(
         select(ProgramDay, Program.coach_id)
         .join(Program, col(Program.id) == ProgramDay.program_id)
+        # Only plans that were trained by, so a long history of edits isn't read
         .where(Program.trainee_id == programs[0].trainee_id, col(Program.replaced_at).is_not(None),
-               col(ProgramDay.name).in_([day.name for day in days]))
+               col(Program.id).in_(
+                   select(ProgramDay.program_id)
+                   .join(Workout, col(Workout.program_day_id) == ProgramDay.id)
+                   .where(col(Workout.ended_at).is_not(None))))
         .order_by(col(ProgramDay.program_id), col(ProgramDay.position))
     ).all()
     if not old_days:
@@ -249,7 +282,9 @@ def carried_over(
         .group_by(col(Workout.program_day_id))
     )
     latest = {}
-    for workout in session.exec(select(Workout).where(col(Workout.id).in_(newest)).order_by(col(Workout.id))):
+    # For each old day that was trained: its last workout
+    trained = session.exec(select(Workout).where(col(Workout.id).in_(newest)).order_by(col(Workout.id))).all()
+    for workout in trained:
         _, name, occurrence = keys[workout.program_day_id]
         latest[coach_of[workout.program_day_id], name, occurrence] = workout
     current = day_keys(days)
@@ -259,13 +294,14 @@ def carried_over(
         workout = latest.get((sides[day.program_id], name, occurrence))
         if workout is not None:
             found[day.id] = workout
-    if not found:
-        return {}
-    old_ids = [workout.program_day_id for workout in found.values()]
     items = defaultdict(list)
-    for item in session.exec(select(ProgramExercise).where(col(ProgramExercise.day_id).in_(old_ids))
+    for item in session.exec(select(ProgramExercise)
+                             .where(col(ProgramExercise.day_id).in_([workout.program_day_id for workout in trained]))
                              .order_by(col(ProgramExercise.day_id), col(ProgramExercise.position))):
         items[item.day_id].append(ProgramExercisePublic.model_validate(item, from_attributes=True))
+    found.update(renamed(session, days, [day for day in days if day.id not in found], trained, items, coach_of, keys, sides))
+    if not found:
+        return {}
     ids = [workout.id for workout in found.values()]
     logged, swaps = defaultdict(dict), defaultdict(dict)
     for workout_id, exercise_id, count in session.exec(

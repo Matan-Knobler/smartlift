@@ -57,10 +57,10 @@ def test_the_same_name_with_other_exercises_is_a_new_day(yossi):
     assert last_done(yossi) == [None]
 
 
-def test_a_renamed_day_starts_over(yossi):  # the price of matching by name
+def test_a_renamed_day_with_other_exercises_starts_over(yossi):  # nothing left to match by
     save(yossi, ("Legs", [1]))
     train(yossi, 0, 1)
-    save(yossi, ("Legs 2", [1]))
+    save(yossi, ("Legs 2", [2]))
     assert last_done(yossi) == [None]
 
 
@@ -94,3 +94,26 @@ def test_a_coachs_plan_takes_nothing_from_the_trainees_own(client, yossi):
         assert dana.post(f"/trainees/{my_id(yossi)}/programs", json=plan).status_code == 201
     last = {program["by_coach"]: program["days"][0]["last"] for program in yossi.get("/programs/current").json()}
     assert last[True] is None and last[False] is not None
+
+
+def test_a_renamed_day_with_the_same_exercises_keeps_what_was_done(yossi):
+    save(yossi, ("Legs", [1, 2]), ("Push", [3]))
+    train(yossi, 0, 1, 2)
+    save(yossi, ("Legs day", [2, 1]), ("Push", [3]))
+    assert last_done(yossi) == [(2, 2), None]
+    save(yossi, ("Lower", [1, 2]), ("Push", [3]))  # renamed twice, still the same workout
+    assert last_done(yossi) == [(2, 2), None]
+
+
+def test_one_workout_is_given_to_one_renamed_day(yossi):
+    save(yossi, ("A", [1]))
+    train(yossi, 0, 1)
+    save(yossi, ("B", [1]), ("C", [1]))
+    assert last_done(yossi) == [(1, 1), None]
+
+
+def test_a_day_that_kept_its_name_is_not_borrowed(yossi):
+    save(yossi, ("A", [1]))
+    train(yossi, 0, 1)
+    save(yossi, ("A", [5]), ("B", [1]))
+    assert last_done(yossi) == [None, None]

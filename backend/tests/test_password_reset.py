@@ -240,7 +240,7 @@ def test_a_mailer_that_is_down_does_not_crash_or_log_secrets(monkeypatch, caplog
     monkeypatch.setattr(mailer, "MAIL_URL", address)
     monkeypatch.setattr(mailer, "MAIL_SECRET", "the-secret")
     assert mailer.send_reset_code(EMAIL, "12345678", "he") is False
-    assert "reset email failed" in caplog.text
+    assert "email failed" in caplog.text
     assert not any(word in caplog.text for word in ("the-secret", "12345678", EMAIL, address))
 
 

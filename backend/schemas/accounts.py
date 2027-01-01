@@ -19,12 +19,35 @@ def refuse_common(value: str) -> str:
 NewPassword = Annotated[str, Field(min_length=8, max_length=128), AfterValidator(refuse_common)]
 
 
+class SignUpCodeRequest(Input):
+    """Asks for a code to open an account. The password is only checked here, so a refused one is
+    told before the email is sent. It isn't kept."""
+
+    email: EmailStr = Field(max_length=254)
+    password: NewPassword
+    language: Literal["he", "en"] = "he"
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, value: str) -> str:
+        return value.lower()
+
+
+class SignUpCodeAsked(BaseModel):
+    """What the browser sends back together with the emailed code."""
+
+    request_id: str
+
+
 class UserCreate(Input):
     """What a client sends to sign up. The password arrives as typed and is hashed before saving."""
 
     email: EmailStr = Field(max_length=254)
     password: NewPassword
     role: Literal["trainee", "coach"]
+    # Needed only when the site asks for an emailed code
+    request_id: str | None = Field(default=None, max_length=100)
+    code: str | None = Field(default=None, pattern=r"^[0-9]{8}$")
 
     @field_validator("email")
     @classmethod

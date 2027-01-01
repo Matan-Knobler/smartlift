@@ -70,6 +70,7 @@
   "forgotSend": "Send me a code",
   "forgotSending": "Sending...",
   "codeTitle": "Enter the code",
+  "signUpCodeSent": "We sent an email to <b>{{email}}</b>. It has an 8-digit code to type here. If you already have an account, it says how to log in.",
   "codeSent": "If <b>{{email}}</b> has an account, an email with an 8-digit code will arrive in a few minutes.",
   "codeSpam": "<b>Can't see it? Check your spam folder.</b> The code works from there too, for 30 minutes.",
   "codePlaceholder": "8-digit code",

@@ -32,6 +32,7 @@ from routers import progress
 from routers import programs
 from routers import rep_record
 from routers import sets
+from routers import sign_up_code
 from routers import summary
 from routers import templates
 from routers import users
@@ -132,6 +133,7 @@ app.include_router(food.router)
 app.include_router(goals.router)
 app.include_router(account.router)
 app.include_router(password_reset.router)
+app.include_router(sign_up_code.router)
 
 
 @app.exception_handler(RequestValidationError)

@@ -1,6 +1,6 @@
 # The mailer
 
-Sends the "forgot password" email. A free Render server can't send email itself, so it asks this Google script to.
+Sends the "forgot password" and sign-up emails. A free Render server can't send email itself, so it asks this Google script to.
 
 ## Setting it up
 
@@ -13,6 +13,11 @@ Sends the "forgot password" email. A free Render server can't send email itself,
 
 The secret and the address never go into Git.
 
+## Asking for a code at sign-up
+
+Off until the script above is deployed. Then add `SIGNUP_EMAIL_CODE` = `true` on the API service in Render.
+Remove it to go back to signing up without a code.
+
 ## Changing the script
 
 Paste the new `Code.gs`, save, then Deploy > Manage deployments > pencil > Version: **New version** > Deploy.
@@ -20,7 +25,7 @@ The address and the secret stay the same. Without a new version Google keeps run
 
 ## When emails stop arriving
 
-The server log says `reset email failed` or `reset email refused by the script`. Google may have withdrawn the
+The server log says `email failed` or `email refused by the script`. Google may have withdrawn the
 permission: run `sendTest` again and approve.
 
 To move to another service, change `backend/mailer.py`. Nothing else knows who sends the email.

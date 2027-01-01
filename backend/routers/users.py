@@ -9,6 +9,7 @@ from sqlmodel import Session, col, select, update
 from audit_log import log_blocked_login, log_failed_login
 from auth import COOKIE_OPTIONS, set_login_cookie, user_from_token
 from database import get_session
+from routers.sign_up_code import code_needed, use_code
 from known_device import remember_device
 from limits import check_sign_ups
 from login_limiter import LoginLimiter
@@ -33,11 +34,20 @@ router = APIRouter()
     "/users",
     status_code=201,
     response_model=UserPublic,
-    responses={409: {"description": "Email already registered"}, 429: {"description": "Too many new accounts right now"}},
+    responses={
+        400: {"description": "The emailed code is wrong or no longer works"},
+        409: {"description": "Email already registered"},
+        429: {"description": "Too many new accounts right now"},
+    },
 )
 def create_user(new_user: UserCreate, session: Session = Depends(get_session)):
-    # First, so after the limit a taken email gets the same answer as a free one
-    check_sign_ups(session)
+    if code_needed():
+        # Before the email is looked up: "taken" is said only to someone who can read that mailbox.
+        # The sign-up limit was already counted when the code was asked for
+        use_code(session, new_user.email, new_user.request_id, new_user.code)
+    else:
+        # First, so after the limit a taken email gets the same answer as a free one
+        check_sign_ups(session)
     # Checked here for a clear 409. The unique column still guards against two sign-ups at once
     existing = session.exec(select(User).where(User.email == new_user.email)).first()
     if existing is not None:

@@ -120,6 +120,19 @@ class PasswordReset(SQLModel, table=True):
     used_at: datetime | None = None
 
 
+class SignUpCode(SQLModel, table=True):
+    """A code that was emailed to open an account. Only hashes are kept, not even the email (sign_up_code.py)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    # Counts the codes asked for one address. Also written when the address already has an account
+    email_hash: str = Field(index=True)
+    request_hash: str = Field(unique=True, index=True)
+    code_hash: str
+    attempts: int = 0
+    created_at: datetime = Field(index=True)
+    used_at: datetime | None = None
+
+
 class CoachLink(SQLModel, table=True):
     """A trainee's request to train with a coach, and the link it becomes once the coach accepts.
 
