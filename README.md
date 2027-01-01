@@ -29,7 +29,7 @@ You can try it without an account: the button on the first page opens a demo wit
 **Food**
 
 - Daily targets for calories, protein and carbs, worked out from weight, height, age, activity and goal. Under 18 there is only a protein target
-- After a few weeks, compares the weight change with the food log and suggests a new calorie target. Nothing changes without a yes
+- After a few weeks, compares the weight change with the food log and suggests a new calorie target, within fixed limits. Nothing changes without a yes
 - Log what you ate from a list of foods with pictures, or type in a product from its package once and reuse it
 - The search forgives typing mistakes and knows Hebrew plurals. When it is only guessing, it says so
 - An entry shows up right away. If the connection drops it stays on the screen and is sent again, without being saved twice

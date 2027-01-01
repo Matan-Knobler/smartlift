@@ -20,6 +20,7 @@ function CalorieWhy({ check, goal }: { check: CalorieCheck; goal: WeightGoalKind
   return (
     <div className="calorie-why">
       <button type="button" className="food-link" aria-expanded={open} onClick={() => setOpen(!open)}>{t("calorieWhy")}</button>
+      {open && check.limit && <p>{t(`calorieTips_${check.limit}`)}</p>}
       {open && <CalorieGraph check={check} goal={goal} />}
     </div>
   )
@@ -77,6 +78,7 @@ function onPace(check: CalorieCheck) {
 // What the row says while there is nothing to decide
 function statusText(check: CalorieCheck, t: ReturnType<typeof useTranslation>["t"]) {
   if (check.can_undo) return t("calorieAnswered", { count: check.days_left })
+  if (check.limit) return t(`calorieLimit_${check.limit}`)
   if (check.status === "on_track") return t(onPace(check) ? "calorieOnTrack" : "calorieNoChange", { context: check.female ? "female" : undefined })
   if (check.days_left > 0) return t("calorieIn", { count: check.days_left })
   const missing = [

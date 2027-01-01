@@ -128,6 +128,7 @@ export type CalorieCheck = {
   food_days_left: number
   change_kcal: number
   new_kcal: number | null
+  limit: "lowest" | "highest" | null
   since: string | null
   weights: [string, number][]
   rate: number | null

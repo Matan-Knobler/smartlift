@@ -8,7 +8,7 @@ from sqlmodel import Session
 from database import get_session
 from helpers import log_in
 from main import app
-from models import BodyWeight, FoodEntry
+from models import BodyWeight, CalorieAnswer, FoodEntry
 
 # Real today: the server only takes a day close to its own
 TODAY = datetime.now(timezone.utc).date()
@@ -16,8 +16,8 @@ MAN = {"birth_year": TODAY.year - 25, "height_cm": 180, "sex": "male", "activity
 URL = f"/nutrition/calorie-check?today={TODAY}"
 
 
-def add_history(client, days=28, food_days=28, per_day=-0.0114):
-    """A man who eats 3000 kcal a day and slowly loses weight, written straight into the test database."""
+def add_history(client, days=28, food_days=28, per_day=-0.0114, eaten=3000):
+    """A man who eats this many kcal a day (3000 if not said) and slowly loses weight, written straight into the test database."""
     user_id = client.get("/me").json()["id"]
     sessions = app.dependency_overrides[get_session]()
     session: Session = next(sessions)
@@ -27,7 +27,7 @@ def add_history(client, days=28, food_days=28, per_day=-0.0114):
         session.add(BodyWeight(user_id=user_id, weight_kg=80.2 + per_day * (days - ago), measured_at=noon))
     for ago in range(food_days, 0, -1):
         session.add(FoodEntry(
-            user_id=user_id, day=TODAY - timedelta(days=ago), name="Food", amount=1500, unit="gram", unit_grams=1,
+            user_id=user_id, day=TODAY - timedelta(days=ago), name="Food", amount=eaten // 2, unit="gram", unit_grams=1,
             kcal=200, protein_g=10, carbs_g=20, fat_g=5, created_at=datetime.now(timezone.utc),
         ))
     session.commit()
@@ -100,3 +100,61 @@ def test_only_your_own_data(bulking):
     assert bulking.get(URL).status_code == 401
     log_in(bulking, "dana@example.com")
     assert bulking.get(URL).json()["status"] == "off"
+
+
+def add_answer(client, change_kcal):
+    """An accepted change of an earlier check, written straight into the test database."""
+    sessions = app.dependency_overrides[get_session]()
+    session: Session = next(sessions)
+    session.add(CalorieAnswer(
+        user_id=client.get("/me").json()["id"], day=TODAY - timedelta(days=50), change_kcal=change_kcal,
+        accepted=True, goal=client.get("/profile").json()["goal"], activity=MAN["activity"],
+    ))
+    session.commit()
+    sessions.close()
+
+
+def cutting(client, per_day=0.0, eaten=3000):
+    log_in(client)
+    client.put("/profile", json={**MAN, "goal": "cut"})
+    add_history(client, per_day=per_day, eaten=eaten)
+    return client.get("/nutrition/targets").json()
+
+
+def test_approved_cuts_never_take_the_target_below_the_limit(client):
+    burned = cutting(client)["burned_kcal"]
+    add_answer(client, -2000)
+    answer = client.get("/nutrition/targets").json()
+    assert (answer["reason"], answer["kcal"]) == ("lowest", pytest.approx(burned * 0.75, abs=50))
+
+
+def test_at_the_lowest_it_says_so_and_not_on_track(client):
+    # Eats about the lowest target and doesn't lose
+    cutting(client, eaten=2200)
+    add_answer(client, -2000)
+    answer = client.get(URL).json()
+    assert (answer["status"], answer["change_kcal"], answer["limit"]) == ("on_track", 0, "lowest")
+
+
+def test_approved_additions_stop_too(client):
+    log_in(client)
+    client.put("/profile", json=MAN)
+    # Eats about the highest target and still doesn't gain
+    add_history(client, eaten=3700)
+    start, burned = (client.get("/nutrition/targets").json()[key] for key in ("kcal", "burned_kcal"))
+    add_answer(client, 2000)
+    assert kcal(client) == pytest.approx(start + burned * 0.15, abs=50)
+    answer = client.get(URL).json()
+    assert (answer["status"], answer["limit"]) == ("on_track", "highest")
+
+
+def test_more_food_moves_the_target_even_after_cuts_beyond_the_limit(client):
+    log_in(client)
+    client.put("/profile", json={**MAN, "goal": "cut"})
+    add_history(client, per_day=-0.15)
+    add_answer(client, -2000)
+    before = kcal(client)
+    proposal = client.get(URL).json()
+    assert (proposal["status"], proposal["limit"]) == ("proposal", None) and proposal["change_kcal"] > 0
+    client.post(URL, json={"accepted": True, "change_kcal": proposal["change_kcal"]})
+    assert kcal(client) == proposal["new_kcal"] == before + proposal["change_kcal"]

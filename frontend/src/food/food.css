@@ -139,6 +139,7 @@
 .calorie-row input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; }
 .calorie-why { width: 100%; }
 .calorie-row .calorie-why { margin-top: -4px; }
+.calorie-row .calorie-why > p { color: var(--muted); font-weight: 400; }
 .calorie-graph { display: grid; gap: 8px; }
 .calorie-graph svg { display: block; width: 100%; height: auto; fill: var(--accent); }
 .calorie-graph text { fill: var(--muted); font-size: 11px; }
