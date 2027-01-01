@@ -119,8 +119,8 @@ test('rest timer survives a reload', async ({ page }) => {
 })
 
 // Optimistic UI: with the server slow, a new set shows (dimmed) and the rest starts before the answer.
-// If the server fails, the set goes away again
-test('a new set shows before the server answers, and goes away if saving fails', async ({ page }) => {
+// If the server fails, the set stays, marked as not saved
+test('a new set shows before the server answers, and stays if saving fails', async ({ page }) => {
   await page.goto('/?auth=signup')
   await page.locator('input[type=email]').fill(`opt${Date.now()}@example.com`)
   await page.locator('input[type=password]').fill('lift-test-pass-9')
@@ -150,8 +150,9 @@ test('a new set shows before the server answers, and goes away if saving fails',
   await expect(page.locator('.logged-set.pending')).toHaveCount(1)
   await expect(page.locator('.rest')).toBeVisible()
 
-  await expect(page.locator('.logged-set')).toHaveCount(1)
-  await expect(page.locator('.error')).toBeVisible()
+  await expect(page.locator('.unsent-sets li')).toHaveCount(1)
+  await expect(page.locator('.logged-set.pending')).toHaveCount(1)
+  await expect(page.locator('.rest')).toBeVisible()
 
   // The first set of another exercise shows at once too
   await page.locator('.exercise-choice').click()

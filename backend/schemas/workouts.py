@@ -22,6 +22,8 @@ SetWeight = Annotated[float, Field(ge=0, le=600, allow_inf_nan=False), AfterVali
 
 
 SetReps = Annotated[int, Field(ge=1, le=100)]
+# How long a set that couldn't be sent is still accepted
+LATE_SET_DAYS = 7
 
 
 class WorkoutSetCreate(TextInput):
@@ -37,6 +39,10 @@ class WorkoutSetCreate(TextInput):
     client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=NO_NUL)
     # As many reps as possible, after the app offered it
     record_try: bool = False
+    # Only for a set that couldn't be sent when it was done: the workout it belongs to, and how long ago
+    # it was done. An age and not a time, because the phone's clock can be wrong
+    workout_id: int | None = Field(default=None, ge=1, le=MAX_ID)
+    seconds_ago: int = Field(default=0, ge=0, le=LATE_SET_DAYS * 24 * 60 * 60)
 
 
 class WorkoutSetUpdate(Input):

@@ -28,20 +28,15 @@ async function addSet(page: Page) {
   await page.locator('.add-form .primary-button').click()
 }
 
-test('a set that was lost with the connection is not forgotten when it comes back', async ({ page, context }) => {
+test('a set tapped with no connection is sent when it comes back', async ({ page, context }) => {
   await signUp(page)
   await startSquat(page)
   await context.setOffline(true)
   await addSet(page)
-  await expect(page.getByText(LOST)).toBeVisible()
-  await expect(page.locator('.logged-set')).toHaveCount(0)
+  await expect(page.locator('.unsent-sets li')).toHaveCount(1)
   await context.setOffline(false)
-  await expect(page.getByText(BACK)).toBeVisible()
-  await expect(page.getByText(LOST)).toBeHidden()
-  // Trying again saves it, and the message goes
-  await addSet(page)
   await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
-  await expect(page.getByText(BACK)).toBeHidden()
+  await expect(page.locator('.unsent-sets')).toHaveCount(0)
 })
 
 test('a weak signal: the phone never says it is back online', async ({ page }) => {
@@ -49,9 +44,9 @@ test('a weak signal: the phone never says it is back online', async ({ page }) =
   await startSquat(page)
   await page.route('**/*', (route) => (route.request().url().includes(':8000') ? route.abort() : route.continue()))
   await addSet(page)
-  await expect(page.getByText(LOST)).toBeVisible()
+  await expect(page.locator('.unsent-sets li')).toHaveCount(1)
   await page.unroute('**/*')
-  await expect(page.getByText(BACK)).toBeVisible({ timeout: 12000 })
+  await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1, { timeout: 12000 })
 })
 
 test('screens that opened without their data fill by themselves', async ({ page }) => {
