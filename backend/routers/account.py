@@ -23,6 +23,7 @@ from models import (
     ProgramDay,
     ProgramExercise,
     SetAnalysis,
+    SignUpCode,
     StrengthGoal,
     User,
     UserFood,
@@ -31,7 +32,7 @@ from models import (
     WorkoutSet,
     WorkoutSwap,
 )
-from routers.password_reset import close_reset_codes
+from routers.password_reset import close_reset_codes, hash_secret
 from schemas import AccountDelete, PasswordChange
 from security import hash_password, verify_password
 
@@ -128,6 +129,8 @@ def delete_account(
 ):
     confirm_password(user, body.password, request)
     try:
+        # Sign-up codes know the address only by its hash
+        session.exec(delete(SignUpCode).where(SignUpCode.email_hash == hash_secret(user.email)))
         delete_user_data(session, user.id)
         session.commit()
     except IntegrityError:

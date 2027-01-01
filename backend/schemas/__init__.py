@@ -35,7 +35,7 @@ from schemas.accounts import (
     PasswordResetAsked,
     PasswordResetConfirm,
     PasswordResetRequest,
-    UserCreate,
+    SignUpCodeAsked, SignUpCodeRequest, UserCreate,
     UserPublic,
     refuse_common,
 )

@@ -35,6 +35,9 @@ RESET_EMAILS_PER_DAY = 50
 # so after strangers used up theirs, the owner can still ask
 RESET_EMAILS_PER_USER_KNOWN = 6
 RESET_EMAILS_PER_DAY_KNOWN = 80
+# Sign-up codes have their own share of Gmail's 100 a day, so a flood of sign-ups doesn't stop password resets
+SIGNUP_CODES_PER_EMAIL = 3
+SIGNUP_CODES_PER_DAY = 20
 # Barcode lookups go out to another site, which blocks whoever asks too much. All our users reach it from one address
 BARCODE_SCANS_PER_USER_PER_DAY = 60
 BARCODE_REQUESTS_PER_MINUTE = 15
