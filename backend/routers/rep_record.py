@@ -11,7 +11,7 @@ from sqlmodel import Session, and_, col, func, or_, select
 from routers import workouts
 from auth import get_current_user
 from database import MAX_ID, get_session
-from models import User, WorkoutSet
+from models import Exercise, Profile, User, WorkoutSet
 from routers.progress import plan_targets, pushable
 from schemas import RepRecord
 
@@ -21,6 +21,8 @@ router = APIRouter()
 TARGET_REPS = range(3, 11)
 # How long an exercise rests after a try. A choice and not from a study: hard sets take longer to recover from
 TRY_AGAIN_AFTER = timedelta(weeks=4)
+# Fast, technical lifts and jumps: going until the reps run out is how they go wrong
+NOT_TRIED = ("plyometrics", "olympic weightlifting", "strongman")
 
 
 def most_reps(session: Session, user: User, exercise_id: int, weight_kg: float, outside_workout: int | None = None) -> int | None:
@@ -34,6 +36,15 @@ def most_reps(session: Session, user: User, exercise_id: int, weight_kg: float, 
     if outside_workout is not None:
         query = query.where(WorkoutSet.workout_id != outside_workout)
     return session.exec(query).one()
+
+
+def may_try(session: Session, user: User, exercise_id: int) -> bool:
+    """Not in exercises that are risky to push to the end, and not for trainees who may be under 18.
+    Only the birth year is known, so 18 this year counts too, like in the nutrition targets. No year: offered."""
+    category = session.exec(select(Exercise.category).where(Exercise.id == exercise_id)).first()
+    born = session.exec(select(Profile.birth_year).where(Profile.user_id == user.id)).first()
+    minor = born is not None and datetime.now(timezone.utc).year - born <= 18
+    return category not in NOT_TRIED and not minor
 
 
 def tried_lately(session: Session, user: User, exercise_id: int, workout_id: int) -> bool:
@@ -78,6 +89,8 @@ def offer_rep_record(
         return None
     weight_kg = today[0][0]
     if min(reps for _, reps in today) < target.reps or weight_kg < (target.weight_kg or 0):
+        return None
+    if not may_try(session, user, exercise_id):
         return None
     if not pushable(session, user, [exercise_id]) or tried_lately(session, user, exercise_id, workout.id):
         return None

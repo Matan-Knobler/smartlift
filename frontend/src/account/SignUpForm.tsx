@@ -73,7 +73,7 @@ function SignUpForm({ onLogin }: SignUpFormProps) {
   return (
     <form className="login-form" onSubmit={handleSubmit}>
       <h2>{t("signUpTitle")}</h2>
-      {error && <p className="error">{t(error)}</p>}
+      {error && <p className="error" role="alert">{t(error)}</p>}
       {/* Email and password are always typed left to right, even in Hebrew */}
       <input
         type="email"

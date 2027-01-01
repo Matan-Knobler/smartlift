@@ -27,6 +27,11 @@ LIGHT_EXTRA_REPS = 2
 SETS_LOOKED_AT = 200
 # Kinds of exercise where more reps or more weight is not progress
 NOT_PUSHED = ("stretching", "cardio")
+# Exercises that are held for time. Sets only count reps, so "one more rep" would make no sense
+HOLDS = (
+    "Plank", "Side Bridge", "Downward Facing Balance", "Isometric Chest Squeezes",
+    "Isometric Neck Exercise - Front And Back", "Isometric Neck Exercise - Sides", "Plate Pinch", "Crucifix",
+)
 
 
 class Target(NamedTuple):
@@ -174,9 +179,13 @@ def past_workout(sets: list) -> PastWorkout:
 
 
 def pushable(session: Session, user: User, exercise_ids: list[int]) -> list[int]:
-    """Without stretches and bike rides, which have no "one more rep" to work towards, and without what loads an injury."""
+    """Without stretches, bike rides and holds, which have no "one more rep" to work towards, and without what loads an injury."""
     kept = session.exec(
-        select(Exercise.id).where(col(Exercise.id).in_(exercise_ids), col(Exercise.category).not_in(NOT_PUSHED))
+        select(Exercise.id).where(
+            col(Exercise.id).in_(exercise_ids),
+            col(Exercise.category).not_in(NOT_PUSHED),
+            col(Exercise.name).not_in(HOLDS),
+        )
     ).all()
     blocked = blocking_areas(session, user.id, set(kept))
     return [exercise_id for exercise_id in kept if exercise_id not in blocked]

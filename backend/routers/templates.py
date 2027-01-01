@@ -27,11 +27,11 @@ LATERAL_RAISE = ("Side Lateral Raise", 3, 15)
 BICEP_CURL = ("Barbell Curl", 3, 12)
 TRICEPS = ("Triceps Pushdown", 3, 12)
 FACE_PULL = ("Face Pull", 3, 15)
-PLANK = ("Plank", 3, 1)
+DEAD_BUG = ("Dead Bug", 3, 10)
 
 # The keys are translated on the screen, so a plan is saved in the user's language
 TEMPLATES = {
-    "fullBody": {"fullBody": [SQUAT, BENCH, ROW, SHOULDER_PRESS, ROMANIAN_DEADLIFT, PLANK]},
+    "fullBody": {"fullBody": [SQUAT, BENCH, ROW, SHOULDER_PRESS, ROMANIAN_DEADLIFT, DEAD_BUG]},
     "ab": {
         "dayA": [SQUAT, BENCH, ROW, LATERAL_RAISE, BICEP_CURL],
         "dayB": [ROMANIAN_DEADLIFT, SHOULDER_PRESS, PULLDOWN, LEG_PRESS, TRICEPS],

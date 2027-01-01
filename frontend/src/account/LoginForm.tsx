@@ -63,7 +63,7 @@ function LoginForm({ onLogin }: LoginFormProps) {
     <form className="login-form" onSubmit={handleSubmit}>
       <h2>{t("loginTitle")}</h2>
       {error && (
-        <p className="error">
+        <p className="error" role="alert">
           {lockedSeconds === null ? t(error) : t("tooManyLogins", { count: lockedSeconds })}
         </p>
       )}
