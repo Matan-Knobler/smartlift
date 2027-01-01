@@ -87,3 +87,18 @@ test('on pace: a cheer once in two weeks, in the words of a woman, and the graph
   await reopen()
   await expect(praise).toBeVisible()
 })
+
+test('at the lowest target it says so, with what can be done behind a tap', async ({ page }) => {
+  await page.route('**/nutrition/calorie-check?*', (route) => route.fulfill({ json: {
+    status: 'on_track', limit: 'lowest', days_left: 0, weighings_left: 0, food_days_left: 0, change_kcal: 0, new_kcal: null,
+    since: '2026-01-01', weights: [['2026-01-01', 80], ['2026-01-15', 80], ['2026-01-29', 79.9]],
+    rate: -0.0003, wanted_rate: [-0.01, -0.005], eaten_kcal: 2200, can_undo: false, female: false,
+  } }))
+  await openFood(page)
+  const row = page.locator('.calorie-row')
+  await expect(row).toContainText('היעד בגבול התחתון שלנו, לא נוריד אותו עוד')
+  await expect(row).not.toContainText('להוסיף הליכה')
+  await row.getByRole('button', { name: 'איך חישבנו?' }).click()
+  await expect(row).toContainText('להוסיף הליכה')
+  if (process.env.SHOT) await row.screenshot({ path: process.env.SHOT })
+})

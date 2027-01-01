@@ -15,7 +15,8 @@ from database import get_session
 from models import BodyWeight, CalorieAnswer, FoodEntry, Profile, User
 from routers.food import check_day
 from routers.nutrition import (
-    GOAL_SHARE, LOWEST_KCAL, UNDERWEIGHT_BMI, accepted_change, work_out,
+    GOAL_SHARE, LOWEST_KCAL, UNDERWEIGHT_BMI, accepted_change, burned_in_a_day, change_beyond_limits, limits,
+    round_to, work_out,
 )
 from routers.profiles import week_average
 from schemas import CalorieCheck, CalorieReply
@@ -97,13 +98,21 @@ def check(session: Session, user_id: int, today: date) -> CalorieCheck:
     eaten_kcal = mean(logged.values())
     # What kept the weight as it was is what was eaten, minus what went into the change
     wanted = (eaten_kcal - KCAL_PER_KG * slope) * GOAL_SHARE[target.goal]
-    wanted = max(wanted, LOWEST_KCAL[profile.sex])
-    change = kcal_change(target.goal, rate, day_number, len(weights), wanted, target.kcal)
+    burned = burned_in_a_day(profile, weight_kg, today.year - profile.birth_year)
+    lowest, highest = (round_to(kcal, 50) for kcal in limits(profile.sex, target.goal, burned))
+    unlimited = kcal_change(target.goal, rate, day_number, len(weights), wanted, target.kcal)
+    limited = max(lowest, min(highest, wanted))
+    change = kcal_change(target.goal, rate, day_number, len(weights), limited, target.kcal)
     if change < 0 and weight_kg / (profile.height_cm / 100) ** 2 < UNDERWEIGHT_BMI:
         change = 0
+    # There would be a suggestion, and a limit is what stops it. Saying "on track" would be wrong
+    limit = None
+    if unlimited and not change:
+        limit = "lowest" if unlimited < 0 else "highest"
     return CalorieCheck(
         status="proposal" if change else "on_track",
         change_kcal=change,
+        limit=limit,
         new_kcal=target.kcal + change if change else None,
         since=first,
         weights=weights,
@@ -135,8 +144,13 @@ def answer_check(
     if current.status != "proposal" or current.change_kcal != reply.change_kcal:
         raise HTTPException(status_code=409, detail="The suggestion changed, load it again")
     profile = session.get(Profile, user_id)
+    # Saved so that the target moves by what was on the screen, also when a limit has moved since an earlier answer
+    change = reply.change_kcal
+    if reply.accepted:
+        weight_kg = week_average(session, user_id)
+        change -= change_beyond_limits(profile, weight_kg, today.year, accepted_change(session, profile))
     session.add(CalorieAnswer(
-        user_id=user_id, day=today, change_kcal=reply.change_kcal, accepted=reply.accepted,
+        user_id=user_id, day=today, change_kcal=change, accepted=reply.accepted,
         goal=profile.goal or "maintain", activity=profile.activity,
     ))
     try:

@@ -85,6 +85,8 @@ class CalorieCheck(BaseModel):
     # The suggested change and the target after it
     change_kcal: int = 0
     new_kcal: int | None = None
+    # No suggestion because the target is already as low, or as high, as we go
+    limit: Literal["lowest", "highest"] | None = None
     # What the answer is based on, for "how did we work it out". Rates are shares of body weight per week
     since: date | None = None
     weights: list[tuple[date, float]] = []

@@ -48,6 +48,11 @@ KCAL_PER_G = {"protein": 4, "carbs": 4}
 # The bottom of what is prescribed for losing weight (AHA/ACC/TOS 2013). Without a sex, the higher one
 LOWEST_KCAL = {"male": 1500, "female": 1200}
 UNDERWEIGHT_BMI = 18.5
+# The accepted changes add up, so they have limits, as shares of what the body burns: never a target below
+# this share, and never more than this much above what the goal gives. Our own choice, not a medical guideline.
+# The formula misses by about 11%, so there is room to correct it
+LOWEST_SHARE = 0.75
+MOST_ADDED_SHARE = 0.15
 # Protein is for muscle and not for fat, so above this BMI more weight doesn't ask for more protein
 PROTEIN_BMI = 30
 
@@ -67,6 +72,13 @@ def burned_in_a_day(profile: Profile, weight_kg: float, age: int) -> float:
     return sum(results) / len(results)
 
 
+def limits(sex: str | None, goal: str, burned: float) -> tuple[float, float]:
+    """The lowest and the highest target there can be, before rounding."""
+    # Someone small and old may burn less than the lowest, and a cut shouldn't make them gain
+    lowest = min(max(LOWEST_KCAL.get(sex, LOWEST_KCAL["male"]), burned * LOWEST_SHARE), burned)
+    return lowest, burned * (GOAL_SHARE[goal] + MOST_ADDED_SHARE)
+
+
 def work_out(profile: Profile, weight_kg: float, this_year: int, adjust: int = 0) -> NutritionTargets:
     """The targets for a profile that has a birth year and a height."""
     height_m = profile.height_cm / 100
@@ -83,10 +95,9 @@ def work_out(profile: Profile, weight_kg: float, this_year: int, adjust: int = 0
         goal, reason = "maintain", "underweight"
 
     burned = burned_in_a_day(profile, weight_kg, age)
+    lowest, highest = limits(profile.sex, goal, burned)
     # adjust: what the user accepted after seeing how the weight really changed
-    kcal = burned * GOAL_SHARE[goal] + adjust
-    # Someone small and old may burn less than the lowest, and a cut shouldn't make them gain
-    lowest = min(LOWEST_KCAL.get(profile.sex, LOWEST_KCAL["male"]), burned)
+    kcal = min(burned * GOAL_SHARE[goal] + adjust, highest)
     if kcal < lowest:
         kcal, reason = lowest, "lowest"
 
@@ -104,6 +115,15 @@ def work_out(profile: Profile, weight_kg: float, this_year: int, adjust: int = 0
         carbs_g=round_to(max(carbs_kcal, 0) / KCAL_PER_G["carbs"], 5),
         guessed=[field for field in ("sex", "activity") if getattr(profile, field) is None],
     )
+
+
+def change_beyond_limits(profile: Profile, weight_kg: float, this_year: int, adjust: int) -> int:
+    """How much of the accepted changes does nothing because of the limits, which move with the weight."""
+    burned = burned_in_a_day(profile, weight_kg, this_year - profile.birth_year)
+    goal = profile.goal or "maintain"
+    lowest, highest = limits(profile.sex, goal, burned)
+    start = burned * GOAL_SHARE[goal]
+    return adjust - round(max(lowest - start, min(highest - start, adjust)))
 
 
 def accepted_change(session: Session, profile: Profile) -> int:
