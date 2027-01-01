@@ -7,6 +7,7 @@ from sqlmodel.pool import StaticPool
 
 from routers import users
 from routers.exercises import forget_exercise_list
+import limits
 from database import get_session
 from login_limiter import LoginLimiter
 from main import app
@@ -18,6 +19,12 @@ def fresh_login_limiter(monkeypatch):
     """Every test starts with no failed logins. All test requests come from the same address,
     so without this, failures from earlier tests would add up and block later ones."""
     monkeypatch.setattr(users, "login_limiter", LoginLimiter())
+
+
+@pytest.fixture(autouse=True)
+def fresh_sign_up_tries(monkeypatch):
+    """All the tests together sign up far more often than the site allows in an hour."""
+    monkeypatch.setattr(limits, "sign_up_tries", limits.Quota(limits.SIGN_UPS_PER_HOUR, 60 * 60))
 
 
 @pytest.fixture

@@ -1,16 +1,18 @@
 """Choosing a new password by email: who gets a code, how long it works, and what it changes."""
 
 import io
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlmodel import Session, select, update
 
 import limits
 import mailer
 from routers import password_reset
 from database import get_session
-from helpers import log_in
+from helpers import VALID_USER, log_in
+from known_device import is_known
 from main import app
 from models import PasswordReset
 
@@ -41,6 +43,11 @@ def confirm(client, request_id, code, password=NEW):
 
 def wrong(code: str) -> str:
     return f"{(int(code) + 1) % 10**8:08}"
+
+
+def forget_device(client):
+    """From here on the client is a stranger's browser."""
+    client.cookies.clear()
 
 
 def login(client, password, email=EMAIL):
@@ -176,6 +183,7 @@ def test_the_database_does_not_hold_the_secrets(client, mailbox):
 
 def test_one_mailbox_cannot_be_flooded(client, mailbox):
     log_in(client)
+    forget_device(client)
     answers = {ask(client).status_code for _ in range(limits.RESET_EMAILS_PER_USER + 2)}
     # Still the same answer, so the limit doesn't tell that the account exists
     assert answers == {202}
@@ -184,6 +192,7 @@ def test_one_mailbox_cannot_be_flooded(client, mailbox):
 
 def test_using_a_code_does_not_give_more_emails(client, mailbox):
     log_in(client)
+    forget_device(client)
     for _ in range(limits.RESET_EMAILS_PER_USER):
         request_id = ask_id(client)
     assert confirm(client, request_id, mailbox[-1][1]).status_code == 204
@@ -233,3 +242,91 @@ def test_a_mailer_that_is_down_does_not_crash_or_log_secrets(monkeypatch, caplog
     assert mailer.send_reset_code(EMAIL, "12345678", "he") is False
     assert "reset email failed" in caplog.text
     assert not any(word in caplog.text for word in ("the-secret", "12345678", EMAIL, address))
+
+
+def test_a_stranger_cannot_use_up_the_owners_emails(client, mailbox):
+    log_in(client)
+    stranger = TestClient(app)
+    for _ in range(20):
+        assert ask(stranger).status_code == 202
+    assert len(mailbox) == limits.RESET_EMAILS_PER_USER
+    # Forgot the password, so logged out. The browser still remembers
+    client.post("/logout")
+    request_id = ask_id(client)
+    assert len(mailbox) == limits.RESET_EMAILS_PER_USER + 1
+    assert confirm(client, request_id, mailbox[-1][1]).status_code == 204
+    assert login(client, NEW) == 200
+
+
+def test_strangers_cannot_use_up_the_whole_sites_emails(client, mailbox, monkeypatch):
+    monkeypatch.setattr(limits, "RESET_EMAILS_PER_DAY", 1)
+    monkeypatch.setattr(limits, "RESET_EMAILS_PER_DAY_KNOWN", 2)
+    log_in(client)
+    stranger = TestClient(app)
+    assert [ask(stranger).status_code for _ in range(2)] == [202, 429]
+    assert [ask(client).status_code for _ in range(2)] == [202, 429]
+
+
+def test_a_known_browser_has_a_limit_too(client, mailbox):
+    log_in(client)
+    for _ in range(limits.RESET_EMAILS_PER_USER_KNOWN + 2):
+        # Logging in again must not start the count over
+        client.cookies.clear()
+        login(client, "mypassword1")
+        ask(client)
+    assert len(mailbox) == limits.RESET_EMAILS_PER_USER_KNOWN
+
+
+def test_a_known_browser_is_a_stranger_to_other_accounts(client, mailbox):
+    log_in(client)
+    attacker = TestClient(app)
+    log_in(attacker, "attacker@example.com")
+    for _ in range(limits.RESET_EMAILS_PER_USER + 2):
+        ask(attacker)
+    assert len(mailbox) == limits.RESET_EMAILS_PER_USER
+
+
+@pytest.mark.parametrize("cookie", ["", "x", "0" * 64, "\u05d0".encode().decode("latin-1")])
+def test_a_made_up_cookie_is_not_known(cookie):
+    assert not is_known(cookie, EMAIL)
+    assert not is_known(None, EMAIL)
+
+
+def test_the_device_cookie_does_not_log_in(client):
+    log_in(client)
+    device = client.cookies["known_device"]
+    assert EMAIL not in device
+    stranger = TestClient(app)
+    for name in ("known_device", "access_token"):
+        stranger.cookies.set(name, device)
+    assert stranger.get("/me").status_code == 401
+
+
+def test_the_device_cookie_is_closed_to_scripts(client):
+    client.post("/users", json=VALID_USER)
+    answer = client.post("/login", json={"email": EMAIL, "password": "mypassword1"})
+    [cookie] = [line for line in answer.headers.get_list("set-cookie") if line.startswith("known_device=")]
+    assert "HttpOnly" in cookie and "SameSite=lax" in cookie
+
+
+def test_someone_already_logged_in_is_remembered_when_the_site_opens(client):
+    log_in(client)
+    client.cookies.delete("known_device")
+    client.get("/me")
+    assert is_known(client.cookies["known_device"], EMAIL)
+    # And not sent again on every visit
+    assert "set-cookie" not in client.get("/me").headers
+
+
+def test_the_demo_does_not_make_the_browser_forget_the_account(client):
+    log_in(client)
+    client.post("/logout")
+    assert client.post("/demo", json={"language": "he", "today": date.today().isoformat()}).status_code == 201
+    client.get("/me")
+    assert is_known(client.cookies["known_device"], EMAIL)
+
+
+def test_deleting_the_account_removes_the_device_cookie(client):
+    log_in(client)
+    client.post("/me/delete", json={"password": "mypassword1"})
+    assert "known_device" not in client.cookies

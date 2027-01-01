@@ -127,3 +127,26 @@ test('when no email can be sent, the screen says who to write to', async ({ page
   await page.getByRole('button', { name: 'שלח לי קוד' }).click()
   await expect(page.getByRole('alert').getByRole('link')).toHaveAttribute('href', /^mailto:/)
 })
+
+test('after strangers used up the emails, the owner still gets a code', async ({ page, request }) => {
+  const email = `owner${Date.now()}@example.com`
+  const received = () => letters.filter((letter) => letter.email === email).length
+  await page.goto('/?auth=signup')
+  await page.getByLabel('אימייל').fill(email)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await expect(page.getByRole('button', { name: 'דלג' })).toBeVisible()
+  // Logged out, as someone who has to log in again and forgot the password
+  await page.request.post(`${API}/logout`)
+
+  // request has no cookies, like a browser that never logged in. All at the same moment, so they race each other
+  const ask = () => request.post(`${API}/password-reset`, { data: { email, language: 'he' } })
+  await Promise.all(Array.from({ length: 20 }, ask))
+  await expect.poll(received).toBe(3)
+
+  await page.goto('/?auth=login')
+  await page.getByRole('button', { name: 'שכחתי סיסמה' }).click()
+  await page.getByLabel('אימייל').fill(email)
+  await page.getByRole('button', { name: 'שלח לי קוד' }).click()
+  await expect.poll(received).toBe(4)
+})

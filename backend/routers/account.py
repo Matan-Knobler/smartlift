@@ -6,6 +6,7 @@ from sqlmodel import Session, col, delete, or_, select, update
 
 from auth import COOKIE_OPTIONS, get_current_user, set_login_cookie
 from database import get_session
+from known_device import DEVICE_COOKIE
 from login_limiter import LoginLimiter
 from models import (
     BodyWeight,
@@ -134,3 +135,4 @@ def delete_account(
         session.rollback()
         raise HTTPException(status_code=409, detail="Could not delete the account, try again")
     response.delete_cookie(**COOKIE_OPTIONS)
+    response.delete_cookie(**DEVICE_COOKIE)
