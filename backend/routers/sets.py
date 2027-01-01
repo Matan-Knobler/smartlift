@@ -1,6 +1,6 @@
 """Sets: logging one (which starts a workout if none is running), changing or deleting one, and reading them back."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from sqlalchemy import func, or_
@@ -15,6 +15,7 @@ from limits import SETS_PER_DAY, check_daily_limit
 from models import Exercise, SetAnalysis, User, Workout, WorkoutSet
 from routers.rep_record import most_reps
 from schemas import WorkoutSetCreate, WorkoutSetUpdate
+from schemas.workouts import LATE_SET_DAYS
 
 router = APIRouter()
 
@@ -171,7 +172,28 @@ def refresh_goal(session: Session, user: User, exercise_id: int) -> None:
     session.add(goal)
 
 
-@router.post("/sets", status_code=201)
+def place_late_set(session: Session, user: User, workout_id: int, seconds_ago: int) -> tuple[Workout, datetime]:
+    """The workout of a set that is sent late, and when it was done. It goes where it was done,
+    also when that workout is over by now, and doesn't start a new one."""
+    workout = workouts.get_own_workout(session, user, workout_id)
+    started = workouts.as_utc(workout.started_at)
+    now = datetime.now(timezone.utc)
+    if now - started > timedelta(days=LATE_SET_DAYS):
+        raise HTTPException(status_code=422, detail="Too old to add to")
+    # The daily limit goes by the time of the set, which is in the past here, so a workout has a limit of its own
+    in_workout = session.exec(select(func.count()).select_from(WorkoutSet).where(WorkoutSet.workout_id == workout.id)).one()
+    if in_workout >= SETS_PER_DAY:
+        raise HTTPException(status_code=429, detail="This workout is full")
+    # Inside the workout, whatever the phone says
+    done_at = min(max(now - timedelta(seconds=seconds_ago), started), started + workouts.MAX_WORKOUT_LENGTH, now)
+    # A workout that ended by itself ended at the last set the server knew about
+    if workout.ended_at is not None and workouts.as_utc(workout.ended_at) < done_at:
+        workout.ended_at = done_at
+        session.add(workout)
+    return workout, done_at
+
+
+@router.post("/sets", status_code=201, responses={404: {"description": "Workout not found"}})
 def create_set(
     new_set: WorkoutSetCreate,
     response: Response,
@@ -189,8 +211,12 @@ def create_set(
     if session.get(Exercise, new_set.exercise_id) is None:
         raise HTTPException(status_code=422, detail="Unknown exercise")
     check_daily_limit(session, WorkoutSet, WorkoutSet.user_id == user.id, limit=SETS_PER_DAY)
-    # The first set starts a workout by itself, in case Start was forgotten
-    workout = workouts.find_active_workout(session, user) or workouts.start_workout(session, user)
+    if new_set.workout_id is None:
+        # The first set starts a workout by itself, in case Start was forgotten
+        workout = workouts.find_active_workout(session, user) or workouts.start_workout(session, user)
+        done_at = datetime.now(timezone.utc)
+    else:
+        workout, done_at = place_late_set(session, user, new_set.workout_id, new_set.seconds_ago)
     record = is_new_record(session, user, new_set.exercise_id, new_set.weight_kg, new_set.reps)
     # Only a set that went for a rep record can break one, and only if there was something to beat
     best = most_reps(session, user, new_set.exercise_id, new_set.weight_kg) if new_set.record_try else None
@@ -201,7 +227,7 @@ def create_set(
             "user_id": user.id,
             "workout_id": workout.id,
             # Set by the server, like the owner: a client's clock can be wrong
-            "created_at": datetime.now(timezone.utc),
+            "created_at": done_at,
             "is_record": record,
         },
     )

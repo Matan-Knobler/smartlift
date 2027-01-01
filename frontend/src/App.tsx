@@ -20,7 +20,8 @@ import { useInjuries } from './injuries/useInjuries'
 import { usePlan } from './programs/usePlan'
 import { useRecentExercises } from './exercises/useRecentExercises'
 import { useRest } from './workout/useRest'
-import { useSetQueue, type SavedSet } from './workout/useSetQueue'
+import { forgetUnsentSets, useSetQueue, type SavedSet, type UnsentSet } from './workout/useSetQueue'
+import UnsentSets from './workout/UnsentSets'
 import { dayFromKey, startOfWeek } from './shared/time'
 import { problemKey } from './shared/problem'
 import { deleteSet } from './workout/deleteSet'
@@ -171,7 +172,12 @@ function App() {
   // The workout that was just started here. Without a program, its exercise list opens by itself
   const [justStarted, setJustStarted] = useState<number | null>(null)
   // The sets on their way to the server
-  const { add: queueSet, idle: setsSent, clear: dropSets } = useSetQueue()
+  const {
+    add: queueSet, restore: restoreSets, idle: setsSent, clear: dropSets,
+    unsent: unsentSets, sending: sendingSets, retry: sendSets, discard: discardSet,
+  } = useSetQueue()
+  // Sent again by itself once the server answers
+  useBackOnline(unsentSets.length > 0 && !sendingSets, sendSets)
   // True while a start or an end of a workout is on its way to the server
   const [workoutBusy, setWorkoutBusy] = useState(false)
   const { endsAt: restEndsAt, start: startRest, stop: stopRest, adjust: adjustRest } = useRest()
@@ -812,6 +818,7 @@ function App() {
 
   // The login form stays open and says the account is gone
   function handleAccountDeleted() {
+    if (user !== null) forgetUnsentSets(user.id)
     writeStored(KNOWN_KEY, null)
     navigate("/", { replace: true })
     resetToLoggedOut("accountDeleted")
@@ -829,20 +836,11 @@ function App() {
   // With another weight it is an ordinary set again
   const tryingRecord = recordTry !== null && recordTry.exerciseId === exerciseId && recordTry.weightKg === Number(weight)
 
-  function handleAdd() {
-    if (!canAdd || workout === null) {
-      return
-    }
-    const newSet = {
-      exercise_id: Number(exerciseId),
-      weight_kg: Number(weight),
-      reps: Number(reps),
-      // Only when it is one: a server from before it refuses a field it doesn't know
-      ...(tryingRecord && { record_try: true as const }),
-    }
-    const temporaryId = queueSet(workout.id, newSet, {
+  // What happens when the server answers about a new set
+  function setHandlers() {
+    return {
       check: checkResponse,
-      onSaved: (createdSet, temporaryId) => {
+      onSaved: (createdSet: SavedSet, { temporaryId, workoutId, late }: UnsentSet & { late: boolean }) => {
         // SQLite gives the number of a deleted last set again, and the new set must not be hidden
         unhideSet(createdSet.id)
         // Update from the current list, not from `sets`, which may be an old snapshot.
@@ -855,8 +853,14 @@ function App() {
             : [...others, createdSet]
         })
         // The workout ended by itself, and the server started another for this set, so fetch it to show its timer
-        if (createdSet.workout_id !== workout.id) {
+        if (createdSet.workout_id !== workoutId) {
           loadCurrentWorkout()
+        }
+        // Sent late, maybe after the workout or on another day, so the week and the records are read again
+        if (late) {
+          setSetsVersion((count) => count + 1)
+          loadWeek()
+          loadSets().catch(showError("loadError"))
         }
         // Everything stays as it was: the next set is usually the same exercise and weight
         setError(null)
@@ -865,13 +869,27 @@ function App() {
           setNewRecord(createdSet)
         }
       },
-      onFailed: (error, temporaryIds) => {
-        // Not saved: the guesses go away, and so does the rest they started
-        setSets((current) => current.filter((set) => !temporaryIds.includes(set.id)))
+      onRefused: (error: Error, temporaryId: number) => {
+        // It won't be saved: the guess goes away, and so does the rest it started
+        setSets((current) => current.filter((set) => set.id !== temporaryId))
         stopRest()
         showError("addError")(error)
       },
-    })
+    }
+  }
+
+  function handleAdd() {
+    if (!canAdd || workout === null) {
+      return
+    }
+    const newSet = {
+      exercise_id: Number(exerciseId),
+      weight_kg: Number(weight),
+      reps: Number(reps),
+      // Only when it is one: a server from before it refuses a field it doesn't know
+      ...(tryingRecord && { record_try: true as const }),
+    }
+    const temporaryId = queueSet(workout.id, newSet, setHandlers())
     if (temporaryId === null) {
       return
     }
@@ -908,6 +926,19 @@ function App() {
         unhideSet(deleted.id)
         if (caught.message !== SESSION_EXPIRED) failDelete(problemKey(caught, "deleteError"))
       })
+  }
+
+  // Sets that were still waiting when the app was closed. Asked after every render, and restores once
+  useEffect(() => {
+    if (user !== null) restoreSets(user.id, setHandlers())
+  })
+
+  // The user gave up on a set that couldn't be sent
+  function discardUnsent(temporaryId: number) {
+    discardSet(temporaryId)
+    setSets((current) => current.filter((set) => set.id !== temporaryId))
+    // It may have been saved with only the answer lost, and then it has to show up again
+    loadSets().catch(() => {})
   }
 
   // A tap on a set that is already saved says it was only a warm-up, and another tap takes it back
@@ -1234,6 +1265,11 @@ function App() {
           weight={weight} reps={reps} plannedPlace={plannedPlace} fillForm={fillForm} showAddButton={showAddButton}
           openLogged={openLogged} undoSwap={undoSwap} setPickerOpen={setPickerOpen}
         >
+          {/* Also with no workout on the screen: the server may have ended it meanwhile */}
+          {unsentSets.length > 0 && (
+            <UnsentSets sets={unsentSets} sending={sendingSets} exerciseName={exerciseName}
+              onRetry={sendSets} onDiscard={discardUnsent} />
+          )}
           {/* Only during a workout, so the first screen is one button and not a form */}
           {workout && (
             <AddSetForm

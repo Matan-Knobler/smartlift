@@ -62,7 +62,15 @@ test('a double tap saves one set, and the same set again later saves two', async
   expect(await saved(page)).toHaveLength(2)
 })
 
-test('a lost answer and another tap save the set once', async ({ page }) => {
+// Refuses to answer new sets until back() is called
+async function noConnection(page: Page) {
+  let offline = true
+  await page.route('**/sets', (route) =>
+    route.request().method() === 'POST' && offline ? route.abort() : route.continue())
+  return () => { offline = false }
+}
+
+test('a lost answer keeps the set, and sending it again saves it once', async ({ page }) => {
   await startSquat(page)
   let lose = true
   await page.route('**/sets', async (route) => {
@@ -72,31 +80,93 @@ test('a lost answer and another tap save the set once', async ({ page }) => {
     await route.abort()
   })
   await addSet(page, '60', '5')
-  await expect(page.locator('.logged-set')).toHaveCount(0)
-  await page.locator('.add-form .primary-button').click()
+  await expect(page.locator('.unsent-sets li')).toHaveCount(1)
+  await expect(page.locator('.logged-set.pending')).toHaveCount(1)
+  await page.locator('.unsent-sets').getByRole('button', { name: 'נסה שוב' }).click()
+  await expect(page.locator('.unsent-sets')).toHaveCount(0)
   await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
   expect(await saved(page)).toHaveLength(1)
 })
 
-test('a failure takes back every waiting set, and tapping them again saves each once', async ({ page }) => {
+test('sets that could not be sent stay, and go in order when the connection is back', async ({ page }) => {
   await startSquat(page)
-  let drop!: () => void
-  const dropped = new Promise<void>((resolve) => { drop = resolve })
-  let offline = true
-  await page.route('**/sets', async (route) => {
-    if (route.request().method() !== 'POST' || !offline) return route.continue()
-    await dropped
-    await route.abort()
+  const back = await noConnection(page)
+  await addSet(page, '60', '5')
+  await addSet(page, '62.5', '5')
+  await expect(page.locator('.unsent-sets li')).toHaveCount(2)
+  await expect(page.locator('.logged-set.pending')).toHaveCount(2)
+  // The rest goes on: the set was done, only the sending failed
+  await expect(page.locator('.rest')).toBeVisible()
+  back()
+  // What the browser says when the network returns
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(2)
+  await expect(page.locator('.unsent-sets')).toHaveCount(0)
+  expect((await saved(page)).map((set) => set.weight_kg)).toEqual([60, 62.5])
+})
+
+test('a set that could not be sent is still there after the app is closed, and goes to its workout', async ({ page }) => {
+  await startSquat(page)
+  const back = await noConnection(page)
+  await addSet(page, '60', '5')
+  await expect(page.locator('.unsent-sets li')).toHaveCount(1)
+  // The workout ends meanwhile, as one left on the phone does
+  const workoutId = await page.evaluate(async () => {
+    const api = (await import('/src/shared/api.ts' as string)).apiFetch
+    const { id } = await (await api('/workouts/current')).json()
+    await api(`/workouts/${id}/end`, { method: 'POST' })
+    return id
+  })
+  await page.reload()
+  await expect(page.locator('.unsent-sets li')).toHaveCount(1)
+  back()
+  await page.locator('.unsent-sets').getByRole('button', { name: 'נסה שוב' }).click()
+  await expect(page.locator('.unsent-sets')).toHaveCount(0)
+  expect((await saved(page)).map((set) => set.workout_id)).toEqual([workoutId])
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('unsentSets')))).toEqual([])
+})
+
+test('a set that could not be sent can be deleted', async ({ page }) => {
+  await startSquat(page)
+  await noConnection(page)
+  await addSet(page, '60', '5')
+  await page.locator('.unsent-delete').click()
+  await expect(page.locator('.unsent-sets')).toHaveCount(0)
+  await expect(page.locator('.logged-set')).toHaveCount(0)
+  expect(await saved(page)).toHaveLength(0)
+})
+
+test('the workout does not end over a set that could not be sent', async ({ page }) => {
+  await startSquat(page)
+  const back = await noConnection(page)
+  await addSet(page, '60', '5')
+  await expect(page.locator('.unsent-sets li')).toHaveCount(1)
+  const ends: string[] = []
+  page.on('request', (request) => { if (request.url().includes('/end')) ends.push(request.url()) })
+  await page.locator('.workout-end').click()
+  // Longer than the Undo countdown
+  await page.waitForTimeout(6500)
+  expect(ends).toHaveLength(0)
+  await expect(page.locator('.workout-end')).toBeEnabled()
+  back()
+  await page.locator('.workout-end').click()
+  await expect.poll(() => ends.length, { timeout: 10000 }).toBe(1)
+  expect(await saved(page)).toHaveLength(1)
+})
+
+test('a set the server refuses is taken off the screen, and the next one is still sent', async ({ page }) => {
+  await startSquat(page)
+  let refuse = true
+  await page.route('**/sets', (route) => {
+    if (route.request().method() !== 'POST' || !refuse) return route.continue()
+    refuse = false
+    return route.fulfill({ status: 422, json: {}, headers: { 'Access-Control-Allow-Origin': 'http://localhost:5173', 'Access-Control-Allow-Credentials': 'true' } })
   })
   await addSet(page, '60', '5')
   await addSet(page, '62.5', '5')
-  drop()
-  await expect(page.locator('.logged-set')).toHaveCount(0)
-  offline = false
-  await addSet(page, '60', '5')
-  await addSet(page, '62.5', '5')
-  await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(2)
-  expect((await saved(page)).map((set) => set.weight_kg)).toEqual([60, 62.5])
+  await expect(page.locator('.logged-set:not(.pending)')).toHaveCount(1)
+  await expect(page.locator('.unsent-sets')).toHaveCount(0)
+  expect((await saved(page)).map((set) => set.weight_kg)).toEqual([62.5])
 })
 
 test('ending the workout waits for the sets still on their way', async ({ page }) => {

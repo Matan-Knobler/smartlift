@@ -41,6 +41,7 @@
   "loadError": "Couldn't load your sets. Try again.",
   "serverDown": "No connection right now. Try again in a moment",
   "retry": "Try again",
+  "unsentSets": "Some sets aren't saved yet. They'll be sent when the connection is back.",
   "addError": "Could not add the set. Check the values.",
   "deleteError": "Could not delete the set.",
   "loginTitle": "Log in",

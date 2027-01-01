@@ -132,3 +132,11 @@
 .edit-set .stepper-button:first-child { grid-column: 1; grid-row: 2; }
 .edit-set .stepper-button:last-child { grid-column: 3; grid-row: 2; }
 .edit-set .stepper-input { padding: 0 6px; font-size: 28px; font-weight: 600; }
+
+/* Sets that couldn't be sent: outlined, so they aren't missed and don't look like an error of the user's */
+.unsent-sets { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--orange); border-radius: 22px; background: var(--surface); }
+.unsent-sets p { margin: 0; font-weight: 600; }
+.unsent-sets ul { margin: 0; padding: 0; list-style: none; }
+.unsent-sets li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.unsent-sets button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
+.unsent-sets .unsent-delete { border: 0; color: var(--danger); }
