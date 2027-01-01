@@ -80,6 +80,8 @@ render.yaml  how it is hosted
 
 - Passwords are hashed with argon2
 - The login token is a JWT in an httpOnly cookie. It lasts 30 days, and logging out or choosing a new password revokes it on every device
+- A stranger can't use up the owner's password reset emails: a browser that logged in before is recognized by a signed cookie and has a higher limit
+- Every try to sign up counts towards the hourly limit, so a script can't check a long list of emails for who has an account
 - Someone who forgot their password gets an emailed code. The database keeps only its hash, and it stops working after 30 minutes or 5 wrong tries
 - Permissions are checked on the server: each role has its own routes, and someone else's data returns 404
 - Wrong passwords make the next try wait longer, request size is capped and heavy actions have daily limits

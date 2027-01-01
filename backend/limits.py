@@ -10,6 +10,7 @@ from threading import Lock
 from fastapi import HTTPException
 from sqlmodel import Session, col, func, select
 
+from audit_log import log_sign_ups_stopped
 from config import SIGN_UPS_PER_HOUR
 from demo_accounts import DEMO_DOMAIN
 from models import PasswordReset, User
@@ -30,6 +31,10 @@ USER_FOODS_PER_DAY = 50
 RESET_EMAILS_PER_USER = 3
 # Gmail lets a script send 100 emails a day. Half of that leaves room, and keeps the account from looking like spam
 RESET_EMAILS_PER_DAY = 50
+# The same two limits for a browser that logged in to the account before (known_device.py). They are higher,
+# so after strangers used up theirs, the owner can still ask
+RESET_EMAILS_PER_USER_KNOWN = 6
+RESET_EMAILS_PER_DAY_KNOWN = 80
 # Barcode lookups go out to another site, which blocks whoever asks too much. All our users reach it from one address
 BARCODE_SCANS_PER_USER_PER_DAY = 60
 BARCODE_REQUESTS_PER_MINUTE = 15
@@ -62,6 +67,10 @@ class Quota:
             return True
 
 
+# Every try to sign up, also with an email that is taken
+sign_up_tries = Quota(SIGN_UPS_PER_HOUR, 60 * 60)
+
+
 def count_since(session: Session, model, saved_at, ago: timedelta, *conditions) -> int:
     since = datetime.now(timezone.utc) - ago
     return session.exec(select(func.count()).select_from(model).where(saved_at >= since, *conditions)).one()
@@ -79,22 +88,32 @@ def check_daily_limit(session: Session, model, *conditions, limit: int, saved_at
 
 
 def check_sign_ups(session: Session) -> None:
-    """Refuses with 429 when the whole site had too many new accounts in the last hour."""
+    """Refuses with 429 when the whole site had too many sign-ups in the last hour.
+
+    Call it before looking for the email. Sign-up has to say that an email is taken, so each try tells something
+    about one address. Tries are counted too, and when they run out every email gets the same answer.
+    The accounts in the database are counted as well, because the tries are forgotten in a restart."""
     # Demos have a limit of their own (routers/demo.py) and must not close the door on real sign-ups
     real = col(User.email).not_like(f"%{DEMO_DOMAIN}")
-    if count_since(session, User, User.created_at, timedelta(hours=1), real) >= SIGN_UPS_PER_HOUR:
+    if count_since(session, User, User.created_at, timedelta(hours=1), real) >= SIGN_UPS_PER_HOUR or not sign_up_tries.take():
+        log_sign_ups_stopped()
         raise HTTPException(status_code=429, detail="Too many new accounts right now, try again later")
 
 
-def check_reset_emails(session: Session) -> None:
+def check_reset_emails(session: Session, known: bool) -> None:
     """Refuses with 429 when the whole site sent too many reset emails in the last day."""
-    check_daily_limit(session, PasswordReset, limit=RESET_EMAILS_PER_DAY)
+    check_daily_limit(session, PasswordReset, limit=RESET_EMAILS_PER_DAY_KNOWN if known else RESET_EMAILS_PER_DAY)
 
 
-def reset_emails_left(session: Session, user_id: int) -> bool:
-    """False when this user already got today's reset emails. Not an error: it would tell a stranger the account exists."""
+def reset_emails_left(session: Session, user_id: int, known: bool) -> bool:
+    """False when this user or the whole site already sent today's reset emails.
+    Not an error: it would tell a stranger the account exists."""
+    # Asked again here, because many requests at once can all pass check_reset_emails before the first is written down
+    on_site = count_since(session, PasswordReset, PasswordReset.created_at, timedelta(days=1))
+    if on_site >= (RESET_EMAILS_PER_DAY_KNOWN if known else RESET_EMAILS_PER_DAY):
+        return False
     sent = count_since(session, PasswordReset, PasswordReset.created_at, timedelta(days=1), PasswordReset.user_id == user_id)
-    return sent < RESET_EMAILS_PER_USER
+    return sent < (RESET_EMAILS_PER_USER_KNOWN if known else RESET_EMAILS_PER_USER)
 
 
 class BodySizeLimit:
