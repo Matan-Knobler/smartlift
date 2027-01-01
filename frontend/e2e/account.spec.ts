@@ -25,3 +25,12 @@ test('a user deletes the account with the password', async ({ page }) => {
   const answer = await page.request.post('http://localhost:8000/login', { data: { email, password: 'lift-test-pass-9' } })
   expect(answer.status()).toBe(401)
 })
+
+// A screen reader says the error by itself, without the user looking for it
+test('a wrong password is announced', async ({ page }) => {
+  await page.goto('/?auth=login')
+  await page.locator('input[type=email]').fill(`nobody${Date.now()}@example.com`)
+  await page.locator('input[type=password]').fill('lift-test-pass-9')
+  await page.locator('button[type=submit]').click()
+  await expect(page.locator('.login-form').getByRole('alert')).toHaveText('אימייל או סיסמה שגויים')
+})

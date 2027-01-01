@@ -71,25 +71,19 @@
 }
 
 /* "Still training?": a card in the middle, over a dark layer that covers the app */
-.prompt-backdrop {
-  position: fixed;
-  inset: 0;
-  /* Above the header (2), the exercise picker (10) and its details (11) */
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgb(6 40 46 / 0.75);
-}
-
 .prompt {
-  width: 100%;
+  width: calc(100% - 48px);
   max-width: 360px;
   padding: 24px;
   text-align: center;
+  color: var(--text);
   background: var(--surface);
+  border: none;
   border-radius: 24px;
+}
+
+.prompt::backdrop {
+  background: rgb(6 40 46 / 0.75);
 }
 
 .prompt-title {

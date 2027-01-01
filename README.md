@@ -15,6 +15,8 @@ You can try it without an account: the button on the first page opens a demo wit
 - When all the reps went well, the app suggests one more rep or more weight. It stays quiet on a tired day and around an injury
 - After a workout it asks where you had strength left, only when the answer changes the next suggestion
 - Before the last planned set it may offer to go for a rep record, with the same weight
+- A progress graph for every exercise, that you can pinch and drag, and a short summary of the week
+- Check a set from a video: it counts the reps and shows how each one went. The video stays on the phone
 - A rest timer that can end with a sound, a vibration or both
 - A library of 876 exercises with pictures and instructions, searchable in Hebrew and English. The last ones you did come first
 - Follow a training plan: ready-made, your own, or one from your coach
@@ -30,7 +32,7 @@ You can try it without an account: the button on the first page opens a demo wit
 
 - Daily targets for calories, protein and carbs, worked out from weight, height, age, activity and goal. Under 18 there is only a protein target
 - After a few weeks, compares the weight change with the food log and suggests a new calorie target, within fixed limits. Nothing changes without a yes
-- Log what you ate from a list of foods with pictures, or type in a product from its package once and reuse it
+- Log what you ate from a list of foods with pictures, scan a barcode, or type in a product from its package once and reuse it
 - The search forgives typing mistakes and knows Hebrew plurals. When it is only guessing, it says so
 - An entry shows up right away. If the connection drops it stays on the screen and is sent again, without being saved twice
 - The food log is private. A coach can't see it
@@ -82,10 +84,6 @@ render.yaml  how it is hosted
 - Permissions are checked on the server: each role has its own routes, and someone else's data returns 404
 - Wrong passwords make the next try wait longer, request size is capped and heavy actions have daily limits
 - Users can delete their account and data, and a [privacy page](https://smartlift-vt9d.onrender.com/privacy/) says what is saved and who sees it
-
-## What's next
-
-Progress graphs, analyzing a video of a set (the path of the plate and the angles of the body, without uploading the video), and scanning a product's barcode.
 
 ## Running it locally
 

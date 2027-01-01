@@ -204,3 +204,22 @@ def test_the_number_of_queries_does_not_grow_with_history(client, ids, day):
     start(client, day)
     add(client, ids[SQUAT], 60, 8, 8)
     assert count_queries(client, "/sets/rep-record", exercise_id=ids[SQUAT]) == few
+
+
+@pytest.mark.parametrize("name", ["Front Box Jump", "Clean and Jerk", "Atlas Stones", "Plank"])
+def test_not_in_jumps_technical_lifts_or_holds(client, ids, name):
+    day_id = plan(client, ids[name])
+    past(client, day_id, ids[name])
+    start(client, day_id)
+    add(client, ids[name], 60, 8, 8)
+    assert offered(client, ids[name]) is None
+
+
+@pytest.mark.parametrize("age, expected", [(15, False), (18, False), (19, True)])
+def test_not_for_someone_who_may_be_under_18(client, ids, day, age, expected):
+    past(client, day, ids[SQUAT])
+    start(client, day)
+    add(client, ids[SQUAT], 60, 8, 8)
+    born = datetime.now(timezone.utc).year - age
+    assert client.put("/profile", json={"birth_year": born}).status_code == 200
+    assert (offered(client, ids[SQUAT]) is not None) == expected
