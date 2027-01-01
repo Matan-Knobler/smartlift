@@ -172,15 +172,15 @@ def active_swaps(session: Session, trainee_id: int, blocked: dict[int, list[str]
     }
 
 
-def finished_exercises(
+def finished_positions(
     items: list[ProgramExercisePublic], logged: dict[int, int], marked: list[int], swaps: dict[int, int]
-) -> int:
-    """How many exercises of a day are done: all the planned sets were logged, or the trainee marked it by hand.
+) -> list[int]:
+    """The places of a day's exercises that are done: all the planned sets were logged, or marked by hand.
 
     swaps is what this workout did instead, by place. An exercise that appears twice in the day fills its first
     place before the second. The screen counts by the same rules, in plan.ts."""
     left = dict(logged)
-    finished = 0
+    finished = []
     for position, item in enumerate(items):
         needed = item.sets
         # Sets of the exercise done instead of it count as well
@@ -188,7 +188,8 @@ def finished_exercises(
             used = min(needed, left.get(exercise_id, 0))
             left[exercise_id] = left.get(exercise_id, 0) - used
             needed -= used
-        finished += needed == 0 or position in marked
+        if needed == 0 or position in marked:
+            finished.append(position)
     return finished
 
 
@@ -208,6 +209,80 @@ def last_workouts(session: Session, day_ids: list[int]) -> dict[int, tuple[Worko
     for swap in session.exec(select(WorkoutSwap).where(col(WorkoutSwap.workout_id).in_([workout.id for workout in workouts]))):
         swaps[swap.workout_id][swap.position] = swap.exercise_id
     return {workout.program_day_id: (workout, logged[workout.id], swaps[workout.id]) for workout in workouts}
+
+
+def day_keys(days: list[ProgramDay]) -> dict[int, tuple[int, str, int]]:
+    """What stays the same about a day when its plan is saved again: the plan, the name,
+    and which one of that name it is. days must be ordered by plan and position."""
+    seen = defaultdict(int)
+    keys = {}
+    for day in days:
+        keys[day.id] = (day.program_id, day.name, seen[day.program_id, day.name])
+        seen[day.program_id, day.name] += 1
+    return keys
+
+
+def carried_over(
+    session: Session, programs: list[Program], days: list[ProgramDay]
+) -> dict[int, tuple[Workout, set[int], set[int]]]:
+    """For days that no workout followed yet: the last finished workout of the same day in an older
+    version of the plan, with the exercises finished in it and the exercises that old day had.
+
+    Saving a plan makes new days, so without this "last done" would start over after every edit."""
+    if not days:
+        return {}
+    sides = {program.id: program.coach_id for program in programs}
+    old_days = session.exec(
+        select(ProgramDay, Program.coach_id)
+        .join(Program, col(Program.id) == ProgramDay.program_id)
+        .where(Program.trainee_id == programs[0].trainee_id, col(Program.replaced_at).is_not(None),
+               col(ProgramDay.name).in_([day.name for day in days]))
+        .order_by(col(ProgramDay.program_id), col(ProgramDay.position))
+    ).all()
+    if not old_days:
+        return {}
+    keys = day_keys([day for day, _ in old_days])
+    coach_of = {day.id: coach_id for day, coach_id in old_days}
+    newest = (
+        select(func.max(Workout.id))
+        .where(col(Workout.program_day_id).in_(list(keys)), col(Workout.ended_at).is_not(None))
+        .group_by(col(Workout.program_day_id))
+    )
+    latest = {}
+    for workout in session.exec(select(Workout).where(col(Workout.id).in_(newest)).order_by(col(Workout.id))):
+        _, name, occurrence = keys[workout.program_day_id]
+        latest[coach_of[workout.program_day_id], name, occurrence] = workout
+    current = day_keys(days)
+    found = {}
+    for day in days:
+        _, name, occurrence = current[day.id]
+        workout = latest.get((sides[day.program_id], name, occurrence))
+        if workout is not None:
+            found[day.id] = workout
+    if not found:
+        return {}
+    old_ids = [workout.program_day_id for workout in found.values()]
+    items = defaultdict(list)
+    for item in session.exec(select(ProgramExercise).where(col(ProgramExercise.day_id).in_(old_ids))
+                             .order_by(col(ProgramExercise.day_id), col(ProgramExercise.position))):
+        items[item.day_id].append(ProgramExercisePublic.model_validate(item, from_attributes=True))
+    ids = [workout.id for workout in found.values()]
+    logged, swaps = defaultdict(dict), defaultdict(dict)
+    for workout_id, exercise_id, count in session.exec(
+        select(WorkoutSet.workout_id, WorkoutSet.exercise_id, func.count())
+        .where(col(WorkoutSet.workout_id).in_(ids), col(WorkoutSet.warmup).is_(False))
+        .group_by(col(WorkoutSet.workout_id), col(WorkoutSet.exercise_id))
+    ):
+        logged[workout_id][exercise_id] = count
+    for swap in session.exec(select(WorkoutSwap).where(col(WorkoutSwap.workout_id).in_(ids))):
+        swaps[swap.workout_id][swap.position] = swap.exercise_id
+    result = {}
+    for day_id, workout in found.items():
+        old = items[workout.program_day_id]
+        # The places belong to the old day, so they are turned into exercises before the new day counts them
+        positions = finished_positions(old, logged[workout.id], workout.marked_done, swaps[workout.id])
+        result[day_id] = (workout, {old[position].exercise_id for position in positions}, {item.exercise_id for item in old})
+    return result
 
 
 def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
@@ -234,18 +309,28 @@ def fill_in(session: Session, programs: list[Program]) -> list[ProgramPublic]:
         public.swap_exercise_id = swaps.get(item.exercise_id)
         items_of_day[item.day_id].append(public)
     last = last_workouts(session, [day.id for day in days])
+    older = carried_over(session, programs, [day for day in days if day.id not in last])
     days_of_program = defaultdict(list)
     for day in days:
         public = ProgramDayPublic(id=day.id, name=day.name, exercises=items_of_day[day.id])
         if day.id in last:
             workout, logged, swapped = last[day.id]
-            done = finished_exercises(public.exercises, logged, workout.marked_done, swapped)
+            done = len(finished_positions(public.exercises, logged, workout.marked_done, swapped))
             public.last = DayDone(
                 workout_id=workout.id,
                 started_at=workout.started_at,
                 done=done,
                 swaps=[PlaceSwap(position=position, exercise_id=other) for position, other in sorted(swapped.items())],
             )
+        elif day.id in older:
+            workout, finished, old_exercises = older[day.id]
+            # A day with none of the same exercises is another day that got the same name
+            if old_exercises & {item.exercise_id for item in public.exercises}:
+                public.last = DayDone(
+                    workout_id=workout.id,
+                    started_at=workout.started_at,
+                    done=sum(item.exercise_id in finished for item in public.exercises),
+                )
         days_of_program[day.program_id].append(public)
     return [
         ProgramPublic(
